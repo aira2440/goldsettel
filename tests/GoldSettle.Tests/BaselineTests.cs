@@ -71,12 +71,20 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
     {
         using var db = new StageTests.StageSandbox();
         using var sandbox = new Sandbox();
+        var path = Path.Combine(sandbox.DataPath, "store.json");
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         using (var pilot = new Pilot(new PilotSettings { DataPath = sandbox.DataPath, Staff = [OwnerAccount] }))
         {
             pilot.AddOfflineSample();
-            var order = pilot.CreateOrder(new(1, Day, 800_000_000, "DEMO-4821"));
-            pilot.Review(new ReviewInput(2, order.Id, 300_000_000, "DEMO-4821", "TESTBANK", "MOCK", "00041", Day, "17:30"));
+            pilot.CreateOrder(new(1, Day, 800_000_000, "DEMO-4821"));
         }
+        // Seed a recorded legacy posting to verify S05 migration without invoking the removed posting path.
+        var legacy = JsonSerializer.Deserialize<PilotState>(File.ReadAllText(path), json)!;
+        legacy.Orders[0] = legacy.Orders[0] with { Paid = 300_000_000 };
+        legacy.Messages[1] = legacy.Messages[1] with { Status = "booked", OrderId = 1 };
+        legacy.Entries.Add(new(2, 1, "TESTBANK", "MOCK", "00041", Day, 300_000_000, "DEMO-4821",
+            "M-00002-D", "M-00002-C", "21", "12"));
+        File.WriteAllText(path, JsonSerializer.Serialize(legacy, json));
         JsonElement old;
         using (var host = sandbox.Host(new FakeTelegram(), new FakeModel()))
         using (var client = Client(host)) old = await State(client);
@@ -152,46 +160,26 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task OfflineManualReviewPreservesPilotSettlementAndDuplicateGuard()
+    public async Task OfflineManualReviewCannotBypassS10Guard()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new Sandbox(reviewPolicy: new(true, 60, new() { [Owner] = 2 }));
         var telegram = new FakeTelegram();
         using var host = sandbox.Host(telegram, new FakeModel());
         using var client = Client(host);
-        using var demo = await client.PostAsJsonAsync("/api/demo", new { });
-        demo.EnsureSuccessStatusCode();
-        var initial = await State(client);
-        var rows = Rows(initial);
-        Assert.Equal(3, rows.Length);
-        using var created = await client.PostAsJsonAsync("/api/order", new
+        (await client.PostAsJsonAsync("/api/demo", new { })).EnsureSuccessStatusCode();
+        var rows = Rows(await State(client));
+        (await client.PostAsJsonAsync("/api/order", new
         {
             messageId = rows[0].GetProperty("id").GetInt32(), day = Day, amountToman = 800_000_000L, destination = "DEMO-4821"
-        });
-        created.EnsureSuccessStatusCode();
-        var order = await created.Content.ReadFromJsonAsync<JsonElement>();
-        var orderId = order.GetProperty("id").GetInt32();
-        var first = new { messageId = rows[1].GetProperty("id").GetInt32(), orderId, amountToman = 300_000_000L,
+        })).EnsureSuccessStatusCode();
+        var first = new { messageId = rows[1].GetProperty("id").GetInt32(), orderId = 1, amountToman = 300_000_000L,
             destination = "DEMO-4821", bank = "TESTBANK", method = "MOCK", reference = "00041", paymentDay = Day, paymentTime = "17:30" };
-        using var review = await client.PostAsJsonAsync("/api/review", first);
-        review.EnsureSuccessStatusCode();
-        var entry = await review.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("00041", entry.GetProperty("reference").GetString());
-        Assert.NotEqual(entry.GetProperty("debtDoc").GetString(), entry.GetProperty("creditDoc").GetString());
-        var midway = await State(client);
-        Assert.Equal(300_000_000L, midway.GetProperty("state").GetProperty("orders")[0].GetProperty("paid").GetInt64());
-        using var repeated = await client.PostAsJsonAsync("/api/review", first);
-        Assert.Equal(HttpStatusCode.BadRequest, repeated.StatusCode);
-        using var second = await client.PostAsJsonAsync("/api/review", new
-        {
-            messageId = rows[2].GetProperty("id").GetInt32(), orderId, amountToman = 500_000_000L,
-            destination = "DEMO-4821", bank = "TESTBANK", method = "MOCK", reference = "00042", paymentDay = Day, paymentTime = "17:45"
-        });
-        second.EnsureSuccessStatusCode();
+        using var denied = await client.PostAsJsonAsync("/api/review", first);
+        Assert.Equal(HttpStatusCode.Conflict, denied.StatusCode);
         var final = await State(client);
-        Assert.Equal(800_000_000L, final.GetProperty("state").GetProperty("orders")[0].GetProperty("paid").GetInt64());
-        Assert.Equal(2, final.GetProperty("state").GetProperty("entries").GetArrayLength());
+        Assert.Equal(0L, final.GetProperty("state").GetProperty("orders")[0].GetProperty("paid").GetInt64());
+        Assert.Empty(final.GetProperty("state").GetProperty("entries").EnumerateArray());
         Assert.Empty(telegram.Sent);
-        output.WriteLine("review first HTTP 200, replay 400, second 200: " + final.GetRawText());
     }
 
     [Fact]
@@ -503,13 +491,14 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         private PilotSettings settings;
         public string DataPath => settings.DataPath;
-        public Sandbox(StaffAccount[]? additionalStaff = null)
+        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null)
         {
             Directory.CreateDirectory(root);
             settings = new PilotSettings
             {
                 DataPath = Path.Combine(root, "store"),
                 Staff = [OwnerAccount, .. additionalStaff ?? []],
+                ReviewQueue = reviewPolicy ?? new(),
                 Telegram = new("12345:" + new string('x', 30)),
                 Ollama = new("synthetic-model", 12434, 180)
             };
@@ -530,9 +519,19 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
             File.WriteAllText(Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG")!, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         }
         public WebApplicationFactory<Program> Host(FakeTelegram telegram, HttpMessageHandler model, Func<byte[], CancellationToken, Task<string?>>? ocr = null,
-            bool approve = true, ILocalTranscript? transcript = null) =>
+            bool approve = true, ILocalTranscript? transcript = null, TimeProvider? clock = null, ReceiptReader? receiptReader = null) =>
             new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             {
+                if (clock is not null)
+                {
+                    services.RemoveAll<TimeProvider>();
+                    services.AddSingleton(clock);
+                }
+                if (receiptReader is not null)
+                {
+                    services.RemoveAll<ReceiptReader>();
+                    services.AddSingleton(receiptReader);
+                }
                 if (approve)
                 {
                     services.RemoveAll<ISensitiveApproval>();

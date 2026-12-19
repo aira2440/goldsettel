@@ -142,7 +142,7 @@ public sealed partial class BaselineTests
     [InlineData("tracking: 00041", "00041")]
     public async Task S09TrackingContractDoesNotBypassLegacySingleMessagePosting(string line, string? expected)
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new Sandbox(reviewPolicy: new(true, 60, new() { [Owner] = 2 }));
         using var pilot = new Pilot(PilotSettings.Load(AppContext.BaseDirectory));
         var when = DateTimeOffset.FromUnixTimeSeconds(Sent);
         var account = pilot.AddIncoming(Group12, 700, CustomerSender, "text", "synthetic", when, null, null, "", null)!;
@@ -163,7 +163,11 @@ public sealed partial class BaselineTests
             Assert.Equal(expected, slip.Fields["tracking"]);
             Assert.Equal(100L, slip.AmountIrr);
         });
-        Assert.Throws<PilotException>(() => pilot.Review(new(row.Id, order.Id, 10, "DEMO-4821", "TESTBANK", "MOCK", "00041", Day, "17:25")));
+        var review = Assert.Single(pilot.Queue(OwnerAccount, new(null, null, null, null, null, null)).Take(1));
+        Assert.Equal(expected, review.Tracking);
+        var claimed = pilot.ChangeReview(OwnerAccount, row.Id, new(review.SlipId, review.Version, "claim"));
+        Assert.Throws<PilotException>(() => pilot.ChangeReview(OwnerAccount, row.Id, new(claimed.SlipId,
+            claimed.Version, "recheck", Reason: "synthetic", OrderId: order.Id)));
         Assert.Empty(pilot.Snapshot().Entries);
         Assert.Equal(0L, Assert.Single(pilot.Snapshot().Orders).Paid);
         var disabled = new ReceiptReader(new(ReceiptReaderEnabled: false), new FixtureDocument(), new FixtureVision([]));

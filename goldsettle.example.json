@@ -12,6 +12,11 @@
     "port": 5182
   },
   "dataPath": "pilot-data",
+  "reviewQueue": {
+    "enabled": false,
+    "leaseSeconds": 0,
+    "capacity": {}
+  },
   "ocr": {
     "tesseractPath": "",
     "timeoutSeconds": 20,

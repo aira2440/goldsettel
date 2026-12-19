@@ -11,7 +11,7 @@ sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string 
     int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false, bool Quarantined = false, int Revision = 0, int Binding = 1,
     DateTimeOffset? ReceivedAt = null, long? ReplyTo = null, int? QuestionSourceId = null, string? Source = null,
     string? MediaState = null, string? Mime = null, int? MediaBytes = null, string? StorageDigest = null,
-    string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null, ReceiptReading[]? ReceiptReadings = null);
+    string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null, ReceiptReading[]? ReceiptReadings = null, ReviewCase[]? Reviews = null);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
     int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false);
 sealed record Entry(int MessageId, int OrderId, string Bank, string Method, string Reference, string Day, long Amount,
@@ -39,7 +39,7 @@ sealed record PilotState
 }
 sealed record Delivery(Order Order, Entry Entry);
 
-sealed class Pilot : IDisposable
+sealed partial class Pilot : IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly string[] Customers = ["12", "21"];
@@ -64,6 +64,8 @@ sealed class Pilot : IDisposable
     public Pilot(PilotSettings settings, TimeProvider? clock = null)
     {
         settings.ValidateStaff();
+        reviewPolicy = settings.ReviewQueue;
+        reviewStaff = settings.Staff;
         staff = settings.Staff.Select(x => x.TelegramId).ToHashSet();
         configuredOwner = settings.Staff.SingleOrDefault(x => x.Role == StaffRole.Owner)?.TelegramId;
         this.clock = clock ?? TimeProvider.System;
@@ -655,7 +657,8 @@ sealed class Pilot : IDisposable
     {
         return WithMessage(actor, id, row =>
         {
-            if (row.Edited || row.Quarantined || row.Kind is not ("photo" or "document") || row.Digest is null)
+            if (row.Edited || row.Quarantined || row.Status == "booked" || state.Entries.Any(entry => entry.MessageId == row.Id) ||
+                row.Kind is not ("photo" or "document") || row.Digest is null)
                 throw new PilotException("اصل این فیش برای خواندن دوباره در دسترس نیست.");
             return (row, Originals.Read(row) ?? throw new PilotException("اصل فایل قابل بازیابی نیست."));
         });
@@ -665,8 +668,8 @@ sealed class Pilot : IDisposable
     {
         return WithMessage(actor, original.Id, row =>
         {
-            if (row != original || row.Edited || row.Quarantined ||
-                row.Id != reading.AttachmentId || row.Digest != reading.OriginalDigest || row.Revision != reading.SourceRevision)
+            if (row != original || row.Edited || row.Quarantined || row.Status == "booked" ||
+                state.Entries.Any(entry => entry.MessageId == row.Id) || row.Id != reading.AttachmentId || row.Digest != reading.OriginalDigest || row.Revision != reading.SourceRevision)
                 throw new PilotException("در زمان خواندن، وضعیت مدرک تغییر کرد.");
             var versions = AppendReceipt(row, reading);
             SaveSecurity(() =>
@@ -825,64 +828,6 @@ sealed class Pilot : IDisposable
             state.Orders[i] = order with { TelegramMessage = message, SendStatus = status };
             Log("order_delivery", order.PayerChat, message, status);
             Save();
-        }
-    }
-
-    internal Entry Review(ReviewInput input)
-    {
-        lock (gate)
-        {
-            var row = state.Messages.FirstOrDefault(x => x.Id == input.MessageId);
-            var order = state.Orders.FirstOrDefault(x => x.Id == input.OrderId);
-            if (row is null || order is null || row.Quarantined || row.Mode == "manual" || row.Kind == "voice" || order.Quarantined || order.EvidenceChanged || row.Status != "review" || row.Edited || row.Customer != order.Payer
-                || row.OrderId is int linked && linked != order.Id || row.Intent is not ("receipt" or "unclear")
-                || (row.Mode == "live") != (order.PayerChat is not null)
-                || row.Mode == "live" && (row.File is null || row.ChatId != order.PayerChat))
-                throw new PilotException("فیش و دستور با هم سازگار نیستند یا فیش آماده بررسی نیست.");
-            if (row.ReceiptReadings is { Length: > 0 })
-                throw new PilotException("شواهد ناحیه‌ای فیش برای بررسی دستی نگه داشته شد. مسیر آزمایشی تک‌فیش امکان تأیید آن را ندارد.");
-            if (input.PaymentDay != order.Day || !TimeOnly.TryParseExact(input.PaymentTime, "HH:mm",
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out var paidTime))
-                throw new PilotException("تاریخ پرداخت باید با سررسید دستور منطبق و ساعت معتبر باشد.");
-            if (string.IsNullOrWhiteSpace(input.Bank) || string.IsNullOrWhiteSpace(input.Method)
-                || input.Reference is null || !Regex.IsMatch(input.Reference, "^[0-9]{4,24}$") || input.Destination != order.Destination
-                || input.AmountToman <= 0)
-                throw new PilotException("مبلغ، مقصد، بانک، روش و پیگیری خوانا را از اصل فیش کنترل کنید.");
-            string? blocked = null;
-            if (state.Entries.Any(x => !x.Quarantined && x.Bank == input.Bank && x.Method == input.Method && x.Reference == input.Reference
-                && x.Day == input.PaymentDay && x.Amount == input.AmountToman && x.Destination == input.Destination))
-                blocked = "duplicate";
-            else if (paidTime >= new TimeOnly(18, 0) || input.AmountToman > order.Amount - order.Paid)
-                blocked = "extra";
-            else if (row.Mode == "live")
-            {
-                var sent = row.SentAt.ToOffset(Tehran);
-                if (DateOnly.FromDateTime(sent.DateTime).ToString("yyyy-MM-dd") != input.PaymentDay
-                    || TimeOnly.FromDateTime(sent.DateTime) >= new TimeOnly(18, 0))
-                    blocked = "late";
-                else if (TimeOnly.FromDateTime(sent.DateTime) < paidTime)
-                    throw new PilotException("زمان واریز بعد از زمان دریافت پیام است. مدرک را بررسی کنید.");
-            }
-            if (blocked is not null)
-            {
-                state.Messages[row.Id - 1] = row with { Status = blocked, OrderId = order.Id };
-                Log("receipt_review", row.ChatId, row.MessageId, blocked);
-                Save();
-                throw new PilotException(blocked switch
-                {
-                    "duplicate" => "این پرداخت تکراری است. وضعیت در صف ثبت شد.",
-                    "extra" => "اضافه‌واریزی به صف رسیدگی رفت.",
-                    _ => "فیش دیرهنگام به صف رسیدگی رفت."
-                });
-            }
-            var entry = new Entry(row.Id, order.Id, input.Bank, input.Method, input.Reference, input.PaymentDay,
-                input.AmountToman, input.Destination, $"M-{row.Id:D5}-D", $"M-{row.Id:D5}-C", order.Payer, order.Receiver);
-            state.Entries.Add(entry);
-            state.Orders[order.Id - 1] = order with { Paid = order.Paid + input.AmountToman };
-            state.Messages[row.Id - 1] = row with { Status = "booked", OrderId = order.Id };
-            Log("booked", row.ChatId, row.MessageId, $"{entry.DebtDoc} / {entry.CreditDoc}");
-            Save();
-            return entry;
         }
     }
 

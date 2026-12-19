@@ -122,7 +122,8 @@ function App() {
   const queue = state.messages.filter(item => showAll || !['ignored','ordered','booked'].includes(item.status));
   const orderTotal = state.orders.reduce((sum,item) => sum + item.amount, 0);
   const paid = state.orders.reduce((sum,item) => sum + item.paid, 0);
-  const actions = {inbox:'صف پیام‌ها',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
+  const actions = {inbox:'صف پیام‌ها',reviews:'صف بررسی فیش',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
+  if (data.role==='accountant') delete actions.reviews;
   if (data.role && data.role!=='owner') {delete actions.groups;delete actions.activity;}
   const openRow = id => {setTab('inbox');setSelected(id);setError('');setNotice('');};
   const canOwn = !data.role || data.role==='owner';
@@ -228,6 +229,7 @@ function App() {
             </form></article>)}</div>
           {link && <p className="note">برای مشتری {link.customer}، با حساب مالک این فرمان را در گفت‌وگوی خصوصی با ربات بفرستید. کد پنج دقیقه اعتبار دارد.<br/><bdi><code>/bind {link.code}</code></bdi></p>}
         </div></section>}
+      {tab==='reviews' && <ReviewQueue headers={headers} state={state} initialMessage={selected} download={download}/>}
       {tab==='activity' && <section className="panel"><div className="panel-head"><h2>سابقه ارسال و دریافت</h2></div>
         {state.activity.length ? <Table head={['زمان تهران','عملیات','شناسه گروه','شناسه پیام','نتیجه']}>
         {[...state.activity].reverse().map((item,i)=><tr key={i}><td>{currentTime(item.at)}</td><td>{label(item.kind)}</td>
@@ -248,9 +250,8 @@ function App() {
           {row.edited && <p className="error">پیام ویرایش شده است. پیش از هر اقدام، نسخه جدید را در تلگرام بررسی کنید.</p>}
           {canOwn && !multipleSlipRegions && row.mode!=='manual' && row.kind!=='voice' && !['pending','failed','retry'].includes(row.mediaState) && row.status==='review' && !row.quarantined && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
             <OrderForm key={row.id} row={row} proposal={data.proposalFilling?proposal:null} draft={draft} onEdit={fields=>updateDraft(row.id,fields)} groups={state.groups.filter(group=>group.customer!==row.customer && state.bindings?.some(binding=>binding.chatId===group.chatId && !binding.revokedAt))} busy={busy} onSave={input=>post('order',input,'دستور آزمایشی ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
-          {!row.receiptReadings?.length && row.mode!=='manual' && row.kind!=='voice' && row.status==='review' && !row.quarantined && !row.edited && (row.intent==='receipt' || row.file && row.intent==='unclear') &&
-            <ReviewForm key={row.id} row={row} orders={state.orders} busy={busy}
-              onSave={input=>post('review',input,'دو سند ماک ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
+          {!row.quarantined && !row.edited && (row.intent==='receipt' || row.receiptReadings?.length>0) && actions.reviews &&
+            <Button onClick={()=>setTab('reviews')}>باز کردن صف بررسی فیش</Button>}
           {row.mode==='live' && !row.quarantined && !row.edited && row.status==='review' && <form className="entryform" onSubmit={event=>{
             event.preventDefault();const f=new FormData(event.currentTarget);
             void post('question',{messageId:row.id,text:f.get('question')},'پرسش در پاسخ به پیام اصلی ارسال شد.');
@@ -334,25 +335,201 @@ function OrderForm({row,proposal,draft,onEdit,groups,onSave,busy}) {
     <Button primary type="submit" disabled={busy}>تأیید و رزرو آزمایشی</Button>
   </form>;
 }
-function ReviewForm({row,orders,onSave,busy}) {
-  const candidates=orders.filter(order=>!order.quarantined && order.payer===row.customer && (!row.orderId||row.orderId===order.id)
-    && (row.mode==='live')===Boolean(order.payerChat));
-  if(!candidates.length) return <p className="note">ابتدا دستور پرداخت مرتبط را ثبت کنید.</p>;
-  const example=row.mode==='sample';
-  const first=candidates[0];
-  const sample1=row.raw?.includes('00041');
-  return <form className="entryform" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
-    onSave({...fields(f,['destination','bank','method','reference','paymentDay','paymentTime']),
-      orderId:number(f.get('orderId')),messageId:row.id,amountToman:number(f.get('amountToman'))});}}>
-    <h3>تأیید دستی فیش و ثبت دو سند ماک</h3>
-    <div className="form-grid"><label>دستور مرتبط<select name="orderId">{candidates.map(order=><option key={order.id} value={order.id}>GS-{order.id} · {money(order.amount-order.paid)} باقی‌مانده</option>)}</select></label>
-    <label>مبلغ، تومان<input name="amountToman" inputMode="numeric" required defaultValue={example?(sample1?'300000000':'500000000'):''}/></label>
-    <label>مقصد فیش<input name="destination" required defaultValue={example?first.destination:''}/></label>
-    <label>بانک<input name="bank" required defaultValue={example?'TESTBANK':''}/></label><label>روش انتقال<input name="method" required defaultValue={example?'MOCK':''}/></label>
-    <label>شماره پیگیری<input name="reference" inputMode="numeric" required defaultValue={example?(sample1?'00041':'00042'):''}/></label>
-    <label>تاریخ واریز<input name="paymentDay" type="date" required defaultValue={example?first.day:''}/></label>
-    <label>ساعت واریز تهران<input name="paymentTime" type="time" required defaultValue={example?(sample1?'17:30':'17:45'):''}/></label></div>
-    <Button primary type="submit" disabled={busy}>ثبت دو سند ماک</Button>
-  </form>;
+const reviewFields = {bank:'بانک',method:'روش انتقال',amount:'مبلغ (ریال)',destination:'مقصد',
+  date:'تاریخ بانک (میلادی)',time:'ساعت بانک (تهران)',tracking:'شماره پیگیری',depositor:'نام واریزکننده'};
+const reviewLabels = {
+  open:'در صف', unreadable:'ناخوانا یا ناقص', readable:'خوانا', late:'ارسال دیرهنگام',
+  cross_day_hold:'توقف در مرز ۱۸:۰۰', after_cutoff_review:'پرداخت بعد از مرز زمانی',
+  before_cutoff:'پرداخت قبل از مرز زمانی', unknown:'نامشخص', not_booked:'ثبت مالی نشده',
+  rejected:'رد شد', reviewed_pending_validation:'بررسی‌شده، در انتظار اعتبارسنجی',
+  evidence_requested:'مدرک درخواست شده', escalated:'ارجاع شده', follow_up:'نیازمند پیگیری',
+  bank_reference:'شماره مرجع بانک', transaction_id:'شناسه تراکنش', claim:'برداشت از صف',
+  save_field:'اصلاح', confirm_depositor:'تأیید واریزکننده', approve_substitute:'تأیید مرجع جایگزین',
+  transfer:'واگذاری', recheck:'اجرای مجدد کنترل‌ها', request_evidence:'درخواست مدرک',
+  escalate:'ارجاع', reject:'رد پرونده', operator:'اپراتور', unassigned:'بدون مسئول'
+};
+const reviewLabel = key => reviewLabels[key] ?? key ?? '—';
+const reviewKey = item => JSON.stringify([item.messageId,item.slipId]);
+
+function ReviewQueue({headers,state,initialMessage,download}) {
+  const [items,setItems] = useState([]);
+  const [filter,setFilter] = useState('');
+  const [selected,setSelected] = useState(null);
+  const [error,setError] = useState('');
+  const [busy,setBusy] = useState(false);
+  const loaded = useRef(0);
+  const cropRequest = useRef(0);
+  const [crop,setCrop] = useState(null);
+  const item = items.find(row=>reviewKey(row)===selected) ??
+    (!selected && initialMessage ? items.find(row=>row.messageId===initialMessage) : null);
+  const source = state.messages.find(row=>row.id===item?.messageId);
+
+  async function load(query, signal) {
+    const id = ++loaded.current;
+    try {
+      const response = await fetch('/api/review/queue?'+query,{headers,cache:'no-store',signal});
+      if (!response.ok) throw new Error('خواندن صف بررسی ممکن نیست.');
+      const rows = await response.json();
+      if (id===loaded.current) setItems(rows);
+    } catch (problem) {
+      if (id===loaded.current && !signal?.aborted) setError(problem.message);
+    }
+  }
+
+  useEffect(()=>{
+    const request = new AbortController();
+    const update = ()=>load(filter,request.signal);
+    update();
+    const timer = setInterval(update,5000);
+    return ()=>{clearInterval(timer);request.abort();++loaded.current;};
+  },[filter]);
+
+  useEffect(()=>{
+    setCrop(null);
+    return ()=>{++cropRequest.current;};
+  },[item?.messageId,item?.slipId,item?.version]);
+  useEffect(()=>()=>{if(crop) URL.revokeObjectURL(crop);},[crop]);
+
+  async function preview() {
+    const request = ++cropRequest.current;
+    try {
+      const args=new URLSearchParams({slipId:item.slipId,version:item.version});
+      const result=await fetch('/api/review/queue/'+item.messageId+'/crop?'+args,{headers,cache:'no-store'});
+      if(!result.ok) throw new Error('برش این نسخه در دسترس نیست.');
+      const blob=await result.blob();
+      if(request===cropRequest.current) setCrop(URL.createObjectURL(blob));
+    } catch(problem) {if(request===cropRequest.current) setError(problem.message);}
+  }
+
+  async function act(action,form) {
+    setBusy(true);setError('');++loaded.current;
+    const values=Object.fromEntries(new FormData(form));
+    // Keep references and staff IDs exact strings and interpretation of dates explicit.
+    const followUpAt=values.followUpAt && values.followUpAt+':00+03:30';
+    const command={...values,slipId:item.slipId,expectedVersion:item.version,action,
+      completeUnmappedReference:values.completeUnmappedReference==='on',
+      orderId:values.orderId?Number(values.orderId):null,followUpAt:followUpAt||null};
+    if (action==='save_field' && ['amount','date','time'].includes(values.field)) command.value=digit(values.value);
+    try {
+      const result=await fetch('/api/review/queue/'+item.messageId,{method:'POST',
+        headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(command)});
+      const body=await result.json().catch(()=>({}));
+      if(!result.ok) throw new Error(body.error || 'عملیات صف مجاز نیست یا انجام نشد.');
+      setSelected(reviewKey(body));
+      setItems(previous=>previous.map(row=>reviewKey(row)===reviewKey(body)?body:row));
+    } catch(problem) {setError(problem.message);}
+    finally {await load(filter);setBusy(false);}
+  }
+
+  const submit=(action)=>event=>{event.preventDefault();void act(action,event.currentTarget);};
+  const workflow = ['request_evidence','escalate','follow_up','reject'];
+  return <section className="panel">
+    <div className="panel-head"><h2>صف بررسی فیش</h2></div>
+    <div className="padded">
+      {error && <p className="error" role="alert">{error}</p>}
+      <form className="entryform" onSubmit={event=>{
+        event.preventDefault();setError('');
+        const query = new URLSearchParams();
+        for (const [key,value] of new FormData(event.currentTarget)) if(value.trim())
+          query.set(key,['group','amountIrr','owner'].includes(key)?digit(value.trim()):value.trim());
+        setFilter(query.toString());
+      }}>
+        <div className="form-grid">
+          <label>شناسهٔ گروه<input name="group"/></label><label>بانک<input name="bank"/></label>
+          <label>مبلغ، ریال<input name="amountIrr" inputMode="numeric"/></label>
+          <label>تاریخ بانک<input name="day" type="date"/></label>
+          <label>علت یا وضعیت<select name="cause"><option value="">همه</option>
+            {['unreadable','late','cross_day_hold','after_cutoff_review','evidence_requested','escalated','follow_up','reviewed_pending_validation','rejected']
+              .map(value=><option key={value} value={value}>{reviewLabel(value)}</option>)}
+          </select></label>
+          <label>شناسهٔ مسئول یا بدون مسئول<input name="owner" placeholder="unassigned"/></label>
+        </div>
+        <Button type="submit">پالایش صف</Button>
+        <Button type="button" onClick={()=>{setFilter('');void load('');}}>بارخوانی همه</Button>
+      </form>
+      {items.length>0 ? <Table head={['پرونده','گروه / بانک','مبلغ','خوانایی','زمان پرداخت','مهلت تهران','وضعیت بررسی','مسئول']}>
+        {items.map(row=><tr key={reviewKey(row)}>
+          <td><Button onClick={()=>{setSelected(reviewKey(row));setError('');}}>فیش {fa.format(row.messageId)}</Button></td>
+          <td><bdi>{row.group}</bdi> · {row.bank??'—'}</td>
+          <td>{row.amountIrr ? fa.format(BigInt(row.amountIrr))+' ریال' : '—'}</td>
+          <td>{reviewLabel(row.readability)}</td><td>{reviewLabel(row.timing)}</td>
+          <td>{currentTime(row.followUpAt??row.deadline)}</td><td>{reviewLabel(row.status)}</td>
+          <td><bdi>{row.owner??'—'}</bdi></td>
+        </tr>)}
+      </Table> : <p className="empty">فیشی در این محدوده نیست.</p>}
+      {item && <div className="entryform" key={reviewKey(item)}>
+        <h3>فیش {fa.format(item.messageId)} · نسخهٔ مدرک {fa.format(item.sourceRevision)} / خوانش {fa.format(item.readingVersion)}</h3>
+        <p>ثبت مالی {reviewLabel(item.booking)} · وصول بانک {reviewLabel(item.collection)}</p>
+        <p>وضعیت {reviewLabel(item.status)} · پایان واگذاری {currentTime(item.claimExpires)}</p>
+        {source?.text && <pre dir="auto">{source.text}</pre>}
+        {source?.raw && <pre dir="auto">{source.raw}</pre>}
+        {source?.file && <Button onClick={()=>download(item.messageId)}>دریافت اصل پیوست</Button>}
+        {item.slipId!=='original' && <Button onClick={preview}>نمایش تصویر برش</Button>}
+        {crop && <img src={crop} alt="تصویر ناحیهٔ فیش" style={{maxWidth:'100%'}}/>}
+        {source?.receiptReadings?.length>0 && <ReceiptDetails readings={source.receiptReadings}/>}
+        <p>نام در اصل <bdi>{item.originalDepositor??'نامشخص'}</bdi> · نام فعلی <bdi>{item.depositor??'نامشخص'}</bdi></p>
+        <p>تأیید انسانی {item.depositorApproval ? <><bdi>{item.depositorApproval.actor}</bdi> · {currentTime(item.depositorApproval.at)} · {item.depositorApproval.source}</> : 'ثبت نشده'}</p>
+        <p>{reviewLabel(item.substitute?.label ?? null)==='—' ? 'پیگیری' : reviewLabel(item.substitute.label)} <bdi>{item.tracking??'نامشخص'}</bdi></p>
+        {Object.keys(item.fields).length>0 && <Table head={['فیلد','مقدار دستی','منبع']}>{Object.entries(item.fields).map(([field,entry])=>
+          <tr key={field}><td>{reviewFields[field]}</td><td><bdi>{entry.value}</bdi></td><td>{entry.source}</td></tr>)}</Table>}
+        {item.history.length>0 && <details><summary>سابقهٔ بررسی و واگذاری</summary>
+          <Table head={['عملیات','پیش از تغییر','پس از تغییر','منبع','دلیل','عامل','زمان']}>
+            {item.history.map(event=><tr key={event.version}><td>{reviewLabel(event.action)} {reviewFields[event.field]}</td>
+              <td><bdi>{reviewLabel(event.before)}</bdi></td><td><bdi>{reviewLabel(event.after)}</bdi></td>
+              <td>{reviewLabel(event.source)}</td><td>{event.reason}</td><td><bdi>{event.actor}</bdi></td><td>{currentTime(event.at)}</td></tr>)}
+          </Table>
+        </details>}
+        {item.canClaim && <form onSubmit={submit('claim')}><Button primary type="submit" disabled={busy}>برداشت فیش</Button></form>}
+        {item.canEdit && <div key={item.version}>
+          <form className="entryform" onSubmit={submit('save_field')}>
+            <h4>اصلاح یک فیلد</h4>
+            <div className="form-grid">
+              <label>فیلد<select name="field">{Object.entries(reviewFields).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+              <label>مقدار<input name="value" required maxLength={500}/></label>
+              <label>منبع مدرک<input name="source" required maxLength={500}/></label>
+              <label>دلیل اصلاح<input name="reason" required maxLength={500}/></label>
+            </div><Button type="submit" disabled={busy}>ذخیره اصلاح</Button>
+          </form>
+          {item.fields.depositor && <form className="entryform" onSubmit={submit('confirm_depositor')}>
+            <input name="value" type="hidden" value={item.fields.depositor.value}/>
+            <label>مدرک تأیید نام<input name="source" required maxLength={500}/></label>
+            <label>دلیل تأیید نام<input name="reason" required maxLength={500}/></label>
+            <Button type="submit" disabled={busy}>تأیید صریح نام واریزکننده</Button>
+          </form>}
+          {(!item.tracking || item.substitute) && <details><summary>مرجع جایگزین برای همین فیش</summary>
+            <form onSubmit={submit('approve_substitute')}>
+              <label>برچسب اصل<select name="label"><option value="bank_reference">شماره مرجع بانک</option><option value="transaction_id">شناسه تراکنش</option></select></label>
+              <label>مقدار کامل<input name="value" required maxLength={500}/></label>
+              <label>مدرک مرجع<input name="source" required maxLength={500}/></label>
+              <label>دلیل استثنا<input name="reason" required maxLength={500}/></label>
+              <label><input type="checkbox" name="completeUnmappedReference" required/> مرجع کامل است و فرم نگاشت مصوب ندارد</label>
+              <Button type="submit" disabled={busy}>تأیید مرجع جایگزین</Button>
+            </form></details>}
+          <form className="entryform" onSubmit={submit('recheck')}>
+            <label>دستور مرتبط<select name="orderId" defaultValue={item.orderId??''}>
+              <option value="">هنوز پیوند ندارد</option>
+              {state.orders.filter(order=>!order.quarantined && !order.evidenceChanged && order.payer===item.customer && (
+                item.group==='0' ? order.payerChat==null : String(order.payerChat)===item.group))
+                .map(order=><option key={order.id} value={order.id}>GS-{order.id}</option>)}
+            </select></label>
+            <label>دلیل اجرای دوباره کنترل‌ها<input name="reason" required maxLength={500}/></label>
+            <Button primary type="submit" disabled={busy||!item.canSubmit}>ثبت بررسی و اجرای مجدد کنترل‌ها</Button>
+          </form>
+          <details><summary>پیگیری و واگذاری</summary>
+            <form onSubmit={event=>{
+              event.preventDefault();void act(new FormData(event.currentTarget).get('action'),event.currentTarget);
+            }}>
+              <label>اقدام<select name="action">{[...workflow,...(item.transferTargets.length?['transfer']:[])].map(value=>
+                <option key={value} value={value}>{reviewLabel(value)}</option>)}</select></label>
+              {item.transferTargets.length>0 && <label>مسئول بعدی<select name="target">{item.transferTargets.map(id=><option key={id}>{id}</option>)}</select></label>}
+              <label>موعد پیگیری (تهران)<input name="followUpAt" type="datetime-local"/></label>
+              <label>دلیل اقدام<input name="reason" required maxLength={500}/></label>
+              <Button type="submit" disabled={busy}>ثبت اقدام</Button>
+            </form>
+          </details>
+        </div>}
+      </div>}
+    </div>
+  </section>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

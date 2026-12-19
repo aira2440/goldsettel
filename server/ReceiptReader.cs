@@ -93,6 +93,28 @@ sealed class ReceiptReader(OcrSettings settings, IReceiptDocument document, IRec
             new(attachmentId, digest, revision, 0, ReaderVersion, outcome, pages ?? [], unavailable ?? []);
     }
 
+    internal async Task<byte[]> Crop(byte[] original, Slip slip, CancellationToken ct)
+    {
+        if (Detect(original) is not { } format) throw new PilotException("قالب تصویر قابل نمایش نیست.");
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
+        try
+        {
+            var pages = await document.Render(original, format, limit.Token);
+            var page = pages.SingleOrDefault(x => x.Number == slip.Page);
+            if (page is null) throw new PilotException("صفحهٔ فیش در دسترس نیست.");
+            var (crop, corners) = page.Image.Rectify(slip.Region);
+            if (slip.Rotation != 0) crop = crop.Rotate(slip.Rotation / 90);
+            if (!corners.SequenceEqual(slip.OriginalCorners) || crop.Width != slip.CropWidth || crop.Height != slip.CropHeight)
+                throw new PilotException("تصویر با نسخهٔ ثبت‌شدهٔ برش مطابقت ندارد.");
+            return crop.Bitmap();
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        { throw new PilotException("زمان تولید تصویر برش پایان یافت."); }
+        catch (Exception error) when (error is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or ReceiptToolUnavailable)
+        { throw new PilotException("بازسازی تصویر برش ممکن نشد."); }
+    }
+
     private static string? Detect(ReadOnlySpan<byte> original)
     {
         if (original.StartsWith("%PDF-"u8)) return "application/pdf";

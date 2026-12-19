@@ -10,6 +10,7 @@ internal sealed record PilotSettings
     public PanelSettings Panel { get; init; } = new();
     public TelegramSettings Telegram { get; init; } = new();
     public OllamaSettings Ollama { get; init; } = new();
+    public ReviewPolicy ReviewQueue { get; init; } = new();
     public OcrSettings Ocr { get; init; } = new();
 
     internal static PilotSettings Load(string appDirectory)
@@ -101,6 +102,12 @@ internal sealed record PilotSettings
             Staff.Select(account => account.TelegramId).Distinct().Count() != Staff.Length ||
             Staff.Count(account => account.Role == StaffRole.Owner) > 1)
             throw new PilotException("پیکربندی هویت کارکنان معتبر نیست.");
+        if (ReviewQueue is null || ReviewQueue.Enabled && (ReviewQueue.LeaseSeconds <= 0 ||
+            ReviewQueue.Capacity is null || ReviewQueue.Capacity.Count == 0 ||
+            ReviewQueue.Capacity.Any(limit => limit.Value <= 0 ||
+                !Staff.Any(account => account.TelegramId == limit.Key && account.Role is StaffRole.Owner or StaffRole.Operator))))
+            throw new PilotException("مدت واگذاری و ظرفیت کارکنان صف بررسی را در تنظیمات خصوصی وارد کنید.");
+
     }
 
     private static bool IsInside(string path, string directory)

@@ -91,6 +91,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 403;
         await context.Response.WriteAsJsonAsync(new { error = "دسترسی مجاز نیست." });
     }
+    catch (ReviewConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "نسخه، واگذاری یا ظرفیت صف تغییر کرده است. صف را دوباره بخوانید." });
+    }
     catch (PilotException error)
     {
         if (context.Response.HasStarted) throw;
@@ -209,9 +215,24 @@ app.MapPost("/api/order/{id:int}/send", async (int id, HttpContext context, Pilo
     });
     return Results.Ok();
 }).WithMetadata(ownerSensitive);
+var queueReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator);
+var queueSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator);
+app.MapGet("/api/review/queue", ([AsParameters] ReviewFilter filter, HttpContext context, Pilot pilot) =>
+    pilot.Queue(Actor(context), filter)).WithMetadata(queueReaders);
+app.MapPost("/api/review/queue/{id:int}", (int id, ReviewCommand command, HttpContext context, Pilot pilot) =>
+    pilot.ChangeReview(Actor(context), id, command)).WithMetadata(queueSensitive);
+app.MapGet("/api/review/queue/{id:int}/crop", async (int id, string slipId, long version, HttpContext context,
+    Pilot pilot, ReceiptReader reader, CancellationToken ct) =>
+{
+    var actor = Actor(context);
+    var (slip, original) = pilot.ReviewCrop(actor, id, slipId, version, readOriginal: true);
+    var crop = await reader.Crop(original!, slip, ct);
+    pilot.ReviewCrop(actor, id, slipId, version, readOriginal: false);
+    return Results.File(crop, "image/bmp");
+}).WithMetadata(queueSensitive);
 app.MapPost("/api/review", (ReviewInput input, HttpContext context, Pilot pilot) =>
-    pilot.WithMessage(Actor(context), input.MessageId, _ =>
-        pilot.WithOrder(Actor(context), input.OrderId, _ => pilot.Review(input)))).WithMetadata(reviewSensitive);
+    pilot.ChangeReview(Actor(context), input.MessageId, new(input.SlipId, input.ExpectedVersion, "recheck",
+        Reason: input.Reason, OrderId: input.OrderId))).WithMetadata(queueSensitive);
 app.MapPost("/api/deliver", async (DeliveryInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
     await pilot.WithMessage(Actor(context), input.MessageId, _ =>
@@ -267,8 +288,7 @@ record ManualInput(long ChatId, string Customer, string Source, string? Text, Da
 record BindingInput(long ChatId);
 record OrderInput(int MessageId, string Day, long AmountToman, string Destination, long? PayerChatId = null);
 record DeliveryInput(int MessageId);
-record ReviewInput(int MessageId, int OrderId, long AmountToman, string Destination, string Bank,
-                   string Method, string Reference, string PaymentDay, string PaymentTime);
+record ReviewInput(int MessageId, int? OrderId, string? SlipId, long ExpectedVersion, string? Reason);
 
 record QuestionInput(int MessageId, string Text);
 

@@ -50,6 +50,33 @@ sealed class ReceiptRaster(int width, int height, byte[] rgb)
         return result;
     }
 
+    internal byte[] Bitmap()
+    {
+        const int offset = 54;
+        var stride = (Width * 3 + 3) & ~3;
+        var bytes = new byte[offset + stride * Height];
+        using var writer = new BinaryWriter(new MemoryStream(bytes));
+        writer.Write((ushort)0x4d42);
+        writer.Write(bytes.Length);
+        writer.Write(0);
+        writer.Write(offset);
+        writer.Write(40);
+        writer.Write(Width);
+        writer.Write(-Height);
+        writer.Write((ushort)1);
+        writer.Write((ushort)24);
+        for (var y = 0; y < Height; y++)
+            for (var x = 0; x < Width; x++)
+            {
+                var source = (y * Width + x) * 3;
+                var target = offset + y * stride + x * 3;
+                bytes[target] = rgb[source + 2];
+                bytes[target + 1] = rgb[source + 1];
+                bytes[target + 2] = rgb[source];
+            }
+        return bytes;
+    }
+
     internal bool HasColoredInk(ReceiptBox box)
     {
         var pixels = 0;
