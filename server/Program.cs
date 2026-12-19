@@ -91,6 +91,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 403;
         await context.Response.WriteAsJsonAsync(new { error = "دسترسی مجاز نیست." });
     }
+    catch (ReceiveConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "نسخهٔ درخواست یا کلید افزایش با دادهٔ فعلی سازگار نیست." });
+    }
     catch (ReviewConflict)
     {
         if (context.Response.HasStarted) throw;
@@ -146,8 +152,8 @@ app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, M
     return (object)new
     {
         role = actor.Role.ToString().ToLowerInvariant(),
-        state = new { snapshot.Owner, snapshot.Groups, snapshot.Messages, snapshot.Orders, snapshot.Entries, snapshot.Activity, bindings = isOwner ? snapshot.Bindings : null },
-        telegram = isOwner ? telegram.Status : null, bot = isOwner ? telegram.Username : null, model = isOwner ? reader.Model : null, proposalFilling = settings.Ollama.ProposalFilling,
+        state = new { snapshot.Owner, snapshot.Groups, snapshot.Messages, snapshot.Orders, snapshot.Entries, snapshot.Activity, receiveRequests = snapshot.ReceiveRequests.Select(Pilot.ReceiveView), bindings = isOwner ? snapshot.Bindings : null },
+        telegram = isOwner ? telegram.Status : null, bot = isOwner ? telegram.Username : null, model = isOwner ? reader.Model : null, proposalFilling = settings.Ollama.ProposalFilling, receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled,
         receive = isOwner ? new
         {
             health.LastPoll, health.Error, pending = snapshot.PendingTelegram.Count,
@@ -198,13 +204,17 @@ app.MapPost("/api/message/{id:int}/analyse-receipt", async (int id, HttpContext 
     var reading = await reader.Read(bytes, row.Mime, row.Digest!, row.Revision, ct, row.Id);
     return pilot.SaveReceiptAnalysis(actor, row, reading);
 }).WithMetadata(reviewSensitive);
-app.MapPost("/api/order", async (OrderInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
-{
-    var order = pilot.WithMessage(Actor(context), input.MessageId, _ => pilot.CreateOrder(input));
-    if (order.PayerChat is long chat && telegram.Enabled)
-        await pilot.WithOrder(Actor(context), order.Id, _ => telegram.SendOrder(pilot, order, chat, ct));
-    return order;
-}).WithMetadata(ownerSensitive);
+var receiveReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator);
+var receiveWriters = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator);
+app.MapPost("/api/order", (OrderInput input, HttpContext context, Pilot pilot) =>
+    pilot.SaveLegacyDraft(Actor(context), input)).WithMetadata(ownerSensitive);
+app.MapGet("/api/receive-requests", (HttpContext context, Pilot pilot) =>
+    new { requests = pilot.ReceiveRequestsFor(Actor(context)), approvalsEnabled = settings.ReceiveApprovalsEnabled })
+    .WithMetadata(receiveReaders);
+app.MapPost("/api/receive-requests", (ReceiveDraft input, HttpContext context, Pilot pilot) =>
+    pilot.CreateReceiveRequest(Actor(context), input)).WithMetadata(receiveWriters);
+app.MapPost("/api/receive-requests/{id:int}", (int id, ReceiveChange change, HttpContext context, Pilot pilot) =>
+    pilot.ChangeReceiveRequest(Actor(context), id, change)).WithMetadata(receiveWriters);
 app.MapPost("/api/order/{id:int}/send", async (int id, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
     await pilot.WithOrder(Actor(context), id, order =>

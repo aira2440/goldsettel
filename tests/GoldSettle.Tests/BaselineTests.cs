@@ -76,7 +76,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         using (var pilot = new Pilot(new PilotSettings { DataPath = sandbox.DataPath, Staff = [OwnerAccount] }))
         {
             pilot.AddOfflineSample();
-            pilot.CreateOrder(new(1, Day, 800_000_000, "DEMO-4821"));
+            LegacyOrderFixture.Add(pilot, new(1, "12", "21", Day, 800_000_000, 0, "DEMO-4821", 1, null, null));
         }
         // Seed a recorded legacy posting to verify S05 migration without invoking the removed posting path.
         var legacy = JsonSerializer.Deserialize<PilotState>(File.ReadAllText(path), json)!;
@@ -177,7 +177,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         using var denied = await client.PostAsJsonAsync("/api/review", first);
         Assert.Equal(HttpStatusCode.Conflict, denied.StatusCode);
         var final = await State(client);
-        Assert.Equal(0L, final.GetProperty("state").GetProperty("orders")[0].GetProperty("paid").GetInt64());
+        Assert.Empty(final.GetProperty("state").GetProperty("orders").EnumerateArray());
         Assert.Empty(final.GetProperty("state").GetProperty("entries").EnumerateArray());
         Assert.Empty(telegram.Sent);
     }
@@ -440,11 +440,10 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         Assert.Equal(2, pilot.Snapshot().Groups.Count(group => group.Title == "Same"));
         pilot.Analyse(first.Id, "account", "fixture", null, null, null);
         pilot.Analyse(second.Id, "account", "fixture", null, null, null);
-        var receiver = pilot.CreateOrder(new(first.Id, "2026-01-15", 10, "DEMO-4821"));
-        Assert.Throws<PilotException>(() => pilot.CreateOrder(new(second.Id, "2026-01-15", 10, "DEMO-4821")));
-        var payer = pilot.CreateOrder(new(second.Id, "2026-01-15", 10, "DEMO-4821", -3301));
-        Assert.Equal(receiver.Receiver, payer.Payer);
-        Assert.Equal(-3301, payer.PayerChat);
+        pilot.SaveLegacyDraft(OwnerAccount, new(first.Id, "2026-01-15", 10, "DEMO-4821"));
+        pilot.SaveLegacyDraft(OwnerAccount, new(second.Id, "2026-01-15", 10, "DEMO-4821", -3301));
+        Assert.Empty(pilot.Snapshot().Orders);
+        var payer = LegacyOrderFixture.Add(pilot, new(1, "21", "12", "2026-01-15", 10, 0, "DEMO-4821", second.Id, Group21, -3301));
         Assert.False(pilot.StartOrderSend(payer.Id, Group12));
         Assert.Equal("12", pilot.AddIncoming(-3301, 963, Owner, "text", "rename", clock.Now, null, null, "", null, title: "Renamed")!.Customer);
         pilot.Revoke(OwnerAccount, -3301);
@@ -491,7 +490,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         private PilotSettings settings;
         public string DataPath => settings.DataPath;
-        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null)
+        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false)
         {
             Directory.CreateDirectory(root);
             settings = new PilotSettings
@@ -499,6 +498,8 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                 DataPath = Path.Combine(root, "store"),
                 Staff = [OwnerAccount, .. additionalStaff ?? []],
                 ReviewQueue = reviewPolicy ?? new(),
+                ReceiveApprovalsEnabled = receiveApprovals,
+                ReceiveBanks = ReceiveBankFixture,
                 Telegram = new("12345:" + new string('x', 30)),
                 Ollama = new("synthetic-model", 12434, 180)
             };

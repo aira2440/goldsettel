@@ -147,7 +147,7 @@ public sealed partial class BaselineTests
         var when = DateTimeOffset.FromUnixTimeSeconds(Sent);
         var account = pilot.AddIncoming(Group12, 700, CustomerSender, "text", "synthetic", when, null, null, "", null)!;
         pilot.CompleteTelegram(pilot.NextTelegramJob(false)!, "account", "synthetic", null, null);
-        var order = pilot.CreateOrder(new(account.Id, Day, 100, "DEMO-4821"));
+        var order = LegacyOrderFixture.Add(pilot, new(1, "12", "21", Day, 100, 0, "DEMO-4821", account.Id, Group12, Group21));
         var row = pilot.AddIncoming(Group21, 701, CustomerSender, "document", "", when, null, "synthetic", ".pdf", null)!;
         var job = pilot.NextTelegramJob(true)!;
         var bytes = "%PDF-synthetic"u8.ToArray();

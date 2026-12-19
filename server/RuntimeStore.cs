@@ -113,6 +113,7 @@ internal sealed class RuntimeStore : IDisposable
         {
             Owner = check.OwnerId is null ? null : Number(check.OwnerId), Bot = check.BotId is null ? null : Number(check.BotId), Offset = Number(check.Cursor),
             Bindings = projection?.Bindings ?? [],
+            ReceiveRequests = projection?.ReceiveRequests ?? [],
             Groups = projection?.Groups ?? db.Channels.AsNoTracking().ToList().Select(x => new Group(x.CustomerId, Number(x.Id), x.Title, members.Where(m => m.ChannelId == x.Id).Select(m => Number(m.UserId)).ToList())).OrderBy(x => x.Customer).ToList(),
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Order>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Paid = StoreUnits.ToToman(x.PaidIrr), Quarantined = x.Quarantined, SendStatus = x.Quarantined ? "held" : Decode<Order>(x.Evidence).SendStatus }).ToList(),
@@ -171,7 +172,7 @@ internal sealed class RuntimeStore : IDisposable
             }
             checkpoint.BotId = state.Bot is long b ? Id(b) : null;
             checkpoint.MediaProjection = Encode(state.MediaReferences);
-            checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups));
+            checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();

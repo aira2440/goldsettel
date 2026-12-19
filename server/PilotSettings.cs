@@ -10,6 +10,8 @@ internal sealed record PilotSettings
     public PanelSettings Panel { get; init; } = new();
     public TelegramSettings Telegram { get; init; } = new();
     public OllamaSettings Ollama { get; init; } = new();
+    public bool ReceiveApprovalsEnabled { get; init; }
+    public Dictionary<string, string> ReceiveBanks { get; init; } = new(StringComparer.Ordinal);
     public ReviewPolicy ReviewQueue { get; init; } = new();
     public OcrSettings Ocr { get; init; } = new();
 
@@ -76,6 +78,9 @@ internal sealed record PilotSettings
             throw new PilotException("زمان انتظار Telegram باید ۲۵ تا ۶۰۰، و Ollama و OCR باید ۱ تا ۶۰۰ ثانیه باشد.");
 
         settings.ValidateStaff();
+        if (settings.ReceiveBanks is null || settings.ReceiveBanks.Any(pair =>
+            !Regex.IsMatch(pair.Key, @"\A(?:iban:[0-9]{3}|card:[0-9]{6})\z") || string.IsNullOrWhiteSpace(pair.Value)))
+            throw new PilotException("نگاشت بانک باید نام بانک و پیشوند معتبر شبا یا کارت داشته باشد.");
         var dataPath = Path.GetFullPath(string.IsNullOrWhiteSpace(settings.DataPath)
             ? "pilot-data" : settings.DataPath, appDirectory);
         if (IsInside(dataPath, publicDirectory))

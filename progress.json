@@ -8,7 +8,7 @@
   {"id": "S09", "requires": ["S07"], "status": "done"},
   {"id": "S10", "requires": ["S07"], "status": "done"},
   {"id": "S03", "requires": ["S01"], "status": "done"},
-  {"id": "S12", "requires": ["S08", "S10"], "status": "todo"},
+  {"id": "S12", "requires": ["S08", "S10"], "status": "done"},
   {"id": "S13", "requires": ["S03", "S06"], "status": "todo"},
   {"id": "S14", "requires": ["S12", "S13"], "status": "todo"},
   {"id": "S15", "requires": ["S14"], "status": "todo"},

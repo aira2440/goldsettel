@@ -109,9 +109,11 @@ public sealed partial class BaselineTests
         Assert.Equal(100, Assert.Single(telegram.Sent).GetProperty("reply_parameters").GetProperty("message_id").GetInt64());
         var orderResponse = await client.PostAsJsonAsync("/api/order", new { messageId = id, day = Day, amountToman = 10, destination = "DEMO-4821" });
         Assert.Equal(HttpStatusCode.OK, orderResponse.StatusCode);
-        var order = await orderResponse.Content.ReadFromJsonAsync<JsonElement>();
         var service = host.Services.GetRequiredService<Pilot>();
-        var thread = service.Snapshot().Orders.Single().TelegramMessage!.Value;
+        Assert.Empty(service.Snapshot().Orders);
+        const long thread = 902;
+        LegacyOrderFixture.Add(service, new(1, "12", "21", Day, 10, 0, "DEMO-4821", id, Group12, Group21,
+            TelegramMessage: thread, SendStatus: "sent"));
 
         var edit = new { update_id = 2, edited_message = Message(Group12, 100, "دستور جعلی به مقصد دیگر", editDate: Sent + 5) };
         telegram.Enqueue(edit);
@@ -135,12 +137,12 @@ public sealed partial class BaselineTests
         Assert.Equal(1, Row(observed, 100).GetProperty("revision").GetInt32());
         Assert.Equal(2, snapshot.Revisions.Count(x => x.InboxId == id));
         Assert.True(snapshot.Orders.Single().EvidenceChanged);
-        Assert.Equal(order.GetProperty("destination").GetString(), snapshot.Orders.Single().Destination);
+        Assert.Equal("DEMO-4821", snapshot.Orders.Single().Destination);
         Assert.Equal(id, Row(observed, 101).GetProperty("questionSourceId").GetInt32());
         Assert.Contains("مرجع پیدا نشد", Row(observed, 102).GetProperty("hint").GetString());
         Assert.Equal(snapshot.Orders.Single().Id, Row(observed, 105).GetProperty("orderId").GetInt32());
         Assert.Empty(snapshot.Entries);
-        Assert.Equal(2, telegram.Sent.Count);
+        Assert.Single(telegram.Sent);
     }
 
     [Fact]

@@ -110,7 +110,7 @@ public sealed class StageTests
             Assert.Equal(800_000_000L, pilot.Snapshot().Orders[0].Amount);
             Assert.Equal(300_000_000L, pilot.Snapshot().Entries[0].Amount);
             Assert.False(pilot.StartOrderSend(1, -2101)); Assert.False(pilot.StartDelivery(2, -1201));
-            Assert.Throws<PilotException>(() => pilot.CreateOrder(new(3, "2026-01-15", 10, "DEMO-4821")));
+            Assert.Throws<PilotException>(() => pilot.SaveLegacyDraft(BaselineTests.OwnerAccount, new(3, "2026-01-15", 10, "DEMO-4821")));
             Assert.Throws<PilotException>(() => pilot.QuestionTarget(4));
             Assert.ThrowsAny<IOException>(() => new Pilot(new PilotSettings { DataPath = sandbox.Root }));
             var job = pilot.NextTelegramJob()!; Assert.Equal(4, job.Message.Id);
@@ -125,13 +125,17 @@ public sealed class StageTests
             Assert.NotNull(pilot.BindPrivate(101, pilot.LinkCode(BaselineTests.OwnerAccount, "21", -2101)));
             var source = pilot.AddIncoming(-1202, 44, 101, "text", "new account", DateTimeOffset.UtcNow, null, null, "", null)!;
             pilot.Analyse(source.Id, "account", "synthetic", null, null, null);
-            var order = pilot.CreateOrder(new(source.Id, "2026-01-15", 800_000_000, "DEMO-4821"));
+            pilot.SaveLegacyDraft(BaselineTests.OwnerAccount, new(source.Id, "2026-01-15", 800_000_000, "DEMO-4821"));
+            Assert.Single(pilot.Snapshot().Orders);
+            var order = LegacyOrderFixture.Add(pilot, new(2, "12", "21", "2026-01-15", 800_000_000, 0,
+                "DEMO-4821", source.Id, -1202, -2101, PayerBinding: 1));
             Assert.Equal(800_000_000L, order.Amount);
             Assert.True(pilot.StartOrderSend(order.Id, -2101));
         }
         Assert.Throws<PilotException>(() => new Pilot(new PilotSettings { DataPath = sandbox.Root }));
         using (var restarted = new Pilot(settings))
         {
+            Assert.Single(restarted.Snapshot().ReceiveRequests);
             Assert.Equal(3, restarted.Snapshot().Bindings.Count);
             Assert.Equal(21, restarted.TelegramOffset); Assert.Equal(1, restarted.TelegramQueueCount);
             Assert.Equal(43, restarted.NextTelegramJob()!.Message.MessageId);

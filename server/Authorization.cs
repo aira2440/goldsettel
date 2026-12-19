@@ -6,7 +6,7 @@ enum StaffRole { Owner, Operator, Accountant, Manager, Support }
 sealed record StaffAccount(long TelegramId, StaffRole Role, string TokenSha256);
 sealed record BindingVersion(long ChatId, string Customer, int Version, long Actor, DateTimeOffset? ValidFrom, DateTimeOffset? RevokedAt = null);
 sealed record LinkChallenge(string Customer, long ChatId, long Actor, DateTimeOffset Expires);
-sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Groups);
+sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Groups, List<ReceiveRequest>? ReceiveRequests = null);
 
 sealed class ScopeDenied : Exception;
 

@@ -174,11 +174,12 @@ public sealed partial class BaselineTests
         var fullId = Row(edited, 210).GetProperty("id").GetInt32();
         using var saved = await client.PostAsJsonAsync("/api/order", new { messageId = fullId, day = Day, destination = "DEMO-0007", amountToman = 42 });
         saved.EnsureSuccessStatusCode();
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/message/{fullId}/analyse", new { })).StatusCode);
         var settled = await State(client);
-        var approved = Assert.Single(settled.GetProperty("state").GetProperty("orders").EnumerateArray());
-        Assert.Equal("DEMO-0007", approved.GetProperty("destination").GetString());
-        Assert.Equal(42, approved.GetProperty("amount").GetInt64());
+        Assert.Empty(settled.GetProperty("state").GetProperty("orders").EnumerateArray());
+        var draft = Assert.Single(settled.GetProperty("state").GetProperty("receiveRequests").EnumerateArray());
+        Assert.Equal("draft", draft.GetProperty("status").GetString());
+        Assert.False(draft.GetProperty("accounts")[0].GetProperty("complete").GetBoolean());
+        Assert.Equal("420", draft.GetProperty("revisions")[0].GetProperty("totalIrr").GetString());
         Assert.Equal(1, Row(settled, 210).GetProperty("proposals").GetArrayLength());
         Assert.Empty(settled.GetProperty("state").GetProperty("entries").EnumerateArray());
 

@@ -120,10 +120,13 @@ function App() {
   const multipleSlipRegions = row?.receiptReadings?.some(reading=>reading.pages.reduce((count,page)=>count+page.slips.length,0)>1);
   const draft = drafts[row?.id] ?? {};
   const queue = state.messages.filter(item => showAll || !['ignored','ordered','booked'].includes(item.status));
+  const requestDispatchBlocked = order => order.receiveRequestId!=null &&
+    !state.receiveRequests?.some(request=>request.id===order.receiveRequestId && request.status==='approved' &&
+      request.accounts.at(-1)?.version===order.accountVersion);
   const orderTotal = state.orders.reduce((sum,item) => sum + item.amount, 0);
   const paid = state.orders.reduce((sum,item) => sum + item.paid, 0);
-  const actions = {inbox:'صف پیام‌ها',reviews:'صف بررسی فیش',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
-  if (data.role==='accountant') delete actions.reviews;
+  const actions = {inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
+  if (data.role==='accountant') {delete actions.reviews;delete actions.requests;}
   if (data.role && data.role!=='owner') {delete actions.groups;delete actions.activity;}
   const openRow = id => {setTab('inbox');setSelected(id);setError('');setNotice('');};
   const canOwn = !data.role || data.role==='owner';
@@ -192,11 +195,13 @@ function App() {
           <td><Tag value={item.status}/>{item.edited && <small>ویرایش‌شده</small>}</td><td><Button onClick={()=>openRow(item.id)}>بررسی</Button></td></tr>)}</Table>:
           <p className="empty">برای شروع یک گروه متصل کنید یا نمونه آفلاین را بارگذاری کنید.</p>}
       </section>}
+      {tab==='requests' && <ReceiveRequests requests={state.receiveRequests??[]} approvalsEnabled={data.receiveApprovalsEnabled}
+        messages={state.messages} busy={busy} onChange={(id,input,done)=>post('receive-requests/'+id,input,'تغییر درخواست ثبت شد.',done)} onSource={openRow}/>}
       {tab==='orders' && <section className="panel"><div className="panel-head"><h2>دستورهای پرداخت</h2></div>
         {state.orders.length ? <Table head={['دستور','پرداخت‌کننده','معرفی‌کننده','سررسید','سهم رزرو','مانده','ارسال']}>
           {[...state.orders].reverse().map(item=><tr key={item.id}><td><bdi>GS-{item.id}</bdi></td><td>{item.payer}</td>
           <td>{item.receiver}</td><td>{item.day}</td><td>{money(item.amount)}</td><td>{money(item.amount-item.paid)}</td>
-          <td>{item.evidenceChanged ? 'نیاز به بازبینی منبع' : item.quarantined ? 'قرنطینه · غیرقابل ارسال' : item.payerChat ? <><Tag value={item.sendStatus}/>{canOwn && item.sendStatus==='pending' && <Button disabled={busy} onClick={()=>post('order/'+item.id+'/send',{},'دستور به تلگرام ارسال شد.')}>ارسال</Button>}</>:'آفلاین'}</td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
+          <td>{item.notificationReviewPending ? 'نیاز به پیگیری مخاطب قبلی' : item.evidenceChanged ? 'نیاز به بازبینی منبع' : requestDispatchBlocked(item) ? 'ارسال متوقف' : item.quarantined ? 'قرنطینه · غیرقابل ارسال' : item.payerChat ? <><Tag value={item.sendStatus}/>{canOwn && item.sendStatus==='pending' && <Button disabled={busy} onClick={()=>post('order/'+item.id+'/send',{},'دستور به تلگرام ارسال شد.')}>ارسال</Button>}</>:'آفلاین'}</td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
         {!!state.entries.length && <><div className="panel-head"><h2>اسناد ماک</h2></div>
           <Table head={['پیام','کاهش بدهی','کاهش طلب','مبلغ','برگشت نتیجه']}>
           {state.entries.map(item=><tr key={item.messageId}><td>#{item.messageId}</td><td><bdi>{item.debtDoc}</bdi> · {item.debtor}</td><td><bdi>{item.creditDoc}</bdi> · {item.creditor}</td>
@@ -248,8 +253,10 @@ function App() {
           </div></div>
           {row.quarantined && <p className="note">سابقه قرنطینه‌شده؛ صرفاً برای مشاهده و تطبیق.</p>}
           {row.edited && <p className="error">پیام ویرایش شده است. پیش از هر اقدام، نسخه جدید را در تلگرام بررسی کنید.</p>}
-          {canOwn && !multipleSlipRegions && row.mode!=='manual' && row.kind!=='voice' && !['pending','failed','retry'].includes(row.mediaState) && row.status==='review' && !row.quarantined && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
-            <OrderForm key={row.id} row={row} proposal={data.proposalFilling?proposal:null} draft={draft} onEdit={fields=>updateDraft(row.id,fields)} groups={state.groups.filter(group=>group.customer!==row.customer && state.bindings?.some(binding=>binding.chatId===group.chatId && !binding.revokedAt))} busy={busy} onSave={input=>post('order',input,'دستور آزمایشی ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
+          {actions.requests && !state.receiveRequests?.some(request=>request.messageId===row.id) && !multipleSlipRegions && row.kind!=='voice' && !['pending','failed','retry'].includes(row.mediaState) && row.status==='review' && !row.quarantined && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
+            <OrderForm key={row.id} row={row} proposal={data.proposalFilling?proposal:null} draft={draft} onEdit={fields=>updateDraft(row.id,fields)} busy={busy}
+              onSave={input=>post('receive-requests',input,'پیش‌نویس درخواست حساب ثبت شد.',()=>{setSelected(null);setTab('requests');})}/>}
+          {state.receiveRequests?.some(request=>request.messageId===row.id) && <Button onClick={()=>setTab('requests')}>دیدن درخواست حساب</Button>}
           {!row.quarantined && !row.edited && (row.intent==='receipt' || row.receiptReadings?.length>0) && actions.reviews &&
             <Button onClick={()=>setTab('reviews')}>باز کردن صف بررسی فیش</Button>}
           {row.mode==='live' && !row.quarantined && !row.edited && row.status==='review' && <form className="entryform" onSubmit={event=>{
@@ -264,8 +271,8 @@ function App() {
   </div>;
 }
 
-function fields(data,names) {
-  return Object.fromEntries(names.map(name=>[name,digit(data.get(name)).trim()]));
+function fields(data,names,normalize=digit) {
+  return Object.fromEntries(names.map(name=>[name,normalize(data.get(name)).trim()]));
 }
 function ProposalDetails({proposals}) {
   const [historical,setHistorical] = useState(null);
@@ -314,26 +321,146 @@ function ReceiptDetails({readings}) {
     </section>)}
   </section>;
 }
-function OrderForm({row,proposal,draft,onEdit,groups,onSave,busy}) {
+function AccountFields({draft,onEdit}) {
+  return <div className="form-grid">
+    <label>نوع شناسه<select name="kind" value={draft.kind??'iban'} onChange={event=>onEdit({kind:event.target.value})}>
+      <option value="iban">شبا</option><option value="card">کارت</option><option value="legacy">نمونهٔ قدیمی</option>
+    </select></label>
+    <label>شناسهٔ مقصد<input name="destination" value={draft.destination??''} onChange={event=>onEdit({destination:event.target.value,identifierSource:''})}/></label>
+    <label>منشأ شناسه<input name="identifierSource" required value={draft.identifierSource??''} onChange={event=>onEdit({identifierSource:event.target.value})}/></label>
+    <label>نام صاحب حساب<input name="actualOwner"/></label>
+    <label>منشأ نام صاحب حساب<input name="ownerSource" required/></label>
+    <label>بانک در مدرک معرفی<input name="bank"/></label>
+  </div>;
+}
+
+function OrderForm({row,proposal,draft,onEdit,onSave,busy}) {
   const sample = row.mode==='sample';
   const proposed = {};
   if (proposal?.intent==='account') {
-    if (Number.isSafeInteger(proposal.amountIrr) && proposal.amountIrr>0 && proposal.amountIrr%10===0)
+    const proposalSource = `پیشنهاد نسخهٔ ${proposal.version} از پیام ${row.id}`;
+    if (Number.isSafeInteger(proposal.amountIrr) && proposal.amountIrr>0 && proposal.amountIrr%10===0) {
       proposed.amountToman = String(proposal.amountIrr/10);
-    if (!proposal.missing.includes('destination') && /^DEMO-[0-9]{4}$/.test(proposal.destinationRaw??'')) proposed.destination = proposal.destinationRaw;
-    if (proposal.dueDate) proposed.day = proposal.dueDate;
+      proposed.unit = 'toman';
+      proposed.amountSource = proposalSource;
+      proposed.unitSource = proposalSource;
+    }
+    const destination = proposal.destinationRaw??'';
+    const normalized = digit(destination).replace(/[ -]/g,'');
+    if (!proposal.missing.includes('destination') && (/^IR[0-9]{24}$/i.test(normalized) || /^[0-9]{16}$/.test(normalized) || /^DEMO-[0-9]{4}$/.test(destination))) {
+      proposed.destination = destination;
+      proposed.kind = /^IR/i.test(destination) ? 'iban' : /^DEMO-/.test(destination) ? 'legacy' : 'card';
+      proposed.identifierSource = proposalSource;
+    }
+    if (proposal.dueDate) {proposed.day = proposal.dueDate;proposed.dueSource = proposalSource;}
   }
 
-  return <form className="entryform" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
-    onSave({...fields(f,['day','destination']),messageId:row.id,amountToman:number(f.get('amountToman')),payerChatId:f.get('payerChatId')?Number(f.get('payerChatId')):null});}}>
-    <h3>تأیید معرفی حساب و ساخت دستور</h3>
-    <div className="form-grid"><label>مبلغ درخواست، تومان<input name="amountToman" inputMode="numeric" required value={draft.amountToman??(sample?'800000000':'')} onChange={event=>onEdit({amountToman:event.target.value})}/></label>
-    <label>مقصد ساختگی<input name="destination" placeholder="DEMO-4821" required value={draft.destination??(sample?'DEMO-4821':'')} onChange={event=>onEdit({destination:event.target.value})}/></label>
-    <label>سررسید میلادی<input name="day" type="date" required value={draft.day??(sample?localDay():'')} onChange={event=>onEdit({day:event.target.value})}/></label></div>
-    {row.mode==='live' && groups.length>1 && <label>گروه پرداخت‌کننده<select name="payerChatId" required><option value="">انتخاب گروه</option>{groups.map(group=><option key={group.chatId} value={group.chatId}>{group.title} · {group.chatId}</option>)}</select></label>}
+  return <form className="entryform" onSubmit={event=>{
+    event.preventDefault();
+    const f = new FormData(event.currentTarget);
+    const fieldSources = Object.fromEntries([['amount',draft.amountSource],['unit',draft.unitSource],['due',draft.dueSource]]
+      .filter(([,source])=>source));
+    onSave({...fields(f,['kind','actualOwner','ownerSource','identifierSource','bank','unit','source'],String),fieldSources,
+      messageId:row.id,sourceRevision:row.revision??0,identifier:f.get('destination'),due:f.get('day'),
+      amount:f.get('amountToman'),minimum:f.get('minimum')||null,maximum:f.get('maximum')||null,
+      split:f.has('split'),count:f.get('count')?number(f.get('count')):null,method:f.get('method')||null});
+  }}>
+    <h3>پیش‌نویس درخواست حساب</h3>
+    <div className="form-grid">
+      <label>مبلغ درخواست<input name="amountToman" inputMode="numeric" required value={draft.amountToman??(sample?'800000000':'')} onChange={event=>onEdit({amountToman:event.target.value,amountSource:null})}/></label>
+      <label>واحد مبلغ<select name="unit" value={draft.unit??(sample?'toman':'')} onChange={event=>onEdit({unit:event.target.value,unitSource:null})} required>
+        <option value="">انتخاب واحد</option><option value="toman">تومان</option><option value="irr">ریال</option>
+      </select></label>
+      <label>سررسید میلادی<input name="day" type="date" required value={draft.day??(sample?localDay():'')} onChange={event=>onEdit({day:event.target.value,dueSource:null})}/></label>
+      <label>حداقل سهم (با واحد انتخابی)<input name="minimum" inputMode="numeric"/></label>
+      <label>حداکثر سهم (با واحد انتخابی)<input name="maximum" inputMode="numeric"/></label>
+      <label>تعداد سهم<input name="count" type="number" min="1"/></label>
+      <label>روش انتقال<input name="method"/></label>
+      <label>منشأ مبلغ، سررسید و حدود<input name="source" required/></label>
+      <label>اجازهٔ تقسیم<input name="split" type="checkbox"/></label>
+    </div>
+    <AccountFields draft={{...(sample?{kind:'legacy',destination:'DEMO-4821'}:{}),...draft}} onEdit={onEdit}/>
     {Object.keys(proposed).length>0 && <Button disabled={busy} onClick={()=>onEdit(proposed)}>استفاده از مقادیر پیشنهادی</Button>}
-    <Button primary type="submit" disabled={busy}>تأیید و رزرو آزمایشی</Button>
+    <Button primary type="submit" disabled={busy}>ثبت پیش‌نویس</Button>
   </form>;
+}
+
+const receiveFieldLabels = {amount:'مبلغ اولیه',unit:'واحد',due:'سررسید',split:'تقسیم',minimum:'حداقل',maximum:'حداکثر',count:'تعداد',method:'روش',increase:'افزایش'};
+const receiveStatus = {draft:'پیش‌نویس', approved:'تأیید حساب', frozen:'ارسال تازه متوقف', cancelled:'لغوشده'};
+function ReceiveRequests({requests,approvalsEnabled,messages,busy,onChange,onSource}) {
+  return <section className="panel"><div className="panel-head"><h2>درخواست‌های حساب</h2></div>
+    <div className="padded">{requests.length===0 && <p>درخواستی ثبت نشده است.</p>}
+      {requests.map(request=><ReceiveRequest key={request.id} request={request} approvalsEnabled={approvalsEnabled}
+        source={messages.find(message=>message.id===request.messageId)} busy={busy} onChange={onChange} onSource={onSource}/>)}
+    </div>
+  </section>;
+}
+function ReceiveRequest({request,approvalsEnabled,source,busy,onChange,onSource}) {
+  const [draft,setDraft] = useState({});
+  const increase = useRef(null);
+  const fieldsUpdate = values=>setDraft(previous=>({...previous,...values}));
+  const current = request.revisions.at(-1);
+  const account = request.accounts.at(-1);
+  const submit = (action,values,done)=>onChange(request.id,{action,expectedVersion:current.version,...values},done);
+  return <article className="entryform">
+    <h3>درخواست {fa.format(request.id)} · {receiveStatus[request.status]}</h3>
+    <p>مشتری معرفی‌کننده <bdi>{request.introducingCustomer}</bdi> · مبلغ <bdi>{current.totalToman} تومان</bdi> · سررسید <bdi>{current.due}</bdi></p>
+    <details><summary>منشأ فیلدهای درخواست</summary><ul>
+      {Object.entries(current.fieldInputs??{}).map(([field,input])=><li key={field}>
+        {receiveFieldLabels[field]} · <bdi>{input.raw??'—'}</bdi> · {input.source}
+      </li>)}
+    </ul></details>
+    <p>{current.limits.split?'تقسیم مجاز':'تقسیم غیرفعال'} · حداقل <bdi>{current.limits.minimumIrr??'—'}</bdi> ریال · حداکثر <bdi>{current.limits.maximumIrr??'—'}</bdi> ریال · تعداد <bdi>{current.limits.count??'—'}</bdi> · روش {current.limits.method??'—'}</p>
+    <Button onClick={()=>onSource(request.messageId)}>دیدن پیام منبع</Button>
+    <details open><summary>نسخه‌های حساب</summary>
+      {request.accounts.map(version=><div key={version.version}>
+        <p>نسخه {fa.format(version.version)} · <bdi>{version.mask}</bdi> · {version.complete?'قالب کامل':'ناقص یا نامعتبر'}</p>
+        <p>صاحب حساب {version.actualOwner??'نامشخص'} · منشأ {version.ownerSource} · منشأ شناسه {version.identifierSource}</p>
+        <p>بانک از شناسه {version.bank??'نامشخص'} · بانک در مدرک {version.reportedBank||'نامشخص'}</p>
+      </div>)}
+    </details>
+    <details><summary>سابقهٔ مبلغ و محدودیت‌ها</summary>
+      {request.revisions.map(revision=><p key={revision.version}>نسخه {fa.format(revision.version)} · <bdi>{revision.totalIrr}</bdi> ریال · <bdi>{revision.due}</bdi> · {currentTime(revision.at)}</p>)}
+    </details>
+    {!!request.notifications.length && <ul aria-label="بازبینی اعلان">{request.notifications.map(notice=><li key={notice.orderId}>
+      دستور <bdi>GS-{notice.orderId}</bdi> · نسخه {fa.format(notice.accountVersion)} · {label(notice.status)} · در انتظار پیگیری
+    </li>)}</ul>}
+    {request.status!=='cancelled' && <>
+      {request.status!=='frozen' && <form onSubmit={event=>{
+        event.preventDefault();
+        const form=event.currentTarget;
+        const f=new FormData(form);
+        const {deltaIrr,evidence}=fields(f,['deltaIrr','evidence'],String);
+        if (increase.current?.deltaIrr!==deltaIrr || increase.current?.evidence!==evidence) increase.current={deltaIrr,evidence,key:crypto.randomUUID()};
+        submit('increase',increase.current,()=>{increase.current=null;form.reset();});
+      }}><label>افزایش، ریال<input name="deltaIrr" inputMode="numeric" required/></label><label>منشأ افزایش<input name="evidence" required/></label><Button disabled={busy} type="submit">ثبت افزایش</Button></form>}
+      <details><summary>تغییر مقصد حساب</summary>
+        {source?.edited && <p>منبع ویرایش شده است. پیش از ورود مقصد، نسخهٔ {fa.format(source.revision)} را در تلگرام بررسی کنید.</p>}
+        <form onSubmit={event=>{
+          event.preventDefault();
+          const f=new FormData(event.currentTarget);
+          submit('destination',{...fields(f,['kind','actualOwner','ownerSource','identifierSource','bank'],String),identifier:f.get('destination'),sourceRevision:source?.revision});
+        }}><AccountFields draft={draft} onEdit={fieldsUpdate}/><Button disabled={busy} type="submit">ذخیرهٔ نسخهٔ تازه</Button></form>
+      </details>
+      {approvalsEnabled && request.status!=='approved' && account.complete && account.actualOwner && account.bank && account.bank===account.reportedBank &&
+        <details><summary>تأیید مستقل حساب</summary>
+          <form onSubmit={event=>{
+            event.preventDefault();
+            submit('approve',fields(new FormData(event.currentTarget),['bankIdentifier','bankOwner','evidence'],String));
+          }}>
+            <label>شناسه در مدرک بانک<input name="bankIdentifier" required/></label>
+            <label>صاحب حساب در مدرک بانک<input name="bankOwner" required/></label>
+            <label>ارجاع مدرک بانک<input name="evidence" required/></label>
+            <Button disabled={busy} type="submit">ثبت تأیید مستقل</Button>
+          </form>
+        </details>}
+      <details><summary>لغو و توقف ارسال</summary>
+        <form onSubmit={event=>{event.preventDefault();submit('freeze',fields(new FormData(event.currentTarget),['reason'],String));}}>
+          <label>دلیل لغو<input name="reason" required/></label><Button disabled={busy} type="submit">لغو درخواست</Button>
+        </form>
+      </details>
+    </>}
+  </article>;
 }
 const reviewFields = {bank:'بانک',method:'روش انتقال',amount:'مبلغ (ریال)',destination:'مقصد',
   date:'تاریخ بانک (میلادی)',time:'ساعت بانک (تهران)',tracking:'شماره پیگیری',depositor:'نام واریزکننده'};

@@ -1,7 +1,5 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 sealed class PilotException(string message) : Exception(message);
 
@@ -13,7 +11,7 @@ sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string 
     string? MediaState = null, string? Mime = null, int? MediaBytes = null, string? StorageDigest = null,
     string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null, ReceiptReading[]? ReceiptReadings = null, ReviewCase[]? Reviews = null);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
-    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false);
+    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false, int? ReceiveRequestId = null, int? AccountVersion = null, bool NotificationReviewPending = false);
 sealed record Entry(int MessageId, int OrderId, string Bank, string Method, string Reference, string Day, long Amount,
     string Destination, string DebtDoc, string CreditDoc, string Debtor, string Creditor, string Delivery = "pending", bool Quarantined = false, bool EvidenceChanged = false);
 sealed record Activity(DateTimeOffset At, string Kind, long? Chat, long? Message, string Outcome, int? RelatedSourceId = null);
@@ -29,6 +27,7 @@ sealed record PilotState
     public List<BindingVersion> Bindings { get; init; } = [];
     public List<Group> Groups { get; init; } = [];
     public List<Incoming> Messages { get; init; } = [];
+    public List<ReceiveRequest> ReceiveRequests { get; init; } = [];
     public List<Order> Orders { get; init; } = [];
     public List<Entry> Entries { get; init; } = [];
     public List<Activity> Activity { get; init; } = [];
@@ -44,7 +43,6 @@ sealed partial class Pilot : IDisposable
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly string[] Customers = ["12", "21"];
     private static readonly TimeSpan Tehran = TimeSpan.FromMinutes(210);
-    private const long MockDebt = 800_000_000;
     private readonly object gate = new();
     private readonly Dictionary<string, LinkChallenge> links = new(StringComparer.Ordinal);
     private readonly long? configuredOwner;
@@ -64,6 +62,8 @@ sealed partial class Pilot : IDisposable
     public Pilot(PilotSettings settings, TimeProvider? clock = null)
     {
         settings.ValidateStaff();
+        receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled;
+        receiveBanks = settings.ReceiveBanks;
         reviewPolicy = settings.ReviewQueue;
         reviewStaff = settings.Staff;
         staff = settings.Staff.Select(x => x.TelegramId).ToHashSet();
@@ -91,6 +91,8 @@ sealed partial class Pilot : IDisposable
             }
             if (state.TelegramEnvelopes.FirstOrDefault() is { } envelope)
                 Originals.Open(Convert.FromBase64String(envelope.Ciphertext));
+            else if (state.ReceiveRequests.FirstOrDefault()?.Accounts.FirstOrDefault() is { } account)
+                Originals.Open(Convert.FromBase64String(account.IdentifierEvidence));
             else if (state.Messages.FirstOrDefault(x => x.StorageDigest is not null) is { } original && Originals.Read(original) is null)
                 throw new IOException("Stored original cannot be verified.");
             if ((state.Owner is long owner && configuredOwner != owner) ||
@@ -109,6 +111,12 @@ sealed partial class Pilot : IDisposable
             // A restart cannot prove an operation in flight was delivered.
             for (int i = 0; i < state.Orders.Count; i++)
                 if (state.Orders[i].SendStatus == "sending") state.Orders[i] = state.Orders[i] with { SendStatus = "unknown" };
+            for (var index = 0; index < state.ReceiveRequests.Count; index++)
+            {
+                var request = state.ReceiveRequests[index];
+                state.ReceiveRequests[index] = request with { Notifications = request.Notifications
+                    .Select(notice => notice.Status == "sending" ? notice with { Status = "unknown" } : notice).ToArray() };
+            }
             for (int i = 0; i < state.Entries.Count; i++)
                 if (state.Entries[i].Delivery == "sending") state.Entries[i] = state.Entries[i] with { Delivery = "unknown" };
             foreach (var work in state.PendingTelegram.Where(x => !string.IsNullOrEmpty(x.FileId)))
@@ -303,7 +311,18 @@ sealed partial class Pilot : IDisposable
         lock (gate)
         {
             var copy = Clone(state);
+            for (var index = 0; index < copy.Orders.Count; index++)
+            {
+                var order = copy.Orders[index];
+                if (order.ReceiveRequestId is int requestId)
+                {
+                    var mask = copy.ReceiveRequests.FirstOrDefault(request => request.Id == requestId)?.Accounts
+                        .FirstOrDefault(account => account.Version == order.AccountVersion)?.Mask ?? "••••";
+                    copy.Orders[index] = order with { Destination = mask };
+                }
+            }
             if (IsOwner(actor.TelegramId)) return copy;
+            copy.ReceiveRequests.RemoveAll(request => !copy.Messages.Any(row => row.Id == request.MessageId && ReviewScope(actor, row)));
             copy.Orders.RemoveAll(order => !CanRead(actor, order));
             var evidence = copy.Messages.Where(row => CanRead(actor, row, null)).Select(row => row.Id).ToHashSet();
             var orders = copy.Orders.Select(order => order.Id).ToHashSet();
@@ -747,11 +766,19 @@ sealed partial class Pilot : IDisposable
             state.Messages[i] = row with { Edited = true, Revision = revision };
             if (updateId is long sourceUpdate) state.Revisions.Add(new(row.Id, revision, StoreUnits.Id(sourceUpdate), evidence ?? ""));
             for (var index = 0; index < state.Orders.Count; index++)
-                if (state.Orders[index].SourceId == row.Id)
-                    state.Orders[index] = state.Orders[index] with { EvidenceChanged = true };
+                if (state.Orders[index] is { } order && order.SourceId == row.Id)
+                    state.Orders[index] = order with { EvidenceChanged = true,
+                        NotificationReviewPending = order.NotificationReviewPending ||
+                            order.PayerChat is not null && order.SendStatus is "sent" or "sending" or "unknown" };
             for (var index = 0; index < state.Entries.Count; index++)
                 if (state.Entries[index].MessageId == row.Id)
                     state.Entries[index] = state.Entries[index] with { EvidenceChanged = true };
+            for (var index = 0; index < state.ReceiveRequests.Count; index++)
+            {
+                var request = state.ReceiveRequests[index];
+                if (request.MessageId == row.Id && request.Status != "cancelled")
+                    state.ReceiveRequests[index] = HoldReceiveRequest(request, "source_changed", StoreUnits.Id(sender), clock.GetUtcNow());
+            }
             Log("edited", chat, message, "ویرایش ثبت شد. داده قبلی حفظ شد.");
             Save(updateId);
             return true;
@@ -763,46 +790,6 @@ sealed partial class Pilot : IDisposable
         lock (gate) return JobPermitted(row) ? send() : Task.CompletedTask;
     }
 
-    internal Order CreateOrder(OrderInput input)
-    {
-        lock (gate)
-        {
-            var source = state.Messages.FirstOrDefault(x => x.Id == input.MessageId)
-                ?? throw new PilotException("پیام معرفی حساب پیدا نشد.");
-            if (source.Quarantined || source.Edited || source.Mode == "manual" || source.Kind == "voice" || source.MediaState is "failed" or "pending" or "retry" || source.Status is not "review" || source.Intent is "receipt" or "increase" or "cancel")
-                throw new PilotException("وضعیت این پیام اجازه ساخت دستور جدید نمی‌دهد.");
-            if (source.ReceiptReadings?.Any(reading => reading.Pages.Sum(page => page.Slips.Length) > 1) == true)
-                throw new PilotException("پیوست چندناحیه‌ای برای بررسی دستی نگه داشته شد.");
-            if (state.Orders.Any(x => x.SourceId == source.Id)) throw new PilotException("برای این پیام دستور صادر شده است.");
-            if (!DateOnly.TryParseExact(input.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-                throw new PilotException("تاریخ تسویه را با قالب YYYY-MM-DD وارد کنید.");
-            if (input.AmountToman is <= 0 or > 100_000_000_000 || (input.Destination is null || !Regex.IsMatch(input.Destination, "^DEMO-[0-9]{4}$")))
-                throw new PilotException("مبلغ مثبت و مقصد ساختگی مثل DEMO-4821 لازم است.");
-            if (!Customers.Contains(source.Customer))
-                throw new PilotException("این مشتری برای مسیر آزمایشی دستور پیکربندی نشده است.");
-            var payer = Customers.First(x => x != source.Customer);
-            var receiverBinding = ActiveBinding(source.ChatId);
-            var payerBindings = state.Bindings.Where(x => x.RevokedAt is null && x.Customer == payer).ToList();
-            var payerBinding = input.PayerChatId is long selected
-                ? payerBindings.SingleOrDefault(x => x.ChatId == selected)
-                : payerBindings.Count == 1 ? payerBindings[0] : null;
-            if (source.Mode == "live" && (receiverBinding is null || receiverBinding.Version != source.Binding || receiverBinding.Customer != source.Customer || payerBinding is null))
-                throw new PilotException("هر دو گروه را پیش از صدور دستور متصل کنید.");
-            var committed = state.Orders.Where(x => !x.Quarantined && x.Day == input.Day && x.Payer == payer
-                && (x.PayerChat is not null) == (source.Mode == "live")).Sum(x => x.Amount);
-            var amount = Math.Min(input.AmountToman, MockDebt - committed);
-            if (amount <= 0) throw new PilotException("در این سررسید مانده آزاد ماک کافی نیست.");
-            var order = new Order(state.Orders.Count + 1, source.Customer, payer, input.Day, amount,
-                0, input.Destination, source.Id, source.Mode == "live" ? receiverBinding!.ChatId : null,
-                source.Mode == "live" ? payerBinding!.ChatId : null, ReceiverBinding: receiverBinding?.Version ?? 1, PayerBinding: payerBinding?.Version ?? 1);
-            state.Orders.Add(order);
-            state.Messages[source.Id - 1] = source with { Status = "ordered" };
-            Log("order", source.ChatId, source.MessageId, $"GS-{order.Id}");
-            Save();
-            return order;
-        }
-    }
-
     internal bool StartOrderSend(int id, long chat)
     {
         lock (gate)
@@ -810,7 +797,7 @@ sealed partial class Pilot : IDisposable
             var index = state.Orders.FindIndex(x => x.Id == id && !x.Quarantined && x.SendStatus == "pending");
             if (index < 0) return false;
             var order = state.Orders[index];
-            if (order.EvidenceChanged || order.PayerChat != chat || !Bound(chat, order.Payer, order.PayerBinding) ||
+            if (order.EvidenceChanged || !ReceiveAllowsDispatch(order) || order.PayerChat != chat || !Bound(chat, order.Payer, order.PayerBinding) ||
                 order.ReceiverChat is not long receiver || !Bound(receiver, order.Receiver, order.ReceiverBinding)) return false;
             state.Orders[index] = state.Orders[index] with { SendStatus = "sending" };
             Save();
@@ -826,6 +813,13 @@ sealed partial class Pilot : IDisposable
             var order = state.Orders[i];
             if (order.Quarantined) throw new PilotException("سوابق قرنطینه قابل ارسال نیستند.");
             state.Orders[i] = order with { TelegramMessage = message, SendStatus = status };
+            var requestIndex = state.ReceiveRequests.FindIndex(request => request.Id == order.ReceiveRequestId);
+            if (requestIndex >= 0)
+            {
+                var request = state.ReceiveRequests[requestIndex];
+                state.ReceiveRequests[requestIndex] = request with { Notifications = request.Notifications
+                    .Select(notice => notice.OrderId == id ? notice with { TelegramMessage = message, Status = status } : notice).ToArray() };
+            }
             Log("order_delivery", order.PayerChat, message, status);
             Save();
         }
