@@ -11,7 +11,7 @@ sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string 
     int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false, bool Quarantined = false, int Revision = 0, int Binding = 1,
     DateTimeOffset? ReceivedAt = null, long? ReplyTo = null, int? QuestionSourceId = null, string? Source = null,
     string? MediaState = null, string? Mime = null, int? MediaBytes = null, string? StorageDigest = null,
-    string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null);
+    string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
     int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false);
 sealed record Entry(int MessageId, int OrderId, string Bank, string Method, string Reference, string Day, long Amount,
@@ -586,30 +586,38 @@ sealed class Pilot : IDisposable
         }
     }
 
-    internal bool CompleteTelegram(TelegramJob job, string intent, string hint, SavedOriginal? file, string? raw)
+    internal bool CompleteTelegram(TelegramJob job, string intent, string hint, SavedOriginal? file, string? raw, MessageProposal? proposal = null)
     {
         lock (gate)
         {
             if (!IsCurrentJob(job) || !JobPermitted(job.Message)) return false;
-            Analyse(job.Message.Id, intent, hint, file?.Name, file?.Digest, raw, file);
+            if (job.Message.Kind == "text" && job.Message.OrderId is not null && intent == "receipt")
+            {
+                intent = "unclear";
+                hint = "متن به دستور مرتبط است. برای ثبت سند اصل فیش لازم است.";
+            }
+            Analyse(job.Message.Id, intent, hint, file?.Name, file?.Digest, raw, file, proposal);
             return true;
         }
     }
 
-    internal void Analyse(int id, string intent, string hint, string? file, string? digest, string? raw, SavedOriginal? original = null)
+    internal void Analyse(int id, string intent, string hint, string? file, string? digest, string? raw, SavedOriginal? original = null, MessageProposal? proposal = null, bool reanalysis = false)
     {
         lock (gate)
         {
             var index = state.Messages.FindIndex(x => x.Id == id);
             var item = state.Messages[index];
             var duplicate = digest is not null && state.Messages.Any(x => x.Id != id && x.Digest == digest);
-            var status = duplicate ? "duplicate" : intent == "ordinary" && item.Hint is null ? "ignored" : "review";
+            var status = duplicate ? "duplicate" : intent == "ordinary" &&
+                (item.Status == "ignored" || item.Status == "received" && item.Hint is null) ? "ignored" : "review";
+            var proposals = item.Proposals ?? [];
             state.Messages[index] = item with { Intent = intent, Hint = item.Status == "received" && item.Hint is not null && item.Failure is null ? item.Hint + " " + hint : hint,
                 File = file, Digest = digest, Raw = raw, Status = status, RetryAt = null,
                 MediaState = original is null ? item.MediaState : "stored", MediaBytes = original?.Bytes ?? item.MediaBytes,
                 StorageDigest = original?.StorageDigest ?? item.StorageDigest, Failure = null,
-                Attempts = original is null ? item.Attempts : checked(item.Attempts + 1) };
-            var pendingIndex = state.PendingTelegram.FindIndex(work => work.MessageId == id);
+                Attempts = original is null ? item.Attempts : checked(item.Attempts + 1),
+                Proposals = proposal is null ? item.Proposals : [.. proposals, proposal with { Version = checked(proposals.Length + 1) }] };
+            var pendingIndex = reanalysis ? -1 : state.PendingTelegram.FindIndex(work => work.MessageId == id);
             var pending = pendingIndex >= 0 ? state.PendingTelegram[pendingIndex] : null;
             if (pendingIndex >= 0) state.PendingTelegram.RemoveAt(pendingIndex);
             Log("analysis", item.ChatId, item.MessageId, status);
@@ -625,9 +633,29 @@ sealed class Pilot : IDisposable
         }
     }
 
-    private static bool CanReanalyse(Incoming row) =>
+    internal AnalysisSource ProposalInput(Incoming row)
+    {
+        lock (gate)
+        {
+            var context = row.ReplyTo is long reply && row.Mode == "live"
+                ? state.Messages.FirstOrDefault(x => x.ChatId == row.ChatId && x.MessageId == reply &&
+                    x.Mode == "live" && x.Binding == row.Binding && x.Customer == row.Customer &&
+                    x.Id != row.Id && !x.Quarantined && !x.Edited && JobPermitted(x))
+                : null;
+            var replyAllowed = row.ReplyTo is not null &&
+                (context is not null || row.OrderId is not null || row.QuestionSourceId is not null);
+            var chat = StoreUnits.Id(row.ChatId);
+            ProposalReply? reference = replyAllowed && row.ReplyTo is long id
+                ? new(chat, StoreUnits.Id(id), context?.Id, context?.Revision) : null;
+            return new(new(row.Id, row.Revision, chat, StoreUnits.Id(row.MessageId)), row.Text,
+                row.SentAt, reference, context?.Text);
+        }
+    }
+
+    private bool CanReanalyse(Incoming row) =>
         row.Kind == "text" && !row.Quarantined && !row.Edited && (row.Status is "review" or "ignored")
-        && !string.IsNullOrWhiteSpace(row.Text);
+        && !string.IsNullOrWhiteSpace(row.Text) && (row.Mode != "live" || JobPermitted(row))
+        && !state.Orders.Any(x => x.SourceId == row.Id) && !state.Entries.Any(x => x.MessageId == row.Id);
 
     internal Incoming TextForAnalysis(int id)
     {
@@ -638,19 +666,22 @@ sealed class Pilot : IDisposable
         }
     }
 
-    internal void SaveTextAnalysis(Incoming original, string intent, string hint)
+    internal MessageProposal SaveTextAnalysis(Incoming original, MessageProposal proposal)
     {
         lock (gate)
         {
             var index = state.Messages.FindIndex(x => x.Id == original.Id);
             if (index < 0 || state.Messages[index] != original || !CanReanalyse(state.Messages[index]))
                 throw new PilotException("در زمان تحلیل، وضعیت پیام تغییر کرد. پرونده را دوباره بررسی کنید.");
+            var intent = proposal.Outcome == "parsed" ? proposal.Intent : original.Intent ?? "unclear";
+            var hint = proposal.Hint;
             if (original.OrderId is not null && intent == "receipt")
             {
                 intent = "unclear";
                 hint = "متن به دستور مرتبط است. برای ثبت سند اصل فیش لازم است.";
             }
-            Analyse(original.Id, intent, hint, original.File, original.Digest, original.Raw);
+            Analyse(original.Id, intent, hint, original.File, original.Digest, original.Raw, proposal: proposal, reanalysis: true);
+            return state.Messages[index].Proposals![^1];
         }
     }
 
@@ -869,7 +900,7 @@ sealed class Pilot : IDisposable
     {
         lock (gate)
         {
-            return state.Messages.FirstOrDefault(x => x.Id == id && !x.Quarantined && x.Mode == "live" && x.Status == "review")
+            return state.Messages.FirstOrDefault(x => x.Id == id && !x.Quarantined && !x.Edited && x.Mode == "live" && x.Status == "review" && JobPermitted(x))
                 ?? throw new PilotException("این پیام قابل پیگیری در گروه نیست.");
         }
     }

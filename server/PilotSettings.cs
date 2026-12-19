@@ -113,5 +113,5 @@ internal sealed record PilotSettings
 
 internal sealed record PanelSettings(int Port = 5182);
 internal sealed record TelegramSettings(string? Token = null, int TimeoutSeconds = 35);
-internal sealed record OllamaSettings(string? Model = null, int Port = 11434, int TimeoutSeconds = 120);
+internal sealed record OllamaSettings(string? Model = null, int Port = 11434, int TimeoutSeconds = 120, bool ProposalFilling = true);
 internal sealed record OcrSettings(string? TesseractPath = null, int TimeoutSeconds = 20);

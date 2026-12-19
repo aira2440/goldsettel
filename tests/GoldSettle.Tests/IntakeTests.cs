@@ -213,6 +213,6 @@ public sealed partial class BaselineTests
         {
             message_id = id, date = Sent, edit_date = editDate, text,
             from = new { id = sender, is_bot = isBot }, chat = new { id = chat, type = "supergroup" },
-            reply_to_message = reply is null ? new object() : new { message_id = reply }
+            reply_to_message = reply is null ? new object() : new { message_id = reply, chat = new { id = chat } }
         };
 }

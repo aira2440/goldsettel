@@ -135,7 +135,7 @@ app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, M
     {
         role = actor.Role.ToString().ToLowerInvariant(),
         state = new { snapshot.Owner, snapshot.Groups, snapshot.Messages, snapshot.Orders, snapshot.Entries, snapshot.Activity, bindings = isOwner ? snapshot.Bindings : null },
-        telegram = isOwner ? telegram.Status : null, bot = isOwner ? telegram.Username : null, model = isOwner ? reader.Model : null,
+        telegram = isOwner ? telegram.Status : null, bot = isOwner ? telegram.Username : null, model = isOwner ? reader.Model : null, proposalFilling = settings.Ollama.ProposalFilling,
         receive = isOwner ? new
         {
             health.LastPoll, health.Error, pending = snapshot.PendingTelegram.Count,
@@ -171,15 +171,13 @@ app.MapPost("/api/binding/revoke", (BindingInput input, HttpContext context, Pil
 }).WithMetadata(ownerSensitive);
 app.MapPost("/api/message/{id:int}/analyse", async (int id, HttpContext context, Pilot pilot, MessageReader reader, CancellationToken ct) =>
 {
-    if (string.IsNullOrWhiteSpace(reader.Model))
-        throw new PilotException("هنگام اجرای GoldSettle نام مدل محلی Ollama را وارد کنید.");
-    var message = pilot.WithMessage(Actor(context), id, _ => pilot.TextForAnalysis(id));
-    var result = await reader.Classify(message.Text, null, ct);
-    return pilot.WithMessage(Actor(context), id, _ =>
+    var (message, source) = pilot.WithMessage(Actor(context), id, _ =>
     {
-        pilot.SaveTextAnalysis(message, result.Intent, result.Hint);
-        return Results.Ok();
+        var row = pilot.TextForAnalysis(id);
+        return (row, pilot.ProposalInput(row));
     });
+    var result = await reader.Interpret(source, ct);
+    return pilot.WithMessage(Actor(context), id, _ => pilot.SaveTextAnalysis(message, result));
 }).WithMetadata(review);
 app.MapPost("/api/order", async (OrderInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {

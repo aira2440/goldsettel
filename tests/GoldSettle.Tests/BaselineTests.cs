@@ -104,6 +104,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         {
             var state = await State(client);
             Assert.Equal(5, Rows(state).Length);
+            Assert.Equal(1, Assert.Single(Row(state, 73).GetProperty("proposals").EnumerateArray()).GetProperty("version").GetInt32());
             Assert.Equal(0, state.GetProperty("receive").GetProperty("pending").GetInt32());
         }
     }
@@ -528,7 +529,8 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
             settings = settings with { StoreConnection = connection, ActivateStagedStore = true };
             File.WriteAllText(Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG")!, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         }
-        public WebApplicationFactory<Program> Host(FakeTelegram telegram, FakeModel model, Func<byte[], CancellationToken, Task<string?>>? ocr = null, bool approve = true) =>
+        public WebApplicationFactory<Program> Host(FakeTelegram telegram, HttpMessageHandler model, Func<byte[], CancellationToken, Task<string?>>? ocr = null,
+            bool approve = true, ILocalTranscript? transcript = null) =>
             new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             {
                 if (approve)
@@ -539,7 +541,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                 services.RemoveAll<Telegram>();
                 services.RemoveAll<MessageReader>();
                 services.AddSingleton(new Telegram(settings, new HttpClient(telegram)));
-                services.AddSingleton(new MessageReader(settings, new HttpClient(model), ocr));
+                services.AddSingleton(new MessageReader(settings, new HttpClient(model), ocr, transcript));
             }));
         public void Dispose()
         {
@@ -610,10 +612,11 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                 if (delayFirst) await Task.Delay(TimeSpan.FromSeconds(120), ct);
                 Finished.TrySetResult();
             }
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = JsonContent.Create(new { message = new { content = invalid ? "invalid JSON" : "{\"intent\":\"account\",\"hint\":\"مبلغ مشخص نیست\"}" } })
-            };
+            var body = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
+            using var user = JsonDocument.Parse(body.GetProperty("messages")[1].GetProperty("content").GetString()!);
+            var text = user.RootElement.GetProperty("message").GetString()!;
+            var first = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            return ModelReply(invalid ? "invalid JSON" : Proposed("account", first));
         }
     }
 }

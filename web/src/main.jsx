@@ -37,12 +37,14 @@ function App() {
   const headers = token ? {Authorization:'Bearer '+token} : {};
   const [tab,setTab] = useState('inbox');
   const [selected,setSelected] = useState(null);
+  const [drafts,setDrafts] = useState({});
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
   const [busy,setBusy] = useState(false);
   const [link,setLink] = useState(null);
   const [showAll,setShowAll] = useState(false);
   const [refreshError,setRefreshError] = useState('');
+  const updateDraft = (id, fields) => setDrafts(previous => ({...previous, [id]:{...previous[id], ...fields}}));
   const refreshId = useRef(0);
   const appliedRefreshId = useRef(0);
 
@@ -114,6 +116,8 @@ function App() {
   const readerLabel = readerLabels[health.readerState] ?? (health.error ? readerLabels.error : 'وضعیت دریافت نامشخص');
   if (!state) return <main className="loading"><p role="status">{readerLabel}</p></main>;
   const row = state.messages.find(item => item.id === selected);
+  const proposal = row?.proposals?.at(-1);
+  const draft = drafts[row?.id] ?? {};
   const queue = state.messages.filter(item => showAll || !['ignored','ordered','booked'].includes(item.status));
   const orderTotal = state.orders.reduce((sum,item) => sum + item.amount, 0);
   const paid = state.orders.reduce((sum,item) => sum + item.paid, 0);
@@ -231,20 +235,22 @@ function App() {
         <div className="padded"><div className="two"><div><h3>اصل پیام</h3><pre>{row.text || 'بدون شرح'}</pre>{row.mode==='manual' && <p>منبع {row.source}</p>}
           {row.mediaState && <p>{row.mediaState==='pending' ? 'در صف دریافت اصل پیوست' : label(row.mediaState)}{row.retryAt && ' · '+currentTime(row.retryAt)}</p>}
           {row.mediaState==='failed' && !row.quarantined && <Button disabled={busy} onClick={()=>post('message/'+row.id+'/retry-original',{},'پیوست به صف دریافت برگشت.')}>دریافت دوبارهٔ اصل پیوست</Button>}{row.file && <Button onClick={()=>download(row.id)}>دریافت اصل پیوست</Button>}</div>
-          <div><h3>برداشت و شواهد</h3><p>{row.hint || 'در انتظار بررسی'}</p>{(data.model || data.role==='operator' || data.role==='accountant') && row.kind==='text' && !row.quarantined && !row.edited &&
+          <div><h3>برداشت و شواهد</h3><p>{row.hint || 'در انتظار بررسی'}</p>{row.kind==='text' && !row.quarantined && !row.edited &&
             ['review','ignored'].includes(row.status) &&
-            <Button disabled={busy} onClick={()=>post('message/'+row.id+'/analyse',{},'نتیجه تحلیل به‌روز شد.')}>{busy?'در حال پردازش…':'تحلیل دوباره متن'}</Button>}{row.raw && <pre dir="auto">{row.raw}</pre>}</div></div>
+            <Button disabled={busy} onClick={()=>post('message/'+row.id+'/analyse',{},'نتیجه تحلیل به‌روز شد.')}>{busy?'در حال پردازش…':'تحلیل دوباره متن'}</Button>}{row.raw && <pre dir="auto">{row.raw}</pre>}
+          {proposal && <ProposalDetails key={row.id} proposals={row.proposals}/>}</div></div>
           {row.quarantined && <p className="note">سابقه قرنطینه‌شده؛ صرفاً برای مشاهده و تطبیق.</p>}
           {row.edited && <p className="error">پیام ویرایش شده است. پیش از هر اقدام، نسخه جدید را در تلگرام بررسی کنید.</p>}
           {canOwn && row.mode!=='manual' && row.kind!=='voice' && !['pending','failed','retry'].includes(row.mediaState) && row.status==='review' && !row.quarantined && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
-            <OrderForm key={row.id} row={row} groups={state.groups.filter(group=>group.customer!==row.customer && state.bindings?.some(binding=>binding.chatId===group.chatId && !binding.revokedAt))} busy={busy} onSave={input=>post('order',input,'دستور آزمایشی ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
+            <OrderForm key={row.id} row={row} proposal={data.proposalFilling?proposal:null} draft={draft} onEdit={fields=>updateDraft(row.id,fields)} groups={state.groups.filter(group=>group.customer!==row.customer && state.bindings?.some(binding=>binding.chatId===group.chatId && !binding.revokedAt))} busy={busy} onSave={input=>post('order',input,'دستور آزمایشی ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
           {row.mode!=='manual' && row.kind!=='voice' && row.status==='review' && !row.quarantined && !row.edited && (row.intent==='receipt' || row.file && row.intent==='unclear') &&
             <ReviewForm key={row.id} row={row} orders={state.orders} busy={busy}
               onSave={input=>post('review',input,'دو سند ماک ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
-          {row.mode==='live' && !row.quarantined && row.status==='review' && <form className="entryform" onSubmit={event=>{
+          {row.mode==='live' && !row.quarantined && !row.edited && row.status==='review' && <form className="entryform" onSubmit={event=>{
             event.preventDefault();const f=new FormData(event.currentTarget);
             void post('question',{messageId:row.id,text:f.get('question')},'پرسش در پاسخ به پیام اصلی ارسال شد.');
-          }}><h3>درخواست توضیح از فرستنده</h3><div className="form-grid"><label>پرسش اپراتور<input required maxLength={500} name="question" placeholder="مثلاً مبلغ کامل و واحد را تأیید می‌کنید؟"/></label></div>
+          }}><h3>درخواست توضیح از فرستنده</h3><div className="form-grid"><label>پرسش اپراتور<input required maxLength={500} name="question" placeholder="مثلاً مبلغ کامل و واحد را تأیید می‌کنید؟" value={draft.question??''} onChange={event=>updateDraft(row.id,{question:event.target.value})}/></label></div>
+          {data.proposalFilling && proposal?.question && <Button disabled={busy} onClick={()=>updateDraft(row.id,{question:proposal.question})}>استفاده از پرسش پیشنهادی</Button>}
           <Button type="submit" disabled={busy}>ارسال پرسش به همان گروه</Button></form>}
           {['increase','cancel'].includes(row.intent) && <p className="note">افزایش مبلغ و لغو در صف بررسی می‌مانند و مانده را خودکار تغییر نمی‌دهند.</p>}
         </div></section>}
@@ -255,14 +261,40 @@ function App() {
 function fields(data,names) {
   return Object.fromEntries(names.map(name=>[name,digit(data.get(name)).trim()]));
 }
-function OrderForm({row,groups,onSave,busy}) {
+function ProposalDetails({proposals}) {
+  const [historical,setHistorical] = useState(null);
+  const proposal = proposals.find(item=>item.version===historical) ?? proposals.at(-1);
+  const fieldLabels = {intentQuote:'نوع پیام', amountRaw:'مبلغ', destinationRaw:'مقصد', owner:'نام صاحب حساب', dueDate:'سررسید', reference:'مرجع'};
+  const sourceLabels = {message:'پیام', transcript:'رونویسی صوت', ocr:'خوانش ماشینی'};
+  return <div>
+    {proposals.length>1 && <label>نسخهٔ برداشت<select value={historical??''} onChange={event=>setHistorical(event.target.value?Number(event.target.value):null)}>
+      <option value="">آخرین نسخه ({proposals.at(-1).version})</option>
+      {proposals.slice(0,-1).map(item=><option key={item.version} value={item.version}>{item.version}</option>)}
+    </select></label>}
+    <p>{label(proposal.intent)}{proposal.amountRaw && <> · <bdi>{proposal.amountRaw}</bdi></>}{proposal.dueDate && <> · <bdi>{proposal.dueDate}</bdi></>}</p>
+    {proposal.outcome!=='parsed' && <p>{proposal.hint}</p>}
+    {proposal.evidence.length>0 && <ul>{proposal.evidence.map(item=><li key={item.field}>{fieldLabels[item.field]} ({sourceLabels[item.source]}) · <bdi>{item.quote}</bdi></li>)}</ul>}
+    {proposal.question && <p>{proposal.question}</p>}
+  </div>;
+}
+function OrderForm({row,proposal,draft,onEdit,groups,onSave,busy}) {
+  const sample = row.mode==='sample';
+  const proposed = {};
+  if (proposal?.intent==='account') {
+    if (Number.isSafeInteger(proposal.amountIrr) && proposal.amountIrr>0 && proposal.amountIrr%10===0)
+      proposed.amountToman = String(proposal.amountIrr/10);
+    if (!proposal.missing.includes('destination') && /^DEMO-[0-9]{4}$/.test(proposal.destinationRaw??'')) proposed.destination = proposal.destinationRaw;
+    if (proposal.dueDate) proposed.day = proposal.dueDate;
+  }
+
   return <form className="entryform" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
     onSave({...fields(f,['day','destination']),messageId:row.id,amountToman:number(f.get('amountToman')),payerChatId:f.get('payerChatId')?Number(f.get('payerChatId')):null});}}>
     <h3>تأیید معرفی حساب و ساخت دستور</h3>
-    <div className="form-grid"><label>مبلغ درخواست، تومان<input name="amountToman" inputMode="numeric" required defaultValue={row.mode==='sample'?'800000000':''}/></label>
-    <label>مقصد ساختگی<input name="destination" placeholder="DEMO-4821" required defaultValue={row.mode==='sample'?'DEMO-4821':''}/></label>
-    <label>سررسید میلادی<input name="day" type="date" required defaultValue={row.mode==='sample'?localDay():''}/></label></div>
+    <div className="form-grid"><label>مبلغ درخواست، تومان<input name="amountToman" inputMode="numeric" required value={draft.amountToman??(sample?'800000000':'')} onChange={event=>onEdit({amountToman:event.target.value})}/></label>
+    <label>مقصد ساختگی<input name="destination" placeholder="DEMO-4821" required value={draft.destination??(sample?'DEMO-4821':'')} onChange={event=>onEdit({destination:event.target.value})}/></label>
+    <label>سررسید میلادی<input name="day" type="date" required value={draft.day??(sample?localDay():'')} onChange={event=>onEdit({day:event.target.value})}/></label></div>
     {row.mode==='live' && groups.length>1 && <label>گروه پرداخت‌کننده<select name="payerChatId" required><option value="">انتخاب گروه</option>{groups.map(group=><option key={group.chatId} value={group.chatId}>{group.title} · {group.chatId}</option>)}</select></label>}
+    {Object.keys(proposed).length>0 && <Button disabled={busy} onClick={()=>onEdit(proposed)}>استفاده از مقادیر پیشنهادی</Button>}
     <Button primary type="submit" disabled={busy}>تأیید و رزرو آزمایشی</Button>
   </form>;
 }
