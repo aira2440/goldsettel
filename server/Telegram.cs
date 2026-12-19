@@ -131,12 +131,20 @@ sealed class Telegram
     }
 }
 
-sealed class MessageReader(PilotSettings settings)
+sealed class MessageReader
 {
-    private readonly HttpClient local = new(new HttpClientHandler { UseProxy = false })
+    private readonly PilotSettings settings;
+    private readonly HttpClient local;
+
+    public MessageReader(PilotSettings settings)
+        : this(settings, new HttpClient(new HttpClientHandler { UseProxy = false })) { }
+
+    internal MessageReader(PilotSettings settings, HttpClient local)
     {
-        Timeout = TimeSpan.FromSeconds(settings.Ollama.TimeoutSeconds)
-    };
+        this.settings = settings;
+        this.local = local;
+        local.Timeout = TimeSpan.FromSeconds(settings.Ollama.TimeoutSeconds);
+    }
     internal string? Model => settings.Ollama.Model;
 
     internal async Task<(string Intent, string Hint)> Classify(string message, string? context, CancellationToken ct)

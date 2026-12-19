@@ -132,3 +132,6 @@ record ReviewInput(int MessageId, int OrderId, long AmountToman, string Destinat
                    string Method, string Reference, string PaymentDay, string PaymentTime);
 
 record QuestionInput(int MessageId, string Text);
+
+// Entry point for the isolated integration test host.
+public partial class Program { }

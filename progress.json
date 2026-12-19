@@ -1,5 +1,5 @@
 [
-  {"id": "S01", "requires": [], "status": "todo"},
+  {"id": "S01", "requires": [], "status": "done"},
   {"id": "S02", "requires": ["S01"], "status": "todo"},
   {"id": "S05", "requires": ["S01"], "status": "todo"},
   {"id": "S06", "requires": ["S02", "S05"], "status": "todo"},
