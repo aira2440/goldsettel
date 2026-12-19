@@ -8,3 +8,12 @@ A request such as «برو از آخرین نقطه توسعه را ادامه �
 4. Implement and verify the card, including previous feature regressions. Use synthetic data, mock Kimia and isolated tests. Never publish secrets, private config, receipts or customer data. No production writes or real customer messages. Document discoveries instead of rewriting working code. No test run means no claimed test success.
 5. Keep a recoverable checkpoint. Record completed work, exact outstanding step, tests and results, blockers, changes, rollback and paths in the handoff. If blocked mark blocked, ask a specific question and resume the same task when resolved. Do not skip ahead. On success mark done only with evidence for all required criteria. For linked scenarios requiring later cards, document the tested local contract and explicitly defer integrated proof to S25. Update applicable rows in tasks/Acceptance.csv only with evidence. Run the selector again to validate state. Its output is for the next session only.
 6. Commit implementation, handoff and progress together with the task ID. Publish to the authorized project branch when available, respecting branch protections and existing review workflow. Verify the remote SHA and ensure the handoff is visible. If push or merge is unavailable, state precisely where changes remain and how to resume. Never claim the next session can see local-only changes. Report the task ID, evidence, current branch and SHA, unresolved items and next eligible ID in Persian. Stop. Only a fresh session starts the next task.
+
+## Graphify for every coding session
+Before editing code, run `python scripts/code_graph.py` from the repository root.
+Use the report and symbol queries in [.codex/skills/graphify/SKILL.md](.codex/skills/graphify/SKILL.md)
+to identify affected callers and regression tests. Verify findings against actual source.
+Refresh after changes, including newly staged source files. Record impact and checks in
+the selected task handoff. If Python, uv, Git checkout or package access is unavailable,
+record the limitation and inspect callers manually. Never skip required tests or change
+the task order. Do not commit generated graph files.

@@ -43,3 +43,14 @@ test -f goldsettle.local.json || cp goldsettle.example.json goldsettle.local.jso
 ```
 
 The source baseline is the Telegram Receive Update pilot. The task cards describe planned behavior, not shipped features. Use isolated synthetic fixtures only. Keep local secrets and operational data outside Git. This is not a production accounting deployment.
+
+## Graphify
+
+برای ساخت نقشه وابستگی‌های کد در ریشه مخزن، از Python 3.12 و uv استفاده کنید.
+
+```sh
+python scripts/code_graph.py
+uv tool run --from graphifyy==0.9.131 graphify query "Pilot"
+```
+
+خروجی تعاملی در `graphify-out/graph.html` است. فقط فایل‌های کد ثبت‌شده در Git در مسیرهای مشخص بررسی می‌شوند. گراف شامل تغییرات محلی این فایل‌ها نیز هست. برای نمایش فایل جدید ابتدا آن را stage کنید. گزارش و گراف محلی می‌مانند.
