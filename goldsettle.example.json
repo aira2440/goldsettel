@@ -1,0 +1,19 @@
+{
+  "telegram": {
+    "token": "",
+    "timeoutSeconds": 35
+  },
+  "ollama": {
+    "model": "qwen3.5:4b",
+    "port": 12434,
+    "timeoutSeconds": 120
+  },
+  "panel": {
+    "port": 5182
+  },
+  "dataPath": "pilot-data",
+  "ocr": {
+    "tesseractPath": "",
+    "timeoutSeconds": 20
+  }
+}

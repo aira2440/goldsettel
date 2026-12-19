@@ -1,0 +1,102 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+internal sealed record PilotSettings
+{
+    public string DataPath { get; init; } = "pilot-data";
+    public PanelSettings Panel { get; init; } = new();
+    public TelegramSettings Telegram { get; init; } = new();
+    public OllamaSettings Ollama { get; init; } = new();
+    public OcrSettings Ocr { get; init; } = new();
+
+    internal static PilotSettings Load(string appDirectory)
+    {
+        var configuredFile = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
+        var explicitFile = !string.IsNullOrWhiteSpace(configuredFile);
+        var path = Path.GetFullPath(explicitFile ? configuredFile!
+            : Path.Combine(appDirectory, "..", "goldsettle.local.json"));
+        var publicDirectory = Path.Combine(appDirectory, "wwwroot");
+        if (IsInside(path, publicDirectory))
+            throw new PilotException("فایل تنظیمات را بیرون از wwwroot قرار دهید.");
+
+        PilotSettings settings;
+        if (File.Exists(path))
+        {
+            try
+            {
+                settings = JsonSerializer.Deserialize<PilotSettings>(File.ReadAllText(path),
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web)
+                    {
+                        ReadCommentHandling = JsonCommentHandling.Skip,
+                        AllowTrailingCommas = true,
+                        UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
+                    }) ?? throw new PilotException("فایل تنظیمات باید یک شیء JSON داشته باشد.");
+            }
+            catch (JsonException)
+            {
+                throw new PilotException("فایل تنظیمات JSON معتبر نیست یا نام و نوع یکی از گزینه‌ها اشتباه است.");
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                throw new PilotException("خواندن فایل تنظیمات محلی ممکن نشد.");
+            }
+        }
+        else if (explicitFile)
+        {
+            throw new PilotException("فایل تنظیمات محلی پیدا نشد.");
+        }
+        else
+        {
+            // The installed launcher always sets a config path. These values also
+            // allow an existing command-line or development launch to keep working.
+            var portValue = Environment.GetEnvironmentVariable("GOLDSETTLE_OLLAMA_PORT");
+            var port = string.IsNullOrWhiteSpace(portValue) ? 11434 :
+                int.TryParse(portValue, out var value) ? value : 0;
+            settings = new()
+            {
+                DataPath = Environment.GetEnvironmentVariable("GOLDSETTLE_DATA") ?? "pilot-data",
+                Telegram = new() { Token = Environment.GetEnvironmentVariable("GOLDSETTLE_BOT_TOKEN") },
+                Ollama = new() { Model = Environment.GetEnvironmentVariable("GOLDSETTLE_OLLAMA_MODEL"), Port = port },
+                Ocr = new() { TesseractPath = Environment.GetEnvironmentVariable("GOLDSETTLE_TESSERACT") }
+            };
+        }
+
+        if (settings.Panel is null || settings.Telegram is null || settings.Ollama is null || settings.Ocr is null)
+            throw new PilotException("بخش‌های panel، telegram، ollama و ocr باید شیء JSON باشند.");
+        if (settings.Panel.Port is < 1 or > 65535 || settings.Ollama.Port is < 1 or > 65535)
+            throw new PilotException("پورت پنل و Ollama باید بین ۱ تا ۶۵۵۳۵ باشد.");
+        if (settings.Panel.Port == settings.Ollama.Port && !string.IsNullOrWhiteSpace(settings.Ollama.Model))
+            throw new PilotException("پورت پنل و Ollama باید متفاوت باشند.");
+        if (settings.Telegram.TimeoutSeconds is < 25 or > 600 ||
+            settings.Ollama.TimeoutSeconds is < 1 or > 600 || settings.Ocr.TimeoutSeconds is < 1 or > 600)
+            throw new PilotException("زمان انتظار Telegram باید ۲۵ تا ۶۰۰، و Ollama و OCR باید ۱ تا ۶۰۰ ثانیه باشد.");
+
+        var dataPath = Path.GetFullPath(string.IsNullOrWhiteSpace(settings.DataPath)
+            ? "pilot-data" : settings.DataPath, appDirectory);
+        if (IsInside(dataPath, publicDirectory))
+            throw new PilotException("پوشه داده را بیرون از wwwroot قرار دهید.");
+        var token = settings.Telegram.Token?.Trim();
+        if (!string.IsNullOrEmpty(token) && !Regex.IsMatch(token, "^[0-9]{5,}:[a-zA-Z0-9_-]{20,}$"))
+            throw new PilotException("قالب توکن در تنظیمات Telegram معتبر نیست. برای حالت آفلاین مقدار آن را خالی بگذارید.");
+
+        return settings with
+        {
+            DataPath = dataPath,
+            Telegram = settings.Telegram with { Token = token },
+            Ollama = settings.Ollama with { Model = settings.Ollama.Model?.Trim() },
+            Ocr = settings.Ocr with { TesseractPath = settings.Ocr.TesseractPath?.Trim() }
+        };
+    }
+
+    private static bool IsInside(string path, string directory)
+    {
+        var relative = Path.GetRelativePath(directory, path);
+        return relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar)
+            && !Path.IsPathRooted(relative);
+    }
+}
+
+internal sealed record PanelSettings(int Port = 5182);
+internal sealed record TelegramSettings(string? Token = null, int TimeoutSeconds = 35);
+internal sealed record OllamaSettings(string? Model = null, int Port = 11434, int TimeoutSeconds = 120);
+internal sealed record OcrSettings(string? TesseractPath = null, int TimeoutSeconds = 20);

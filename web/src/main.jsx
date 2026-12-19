@@ -1,0 +1,193 @@
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import './style.css';
+
+const fa = new Intl.NumberFormat('fa-IR');
+const money = n => fa.format(n) + ' تومان';
+const labels = {
+  account:'معرفی حساب', receipt:'فیش', increase:'افزایش مبلغ', cancel:'لغو / توقف',
+  unclear:'نیاز به تفسیر', ordinary:'پیام عادی', received:'دریافت‌شده', ignored:'بدون اقدام مالی',
+  booked:'دو سند ماک', review:'در صف بررسی', ordered:'دستور صادر شد', duplicate:'تکراری',
+  extra:'اضافه‌واریزی', late:'دیرهنگام', pending:'در انتظار ارسال', sending:'در حال ارسال',
+  unknown:'ارسال نامعلوم', sent:'ارسال شد', live:'تلگرام', sample:'نمونه آفلاین',
+  text:'متن', photo:'عکس', voice:'صوت', document:'فایل',
+  group_link:'اتصال گروه', edited:'ویرایش پیام', analysis:'بررسی نوع پیام', order:'صدور دستور',
+  question:'پرسش از فرستنده', order_delivery:'ارسال دستور', receipt_delivery:'ارسال نتیجه', receipt_review:'بررسی فیش'
+};
+const label = key => labels[key] ?? key ?? '—';
+const localDay = () => new Intl.DateTimeFormat('sv-SE', { timeZone:'Asia/Tehran', dateStyle:'short' }).format(new Date());
+const digit = value => String(value).replace(/[۰-۹٠-٩]/g, c => String(c.charCodeAt(0) % 16));
+const number = value => Number(digit(value).replace(/[,٬ ]/g, ''));
+const currentTime = value => value ? new Date(value).toLocaleString('fa-IR', { timeZone:'Asia/Tehran' }) : '—';
+
+function Button({children, onClick, primary, type='button', disabled}) {
+  return <button type={type} className={primary ? 'primary' : ''} onClick={onClick} disabled={disabled}>{children}</button>;
+}
+function Tag({value}) {
+  return <span className={'tag ' + (['sent','booked','ordered'].includes(value) ? 'green' : ['extra','unknown','late'].includes(value) ? 'amber' : '')}>{label(value)}</span>;
+}
+function Table({head, children}) {
+  return <div className="table"><table><thead><tr>{head.map(item => <th key={item}>{item}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
+}
+function App() {
+  const [data,setData] = useState(null);
+  const [tab,setTab] = useState('inbox');
+  const [selected,setSelected] = useState(null);
+  const [error,setError] = useState('');
+  const [notice,setNotice] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [link,setLink] = useState(null);
+  const [showAll,setShowAll] = useState(false);
+
+  async function refresh() {
+    const response = await fetch('/api/state', {cache:'no-store'});
+    if (!response.ok) throw new Error('خواندن وضعیت ناموفق بود.');
+    setData(await response.json());
+  }
+  useEffect(() => {
+    const load = () => refresh().catch(e => setError(e.message));
+    load();
+    const timer = setInterval(load, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
+  async function post(url, body, message, done) {
+    setBusy(true);setError('');setNotice('');
+    try {
+      const result = await fetch('/api/' + url, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+      });
+      const value = await result.json().catch(() => ({}));
+      if (!result.ok) throw new Error(value.error || 'عملیات انجام نشد.');
+      if (message) setNotice(message);
+      done?.(value);
+    } catch (e) {setError(e.message);}
+    finally {
+      try {await refresh();} catch (e) {setError(e.message);}
+      setBusy(false);
+    }
+  }
+
+  if (!data) return <main className="loading">{error || 'در حال خواندن وضعیت پایلوت…'}</main>;
+  const {state} = data;
+  const row = state.messages.find(item => item.id === selected);
+  const queue = state.messages.filter(item => showAll || !['ignored','ordered','booked'].includes(item.status));
+  const orderTotal = state.orders.reduce((sum,item) => sum + item.amount, 0);
+  const paid = state.orders.reduce((sum,item) => sum + item.paid, 0);
+  const actions = {inbox:'صف پیام‌ها',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
+  const openRow = id => {setTab('inbox');setSelected(id);setError('');setNotice('');};
+  const offline = () => post('demo', {}, 'پیام‌های نمونه آفلاین آماده‌اند.', value => openRow(value.id));
+
+  return <div className="layout">
+    <aside><div className="brand"><div className="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>پایلوت عملیات تسویه</small></div></div>
+      <nav aria-label="ناوبری پنل">
+        {Object.entries(actions).map(([key,title]) => <button key={key} aria-current={tab===key?'page':undefined} onClick={() => {setTab(key);setSelected(null);}}>{title}{key==='inbox' && <span>{fa.format(queue.length)}</span>}</button>)}
+      </nav>
+      <p className="aside-note">محیط محلی · کیمیای ماک</p>
+    </aside>
+    <div className="content"><header className="bar"><strong>{actions[tab]}</strong><span>{data.telegram==='offline'?'تلگرام آفلاین':data.telegram}</span></header>
+    <main>
+      <section className="hero"><div><h1>مرکز عملیات GoldSettle</h1><p>پیام تلگرام، دستور پرداخت و دو سند ماک در یک پرونده</p></div><Button primary onClick={offline} disabled={busy}>بارگذاری نمونه آفلاین</Button></section>
+      <div className="metrics">
+        <article><span>گروه‌های متصل</span><strong>{fa.format(state.groups.length)} از ۲</strong></article>
+        <article><span>پیام‌های نیازمند رسیدگی</span><strong>{fa.format(state.messages.filter(x=>['received','review','late','extra'].includes(x.status)).length)}</strong></article>
+        <article><span>مانده دستورها</span><strong>{money(orderTotal-paid)}</strong></article>
+        <article><span>تسویه ماک</span><strong>{money(paid)}</strong></article>
+      </div>
+      {data.receive?.error && <p className="error" role="alert">دریافت تلگرام · {data.receive.error}</p>}
+      {data.receive?.lastPoll && <p className="note">آخرین بررسی موفق تلگرام: {new Date(data.receive.lastPoll).toLocaleTimeString('fa-IR',{timeZone:'Asia/Tehran'})} · در صف تحلیل: {fa.format(data.receive.pending)}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p className="note" role="status">{notice}</p>}
+      {tab==='inbox' && <section className="panel"><div className="panel-head"><div><h2>صف پیام‌ها</h2><p>{data.model ? 'مدل محلی: '+data.model : 'مدل محلی تنظیم نشده و تفسیر متن با اپراتور است.'}</p></div>
+        <label className="check"><input type="checkbox" checked={showAll} onChange={event=>setShowAll(event.target.checked)}/> نمایش پیام‌های تعیین وضعیت‌شده</label></div>
+        {queue.length ? <Table head={['پیام','مشتری','کانال / قالب','برداشت','وضعیت','اقدام']}>
+          {[...queue].reverse().map(item=><tr key={item.id}><td><bdi>#{item.id}</bdi><small>{item.text.slice(0,55) || 'پیوست بدون شرح'}</small></td>
+          <td>{item.customer}</td><td>{label(item.mode)} · {label(item.kind)}</td><td>{label(item.intent)}</td>
+          <td><Tag value={item.status}/>{item.edited && <small>ویرایش‌شده</small>}</td><td><Button onClick={()=>openRow(item.id)}>بررسی</Button></td></tr>)}</Table>:
+          <p className="empty">برای شروع یک گروه متصل کنید یا نمونه آفلاین را بارگذاری کنید.</p>}
+      </section>}
+      {tab==='orders' && <section className="panel"><div className="panel-head"><h2>دستورهای پرداخت</h2></div>
+        {state.orders.length ? <Table head={['دستور','پرداخت‌کننده','معرفی‌کننده','سررسید','سهم رزرو','مانده','ارسال']}>
+          {[...state.orders].reverse().map(item=><tr key={item.id}><td><bdi>GS-{item.id}</bdi></td><td>{item.payer}</td>
+          <td>{item.receiver}</td><td>{item.day}</td><td>{money(item.amount)}</td><td>{money(item.amount-item.paid)}</td>
+          <td>{item.payerChat ? <><Tag value={item.sendStatus}/>{item.sendStatus==='pending' && <Button disabled={busy} onClick={()=>post('order/'+item.id+'/send',{},'دستور به تلگرام ارسال شد.')}>ارسال</Button>}</>:'آفلاین'}</td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
+        {!!state.entries.length && <><div className="panel-head"><h2>اسناد ماک</h2></div>
+          <Table head={['پیام','کاهش بدهی','کاهش طلب','مبلغ','برگشت نتیجه']}>
+          {state.entries.map(item=><tr key={item.messageId}><td>#{item.messageId}</td><td><bdi>{item.debtDoc}</bdi> · {item.debtor}</td><td><bdi>{item.creditDoc}</bdi> · {item.creditor}</td>
+            <td>{money(item.amount)}</td><td>{state.orders.find(order=>order.id===item.orderId)?.receiverChat ?
+            <><Tag value={item.delivery}/>{item.delivery==='pending' && <Button disabled={busy} onClick={()=>post('deliver',{messageId:item.messageId},'خلاصه به گروه معرفی‌کننده ارسال شد.')}>ارسال خلاصه</Button>}</>:'آفلاین'}</td></tr>)}</Table></>}
+      </section>}
+      {tab==='groups' && <section className="panel"><div className="panel-head"><div><h2>اتصال گروه‌ها</h2><p>اتصال بر پایه کد مشتری و شناسه ثابت گروه است.</p></div><span className="tag">{state.owner?'اپراتور ثبت شده':'اپراتور ثبت نشده'}</span></div>
+        <div className="padded">{!state.owner && <p className="note">در حالت تلگرام، فرمان خصوصی اپراتور را از پنجره اجرا بگیرید.</p>}
+          <div className="cards">{['12','21'].map(customer=>{
+            const group=state.groups.find(item=>item.customer===customer);
+            return <article key={customer}><h3>مشتری {customer}</h3>
+            {group ? <><p>{group.title || 'گروه متصل'} · <bdi>{group.chatId}</bdi></p>
+            <p>افراد مجاز علاوه بر اپراتور: {group.members.map(String).join('، ') || '—'}</p>
+            <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);void post('allow',{customer,userId:number(f.get('userId'))},'عضو به فهرست مجاز گروه اضافه شد.');}}>
+              <label>شناسه عددی تلگرام<input name="userId" inputMode="numeric" required/></label><Button type="submit" disabled={busy}>افزودن فرستنده مجاز</Button>
+            </form></>:<Button primary disabled={!state.owner||busy} onClick={()=>post('link',{customer},'',result=>setLink({customer,code:result.code}))}>ساخت کد اتصال</Button>}</article>;
+          })}</div>
+          {link && <p className="note">برای مشتری {link.customer}، با حساب اپراتور در گروه مقصد این فرمان یک‌بارمصرف را بفرستید. کد پنج دقیقه اعتبار دارد.<br/><bdi><code>/link{data.bot?'@'+data.bot:''} {link.code}</code></bdi></p>}
+        </div></section>}
+      {tab==='activity' && <section className="panel"><div className="panel-head"><h2>سابقه ارسال و دریافت</h2></div>
+        {state.activity.length ? <Table head={['زمان تهران','عملیات','شناسه گروه','شناسه پیام','نتیجه']}>
+        {[...state.activity].reverse().map((item,i)=><tr key={i}><td>{currentTime(item.at)}</td><td>{label(item.kind)}</td>
+          <td><bdi>{item.chat??'—'}</bdi></td><td>{item.message??'—'}</td><td>{label(item.outcome)}</td></tr>)}</Table>:<p className="empty">رویدادی ثبت نشده است.</p>}</section>}
+      {row && tab==='inbox' && <section className="panel detail"><div className="panel-head"><div><h2>پیام #{row.id} · مشتری {row.customer}</h2><p>{label(row.kind)} · {currentTime(row.sentAt)}</p></div><Button onClick={()=>setSelected(null)}>بستن</Button></div>
+        <div className="padded"><div className="two"><div><h3>اصل پیام</h3><pre>{row.text || 'بدون شرح'}</pre>{row.file && <a href={'/api/file/'+row.id} download>دریافت اصل پیوست</a>}</div>
+          <div><h3>برداشت و شواهد</h3><p>{row.hint || 'در انتظار بررسی'}</p>{data.model && row.kind==='text' && !row.edited &&
+            ['review','ignored'].includes(row.status) &&
+            <Button disabled={busy} onClick={()=>post('message/'+row.id+'/analyse',{},'نتیجه تحلیل به‌روز شد.')}>{busy?'در حال پردازش…':'تحلیل دوباره متن'}</Button>}{row.raw && <pre dir="auto">{row.raw}</pre>}</div></div>
+          {row.edited && <p className="error">پیام ویرایش شده است. پیش از هر اقدام، نسخه جدید را در تلگرام بررسی کنید.</p>}
+          {row.status==='review' && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
+            <OrderForm key={row.id} row={row} busy={busy} onSave={input=>post('order',input,'دستور آزمایشی ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
+          {row.status==='review' && !row.edited && (row.intent==='receipt' || row.file && row.intent==='unclear') &&
+            <ReviewForm key={row.id} row={row} orders={state.orders} busy={busy}
+              onSave={input=>post('review',input,'دو سند ماک ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
+          {row.mode==='live' && row.status==='review' && <form className="entryform" onSubmit={event=>{
+            event.preventDefault();const f=new FormData(event.currentTarget);
+            void post('question',{messageId:row.id,text:f.get('question')},'پرسش در پاسخ به پیام اصلی ارسال شد.');
+          }}><h3>درخواست توضیح از فرستنده</h3><div className="form-grid"><label>پرسش اپراتور<input required maxLength={500} name="question" placeholder="مثلاً مبلغ کامل و واحد را تأیید می‌کنید؟"/></label></div>
+          <Button type="submit" disabled={busy}>ارسال پرسش به همان گروه</Button></form>}
+          {['increase','cancel'].includes(row.intent) && <p className="note">افزایش مبلغ و لغو در صف بررسی می‌مانند و مانده را خودکار تغییر نمی‌دهند.</p>}
+        </div></section>}
+    </main></div>
+  </div>;
+}
+
+function fields(data,names) {
+  return Object.fromEntries(names.map(name=>[name,digit(data.get(name)).trim()]));
+}
+function OrderForm({row,onSave,busy}) {
+  return <form className="entryform" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
+    onSave({...fields(f,['day','destination']),messageId:row.id,amountToman:number(f.get('amountToman'))});}}>
+    <h3>تأیید معرفی حساب و ساخت دستور</h3>
+    <div className="form-grid"><label>مبلغ درخواست، تومان<input name="amountToman" inputMode="numeric" required defaultValue={row.mode==='sample'?'800000000':''}/></label>
+    <label>مقصد ساختگی<input name="destination" placeholder="DEMO-4821" required defaultValue={row.mode==='sample'?'DEMO-4821':''}/></label>
+    <label>سررسید میلادی<input name="day" type="date" required defaultValue={row.mode==='sample'?localDay():''}/></label></div>
+    <Button primary type="submit" disabled={busy}>تأیید و رزرو آزمایشی</Button>
+  </form>;
+}
+function ReviewForm({row,orders,onSave,busy}) {
+  const candidates=orders.filter(order=>order.payer===row.customer && (!row.orderId||row.orderId===order.id)
+    && (row.mode==='live')===Boolean(order.payerChat));
+  if(!candidates.length) return <p className="note">ابتدا دستور پرداخت مرتبط را ثبت کنید.</p>;
+  const example=row.mode==='sample';
+  const first=candidates[0];
+  const sample1=row.raw?.includes('00041');
+  return <form className="entryform" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
+    onSave({...fields(f,['destination','bank','method','reference','paymentDay','paymentTime']),
+      orderId:number(f.get('orderId')),messageId:row.id,amountToman:number(f.get('amountToman'))});}}>
+    <h3>تأیید دستی فیش و ثبت دو سند ماک</h3>
+    <div className="form-grid"><label>دستور مرتبط<select name="orderId">{candidates.map(order=><option key={order.id} value={order.id}>GS-{order.id} · {money(order.amount-order.paid)} باقی‌مانده</option>)}</select></label>
+    <label>مبلغ، تومان<input name="amountToman" inputMode="numeric" required defaultValue={example?(sample1?'300000000':'500000000'):''}/></label>
+    <label>مقصد فیش<input name="destination" required defaultValue={example?first.destination:''}/></label>
+    <label>بانک<input name="bank" required defaultValue={example?'TESTBANK':''}/></label><label>روش انتقال<input name="method" required defaultValue={example?'MOCK':''}/></label>
+    <label>شماره پیگیری<input name="reference" inputMode="numeric" required defaultValue={example?(sample1?'00041':'00042'):''}/></label>
+    <label>تاریخ واریز<input name="paymentDay" type="date" required defaultValue={example?first.day:''}/></label>
+    <label>ساعت واریز تهران<input name="paymentTime" type="time" required defaultValue={example?(sample1?'17:30':'17:45'):''}/></label></div>
+    <Button primary type="submit" disabled={busy}>ثبت دو سند ماک</Button>
+  </form>;
+}
+createRoot(document.getElementById('root')).render(<App/>);

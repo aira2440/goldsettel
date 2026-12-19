@@ -55,3 +55,20 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Local pilot configuration, generated files and sensitive records
+goldsettle.local.json
+*.local.json
+*.env.*
+app/
+pilot-data/
+store.json*
+node_modules/
+dist/
+*.db*
+*.sqlite*
+*.log
+*.pfx
+*.pem
+*.key
+.vs/
