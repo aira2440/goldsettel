@@ -6,3 +6,4 @@
 - Before/after holds, net amount, opaque refs, queue, recipients
 - Failures and skipped checks with reasons
 - Open decisions, risks, downstream tasks and release gate
+- Post-change Graphify rebuild and --check result, source SHA256, nodes/edges, affected callers (or documentation-only)

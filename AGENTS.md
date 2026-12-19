@@ -13,7 +13,12 @@ A request such as «برو از آخرین نقطه توسعه را ادامه �
 Before editing code, run `python scripts/code_graph.py` from the repository root.
 Use the report and symbol queries in [.codex/skills/graphify/SKILL.md](.codex/skills/graphify/SKILL.md)
 to identify affected callers and regression tests. Verify findings against actual source.
-Refresh after changes, including newly staged source files. Record impact and checks in
-the selected task handoff. If Python, uv, Git checkout or package access is unavailable,
-record the limitation and inspect callers manually. Never skip required tests or change
-the task order. Do not commit generated graph files.
+After the final source edit and tests, stage all intended new and modified code,
+including tests. Run `python scripts/code_graph.py` again, then
+`python scripts/code_graph.py --check` before marking the task done. Repeat after any
+later source edit, merge or rebase. Verify the commit matches the indexed sources.
+Record the final source fingerprint, node/edge counts and impact in the handoff.
+If regeneration or verification fails, keep the coding task open, record the
+blocker and retry on the same task. Manual inspection cannot certify freshness.
+Never commit graphify-out or private data. Documentation-only edits do not
+require regeneration. Never skip tests or change task order.

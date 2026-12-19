@@ -9,3 +9,4 @@ Use graphify-out/graph.html for interactive inspection. Check relationships agai
 and tests, especially inferred links and files with no extracted symbols.
 Never index local data, configs, messages or receipts. Do not run full-folder semantic extraction.
 Refresh after changes. Keep generated files local.
+After staging final source edits rerun the build and verify with `python scripts/code_graph.py --check`. Record the result in the task handoff.
