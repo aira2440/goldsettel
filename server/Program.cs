@@ -33,6 +33,19 @@ catch (PilotException error)
     return;
 }
 
+if (args.Length > 0 && args[0] == "--rollback-relational")
+{
+    try
+    {
+        if (args.Length != 2 || string.IsNullOrWhiteSpace(settings.StoreConnection)) throw new PilotException("Specify a new empty recovery directory and the active database configuration.");
+        using var pilot = new Pilot(settings with { ActivateStagedStore = false });
+        pilot.RollbackTo(args[1]);
+        Console.WriteLine("Recovery snapshot written; database retired. Reconcile and point configuration to the new directory before launch.");
+    }
+    catch (Exception error) { Console.Error.WriteLine($"Recovery held ({error.GetType().Name}); reconcile before launch."); Environment.ExitCode = 1; }
+    return;
+}
+
 var panelUrl = $"http://127.0.0.1:{settings.Panel.Port}";
 var localhostOrigin = $"http://localhost:{settings.Panel.Port}";
 var builder = WebApplication.CreateBuilder(args);

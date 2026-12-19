@@ -56,6 +56,48 @@ public sealed class BaselineTests(ITestOutputHelper output)
         output.WriteLine("classified, fieldsComplete=false (amount missing): " + classified.GetRawText());
     }
 
+    [StageFact]
+    public async Task S05ApiAndWorkerPreserveAmountsAndRecoverImportedQueue()
+    {
+        using var db = new StageTests.StageSandbox();
+        using var sandbox = new Sandbox();
+        using (var pilot = new Pilot(new PilotSettings { DataPath = sandbox.DataPath }))
+        {
+            pilot.AddOfflineSample();
+            var order = pilot.CreateOrder(new(1, Day, 800_000_000, "DEMO-4821"));
+            pilot.Review(new ReviewInput(2, order.Id, 300_000_000, "DEMO-4821", "TESTBANK", "MOCK", "00041", Day, "17:30"));
+        }
+        JsonElement old;
+        using (var host = sandbox.Host(new FakeTelegram(), new FakeModel()))
+        using (var client = Client(host)) old = await State(client);
+        using (var pilot = new Pilot(new PilotSettings { DataPath = sandbox.DataPath }))
+            pilot.AddIncoming(Group12, 72, Owner, "text", "synthetic pending", DateTimeOffset.FromUnixTimeSeconds(Sent), null, null, "", null);
+        sandbox.Activate(db.Connection);
+        var telegram = new FakeTelegram();
+        using (var host = sandbox.Host(telegram, new FakeModel()))
+        using (var client = Client(host))
+        {
+            var state = await Until(client, s => s.GetProperty("receive").GetProperty("pending").GetInt32() == 0 && Row(s, 72).GetProperty("status").GetString() == "review");
+            Assert.True(Row(state, 72).GetProperty("quarantined").GetBoolean());
+            Assert.Empty(telegram.Sent);
+            Assert.Equal(old.GetProperty("state").GetProperty("orders")[0].GetProperty("amount").GetInt64(), state.GetProperty("state").GetProperty("orders")[0].GetProperty("amount").GetInt64());
+            Assert.Equal(300_000_000L, state.GetProperty("state").GetProperty("entries")[0].GetProperty("amount").GetInt64());
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/question", new { messageId = 4, text = "synthetic" })).StatusCode);
+            var fixtures = Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_UI_FIXTURE");
+            if (!string.IsNullOrEmpty(fixtures)) { Directory.CreateDirectory(fixtures); File.WriteAllText(Path.Combine(fixtures, "old.json"), old.GetRawText()); File.WriteAllText(Path.Combine(fixtures, "new.json"), state.GetRawText()); }
+            telegram.Enqueue(Update(1, Group12, 73, "synthetic new"));
+            await Until(client, s => Rows(s).Any(x => x.GetProperty("messageId").GetInt64()==73 && x.GetProperty("status").GetString()=="review"));
+            Assert.Empty(telegram.Sent);
+        }
+        using (var host = sandbox.Host(new FakeTelegram(), new FakeModel()))
+        using (var client = Client(host))
+        {
+            var state = await State(client);
+            Assert.Equal(5, Rows(state).Length);
+            Assert.Equal(0, state.GetProperty("receive").GetProperty("pending").GetInt32());
+        }
+    }
+
     [Fact]
     public async Task ReplayAfterRestartAndManualAnalysisAndReply()
     {
@@ -190,6 +232,7 @@ public sealed class BaselineTests(ITestOutputHelper output)
         var pilot = new Pilot(settings);
         pilot.AddIncoming(Group12, 81, Owner, "text", "test", DateTimeOffset.FromUnixTimeSeconds(Sent), null, null, "", null);
         // Stop at the precise boundary after storing the message but before acknowledging the update.
+        pilot.Dispose();
         pilot = new Pilot(settings);
         Assert.Equal(0, pilot.TelegramOffset);
         Assert.Null(pilot.AddIncoming(Group12, 81, Owner, "text", "test", DateTimeOffset.FromUnixTimeSeconds(Sent), null, null, "", null));
@@ -207,10 +250,12 @@ public sealed class BaselineTests(ITestOutputHelper output)
         Directory.Delete(temp);
         Assert.NotNull(pilot.AddIncoming(Group21, 82, Owner, "text", "test", DateTimeOffset.FromUnixTimeSeconds(Sent), null, null, "", null));
         pilot.UpdateOffset(3);
+        pilot.Dispose();
         pilot = new Pilot(settings);
         Assert.Equal(3, pilot.TelegramOffset);
         Assert.Equal(2, pilot.TelegramQueueCount);
         Assert.Equal(2, pilot.Snapshot().Messages.Count);
+        pilot.Dispose();
     }
 
     [Fact]
@@ -313,7 +358,7 @@ public sealed class BaselineTests(ITestOutputHelper output)
     {
         private readonly string root = Path.Combine(Path.GetTempPath(), "goldsettle-s01-" + Guid.NewGuid());
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
-        private readonly PilotSettings settings;
+        private PilotSettings settings;
         public string DataPath => settings.DataPath;
         public Sandbox()
         {
@@ -327,10 +372,16 @@ public sealed class BaselineTests(ITestOutputHelper output)
             var config = Path.Combine(root, "fixture.json");
             File.WriteAllText(config, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
             Environment.SetEnvironmentVariable("GOLDSETTLE_CONFIG", config);
-            var pilot = new Pilot(settings);
+            using var pilot = new Pilot(settings);
             Assert.True(pilot.TryOwn(Owner, pilot.OwnerCode!));
             pilot.Link(Owner, Group12, "Synthetic", pilot.LinkCode("12"));
             pilot.Link(Owner, Group21, "Synthetic", pilot.LinkCode("21"));
+        }
+        public void Activate(string connection)
+        {
+            LegacyStage.Import(connection, Path.Combine(DataPath, "store.json"));
+            settings = settings with { StoreConnection = connection, ActivateStagedStore = true };
+            File.WriteAllText(Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG")!, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         }
         public WebApplicationFactory<Program> Host(FakeTelegram telegram, FakeModel model, Func<string, CancellationToken, Task<string?>>? ocr = null) =>
             new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>

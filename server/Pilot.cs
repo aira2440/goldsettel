@@ -8,14 +8,15 @@ sealed class PilotException(string message) : Exception(message);
 sealed record Group(string Customer, long ChatId, string Title, List<long> Members);
 sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string Customer, string Kind,
     string Text, DateTimeOffset SentAt, string Mode, string Status, string? File = null, string? Digest = null,
-    int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false);
+    int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false, bool Quarantined = false, int Revision = 0);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
-    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending");
+    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false);
 sealed record Entry(int MessageId, int OrderId, string Bank, string Method, string Reference, string Day, long Amount,
-    string Destination, string DebtDoc, string CreditDoc, string Debtor, string Creditor, string Delivery = "pending");
+    string Destination, string DebtDoc, string CreditDoc, string Debtor, string Creditor, string Delivery = "pending", bool Quarantined = false);
 sealed record Activity(DateTimeOffset At, string Kind, long? Chat, long? Message, string Outcome);
 sealed record TelegramWork(int MessageId, string? FileId, string Extension, string? ReplyText);
 sealed record TelegramJob(Incoming Message, TelegramWork Work);
+sealed record SourceRevision(int InboxId, int Revision, string UpdateId, string Evidence);
 sealed record PilotState
 {
     public long? Owner { get; set; }
@@ -26,11 +27,12 @@ sealed record PilotState
     public List<Order> Orders { get; init; } = [];
     public List<Entry> Entries { get; init; } = [];
     public List<Activity> Activity { get; init; } = [];
+    public List<SourceRevision> Revisions { get; init; } = [];
     public List<TelegramWork> PendingTelegram { get; init; } = [];
 }
 sealed record Delivery(Order Order, Entry Entry);
 
-sealed class Pilot
+sealed class Pilot : IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly string[] Customers = ["12", "21"];
@@ -40,6 +42,9 @@ sealed class Pilot
     private readonly Dictionary<string, (string Code, DateTimeOffset Expires)> links = [];
     private readonly string statePath;
     private PilotState state;
+    private PilotState? committed;
+    private readonly RuntimeStore? relational;
+    private readonly FileStream writerLease;
     internal string? OwnerCode { get; private set; }
     internal string DataPath { get; }
     internal static string Today => DateTimeOffset.UtcNow.ToOffset(Tehran).ToString("yyyy-MM-dd");
@@ -49,10 +54,22 @@ sealed class Pilot
         DataPath = settings.DataPath;
         Directory.CreateDirectory(DataPath);
         statePath = Path.Combine(DataPath, "store.json");
-        state = File.Exists(statePath)
-            ? JsonSerializer.Deserialize<PilotState>(File.ReadAllText(statePath), Json)
-                ?? throw new InvalidDataException("Pilot state is empty.")
-            : new PilotState();
+        writerLease = new FileStream(Path.Combine(DataPath, "store.writer"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        try
+        {
+            if (File.Exists(Path.Combine(DataPath, "store.rollback.pending"))) throw new PilotException("بازیابی هنوز تأیید نشده است.");
+            if (!string.IsNullOrWhiteSpace(settings.StoreConnection))
+            {
+                relational = new RuntimeStore(settings.StoreConnection, DataPath, settings.ActivateStagedStore);
+                state = relational.Load();
+                committed = Clone(state);
+            }
+            else
+            {
+                if (File.Exists(Path.Combine(DataPath, "store.postgres"))) throw new PilotException("پوشه به پایگاه تراکنشی منتقل شده است؛ بازگشت خودکار به JSON ممنوع است.");
+                state = File.Exists(statePath) ? JsonSerializer.Deserialize<PilotState>(File.ReadAllText(statePath), Json)
+                    ?? throw new InvalidDataException("Pilot state is empty.") : new PilotState();
+            }
         if (state.Owner is null) OwnerCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
         // A restart cannot prove an operation in flight was delivered.
         for (int i = 0; i < state.Orders.Count; i++)
@@ -60,10 +77,22 @@ sealed class Pilot
         for (int i = 0; i < state.Entries.Count; i++)
             if (state.Entries[i].Delivery == "sending") state.Entries[i] = state.Entries[i] with { Delivery = "unknown" };
         Save();
+        }
+        catch { relational?.Dispose(); writerLease.Dispose(); throw; }
     }
 
-    private void Save()
+    public void Dispose() { relational?.Dispose(); writerLease.Dispose(); }
+    internal void RollbackTo(string destination) { lock (gate) { if (relational is null) throw new PilotException("پایگاه تراکنشی فعال نیست."); relational.RollbackTo(state, DataPath, destination); } }
+    private static PilotState Clone(PilotState value) => JsonSerializer.Deserialize<PilotState>(JsonSerializer.Serialize(value, Json), Json)!;
+
+    private void Save(long? updateId = null)
     {
+        if (relational is not null)
+        {
+            try { relational.Save(state, DataPath, updateId); committed = Clone(state); }
+            catch { state = Clone(committed!); throw; }
+            return;
+        }
         var temp = statePath + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(state, Json));
         File.Move(temp, statePath, true);
@@ -92,7 +121,7 @@ sealed class Pilot
         {
             var previous = state.Offset;
             state.Offset = Math.Max(offset, previous);
-            try { Save(); }
+            try { Save(offset > previous ? offset - 1 : null); }
             catch { state.Offset = previous; throw; }
         }
     }
@@ -166,22 +195,25 @@ sealed class Pilot
     }
 
     internal Incoming? AddIncoming(long chat, long message, long sender, string kind, string text,
-        DateTimeOffset sent, long? reply, string? fileId, string extension, string? replyText)
+        DateTimeOffset sent, long? reply, string? fileId, string extension, string? replyText, long? updateId = null)
     {
         lock (gate)
         {
             var group = state.Groups.FirstOrDefault(x => x.ChatId == chat);
             if (group is null || (state.Owner != sender && !group.Members.Contains(sender))) return null;
             if (state.Messages.Any(x => x.ChatId == chat && x.MessageId == message)) return null;
-            var order = state.Orders.FirstOrDefault(x => x.PayerChat == chat && reply is not null && x.TelegramMessage == reply);
+            var order = state.Orders.FirstOrDefault(x => !x.Quarantined && x.PayerChat == chat && reply is not null && x.TelegramMessage == reply);
             var row = new Incoming(state.Messages.Count + 1, chat, message, sender, group.Customer, kind, text, sent,
                 "live", "received", OrderId: order?.Id);
             state.Messages.Add(row);
+            if (updateId is long sourceUpdate) state.Revisions.Add(new(row.Id, 0, StoreUnits.Id(sourceUpdate), JsonSerializer.Serialize(row, Json)));
             state.PendingTelegram.Add(new(row.Id, fileId, extension, replyText));
             Log(kind, chat, message, "دریافت شد");
-            try { Save(); }
+            try { Save(updateId); }
             catch
             {
+                if (relational is not null) throw;
+                if (updateId is not null) state.Revisions.RemoveAt(state.Revisions.Count - 1);
                 state.Messages.RemoveAt(state.Messages.Count - 1);
                 state.PendingTelegram.RemoveAt(state.PendingTelegram.Count - 1);
                 state.Activity.RemoveAt(state.Activity.Count - 1);
@@ -207,6 +239,7 @@ sealed class Pilot
             try { Save(); }
             catch
             {
+                if (relational is not null) throw;
                 state.Messages[index] = item;
                 if (pending is not null) state.PendingTelegram.Insert(pendingIndex, pending);
                 state.Activity.RemoveAt(state.Activity.Count - 1);
@@ -216,7 +249,7 @@ sealed class Pilot
     }
 
     private static bool CanReanalyse(Incoming row) =>
-        row.Kind == "text" && !row.Edited && (row.Status is "review" or "ignored")
+        row.Kind == "text" && !row.Quarantined && !row.Edited && (row.Status is "review" or "ignored")
         && !string.IsNullOrWhiteSpace(row.Text);
 
     internal Incoming TextForAnalysis(int id)
@@ -244,15 +277,19 @@ sealed class Pilot
         }
     }
 
-    internal void MarkEdited(long chat, long message, long sender)
+    internal void MarkEdited(long chat, long message, long sender, long? updateId = null, string? evidence = null)
     {
         lock (gate)
         {
             var i = state.Messages.FindIndex(x => x.ChatId == chat && x.MessageId == message && x.Sender == sender);
             if (i < 0) return;
-            state.Messages[i] = state.Messages[i] with { Edited = true };
+            var row = state.Messages[i];
+            if (updateId is long edit && state.Revisions.Any(x => x.InboxId == row.Id && x.UpdateId == StoreUnits.Id(edit))) return;
+            var revision = updateId is null ? row.Revision : checked(row.Revision + 1);
+            state.Messages[i] = row with { Edited = true, Revision = revision };
+            if (updateId is long sourceUpdate) state.Revisions.Add(new(row.Id, revision, StoreUnits.Id(sourceUpdate), evidence ?? ""));
             Log("edited", chat, message, "ویرایش ثبت شد. داده قبلی حفظ شد.");
-            Save();
+            Save(updateId);
         }
     }
 
@@ -262,7 +299,7 @@ sealed class Pilot
         {
             var source = state.Messages.FirstOrDefault(x => x.Id == input.MessageId)
                 ?? throw new PilotException("پیام معرفی حساب پیدا نشد.");
-            if (source.Edited || source.Status is not "review" || source.Intent is "receipt" or "increase" or "cancel")
+            if (source.Quarantined || source.Edited || source.Status is not "review" || source.Intent is "receipt" or "increase" or "cancel")
                 throw new PilotException("وضعیت این پیام اجازه ساخت دستور جدید نمی‌دهد.");
             if (state.Orders.Any(x => x.SourceId == source.Id)) throw new PilotException("برای این پیام دستور صادر شده است.");
             if (!DateOnly.TryParseExact(input.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
@@ -274,7 +311,7 @@ sealed class Pilot
             var payerGroup = state.Groups.FirstOrDefault(x => x.Customer == payer);
             if (source.Mode == "live" && (receiverGroup is null || payerGroup is null))
                 throw new PilotException("هر دو گروه را پیش از صدور دستور متصل کنید.");
-            var committed = state.Orders.Where(x => x.Day == input.Day && x.Payer == payer
+            var committed = state.Orders.Where(x => !x.Quarantined && x.Day == input.Day && x.Payer == payer
                 && (x.PayerChat is not null) == (source.Mode == "live")).Sum(x => x.Amount);
             var amount = Math.Min(input.AmountToman, MockDebt - committed);
             if (amount <= 0) throw new PilotException("در این سررسید مانده آزاد ماک کافی نیست.");
@@ -293,7 +330,7 @@ sealed class Pilot
     {
         lock (gate)
         {
-            var index = state.Orders.FindIndex(x => x.Id == id && x.SendStatus == "pending");
+            var index = state.Orders.FindIndex(x => x.Id == id && !x.Quarantined && x.SendStatus == "pending");
             if (index < 0) return false;
             state.Orders[index] = state.Orders[index] with { SendStatus = "sending" };
             Save();
@@ -307,6 +344,7 @@ sealed class Pilot
         {
             var i = state.Orders.FindIndex(x => x.Id == id);
             var order = state.Orders[i];
+            if (order.Quarantined) throw new PilotException("سوابق قرنطینه قابل ارسال نیستند.");
             state.Orders[i] = order with { TelegramMessage = message, SendStatus = status };
             Log("order_delivery", order.PayerChat, message, status);
             Save();
@@ -319,7 +357,7 @@ sealed class Pilot
         {
             var row = state.Messages.FirstOrDefault(x => x.Id == input.MessageId);
             var order = state.Orders.FirstOrDefault(x => x.Id == input.OrderId);
-            if (row is null || order is null || row.Status != "review" || row.Edited || row.Customer != order.Payer
+            if (row is null || order is null || row.Quarantined || order.Quarantined || row.Status != "review" || row.Edited || row.Customer != order.Payer
                 || row.OrderId is int linked && linked != order.Id || row.Intent is not ("receipt" or "unclear")
                 || (row.Mode == "live") != (order.PayerChat is not null)
                 || row.Mode == "live" && (row.File is null || row.ChatId != order.PayerChat))
@@ -332,7 +370,7 @@ sealed class Pilot
                 || input.AmountToman <= 0)
                 throw new PilotException("مبلغ، مقصد، بانک، روش و پیگیری خوانا را از اصل فیش کنترل کنید.");
             string? blocked = null;
-            if (state.Entries.Any(x => x.Bank == input.Bank && x.Method == input.Method && x.Reference == input.Reference
+            if (state.Entries.Any(x => !x.Quarantined && x.Bank == input.Bank && x.Method == input.Method && x.Reference == input.Reference
                 && x.Day == input.PaymentDay && x.Amount == input.AmountToman && x.Destination == input.Destination))
                 blocked = "duplicate";
             else if (paidTime >= new TimeOnly(18, 0) || input.AmountToman > order.Amount - order.Paid)
@@ -383,7 +421,7 @@ sealed class Pilot
     {
         lock (gate)
         {
-            var i = state.Entries.FindIndex(x => x.MessageId == id && x.Delivery == "pending");
+            var i = state.Entries.FindIndex(x => x.MessageId == id && !x.Quarantined && x.Delivery == "pending");
             if (i < 0) return false;
             state.Entries[i] = state.Entries[i] with { Delivery = "sending" };
             Save();
@@ -396,6 +434,7 @@ sealed class Pilot
         lock (gate)
         {
             var i = state.Entries.FindIndex(x => x.MessageId == id);
+            if (state.Entries[i].Quarantined) throw new PilotException("سوابق قرنطینه قابل ارسال نیستند.");
             state.Entries[i] = state.Entries[i] with { Delivery = status };
             Log("receipt_delivery", chat, message, status);
             Save();
@@ -406,7 +445,7 @@ sealed class Pilot
     {
         lock (gate)
         {
-            var existing = state.Messages.FirstOrDefault(x => x.Mode == "sample");
+            var existing = state.Messages.FirstOrDefault(x => x.Mode == "sample" && !x.Quarantined);
             if (existing is not null) return new { existing.Id };
             var id = state.Messages.Count + 1;
             var sent = DateTimeOffset.UtcNow;
@@ -428,7 +467,7 @@ sealed class Pilot
     {
         lock (gate)
         {
-            return state.Messages.FirstOrDefault(x => x.Id == id && x.Mode == "live" && x.Status == "review")
+            return state.Messages.FirstOrDefault(x => x.Id == id && !x.Quarantined && x.Mode == "live" && x.Status == "review")
                 ?? throw new PilotException("این پیام قابل پیگیری در گروه نیست.");
         }
     }

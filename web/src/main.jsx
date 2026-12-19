@@ -104,8 +104,8 @@ function App() {
       <div className="metrics">
         <article><span>گروه‌های متصل</span><strong>{fa.format(state.groups.length)} از ۲</strong></article>
         <article><span>پیام‌های نیازمند رسیدگی</span><strong>{fa.format(state.messages.filter(x=>['received','review','late','extra'].includes(x.status)).length)}</strong></article>
-        <article><span>مانده دستورها</span><strong>{money(orderTotal-paid)}</strong></article>
-        <article><span>تسویه ماک</span><strong>{money(paid)}</strong></article>
+        <article><span>{state.orders.some(x=>x.quarantined)?'مانده ماک به همراه سوابق قرنطینه':'مانده دستورها'}</span><strong>{money(orderTotal-paid)}</strong></article>
+        <article><span>{state.entries.some(x=>x.quarantined)?'تسویه ماک به همراه سوابق قرنطینه':'تسویه ماک'}</span><strong>{money(paid)}</strong></article>
       </div>
       {refreshError && <p className="error" role="alert">{refreshError}</p>}
       {(health.lastSafeError ?? health.error) && <p className="error" role="alert">دریافت تلگرام · {health.lastSafeError ?? health.error}</p>}
@@ -125,11 +125,11 @@ function App() {
         {state.orders.length ? <Table head={['دستور','پرداخت‌کننده','معرفی‌کننده','سررسید','سهم رزرو','مانده','ارسال']}>
           {[...state.orders].reverse().map(item=><tr key={item.id}><td><bdi>GS-{item.id}</bdi></td><td>{item.payer}</td>
           <td>{item.receiver}</td><td>{item.day}</td><td>{money(item.amount)}</td><td>{money(item.amount-item.paid)}</td>
-          <td>{item.payerChat ? <><Tag value={item.sendStatus}/>{item.sendStatus==='pending' && <Button disabled={busy} onClick={()=>post('order/'+item.id+'/send',{},'دستور به تلگرام ارسال شد.')}>ارسال</Button>}</>:'آفلاین'}</td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
+          <td>{item.quarantined ? 'قرنطینه · غیرقابل ارسال' : item.payerChat ? <><Tag value={item.sendStatus}/>{item.sendStatus==='pending' && <Button disabled={busy} onClick={()=>post('order/'+item.id+'/send',{},'دستور به تلگرام ارسال شد.')}>ارسال</Button>}</>:'آفلاین'}</td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
         {!!state.entries.length && <><div className="panel-head"><h2>اسناد ماک</h2></div>
           <Table head={['پیام','کاهش بدهی','کاهش طلب','مبلغ','برگشت نتیجه']}>
           {state.entries.map(item=><tr key={item.messageId}><td>#{item.messageId}</td><td><bdi>{item.debtDoc}</bdi> · {item.debtor}</td><td><bdi>{item.creditDoc}</bdi> · {item.creditor}</td>
-            <td>{money(item.amount)}</td><td>{state.orders.find(order=>order.id===item.orderId)?.receiverChat ?
+            <td>{money(item.amount)}</td><td>{item.quarantined ? 'قرنطینه · غیرقابل ارسال' : state.orders.find(order=>order.id===item.orderId)?.receiverChat ?
             <><Tag value={item.delivery}/>{item.delivery==='pending' && <Button disabled={busy} onClick={()=>post('deliver',{messageId:item.messageId},'خلاصه به گروه معرفی‌کننده ارسال شد.')}>ارسال خلاصه</Button>}</>:'آفلاین'}</td></tr>)}</Table></>}
       </section>}
       {tab==='groups' && <section className="panel"><div className="panel-head"><div><h2>اتصال گروه‌ها</h2><p>اتصال بر پایه کد مشتری و شناسه ثابت گروه است.</p></div><span className="tag">{state.owner?'اپراتور ثبت شده':'اپراتور ثبت نشده'}</span></div>
@@ -151,16 +151,17 @@ function App() {
           <td><bdi>{item.chat??'—'}</bdi></td><td>{item.message??'—'}</td><td>{label(item.outcome)}</td></tr>)}</Table>:<p className="empty">رویدادی ثبت نشده است.</p>}</section>}
       {row && tab==='inbox' && <section className="panel detail"><div className="panel-head"><div><h2>پیام #{row.id} · مشتری {row.customer}</h2><p>{label(row.kind)} · {currentTime(row.sentAt)}</p></div><Button onClick={()=>setSelected(null)}>بستن</Button></div>
         <div className="padded"><div className="two"><div><h3>اصل پیام</h3><pre>{row.text || 'بدون شرح'}</pre>{row.file && <a href={'/api/file/'+row.id} download>دریافت اصل پیوست</a>}</div>
-          <div><h3>برداشت و شواهد</h3><p>{row.hint || 'در انتظار بررسی'}</p>{data.model && row.kind==='text' && !row.edited &&
+          <div><h3>برداشت و شواهد</h3><p>{row.hint || 'در انتظار بررسی'}</p>{data.model && row.kind==='text' && !row.quarantined && !row.edited &&
             ['review','ignored'].includes(row.status) &&
             <Button disabled={busy} onClick={()=>post('message/'+row.id+'/analyse',{},'نتیجه تحلیل به‌روز شد.')}>{busy?'در حال پردازش…':'تحلیل دوباره متن'}</Button>}{row.raw && <pre dir="auto">{row.raw}</pre>}</div></div>
+          {row.quarantined && <p className="note">سابقه قرنطینه‌شده؛ صرفاً برای مشاهده و تطبیق.</p>}
           {row.edited && <p className="error">پیام ویرایش شده است. پیش از هر اقدام، نسخه جدید را در تلگرام بررسی کنید.</p>}
-          {row.status==='review' && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
+          {row.status==='review' && !row.quarantined && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
             <OrderForm key={row.id} row={row} busy={busy} onSave={input=>post('order',input,'دستور آزمایشی ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
-          {row.status==='review' && !row.edited && (row.intent==='receipt' || row.file && row.intent==='unclear') &&
+          {row.status==='review' && !row.quarantined && !row.edited && (row.intent==='receipt' || row.file && row.intent==='unclear') &&
             <ReviewForm key={row.id} row={row} orders={state.orders} busy={busy}
               onSave={input=>post('review',input,'دو سند ماک ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
-          {row.mode==='live' && row.status==='review' && <form className="entryform" onSubmit={event=>{
+          {row.mode==='live' && !row.quarantined && row.status==='review' && <form className="entryform" onSubmit={event=>{
             event.preventDefault();const f=new FormData(event.currentTarget);
             void post('question',{messageId:row.id,text:f.get('question')},'پرسش در پاسخ به پیام اصلی ارسال شد.');
           }}><h3>درخواست توضیح از فرستنده</h3><div className="form-grid"><label>پرسش اپراتور<input required maxLength={500} name="question" placeholder="مثلاً مبلغ کامل و واحد را تأیید می‌کنید؟"/></label></div>
@@ -185,7 +186,7 @@ function OrderForm({row,onSave,busy}) {
   </form>;
 }
 function ReviewForm({row,orders,onSave,busy}) {
-  const candidates=orders.filter(order=>order.payer===row.customer && (!row.orderId||row.orderId===order.id)
+  const candidates=orders.filter(order=>!order.quarantined && order.payer===row.customer && (!row.orderId||row.orderId===order.id)
     && (row.mode==='live')===Boolean(order.payerChat));
   if(!candidates.length) return <p className="note">ابتدا دستور پرداخت مرتبط را ثبت کنید.</p>;
   const example=row.mode==='sample';

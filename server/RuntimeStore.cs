@@ -1,0 +1,192 @@
+using System.Data;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+// A pilot-sized unit of work. Relational rows are the source of truth; the in-memory
+// DTO is a compatibility projection. All changes to a projection commit together.
+internal sealed class RuntimeStore : IDisposable
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private readonly NpgsqlConnection session;
+    private readonly string connection;
+    private bool faulted;
+    private static string Encode<T>(T value) => JsonSerializer.Serialize(value, Json);
+    private static T Decode<T>(string text) => JsonSerializer.Deserialize<T>(text, Json)!;
+    private static string Id(long number) => StoreUnits.Id(number);
+    private static long Number(string id) => long.Parse(id, System.Globalization.CultureInfo.InvariantCulture);
+    private StoreDb Db() => new(connection, session);
+
+    internal RuntimeStore(string connection, string directory, bool activate)
+    {
+        this.connection = connection;
+        var builder = new NpgsqlConnectionStringBuilder(connection) { Pooling = false };
+        session = new NpgsqlConnection(builder.ConnectionString);
+        try
+        {
+            session.Open();
+            using (var command = new NpgsqlCommand("SELECT pg_try_advisory_lock(505005)", session))
+                if (command.ExecuteScalar() is not true) throw new InvalidOperationException("Database already has a writer.");
+            using var db = Db();
+            using var tx = db.Database.BeginTransaction();
+            // v1 staging can predate the runtime columns. Upgrade forward, transactionally,
+            // only after checking the version using SQL independent of the EF model.
+            using (var command = new NpgsqlCommand("SELECT \"SchemaVersion\" FROM goldsettle.\"Checkpoints\" WHERE \"Id\"=1", session, (NpgsqlTransaction)Microsoft.EntityFrameworkCore.Storage.DbContextTransactionExtensions.GetDbTransaction(tx)))
+                if (command.ExecuteScalar() is not int version || version is < 1 or > 2)
+                    throw new InvalidDataException("Unknown or missing staging schema.");
+            UpgradeSchema(db);
+            var checkpoint = db.Checkpoints.Single();
+            var marker = Path.Combine(directory, "store.postgres");
+            if (checkpoint.Stage == "staged")
+            {
+                if (!activate) throw new InvalidOperationException("Explicit staging activation required.");
+                var source = Path.Combine(directory, "store.json");
+                if (!File.Exists(source) || Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(source))) != checkpoint.SourceSha256)
+                    throw new InvalidDataException("Source snapshot changed since staging.");
+                LegacyStage.VerifyCounts(db, checkpoint.Counts);
+                var attachments = db.Attachments.AsNoTracking().OrderBy(x => x.InboxId).ToList();
+                var linkHash = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Encode(attachments))));
+                if (linkHash != checkpoint.AttachmentLinksSha256) throw new InvalidDataException("Attachment links changed since staging.");
+                foreach (var attachment in attachments) VerifyAttachment(directory, attachment.Path, attachment.Sha256);
+                // The old Pilot indexes internal IDs by position; reject incompatible imports rather than adjusting IDs.
+                if (!db.Inbox.OrderBy(x => x.Id).Select(x => x.Id).ToList().SequenceEqual(Enumerable.Range(1, db.Inbox.Count())) ||
+                    !db.Orders.OrderBy(x => x.Id).Select(x => x.Id).ToList().SequenceEqual(Enumerable.Range(1, db.Orders.Count())))
+                    throw new InvalidDataException("Non-contiguous pilot IDs require review.");
+                // The marker is written BEFORE activation: failure leaves the directory held,
+                // never silently falling back to JSON. Retry the same activation after inspection.
+                var activationId = File.Exists(marker) ? File.ReadAllText(marker) : Guid.NewGuid().ToString("N");
+                if (!Guid.TryParseExact(activationId, "N", out _)) throw new InvalidDataException("Invalid cutover marker.");
+                if (!File.Exists(marker))
+                {
+                    using var file = new FileStream(marker, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                    file.Write(System.Text.Encoding.UTF8.GetBytes(activationId)); file.Flush(true);
+                }
+                checkpoint.ActivationId = activationId;
+                checkpoint.Stage = "active";
+                foreach (var row in db.Inbox) row.Quarantined = true;
+                foreach (var row in db.Orders) row.Quarantined = true;
+                foreach (var row in db.Entries) row.Quarantined = true;
+                foreach (var row in db.Outbox) { row.Quarantined = true; row.Status = "held"; }
+            }
+            else if (checkpoint.Stage != "active" || !File.Exists(marker) || checkpoint.ActivationId != File.ReadAllText(marker))
+                throw new InvalidOperationException("Database and data directory do not match.");
+            checkpoint.SchemaVersion = 2;
+            db.SaveChanges(); tx.Commit();
+        }
+        catch { session.Dispose(); throw new PilotException("فعال‌سازی یا بازکردن پایگاه تراکنشی ناموفق بود؛ داده‌ها را تطبیق دهید و دوباره راه‌اندازی کنید."); }
+    }
+
+    internal static void UpgradeSchema(StoreDb db)
+    {
+            db.Database.ExecuteSqlRaw("""
+                ALTER TABLE goldsettle."Checkpoints" ADD COLUMN IF NOT EXISTS "ActivationId" text;
+                CREATE TABLE IF NOT EXISTS goldsettle."Revisions" (
+                  "InboxId" integer NOT NULL REFERENCES goldsettle."Inbox"("Id") ON DELETE CASCADE,
+                  "Revision" integer NOT NULL, "UpdateId" text NOT NULL, "Evidence" text NOT NULL,
+                  PRIMARY KEY ("InboxId", "Revision"));
+                """);
+    }
+
+    private static void VerifyAttachment(string directory, string name, string hash)
+    {
+        if (Path.GetFileName(name) != name || name.Contains('\\') || name is "." or "..") throw new InvalidDataException("Invalid attachment path.");
+        var file = new FileInfo(Path.Combine(directory, name));
+        if (!file.Exists || file.LinkTarget is not null || !Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file.FullName))).Equals(hash, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Attachment mismatch.");
+    }
+
+    internal PilotState Load()
+    {
+        using var db = Db();
+        var check = db.Checkpoints.AsNoTracking().Single();
+        var members = db.Members.AsNoTracking().ToList();
+        return new PilotState
+        {
+            Owner = check.OwnerId is null ? null : Number(check.OwnerId), Bot = check.BotId is null ? null : Number(check.BotId), Offset = Number(check.Cursor),
+            Groups = db.Channels.AsNoTracking().ToList().Select(x => new Group(x.CustomerId, Number(x.Id), x.Title, members.Where(m => m.ChannelId == x.Id).Select(m => Number(m.UserId)).ToList())).OrderBy(x => x.Customer).ToList(),
+            Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
+            Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Order>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Paid = StoreUnits.ToToman(x.PaidIrr), Quarantined = x.Quarantined, SendStatus = x.Quarantined ? "held" : Decode<Order>(x.Evidence).SendStatus }).ToList(),
+            Entries = db.Entries.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<Entry>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Reference = x.Reference, Quarantined = x.Quarantined, Delivery = x.Quarantined ? "held" : Decode<Entry>(x.Evidence).Delivery }).ToList(),
+            Activity = db.Audit.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Activity>(x.Evidence)).ToList(),
+            PendingTelegram = db.Jobs.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<TelegramWork>(x.Evidence)).ToList(),
+            Revisions = db.Revisions.AsNoTracking().OrderBy(x => x.InboxId).ThenBy(x => x.Revision).AsEnumerable().Select(x => new SourceRevision(x.InboxId, x.Revision, x.UpdateId, x.Evidence)).ToList()
+        };
+    }
+
+    // Upsert only; never delete audit/source/history. Jobs are the sole mutable queue.
+    private static void Upsert<T, TKey>(StoreDb db, DbSet<T> set, IEnumerable<T> incoming, Func<T, TKey> key, bool removeMissing = false) where T : class where TKey : notnull
+    {
+        var current = set.ToList().ToDictionary(key);
+        foreach (var row in incoming)
+            if (current.Remove(key(row), out var old)) db.Entry(old).CurrentValues.SetValues(row);
+            else set.Add(row);
+        if (removeMissing) set.RemoveRange(current.Values);
+        else if (current.Count > 0) throw new InvalidDataException("Historical row removal prohibited.");
+    }
+
+    internal void Save(PilotState state, string directory, long? updateId = null, Action? beforeCommit = null)
+    {
+        if (faulted || session.State != ConnectionState.Open) throw new IOException("Transactional writer requires restart.");
+        try
+        {
+            using var db = Db(); using var tx = db.Database.BeginTransaction();
+            var checkpoint = db.Checkpoints.Single();
+            if (checkpoint.Stage != "active") throw new InvalidOperationException("Not active.");
+            var customers = state.Groups.Select(x => x.Customer).Concat(state.Messages.Select(x => x.Customer)).Concat(state.Orders.SelectMany(x => new[] { x.Payer, x.Receiver })).Distinct(StringComparer.Ordinal);
+            Upsert(db, db.Customers, customers.Select(x => new StoreCustomer { Id = x }), x => x.Id);
+            Upsert(db, db.Channels, state.Groups.Select(x => new StoreChannel { Id = Id(x.ChatId), CustomerId = x.Customer, Title = x.Title }), x => x.Id);
+            Upsert(db, db.Members, state.Groups.SelectMany(x => x.Members.Select(m => new StoreMember { ChannelId = Id(x.ChatId), UserId = Id(m) })), x => (x.ChannelId, x.UserId, x.Version));
+            Upsert(db, db.Inbox, state.Messages.Select(x => new StoreInbox { Id = x.Id, Channel = x.Mode == "sample" ? "sample" : "telegram", ChatId = Id(x.ChatId), MessageId = Id(x.Mode == "sample" ? x.Id : x.MessageId), Revision = x.Revision, CustomerId = x.Customer, SenderId = Id(x.Sender), SentUtc = x.SentAt.ToUniversalTime(), OffsetMinutes = (int)x.SentAt.Offset.TotalMinutes, Evidence = Encode(x), Quarantined = x.Quarantined }), x => x.Id);
+            var attachments = state.Messages.Where(x => x.File is not null).Select(x => new StoreAttachment { InboxId = x.Id, Path = x.File!, Sha256 = x.Digest ?? throw new InvalidDataException("Missing digest.") }).ToList();
+            foreach (var attachment in attachments) VerifyAttachment(directory, attachment.Path, attachment.Sha256);
+            Upsert(db, db.Attachments, attachments, x => x.InboxId);
+            Upsert(db, db.Orders, state.Orders.Select(x => new StoreOrder { Id = x.Id, InboxId = x.SourceId, AmountIrr = StoreUnits.ToIrr(x.Amount), PaidIrr = StoreUnits.ToIrr(x.Paid), Evidence = Encode(x with { Amount = 0, Paid = 0 }), Quarantined = x.Quarantined }), x => x.Id);
+            Upsert(db, db.Entries, state.Entries.Select(x => new StoreEntry { InboxId = x.MessageId, OrderId = x.OrderId, AmountIrr = StoreUnits.ToIrr(x.Amount), Reference = x.Reference, Evidence = Encode(x with { Amount = 0 }), Quarantined = x.Quarantined }), x => x.InboxId);
+            Upsert(db, db.Audit, state.Activity.Select((x, i) => new StoreAudit { Id = i + 1, AtUtc = x.At.ToUniversalTime(), OffsetMinutes = (int)x.At.Offset.TotalMinutes, Evidence = Encode(x) }), x => x.Id);
+            Upsert(db, db.Jobs, state.PendingTelegram.Select(x => new StoreJob { InboxId = x.MessageId, Evidence = Encode(x) }), x => x.InboxId, true);
+            Upsert(db, db.Outbox, state.Orders.Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}", OrderId = x.Id, Quarantined = x.Quarantined, Status = x.Quarantined ? "held" : x.SendStatus }).Concat(state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId, Quarantined = x.Quarantined, Status = x.Quarantined ? "held" : x.Delivery })), x => x.BusinessKey);
+            Upsert(db, db.Revisions, state.Revisions.Select(x => new StoreRevision { InboxId = x.InboxId, Revision = x.Revision, UpdateId = x.UpdateId, Evidence = x.Evidence }), x => (x.InboxId, x.Revision));
+            if (updateId is long update && state.Bot is long bot)
+            {
+                var key = Id(bot); var value = Id(update);
+                if (!db.Updates.Any(x => x.BotId == key && x.UpdateId == value)) db.Updates.Add(new() { BotId = key, UpdateId = value });
+            }
+            checkpoint.BotId = state.Bot is long b ? Id(b) : null;
+            checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
+            checkpoint.Cursor = Id(state.Offset);
+            db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();
+        }
+        catch (Exception) { faulted = true; throw new IOException("Transactional save failed; restart and reconcile before further writes."); }
+    }
+
+    // Forward recovery to a NEW directory; never replace the pre-cutover JSON.
+    // Pending marker blocks startup until DB retirement is committed.
+    internal void RollbackTo(PilotState state, string sourceDirectory, string destination)
+    {
+        if (faulted || session.State != ConnectionState.Open) throw new IOException("Reconcile the transactional writer first.");
+        destination = Path.GetFullPath(destination);
+        if (Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any())
+            throw new PilotException("مسیر بازیابی باید یک پوشه جدید و خالی باشد.");
+        Directory.CreateDirectory(destination);
+        using var lease = new FileStream(Path.Combine(destination, "store.writer"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        var pending = Path.Combine(destination, "store.rollback.pending");
+        using (var file = new FileStream(pending, FileMode.CreateNew, FileAccess.Write, FileShare.None)) file.Flush(true);
+        foreach (var item in state.Messages.Where(x => x.File is not null).DistinctBy(x => x.File))
+        {
+            VerifyAttachment(sourceDirectory, item.File!, item.Digest!);
+            File.Copy(Path.Combine(sourceDirectory, item.File!), Path.Combine(destination, item.File!), false);
+            VerifyAttachment(destination, item.File!, item.Digest!);
+        }
+        using (var file = new FileStream(Path.Combine(destination, "store.json"), FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        { JsonSerializer.Serialize(file, state, Json); file.Flush(true); }
+        using var db = Db(); using var tx = db.Database.BeginTransaction();
+        var checkpoint = db.Checkpoints.Single();
+        if (checkpoint.Stage != "active" || checkpoint.Cursor != Id(state.Offset)) throw new InvalidDataException("Reconcile cursor first.");
+        checkpoint.Stage = "retired"; db.SaveChanges(); tx.Commit();
+        faulted = true;
+        File.Delete(pending);
+    }
+
+    public void Dispose() => session.Dispose();
+}

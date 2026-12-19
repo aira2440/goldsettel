@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 
 internal sealed record PilotSettings
 {
+    public string? StoreConnection { get; init; }
+    public bool ActivateStagedStore { get; init; }
     public string DataPath { get; init; } = "pilot-data";
     public PanelSettings Panel { get; init; } = new();
     public TelegramSettings Telegram { get; init; } = new();

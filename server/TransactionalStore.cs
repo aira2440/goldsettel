@@ -40,6 +40,7 @@ internal sealed class StoreAudit { public int Id { get; set; } public DateTimeOf
 internal sealed class StoreJob { public int InboxId { get; set; } public string Evidence { get; set; } = ""; }
 internal sealed class StoreOutbox { public string BusinessKey { get; set; } = ""; public int? OrderId { get; set; } public int? EntryId { get; set; } public string Status { get; set; } = ""; public bool Quarantined { get; set; } }
 internal sealed class StoreUpdate { public string BotId { get; set; } = ""; public string UpdateId { get; set; } = ""; }
+internal sealed class StoreRevision { public int InboxId { get; set; } public int Revision { get; set; } public string UpdateId { get; set; } = ""; public string Evidence { get; set; } = ""; }
 internal sealed class StoreCheckpoint
 {
     public int Id { get; set; } = 1;
@@ -52,9 +53,10 @@ internal sealed class StoreCheckpoint
     public string Counts { get; set; } = "";
     public string Stage { get; set; } = "staged";
     public DateTimeOffset ImportedUtc { get; set; }
+    public string? ActivationId { get; set; }
     public string OriginalSnapshotBase64 { get; set; } = "";
 }
-internal sealed class StoreDb(string connection) : DbContext
+internal sealed class StoreDb(string connection, NpgsqlConnection? session = null) : DbContext
 {
     internal DbSet<StoreCheckpoint> Checkpoints => Set<StoreCheckpoint>();
     internal DbSet<StoreCustomer> Customers => Set<StoreCustomer>();
@@ -68,7 +70,9 @@ internal sealed class StoreDb(string connection) : DbContext
     internal DbSet<StoreJob> Jobs => Set<StoreJob>();
     internal DbSet<StoreOutbox> Outbox => Set<StoreOutbox>();
     internal DbSet<StoreUpdate> Updates => Set<StoreUpdate>();
-    protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseNpgsql(connection);
+    internal DbSet<StoreRevision> Revisions => Set<StoreRevision>();
+    protected override void OnConfiguring(DbContextOptionsBuilder options)
+    { if (session is null) options.UseNpgsql(connection); else options.UseNpgsql(session); }
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.HasDefaultSchema("goldsettle");
@@ -96,6 +100,8 @@ internal sealed class StoreDb(string connection) : DbContext
         b.Entity<StoreOutbox>().HasKey(x => x.BusinessKey);
         b.Entity<StoreOutbox>().HasOne<StoreOrder>().WithMany().HasForeignKey(x => x.OrderId);
         b.Entity<StoreOutbox>().HasOne<StoreEntry>().WithMany().HasForeignKey(x => x.EntryId);
+        b.Entity<StoreRevision>().HasKey(x => new { x.InboxId, x.Revision });
+        b.Entity<StoreRevision>().HasOne<StoreInbox>().WithMany().HasForeignKey(x => x.InboxId);
         b.Entity<StoreUpdate>().HasKey(x => new { x.BotId, x.UpdateId });
         b.Entity<StoreOrder>().ToTable(t => t.HasCheckConstraint("order_amounts", "\"AmountIrr\" > 0 AND \"PaidIrr\" >= 0 AND \"PaidIrr\" <= \"AmountIrr\""));
         b.Entity<StoreEntry>().ToTable(t => t.HasCheckConstraint("entry_amount", "\"AmountIrr\" > 0"));
@@ -156,12 +162,14 @@ internal static class LegacyStage
         db.Database.EnsureCreated();
         using var tx = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
         db.Database.ExecuteSqlRaw("SELECT pg_advisory_xact_lock(505005)");
+        RuntimeStore.UpgradeSchema(db);
         var prior = db.Checkpoints.SingleOrDefault();
         if (prior is not null)
         {
             if (prior.SourceSha256 != hash || prior.AttachmentLinksSha256 != linksHash || prior.Stage != "staged")
                 throw new InvalidDataException("Staging contains a different or activated import; use a new dedicated database.");
             VerifyCounts(db, prior.Counts);
+            tx.Commit();
             return new(hash, linksHash, prior.Counts, true);
         }
         var customerIds = state.Groups.Select(x => x.Customer).Concat(state.Messages.Select(x => x.Customer))
@@ -172,11 +180,12 @@ internal static class LegacyStage
         db.Inbox.AddRange(state.Messages.Select(x => new StoreInbox
         {
             Id = x.Id, Channel = x.Mode == "sample" ? "sample" : "telegram", ChatId = Id(x.ChatId),
-            MessageId = Id(x.Mode == "sample" ? x.Id : x.MessageId), Revision = 0, CustomerId = x.Customer,
+            MessageId = Id(x.Mode == "sample" ? x.Id : x.MessageId), Revision = x.Revision, CustomerId = x.Customer,
             SenderId = Id(x.Sender), SentUtc = x.SentAt.ToUniversalTime(), OffsetMinutes = (int)x.SentAt.Offset.TotalMinutes,
             Evidence = Encode(x), Quarantined = x.Mode != "live" || x.Edited || x.Status is "ordered" or "booked"
         }));
         db.Attachments.AddRange(attachments);
+        db.Revisions.AddRange(state.Revisions.Select(x => new StoreRevision { InboxId = x.InboxId, Revision = x.Revision, UpdateId = x.UpdateId, Evidence = x.Evidence }));
         // The entire prior pilot used fake Kimia entries, including Telegram mode.
         // Keep the original values and references, never create active obligations/outgoing jobs from them.
         db.Orders.AddRange(state.Orders.Select(x => new StoreOrder { Id = x.Id, InboxId = x.SourceId,
@@ -203,7 +212,7 @@ internal static class LegacyStage
         return new(hash, linksHash, counts, false);
     }
 
-    private static void VerifyCounts(StoreDb db, string expected)
+    internal static void VerifyCounts(StoreDb db, string expected)
     {
         var actual = Encode(new { customers = db.Customers.Count(), channels = db.Channels.Count(),
             members = db.Members.Count(), inbox = db.Inbox.Count(), attachments = db.Attachments.Count(), orders = db.Orders.Count(),

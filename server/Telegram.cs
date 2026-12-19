@@ -350,7 +350,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
         var chat = group.GetProperty("id").GetInt64();
         var id = message.GetProperty("message_id").GetInt64();
         var type = String(group, "type");
-        if (edited) { pilot.MarkEdited(chat, id, user); return; }
+        if (edited) { pilot.MarkEdited(chat, id, user, update.GetProperty("update_id").GetInt64(), message.GetRawText()); return; }
         var text = String(message, "text");
         var caption = String(message, "caption");
         var command = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
@@ -395,7 +395,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
             reply.TryGetProperty("message_id", out var sourceId) ? sourceId.GetInt64() : null;
         pilot.AddIncoming(chat, id, user, media.Kind, contents,
             DateTimeOffset.FromUnixTimeSeconds(message.GetProperty("date").GetInt64()), replyId,
-            media.FileId, media.Extension, replyId is not null ? String(reply, "text") : null);
+            media.FileId, media.Extension, replyId is not null ? String(reply, "text") : null, update.GetProperty("update_id").GetInt64());
     }
 
     private async Task Analyse(TelegramJob job, CancellationToken ct)
@@ -436,7 +436,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
         {
             pilot.Analyse(row.Id, intent, "فایل دریافت نشد. پیام برای بررسی باقی ماند.", null, null, null);
         }
-        if (row.OrderId is not null)
+        if (row.OrderId is not null && !row.Quarantined)
             await telegram.Say(row.ChatId, $"پیام #{row.Id} برای دستور GS-{row.OrderId} دریافت شد و نیاز به بررسی دارد.", ct);
     }
 
