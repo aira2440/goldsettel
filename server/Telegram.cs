@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -19,7 +18,7 @@ sealed class Telegram
     private readonly HttpClient http;
     private readonly TimeProvider clock;
     private readonly DateTimeOffset startedAt;
-    public Telegram(PilotSettings settings) : this(settings, new HttpClient()) { }
+    public Telegram(PilotSettings settings) : this(settings, new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })) { }
 
     internal Telegram(PilotSettings settings, HttpClient http, TimeProvider? clock = null)
     {
@@ -78,19 +77,21 @@ sealed class Telegram
         return result.GetProperty("message_id").GetInt64();
     }
 
-    internal async Task<byte[]> Download(string fileId, CancellationToken ct)
+    internal async Task<byte[]> Download(string fileId, Pilot pilot, TelegramJob job, CancellationToken ct)
     {
-        const int limit = 8 * 1024 * 1024;
-        var file = await Call("getFile", new { file_id = fileId }, ct);
+        const int limit = Originals.Limit;
+        if (string.IsNullOrWhiteSpace(fileId)) throw new PilotException("شناسهٔ فایل اصلی وجود ندارد.");
+        var file = await pilot.StartTelegramWork(job, () => Call("getFile", new { file_id = fileId }, ct));
         var path = file.GetProperty("file_path").GetString() ?? "";
         if (!Regex.IsMatch(path, "^[a-zA-Z0-9][a-zA-Z0-9_./-]+$") || path.Contains("..") ||
             file.TryGetProperty("file_size", out var size) && size.GetInt64() > limit)
             throw new PilotException("این فایل برای دریافت در پایلوت معتبر نیست.");
         try
         {
-            using var response = await http.GetAsync($"https://api.telegram.org/file/bot{token}/{path}",
-                HttpCompletionOption.ResponseHeadersRead, ct);
-            if (!response.IsSuccessStatusCode) throw new TelegramFailure($"دریافت فایل: HTTP {(int)response.StatusCode}");
+            using var response = await pilot.StartTelegramWork(job, () => http.GetAsync($"https://api.telegram.org/file/bot{token}/{path}",
+                HttpCompletionOption.ResponseHeadersRead, ct));
+            if (!response.IsSuccessStatusCode) throw new TelegramFailure($"دریافت فایل: HTTP {(int)response.StatusCode}",
+                (int)response.StatusCode < 500 && response.StatusCode != HttpStatusCode.TooManyRequests, response.StatusCode);
             if (response.Content.Headers.ContentLength > limit) throw new PilotException("فایل از ۸ مگابایت بزرگ‌تر است.");
             using var body = await response.Content.ReadAsStreamAsync(ct);
             using var output = new MemoryStream();
@@ -150,12 +151,12 @@ sealed class MessageReader
 {
     private readonly PilotSettings settings;
     private readonly HttpClient local;
-    private readonly Func<string, CancellationToken, Task<string?>>? testOcr;
+    private readonly Func<byte[], CancellationToken, Task<string?>>? testOcr;
 
     public MessageReader(PilotSettings settings)
         : this(settings, new HttpClient(new HttpClientHandler { UseProxy = false })) { }
 
-    internal MessageReader(PilotSettings settings, HttpClient local, Func<string, CancellationToken, Task<string?>>? testOcr = null)
+    internal MessageReader(PilotSettings settings, HttpClient local, Func<byte[], CancellationToken, Task<string?>>? testOcr = null)
     {
         this.settings = settings;
         this.local = local;
@@ -207,7 +208,7 @@ sealed class MessageReader
         }
     }
 
-    internal async Task<string?> Ocr(string file, CancellationToken ct)
+    internal async Task<string?> Ocr(byte[] file, CancellationToken ct)
     {
         if (testOcr is not null) return await testOcr(file, ct);
         var configured = string.IsNullOrWhiteSpace(settings.Ocr.TesseractPath)
@@ -218,8 +219,8 @@ sealed class MessageReader
             StartInfo = new ProcessStartInfo
             {
                 FileName = configured ?? (File.Exists(windows) ? windows : "tesseract"),
-                ArgumentList = { file, "stdout", "-l", "fas+eng", "--psm", "11" },
-                UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
+                ArgumentList = { "stdin", "stdout", "-l", "fas+eng", "--psm", "11" },
+                UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
                 CreateNoWindow = true
             }
         };
@@ -231,6 +232,9 @@ sealed class MessageReader
         {
             var output = tool.StandardOutput.ReadToEndAsync(limit.Token);
             var errors = tool.StandardError.ReadToEndAsync(limit.Token);
+            try { await tool.StandardInput.BaseStream.WriteAsync(file, limit.Token); }
+            catch (IOException) { /* Process closure is checked below. */ }
+            finally { tool.StandardInput.Close(); }
             await tool.WaitForExitAsync(limit.Token);
             if (tool.ExitCode != 0 || (await errors).Contains("Failed loading language")) return null;
             var raw = (await output).Trim();
@@ -277,7 +281,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
             }
         }
 
-        await Task.WhenAll(Poll(ct), ProcessIncoming(ct));
+        await Task.WhenAll(Poll(ct), ProcessIncoming(false, ct), ProcessIncoming(true, ct));
     }
 
     private async Task Poll(CancellationToken ct)
@@ -295,12 +299,14 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
                 telegram.ReportReceive(hasUpdates: updates.GetArrayLength() > 0);
                 foreach (var update in updates.EnumerateArray().OrderBy(x => x.GetProperty("update_id").GetInt64()))
                 {
-                    var next = checked(update.GetProperty("update_id").GetInt64() + 1);
-                    if (next <= pilot.TelegramOffset) continue;
-                    try { await Handle(update, ct); }
-                    catch (TelegramFailure) { Console.WriteLine("Telegram command reply was not delivered."); }
-                    // Parsing/storage failures escape to the retry loop without acknowledging this update.
-                    pilot.UpdateOffset(next);
+                    var id = update.GetProperty("update_id").GetInt64();
+                    long? replyChat = null;
+                    var reply = pilot.CaptureTelegram(id, update.GetRawText(), () => Handle(update, out replyChat));
+                    if (reply is not null && replyChat is long chat)
+                    {
+                        try { await telegram.Say(chat, reply, ct); }
+                        catch (TelegramFailure) { Console.WriteLine("Telegram command reply was not delivered."); }
+                    }
                 }
             }
             catch (TelegramFailure problem)
@@ -318,11 +324,11 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
         }
     }
 
-    private async Task ProcessIncoming(CancellationToken ct)
+    private async Task ProcessIncoming(bool media, CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
         {
-            var job = pilot.NextTelegramJob();
+            var job = pilot.NextTelegramJob(media);
             if (job is null)
             {
                 await Task.Delay(300, ct);
@@ -339,33 +345,32 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
         }
     }
 
-    private async Task Handle(JsonElement update, CancellationToken ct)
+    private (string Disposition, string? Reply) Handle(JsonElement update, out long? replyChat)
     {
+        replyChat = null;
         var edited = update.TryGetProperty("edited_message", out var message);
-        if (!edited && !update.TryGetProperty("message", out message)) return;
+        if (!edited && !update.TryGetProperty("message", out message)) return ("unsupported", null);
         if (!message.TryGetProperty("from", out var sender) || sender.GetProperty("is_bot").GetBoolean()
-            || message.TryGetProperty("sender_chat", out _)) return;
+            || message.TryGetProperty("sender_chat", out _)) return ("suppressed", null);
         var user = sender.GetProperty("id").GetInt64();
         var group = message.GetProperty("chat");
         var chat = group.GetProperty("id").GetInt64();
         var id = message.GetProperty("message_id").GetInt64();
         var type = String(group, "type");
-        if (edited) { pilot.MarkEdited(chat, id, user, update.GetProperty("update_id").GetInt64(), message.GetRawText()); return; }
         var text = String(message, "text");
-        var caption = String(message, "caption");
         var command = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        if (type == "private" && chat == user)
+        if (!edited && type == "private" && chat == user)
         {
+            replyChat = chat;
             if (command.Length == 2 && command[0] == "/owner" && pilot.TryOwn(user, command[1].Trim()))
-                await telegram.Say(chat, "اپراتور ثبت شد. در پنل محلی برای هر مشتری کد اتصال بگیرید.", ct);
-            else if (command.Length > 0 && command[0] == "/bind")
+                return ("command", "اپراتور ثبت شد. در پنل محلی برای هر مشتری کد اتصال بگیرید.");
+            if (command.Length > 0 && command[0] == "/bind")
             {
                 if (command.Length == 2 && pilot.BindPrivate(user, command[1].Trim()) is not null)
-                    await telegram.Say(chat, "اتصال گروه ثبت شد.", ct);
-                else
-                    pilot.RejectCommand(chat, user, id);
+                    return ("command", "اتصال گروه ثبت شد.");
+                pilot.RejectCommand(chat, user, id);
             }
-            else if (command.Length == 1 && (string.Equals(command[0], "status", StringComparison.OrdinalIgnoreCase)
+            if (command.Length == 1 && (string.Equals(command[0], "status", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(command[0], "/status", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(command[0], "/status@" + telegram.Username, StringComparison.OrdinalIgnoreCase)))
             {
@@ -374,31 +379,52 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
                 var response = pilot.IsOwner(user)
                     ? $"{reception} گروه‌های متصل: {state.Groups.Count}. در صف تحلیل: {pilot.TelegramQueueCount}."
                     : "ربات فعال است. این حساب به عنوان اپراتور ثبت نشده است.";
-                await telegram.Say(chat, response, ct);
+                return ("command", response);
             }
-            return;
+            return ("private", null);
         }
-        if (type is not ("group" or "supergroup")) return;
-        if (command.Length > 0 && command[0].StartsWith('/'))
+        if (type is not ("group" or "supergroup")) return ("unsupported", null);
+        if (!edited && command.Length > 0 && command[0].StartsWith('/'))
         {
             var parts = command[0].Split('@', 2);
-            if (parts.Length == 2 && !string.Equals(parts[1], telegram.Username, StringComparison.OrdinalIgnoreCase)) return;
+            if (parts.Length == 2 && !string.Equals(parts[1], telegram.Username, StringComparison.OrdinalIgnoreCase))
+                return ("suppressed", null);
             pilot.RejectCommand(chat, user, id);
-            return; // Business messages carry no mandatory command. Group commands never rebind.
+            return ("denied-command", null);
         }
-
+        var disposition = pilot.SenderDisposition(chat, user);
+        if (disposition != "received")
+        {
+            if (disposition == "quarantined") pilot.QuarantineTelegram(chat, id);
+            return (disposition, null);
+        }
+        var updateId = update.GetProperty("update_id").GetInt64();
+        if (edited)
+        {
+            var attached = pilot.MarkEdited(chat, id, user, updateId, message.GetRawText());
+            if (!attached) pilot.QuarantineTelegram(chat, id);
+            return (attached ? "edit" : "orphan-edit", null);
+        }
         var media = Media(message);
-        var contents = media.Kind == "text" ? text : caption;
-        if (media.Kind == "text" && string.IsNullOrWhiteSpace(contents)) return;
+        var contents = media.Kind == "text" ? text : String(message, "caption");
+        if (media.Kind == "text" && string.IsNullOrWhiteSpace(contents)) return ("unsupported", null);
         long? replyId = message.TryGetProperty("reply_to_message", out var reply) &&
             reply.TryGetProperty("message_id", out var sourceId) ? sourceId.GetInt64() : null;
-        pilot.AddIncoming(chat, id, user, media.Kind, contents,
+        var row = pilot.AddIncoming(chat, id, user, media.Kind, contents,
             DateTimeOffset.FromUnixTimeSeconds(message.GetProperty("date").GetInt64()), replyId,
-            media.FileId, media.Extension, replyId is not null ? String(reply, "text") : null, update.GetProperty("update_id").GetInt64(), String(group, "title"));
+            media.FileId, media.Extension, replyId is not null ? String(reply, "text") : null,
+            updateId, String(group, "title"), media.Mime, message.GetRawText());
+        return (row is null ? "duplicate-message" : "received", null);
     }
 
     private async Task Analyse(TelegramJob job, CancellationToken ct)
     {
+        if (!pilot.CheckTelegramJob(job))
+        {
+            pilot.StopInvalidJob(job);
+            return;
+        }
+
         var row = job.Message;
         var work = job.Work;
         if (work.FileId is null)
@@ -406,21 +432,42 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
             var detected = await reader.Classify(row.Text, work.ReplyText, ct);
             if (row.OrderId is not null && detected.Intent == "receipt")
                 detected = ("unclear", "متن به دستور مرتبط است. برای ثبت سند اصل فیش لازم است.");
-            pilot.Analyse(row.Id, detected.Intent, detected.Hint, null, null, null);
+            pilot.CompleteTelegram(job, detected.Intent, detected.Hint, null, null);
             return;
         }
 
-        var intent = row.OrderId is not null ? "receipt" : "unclear";
-        var hint = row.OrderId is not null ? "پاسخ به دستور دریافت شد. داده‌های بانکی نیاز به تأیید دارند."
-            : "نوع مدرک یا دستور مرتبط را اپراتور تعیین کند.";
+        byte[] data;
+        SavedOriginal original;
         try
         {
-            var data = await telegram.Download(work.FileId, ct);
-            var digest = Convert.ToHexString(SHA256.HashData(data));
-            var name = $"message-{row.Id}{work.Extension}";
-            var path = Path.Combine(pilot.DataPath, name);
-            await File.WriteAllBytesAsync(path, data, ct);
-            var raw = work.Extension is ".jpg" or ".png" or ".webp" ? await reader.Ocr(path, ct) : null;
+            data = await telegram.Download(work.FileId, pilot, job, ct);
+            if (!pilot.CheckTelegramJob(job))
+            {
+                pilot.StopInvalidJob(job);
+                return;
+            }
+            original = pilot.Originals.Store(row.Id, work.Extension, data);
+        }
+        catch (ScopeDenied) { pilot.StopInvalidJob(job); return; }
+        catch (TelegramFailure problem) { pilot.FailMedia(job, problem.Definite ? "telegram-rejected" : "transport", !problem.Definite); return; }
+        catch (IOException) { pilot.FailMedia(job, "storage", true); return; }
+        catch (UnauthorizedAccessException) { pilot.FailMedia(job, "storage", true); return; }
+        catch (Exception problem) when (problem is PilotException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+        { pilot.FailMedia(job, "invalid-media", false); return; }
+
+        var intent = row.OrderId is not null && row.Kind != "voice" ? "receipt" : "unclear";
+        var hint = row.Kind == "voice" ? "اصل پیام صوتی نگه داشته شد. تبدیل گفتار پشتیبانی نمی‌شود؛ بررسی دستی لازم است." :
+            row.OrderId is not null ? "پاسخ به دستور دریافت شد. داده‌های بانکی نیاز به تأیید دارند." :
+            "نوع مدرک یا دستور مرتبط را اپراتور تعیین کند.";
+        string? raw = null;
+        if (work.Extension is ".jpg" or ".png" or ".webp")
+        {
+            try { raw = await reader.Ocr(data, ct); }
+            catch (Exception problem) when (problem is IOException or InvalidOperationException or UnauthorizedAccessException)
+            { hint += " خواندن ماشینی فایل ناموفق بود."; }
+        }
+        if (row.Kind != "voice")
+        {
             if (raw is null) hint += " این فایل برای بررسی دستی نگه داشته شد.";
             if (row.OrderId is null && (!string.IsNullOrWhiteSpace(row.Text) || !string.IsNullOrWhiteSpace(raw)))
             {
@@ -428,14 +475,8 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
                 intent = detected.Intent is "receipt" or "account" ? detected.Intent : "unclear";
                 hint += " " + detected.Hint;
             }
-            pilot.Analyse(row.Id, intent, hint, name, digest, raw);
-
         }
-        catch (Exception error) when (error is TelegramFailure or PilotException or IOException)
-        {
-            pilot.Analyse(row.Id, intent, "فایل دریافت نشد. پیام برای بررسی باقی ماند.", null, null, null);
-        }
-        if (row.OrderId is not null && !row.Quarantined)
+        if (pilot.CompleteTelegram(job, intent, hint, original, raw) && row.OrderId is not null && !row.Quarantined)
             await pilot.ConfirmReceipt(row, async () => await telegram.Say(row.ChatId, $"پیام #{row.Id} برای دستور GS-{row.OrderId} دریافت شد و نیاز به بررسی دارد.", ct));
     }
 
@@ -443,16 +484,14 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
         value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var item) &&
         item.ValueKind == JsonValueKind.String ? item.GetString() ?? "" : "";
 
-    private static (string Kind, string? FileId, string Extension) Media(JsonElement message)
+    private static (string Kind, string? FileId, string Extension, string? Mime) Media(JsonElement message)
     {
         if (message.TryGetProperty("photo", out var photos) && photos.GetArrayLength() > 0)
-            return ("photo", String(photos[photos.GetArrayLength() - 1], "file_id"), ".jpg");
-        if (message.TryGetProperty("voice", out var voice)) return ("voice", String(voice, "file_id"), ".ogg");
-        if (!message.TryGetProperty("document", out var doc)) return ("text", null, "");
-        return ("document", String(doc, "file_id"), String(doc, "mime_type") switch
-        {
-            "application/pdf" => ".pdf", "image/jpeg" => ".jpg", "image/png" => ".png",
-            "image/webp" => ".webp", _ => ".bin"
-        });
+            return ("photo", String(photos[photos.GetArrayLength() - 1], "file_id"), ".jpg", "image/jpeg");
+        if (message.TryGetProperty("voice", out var voice))
+            return ("voice", String(voice, "file_id"), ".ogg", "audio/ogg");
+        if (!message.TryGetProperty("document", out var doc)) return ("text", null, "", null);
+        var mime = String(doc, "mime_type");
+        return ("document", String(doc, "file_id"), Originals.Extension(mime), mime);
     }
 }

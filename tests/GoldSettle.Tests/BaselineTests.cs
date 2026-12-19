@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -12,7 +13,7 @@ using Xunit.Abstractions;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
-public sealed class BaselineTests(ITestOutputHelper output)
+public sealed partial class BaselineTests(ITestOutputHelper output)
 {
     internal static readonly string OwnerToken = new('a', 64);
     internal static readonly StaffAccount OwnerAccount = Account(101, StaffRole.Owner, OwnerToken);
@@ -23,7 +24,7 @@ public sealed class BaselineTests(ITestOutputHelper output)
         public bool IsApproved(Microsoft.AspNetCore.Http.HttpContext context, StaffAccount account) => true;
     }
 
-    private const long Owner = 101, Group12 = -1201, Group21 = -2101;
+    private const long Owner = 101, CustomerSender = 201, Group12 = -1201, Group21 = -2101;
     private const string Day = "2026-01-15";
     private static readonly long Sent = DateTimeOffset.Parse(Day + "T17:55:00+03:30").ToUnixTimeSeconds();
 
@@ -276,19 +277,19 @@ public sealed class BaselineTests(ITestOutputHelper output)
         var telegram = new FakeTelegram();
         using var host = sandbox.Host(telegram, new FakeModel(), async (file, ct) =>
         {
-            Assert.True(File.Exists(file));
+            Assert.Equal(new byte[] { 1, 2, 3 }, file);
             entered.TrySetResult();
             await release.Task.WaitAsync(ct);
             return null;
         });
         using var client = Client(host);
         telegram.Enqueue(new { update_id = 1, message = new { message_id = 91, date = Sent,
-            from = new { id = Owner, is_bot = false }, chat = new { id = Group12, type = "supergroup" },
+            from = new { id = CustomerSender, is_bot = false }, chat = new { id = Group12, type = "supergroup" },
             photo = new[] { new { file_id = "synthetic-photo" } } } });
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
         telegram.Enqueue(Update(2, Group21, 92, "پیام آزمایشی"));
-        var pending = await Until(client, s => Rows(s).Length == 2);
-        Assert.Equal(2, pending.GetProperty("receive").GetProperty("backlogCount").GetInt32());
+        var pending = await Until(client, s => Rows(s).Length == 2 && Row(s, 92).GetProperty("status").GetString() != "received");
+        Assert.Equal(1, pending.GetProperty("receive").GetProperty("backlogCount").GetInt32());
         Assert.Equal("healthy", pending.GetProperty("receive").GetProperty("readerState").GetString());
         release.TrySetResult();
         var done = await Until(client, s => s.GetProperty("receive").GetProperty("backlogCount").GetInt32() == 0);
@@ -371,7 +372,7 @@ public sealed class BaselineTests(ITestOutputHelper output)
                 var row = pilot.AddIncoming(chat, 941, Owner, "photo", "synthetic", DateTimeOffset.UtcNow, null, null, "", null)!;
                 var file = $"message-{row.Id}.jpg";
                 File.WriteAllText(Path.Combine(sandbox.DataPath, file), "synthetic attachment");
-                pilot.Analyse(row.Id, "receipt", "synthetic", file, "fixture", null);
+                pilot.Analyse(row.Id, "receipt", "synthetic", file, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(sandbox.DataPath, file)))), null);
             }
             pilot.Allow(OwnerAccount, Group12, op.TelegramId, StaffRole.Operator);
             pilot.Allow(OwnerAccount, Group21, op.TelegramId, StaffRole.Accountant);
@@ -491,9 +492,9 @@ public sealed class BaselineTests(ITestOutputHelper output)
         }
     }
 
-    private static object Update(long update, long chat, long id, string text, string type = "supergroup", long sender = Owner) =>
+    private static object Update(long update, long chat, long id, string text, string type = "supergroup", long? sender = null) =>
         new { update_id = update, message = new { message_id = id, date = Sent, text,
-            from = new { id = sender, is_bot = false }, chat = new { id = chat, type, title = "Synthetic" } } };
+            from = new { id = sender ?? (type == "private" ? chat : CustomerSender), is_bot = false }, chat = new { id = chat, type, title = "Synthetic" } } };
 
     private sealed class Sandbox : IDisposable
     {
@@ -518,6 +519,8 @@ public sealed class BaselineTests(ITestOutputHelper output)
             Assert.True(pilot.TryOwn(Owner, pilot.OwnerCode!));
             Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "12", Group12)));
             Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "21", Group21)));
+            pilot.SetCustomerSender(OwnerAccount, Group12, CustomerSender, true);
+            pilot.SetCustomerSender(OwnerAccount, Group21, CustomerSender, true);
         }
         public void Activate(string connection)
         {
@@ -525,7 +528,7 @@ public sealed class BaselineTests(ITestOutputHelper output)
             settings = settings with { StoreConnection = connection, ActivateStagedStore = true };
             File.WriteAllText(Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG")!, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         }
-        public WebApplicationFactory<Program> Host(FakeTelegram telegram, FakeModel model, Func<string, CancellationToken, Task<string?>>? ocr = null, bool approve = true) =>
+        public WebApplicationFactory<Program> Host(FakeTelegram telegram, FakeModel model, Func<byte[], CancellationToken, Task<string?>>? ocr = null, bool approve = true) =>
             new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             {
                 if (approve)
@@ -554,6 +557,8 @@ public sealed class BaselineTests(ITestOutputHelper output)
         public ConcurrentQueue<JsonElement> Sent { get; } = new();
         public ConcurrentQueue<long> Offsets { get; } = new();
         public bool StopPolling { get => Volatile.Read(ref stopped) != 0; set => Volatile.Write(ref stopped, value ? 1 : 0); }
+        public int FileFailures { get; set; }
+        public int FileCalls;
         public bool Webhook { get; init; }
         public bool Unauthorized { get; init; }
         public void Enqueue(object value) => updates.Enqueue(value);
@@ -566,7 +571,10 @@ public sealed class BaselineTests(ITestOutputHelper output)
             var body = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
             switch (method)
             {
-                case "getFile": return Result(new { file_path = "synthetic.jpg", file_size = 3 });
+                case "getFile":
+                    Interlocked.Increment(ref FileCalls);
+                    if (FileFailures > 0) { FileFailures--; return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable); }
+                    return Result(new { file_path = "synthetic.jpg", file_size = 3 });
                 case "getMe": if (Unauthorized) return new HttpResponseMessage(HttpStatusCode.Unauthorized); return Result(new { id = 999, username = "synthetic_bot", can_read_all_group_messages = true });
                 case "getWebhookInfo": return Result(new { url = Webhook ? "https://synthetic.invalid/SECRET" : "" });
                 case "getUpdates":

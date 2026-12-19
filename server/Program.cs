@@ -152,6 +152,18 @@ app.MapPost("/api/link", (CustomerInput input, HttpContext context, Pilot pilot)
     new { code = pilot.LinkCode(Actor(context), input.Customer, input.ChatId) }).WithMetadata(owner);
 app.MapPost("/api/allow", (MemberInput input, HttpContext context, Pilot pilot) =>
     pilot.Allow(Actor(context), input.ChatId, input.UserId, input.Role)).WithMetadata(ownerSensitive);
+app.MapPost("/api/customer-sender", (CustomerSenderInput input, HttpContext context, Pilot pilot) =>
+{
+    pilot.SetCustomerSender(Actor(context), input.ChatId, input.UserId, input.Enabled);
+    return Results.Ok();
+}).WithMetadata(ownerSensitive);
+app.MapPost("/api/intake/manual", (ManualInput input, HttpContext context, Pilot pilot) =>
+    pilot.Import(Actor(context), input)).WithMetadata(reviewSensitive);
+app.MapPost("/api/message/{id:int}/retry-original", (int id, HttpContext context, Pilot pilot) =>
+{
+    pilot.RetryMedia(Actor(context), id);
+    return Results.Ok();
+}).WithMetadata(reviewSensitive);
 app.MapPost("/api/binding/revoke", (BindingInput input, HttpContext context, Pilot pilot) =>
 {
     pilot.Revoke(Actor(context), input.ChatId);
@@ -218,7 +230,7 @@ app.MapPost("/api/question", async (QuestionInput input, HttpContext context, Pi
             }, ct);
             return (Row: row, Result: result);
         });
-        pilot.QuestionSent(send.Row.ChatId, (await send.Result).GetProperty("message_id").GetInt64());
+        pilot.QuestionSent(send.Row.ChatId, (await send.Result).GetProperty("message_id").GetInt64(), send.Row.Id);
         return Results.Ok();
     }
     catch (TelegramFailure problem) { throw new PilotException(problem.Message); }
@@ -227,15 +239,20 @@ app.MapPost("/api/demo", (Pilot pilot) => pilot.AddOfflineSample()).WithMetadata
 app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
     pilot.WithMessage<IResult>(Actor(context), id, row =>
     {
-        if (row.File is not string file || Path.GetFileName(file) != file || file.Contains('\\')) return Results.NotFound();
-        var info = new FileInfo(Path.Combine(pilot.DataPath, file));
-        if (!info.Exists || info.LinkTarget is not null) return Results.NotFound();
-        return Results.File(info.OpenRead(), "application/octet-stream", "receipt-" + id + info.Extension);
+        byte[]? bytes;
+        try { bytes = pilot.Originals.Read(row); }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        { throw new PilotException("اصل فایل قابل بازیابی نیست. مخزن و کلید را بررسی کنید."); }
+        if (bytes is null) return Results.NotFound();
+        var extension = Path.GetExtension(row.StorageDigest is null ? row.File : Path.GetFileNameWithoutExtension(row.File));
+        return Results.File(bytes, "application/octet-stream", "receipt-" + id + extension);
     })).WithMetadata(reviewSensitive);
 app.Run();
 
 record CustomerInput(string Customer, long ChatId);
 record MemberInput(long ChatId, long UserId, StaffRole? Role);
+record CustomerSenderInput(long ChatId, long UserId, bool Enabled);
+record ManualInput(long ChatId, string Customer, string Source, string? Text, DateTimeOffset SentAt, string? ContentBase64 = null, string? Mime = null);
 record BindingInput(long ChatId);
 record OrderInput(int MessageId, string Day, long AmountToman, string Destination, long? PayerChatId = null);
 record DeliveryInput(int MessageId);

@@ -33,7 +33,7 @@ internal sealed class RuntimeStore : IDisposable
             // v1 staging can predate the runtime columns. Upgrade forward, transactionally,
             // only after checking the version using SQL independent of the EF model.
             using (var command = new NpgsqlCommand("SELECT \"SchemaVersion\" FROM goldsettle.\"Checkpoints\" WHERE \"Id\"=1", session, (NpgsqlTransaction)Microsoft.EntityFrameworkCore.Storage.DbContextTransactionExtensions.GetDbTransaction(tx)))
-                if (command.ExecuteScalar() is not int version || version is < 1 or > 3)
+                if (command.ExecuteScalar() is not int version || version is < 1 or > 4)
                     throw new InvalidDataException("Unknown or missing staging schema.");
             UpgradeSchema(db);
             var checkpoint = db.Checkpoints.Single();
@@ -75,7 +75,7 @@ internal sealed class RuntimeStore : IDisposable
             }
             else if (checkpoint.Stage != "active" || !File.Exists(marker) || checkpoint.ActivationId != File.ReadAllText(marker))
                 throw new InvalidOperationException("Database and data directory do not match.");
-            checkpoint.SchemaVersion = 3;
+            checkpoint.SchemaVersion = 4;
             db.SaveChanges(); tx.Commit();
         }
         catch { session.Dispose(); throw new PilotException("فعال‌سازی یا بازکردن پایگاه تراکنشی ناموفق بود؛ داده‌ها را تطبیق دهید و دوباره راه‌اندازی کنید."); }
@@ -86,6 +86,8 @@ internal sealed class RuntimeStore : IDisposable
             db.Database.ExecuteSqlRaw("""
                 ALTER TABLE goldsettle."Checkpoints" ADD COLUMN IF NOT EXISTS "ActivationId" text;
                 ALTER TABLE goldsettle."Checkpoints" ADD COLUMN IF NOT EXISTS "SecurityProjection" text;
+                ALTER TABLE goldsettle."Checkpoints" ADD COLUMN IF NOT EXISTS "MediaProjection" text;
+                ALTER TABLE goldsettle."Updates" ADD COLUMN IF NOT EXISTS "Envelope" text;
                 CREATE TABLE IF NOT EXISTS goldsettle."Revisions" (
                   "InboxId" integer NOT NULL REFERENCES goldsettle."Inbox"("Id") ON DELETE CASCADE,
                   "Revision" integer NOT NULL, "UpdateId" text NOT NULL, "Evidence" text NOT NULL,
@@ -116,6 +118,8 @@ internal sealed class RuntimeStore : IDisposable
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Order>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Paid = StoreUnits.ToToman(x.PaidIrr), Quarantined = x.Quarantined, SendStatus = x.Quarantined ? "held" : Decode<Order>(x.Evidence).SendStatus }).ToList(),
             Entries = db.Entries.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<Entry>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Reference = x.Reference, Quarantined = x.Quarantined, Delivery = x.Quarantined ? "held" : Decode<Entry>(x.Evidence).Delivery }).ToList(),
             Activity = db.Audit.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Activity>(x.Evidence)).ToList(),
+            TelegramEnvelopes = check.BotId is null ? [] : db.Updates.AsNoTracking().Where(x => x.BotId == check.BotId && x.Envelope != null).AsEnumerable().Select(x => Decode<TelegramEnvelope>(x.Envelope!)).ToList(),
+            MediaReferences = check.MediaProjection is null ? [] : Decode<List<TelegramWork>>(check.MediaProjection),
             PendingTelegram = db.Jobs.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<TelegramWork>(x.Evidence)).ToList(),
             Revisions = db.Revisions.AsNoTracking().OrderBy(x => x.InboxId).ThenBy(x => x.Revision).AsEnumerable().Select(x => new SourceRevision(x.InboxId, x.Revision, x.UpdateId, x.Evidence)).ToList()
         };
@@ -144,9 +148,12 @@ internal sealed class RuntimeStore : IDisposable
             Upsert(db, db.Customers, customers.Select(x => new StoreCustomer { Id = x }), x => x.Id);
             Upsert(db, db.Channels, state.Groups.Select(x => new StoreChannel { Id = Id(x.ChatId), CustomerId = x.Customer, Title = x.Title }), x => x.Id);
             Upsert(db, db.Members, state.Groups.SelectMany(x => x.Members.Select(m => new StoreMember { ChannelId = Id(x.ChatId), UserId = Id(m) })), x => (x.ChannelId, x.UserId, x.Version), removeMissing: true);
-            Upsert(db, db.Inbox, state.Messages.Select(x => new StoreInbox { Id = x.Id, Channel = x.Mode == "sample" ? "sample" : "telegram", ChatId = Id(x.ChatId), MessageId = Id(x.Mode == "sample" ? x.Id : x.MessageId), Revision = x.Revision, CustomerId = x.Customer, SenderId = Id(x.Sender), SentUtc = x.SentAt.ToUniversalTime(), OffsetMinutes = (int)x.SentAt.Offset.TotalMinutes, Evidence = Encode(x), Quarantined = x.Quarantined }), x => x.Id);
-            var attachments = state.Messages.Where(x => x.File is not null).Select(x => new StoreAttachment { InboxId = x.Id, Path = x.File!, Sha256 = x.Digest ?? throw new InvalidDataException("Missing digest.") }).ToList();
-            foreach (var attachment in attachments) VerifyAttachment(directory, attachment.Path, attachment.Sha256);
+            Upsert(db, db.Inbox, state.Messages.Select(x => new StoreInbox { Id = x.Id, Channel = x.Mode is "sample" or "manual" ? x.Mode : "telegram", ChatId = Id(x.ChatId), MessageId = Id(x.Mode is "sample" or "manual" ? x.Id : x.MessageId), Revision = x.Revision, CustomerId = x.Customer, SenderId = Id(x.Sender), SentUtc = x.SentAt.ToUniversalTime(), OffsetMinutes = (int)x.SentAt.Offset.TotalMinutes, Evidence = Encode(x), Quarantined = x.Quarantined }), x => x.Id);
+            var attachments = state.Messages.Where(x => x.File is not null).Select(x => new StoreAttachment { InboxId = x.Id, Path = x.File!, Sha256 = x.StorageDigest ?? x.Digest ?? throw new InvalidDataException("Missing digest.") }).ToList();
+            var existingAttachments = db.Attachments.AsNoTracking().ToDictionary(x => x.InboxId);
+            foreach (var attachment in attachments)
+                if (!existingAttachments.TryGetValue(attachment.InboxId, out var existing) || existing.Path != attachment.Path || existing.Sha256 != attachment.Sha256)
+                    VerifyAttachment(directory, attachment.Path, attachment.Sha256);
             Upsert(db, db.Attachments, attachments, x => x.InboxId);
             Upsert(db, db.Orders, state.Orders.Select(x => new StoreOrder { Id = x.Id, InboxId = x.SourceId, AmountIrr = StoreUnits.ToIrr(x.Amount), PaidIrr = StoreUnits.ToIrr(x.Paid), Evidence = Encode(x with { Amount = 0, Paid = 0 }), Quarantined = x.Quarantined }), x => x.Id);
             Upsert(db, db.Entries, state.Entries.Select(x => new StoreEntry { InboxId = x.MessageId, OrderId = x.OrderId, AmountIrr = StoreUnits.ToIrr(x.Amount), Reference = x.Reference, Evidence = Encode(x with { Amount = 0 }), Quarantined = x.Quarantined }), x => x.InboxId);
@@ -157,9 +164,13 @@ internal sealed class RuntimeStore : IDisposable
             if (updateId is long update && state.Bot is long bot)
             {
                 var key = Id(bot); var value = Id(update);
-                if (!db.Updates.Any(x => x.BotId == key && x.UpdateId == value)) db.Updates.Add(new() { BotId = key, UpdateId = value });
+                var row = db.Updates.SingleOrDefault(x => x.BotId == key && x.UpdateId == value);
+                var envelope = state.TelegramEnvelopes.LastOrDefault(x => x.UpdateId == value);
+                if (row is null) db.Updates.Add(new() { BotId = key, UpdateId = value, Envelope = envelope is null ? null : Encode(envelope) });
+                else if (row.Envelope is null && envelope is not null) row.Envelope = Encode(envelope);
             }
             checkpoint.BotId = state.Bot is long b ? Id(b) : null;
+            checkpoint.MediaProjection = Encode(state.MediaReferences);
             checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
@@ -182,10 +193,11 @@ internal sealed class RuntimeStore : IDisposable
         using (var file = new FileStream(pending, FileMode.CreateNew, FileAccess.Write, FileShare.None)) file.Flush(true);
         foreach (var item in state.Messages.Where(x => x.File is not null).DistinctBy(x => x.File))
         {
-            VerifyAttachment(sourceDirectory, item.File!, item.Digest!);
+            VerifyAttachment(sourceDirectory, item.File!, (item.StorageDigest ?? item.Digest)!);
             File.Copy(Path.Combine(sourceDirectory, item.File!), Path.Combine(destination, item.File!), false);
-            VerifyAttachment(destination, item.File!, item.Digest!);
+            VerifyAttachment(destination, item.File!, (item.StorageDigest ?? item.Digest)!);
         }
+        Originals.CopyKey(sourceDirectory, destination);
         using (var file = new FileStream(Path.Combine(destination, "store.json"), FileMode.CreateNew, FileAccess.Write, FileShare.None))
         { JsonSerializer.Serialize(file, state, Json); file.Flush(true); }
         using var db = Db(); using var tx = db.Database.BeginTransaction();

@@ -39,7 +39,7 @@ internal sealed class StoreEntry { public int InboxId { get; set; } public int O
 internal sealed class StoreAudit { public int Id { get; set; } public DateTimeOffset AtUtc { get; set; } public int OffsetMinutes { get; set; } public string Evidence { get; set; } = ""; }
 internal sealed class StoreJob { public int InboxId { get; set; } public string Evidence { get; set; } = ""; }
 internal sealed class StoreOutbox { public string BusinessKey { get; set; } = ""; public int? OrderId { get; set; } public int? EntryId { get; set; } public string Status { get; set; } = ""; public bool Quarantined { get; set; } }
-internal sealed class StoreUpdate { public string BotId { get; set; } = ""; public string UpdateId { get; set; } = ""; }
+internal sealed class StoreUpdate { public string BotId { get; set; } = ""; public string UpdateId { get; set; } = ""; public string? Envelope { get; set; } }
 internal sealed class StoreRevision { public int InboxId { get; set; } public int Revision { get; set; } public string UpdateId { get; set; } = ""; public string Evidence { get; set; } = ""; }
 internal sealed class StoreCheckpoint
 {
@@ -53,6 +53,7 @@ internal sealed class StoreCheckpoint
     public string Counts { get; set; } = "";
     public string Stage { get; set; } = "staged";
     public DateTimeOffset ImportedUtc { get; set; }
+    public string? MediaProjection { get; set; }
     public string? SecurityProjection { get; set; }
     public string? ActivationId { get; set; }
     public string OriginalSnapshotBase64 { get; set; } = "";
@@ -153,7 +154,7 @@ internal static class LegacyStage
             var file = new FileInfo(Path.Combine(root, name));
             if (!file.Exists || file.LinkTarget is not null) throw new InvalidDataException("Missing or linked attachment; review manually.");
             var digest = Hash(File.ReadAllBytes(file.FullName));
-            if (message.Digest is null || !digest.Equals(message.Digest, StringComparison.OrdinalIgnoreCase))
+            if ((message.StorageDigest ?? message.Digest) is not string expected || !digest.Equals(expected, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Attachment checksum mismatch; review manually.");
             attachments.Add(new() { InboxId = message.Id, Path = name, Sha256 = digest });
         }
@@ -180,8 +181,8 @@ internal static class LegacyStage
         db.Members.AddRange(state.Groups.SelectMany(x => x.Members.Select(m => new StoreMember { ChannelId = Id(x.ChatId), UserId = Id(m) })));
         db.Inbox.AddRange(state.Messages.Select(x => new StoreInbox
         {
-            Id = x.Id, Channel = x.Mode == "sample" ? "sample" : "telegram", ChatId = Id(x.ChatId),
-            MessageId = Id(x.Mode == "sample" ? x.Id : x.MessageId), Revision = x.Revision, CustomerId = x.Customer,
+            Id = x.Id, Channel = x.Mode is "sample" or "manual" ? x.Mode : "telegram", ChatId = Id(x.ChatId),
+            MessageId = Id(x.Mode is "sample" or "manual" ? x.Id : x.MessageId), Revision = x.Revision, CustomerId = x.Customer,
             SenderId = Id(x.Sender), SentUtc = x.SentAt.ToUniversalTime(), OffsetMinutes = (int)x.SentAt.Offset.TotalMinutes,
             Evidence = Encode(x), Quarantined = x.Mode != "live" || x.Edited || x.Status is "ordered" or "booked"
         }));
@@ -199,11 +200,18 @@ internal static class LegacyStage
         db.Outbox.AddRange(state.Orders.Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}", OrderId = x.Id, Quarantined = true, Status = "held" })
             .Concat(state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId, Quarantined = true, Status = "held" })));
         // The old cursor does not prove which update IDs were observed. Never fabricate them.
+        if (state.TelegramEnvelopes.Count > 0)
+        {
+            if (state.Bot is not long envelopeBot) throw new InvalidDataException("Raw envelopes require an identified bot.");
+            db.Updates.AddRange(state.TelegramEnvelopes.Select(x => new StoreUpdate
+            { BotId = Id(envelopeBot), UpdateId = x.UpdateId, Envelope = Encode(x) }));
+        }
         var counts = Encode(new { customers = db.Customers.Local.Count, channels = db.Channels.Local.Count,
             members = db.Members.Local.Count, inbox = state.Messages.Count, attachments = attachments.Count, orders = state.Orders.Count,
             entries = state.Entries.Count, audit = state.Activity.Count, jobs = state.PendingTelegram.Count, outbox = state.Orders.Count + state.Entries.Count,
             reservedIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Amount)), paidIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Paid)) });
         db.Checkpoints.Add(new() { SourceSha256 = hash, AttachmentLinksSha256 = linksHash, Counts = counts,
+            MediaProjection = Encode(state.MediaReferences),
             SecurityProjection = JsonSerializer.Serialize(new SecurityProjection(state.Bindings, state.Groups), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });

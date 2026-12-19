@@ -8,14 +8,18 @@ sealed class PilotException(string message) : Exception(message);
 sealed record Group(string Customer, long ChatId, string Title, List<long> Members, Dictionary<long, StaffRole>? Roles = null);
 sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string Customer, string Kind,
     string Text, DateTimeOffset SentAt, string Mode, string Status, string? File = null, string? Digest = null,
-    int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false, bool Quarantined = false, int Revision = 0, int Binding = 1);
+    int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false, bool Quarantined = false, int Revision = 0, int Binding = 1,
+    DateTimeOffset? ReceivedAt = null, long? ReplyTo = null, int? QuestionSourceId = null, string? Source = null,
+    string? MediaState = null, string? Mime = null, int? MediaBytes = null, string? StorageDigest = null,
+    string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
-    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1);
+    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false);
 sealed record Entry(int MessageId, int OrderId, string Bank, string Method, string Reference, string Day, long Amount,
-    string Destination, string DebtDoc, string CreditDoc, string Debtor, string Creditor, string Delivery = "pending", bool Quarantined = false);
-sealed record Activity(DateTimeOffset At, string Kind, long? Chat, long? Message, string Outcome);
-sealed record TelegramWork(int MessageId, string? FileId, string Extension, string? ReplyText);
+    string Destination, string DebtDoc, string CreditDoc, string Debtor, string Creditor, string Delivery = "pending", bool Quarantined = false, bool EvidenceChanged = false);
+sealed record Activity(DateTimeOffset At, string Kind, long? Chat, long? Message, string Outcome, int? RelatedSourceId = null);
+sealed record TelegramWork(int MessageId, string? FileId, string Extension, string? ReplyText, string? Mime = null);
 sealed record TelegramJob(Incoming Message, TelegramWork Work);
+sealed record TelegramEnvelope(string UpdateId, DateTimeOffset ReceivedAt, string Ciphertext, string Disposition);
 sealed record SourceRevision(int InboxId, int Revision, string UpdateId, string Evidence);
 sealed record PilotState
 {
@@ -29,6 +33,8 @@ sealed record PilotState
     public List<Entry> Entries { get; init; } = [];
     public List<Activity> Activity { get; init; } = [];
     public List<SourceRevision> Revisions { get; init; } = [];
+    public List<TelegramEnvelope> TelegramEnvelopes { get; init; } = [];
+    public List<TelegramWork> MediaReferences { get; init; } = [];
     public List<TelegramWork> PendingTelegram { get; init; } = [];
 }
 sealed record Delivery(Order Order, Entry Entry);
@@ -42,6 +48,9 @@ sealed class Pilot : IDisposable
     private readonly object gate = new();
     private readonly Dictionary<string, LinkChallenge> links = new(StringComparer.Ordinal);
     private readonly long? configuredOwner;
+    private readonly HashSet<long> staff;
+    private bool capturing;
+    internal Originals Originals { get; }
     private readonly TimeProvider clock;
     private readonly string statePath;
     private PilotState state;
@@ -55,11 +64,13 @@ sealed class Pilot : IDisposable
     public Pilot(PilotSettings settings, TimeProvider? clock = null)
     {
         settings.ValidateStaff();
+        staff = settings.Staff.Select(x => x.TelegramId).ToHashSet();
         configuredOwner = settings.Staff.SingleOrDefault(x => x.Role == StaffRole.Owner)?.TelegramId;
         this.clock = clock ?? TimeProvider.System;
         DataPath = settings.DataPath;
         Directory.CreateDirectory(DataPath);
         statePath = Path.Combine(DataPath, "store.json");
+        Originals = new Originals(DataPath);
         writerLease = new FileStream(Path.Combine(DataPath, "store.writer"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         try
         {
@@ -76,6 +87,10 @@ sealed class Pilot : IDisposable
                 state = File.Exists(statePath) ? JsonSerializer.Deserialize<PilotState>(File.ReadAllText(statePath), Json)
                     ?? throw new InvalidDataException("Pilot state is empty.") : new PilotState();
             }
+            if (state.TelegramEnvelopes.FirstOrDefault() is { } envelope)
+                Originals.Open(Convert.FromBase64String(envelope.Ciphertext));
+            else if (state.Messages.FirstOrDefault(x => x.StorageDigest is not null) is { } original && Originals.Read(original) is null)
+                throw new IOException("Stored original cannot be verified.");
             if ((state.Owner is long owner && configuredOwner != owner) ||
                 (!string.IsNullOrEmpty(settings.Telegram.Token) && configuredOwner is null) ||
                 (state.Owner is null && state.Groups.Count > 0))
@@ -94,6 +109,13 @@ sealed class Pilot : IDisposable
                 if (state.Orders[i].SendStatus == "sending") state.Orders[i] = state.Orders[i] with { SendStatus = "unknown" };
             for (int i = 0; i < state.Entries.Count; i++)
                 if (state.Entries[i].Delivery == "sending") state.Entries[i] = state.Entries[i] with { Delivery = "unknown" };
+            foreach (var work in state.PendingTelegram.Where(x => !string.IsNullOrEmpty(x.FileId)))
+                if (!state.MediaReferences.Any(x => x.MessageId == work.MessageId))
+                {
+                    state.MediaReferences.Add(work);
+                    var row = state.Messages[work.MessageId - 1];
+                    state.Messages[work.MessageId - 1] = row with { MediaState = "pending", Mime = work.Mime };
+                }
             Save();
         }
         catch { relational?.Dispose(); writerLease.Dispose(); throw; }
@@ -105,6 +127,7 @@ sealed class Pilot : IDisposable
 
     private void Save(long? updateId = null)
     {
+        if (capturing) return;
         if (relational is not null)
         {
             try { relational.Save(state, DataPath, updateId); committed = Clone(state); }
@@ -112,7 +135,11 @@ sealed class Pilot : IDisposable
             return;
         }
         var temp = statePath + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(state, Json));
+        if (new FileInfo(temp).LinkTarget is not null) throw new IOException("State staging path must be a regular file.");
+        var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write, Share = FileShare.None };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        using (var file = new FileStream(temp, options))
+        { JsonSerializer.Serialize(file, state, Json); file.Flush(true); }
         File.Move(temp, statePath, true);
     }
 
@@ -124,11 +151,13 @@ sealed class Pilot : IDisposable
     internal long TelegramOffset { get { lock (gate) return state.Offset; } }
     internal int TelegramQueueCount { get { lock (gate) return state.PendingTelegram.Count; } }
 
-    internal TelegramJob? NextTelegramJob()
+    internal TelegramJob? NextTelegramJob(bool? media = null)
     {
         lock (gate)
         {
-            var work = state.PendingTelegram.FirstOrDefault();
+            var now = clock.GetUtcNow();
+            var work = state.PendingTelegram.FirstOrDefault(x => (media is null || media == (x.FileId is not null))
+                && (state.Messages[x.MessageId - 1].RetryAt is not { } retry || retry <= now));
             return work is null ? null : new TelegramJob(state.Messages[work.MessageId - 1], work);
         }
     }
@@ -141,6 +170,75 @@ sealed class Pilot : IDisposable
             state.Offset = Math.Max(offset, previous);
             try { Save(offset > previous ? offset - 1 : null); }
             catch { state.Offset = previous; throw; }
+        }
+    }
+
+    // No network call may run inside this boundary. Private replies are sent only after commit.
+    internal string? CaptureTelegram(long update, string raw, Func<(string Disposition, string? Reply)> capture)
+    {
+        lock (gate)
+        {
+            var next = checked(update + 1);
+            if (next <= state.Offset || state.TelegramEnvelopes.Any(x => x.UpdateId == StoreUnits.Id(update))) return null;
+            var before = Clone(state);
+            var priorLinks = links.ToArray();
+            var priorCode = OwnerCode;
+            try
+            {
+                (string Disposition, string? Reply) result;
+                capturing = true;
+                try { result = capture(); }
+                catch (Exception problem) when (problem is JsonException or KeyNotFoundException or FormatException or ArgumentOutOfRangeException or InvalidOperationException)
+                {
+                    state = Clone(before);
+                    links.Clear();
+                    foreach (var link in priorLinks) links.Add(link.Key, link.Value);
+                    OwnerCode = priorCode;
+                    result = ("invalid", null);
+                }
+                finally { capturing = false; }
+                state.TelegramEnvelopes.Add(new(StoreUnits.Id(update), clock.GetUtcNow(),
+                    Convert.ToBase64String(Originals.Seal(System.Text.Encoding.UTF8.GetBytes(raw))), result.Disposition));
+                state.Offset = next;
+                Save(update);
+                return result.Reply;
+            }
+            catch
+            {
+                state = before;
+                links.Clear();
+                foreach (var link in priorLinks) links.Add(link.Key, link.Value);
+                OwnerCode = priorCode;
+                throw;
+            }
+        }
+    }
+
+    internal string SenderDisposition(long chat, long user)
+    {
+        var group = state.Groups.FirstOrDefault(x => x.ChatId == chat);
+        if (staff.Contains(user) || group?.Roles?.ContainsKey(user) == true) return "staff";
+        if (ActiveBinding(chat) is null || group?.Members.Contains(user) != true) return "quarantined";
+        return "received";
+    }
+
+    internal void SetCustomerSender(StaffAccount actor, long chat, long user, bool enabled)
+    {
+        lock (gate)
+        {
+            if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner || ActiveBinding(chat) is null)
+                throw new ScopeDenied();
+            var index = state.Groups.FindIndex(x => x.ChatId == chat);
+            var group = state.Groups[index];
+            if (user <= 0 || staff.Contains(user) || group.Roles?.ContainsKey(user) == true)
+                throw new PilotException("فرستندهٔ مشتری باید شناسهٔ مستقل از کارکنان داشته باشد.");
+            var members = group.Members.Where(x => x != user).ToList();
+            if (enabled) members.Add(user);
+            SaveSecurity(() =>
+            {
+                state.Groups[index] = group with { Members = members };
+                Log("customer_sender", chat, null, $"actor={actor.TelegramId};sender={user};enabled={enabled}");
+            });
         }
     }
 
@@ -328,7 +426,7 @@ sealed class Pilot : IDisposable
     }
 
     internal Incoming? AddIncoming(long chat, long message, long sender, string kind, string text,
-        DateTimeOffset sent, long? reply, string? fileId, string extension, string? replyText, long? updateId = null, string? title = null)
+        DateTimeOffset sent, long? reply, string? fileId, string extension, string? replyText, long? updateId = null, string? title = null, string? mime = null, string? evidence = null)
     {
         lock (gate)
         {
@@ -338,13 +436,23 @@ sealed class Pilot : IDisposable
                 (!IsOwner(sender) && !group.Members.Contains(sender))) return null;
             if (state.Messages.Any(x => x.ChatId == chat && x.MessageId == message)) return null;
             var order = state.Orders.FirstOrDefault(x => !x.Quarantined && x.PayerChat == chat && x.PayerBinding == binding.Version && reply is not null && x.TelegramMessage == reply);
+            var question = state.Activity.LastOrDefault(x => x.Kind == "question" && x.Chat == chat && x.Message == reply);
+            var questionSource = question?.RelatedSourceId is int sourceId
+                && state.Messages.Any(x => x.Id == sourceId && x.ChatId == chat && x.Binding == binding.Version)
+                ? (int?)sourceId : null;
+            var orphan = reply is not null && order is null && questionSource is null
+                && !state.Messages.Any(x => x.ChatId == chat && x.MessageId == reply && x.Binding == binding.Version);
             var row = new Incoming(state.Messages.Count + 1, chat, message, sender, group.Customer, kind, text, sent,
-                "live", "received", OrderId: order?.Id, Binding: binding.Version);
+                "live", "received", OrderId: order?.Id, Binding: binding.Version, ReceivedAt: capturing ? clock.GetUtcNow() : null,
+                ReplyTo: reply, QuestionSourceId: questionSource, Hint: orphan ? "پیام مرجع پیدا نشد؛ ارتباط را بررسی کنید." : null,
+                Source: "telegram", MediaState: fileId is null ? null : "pending", Mime: mime);
             var groupIndex = state.Groups.IndexOf(group);
             if (!string.IsNullOrWhiteSpace(title)) state.Groups[groupIndex] = group with { Title = title };
             state.Messages.Add(row);
-            if (updateId is long sourceUpdate) state.Revisions.Add(new(row.Id, 0, StoreUnits.Id(sourceUpdate), JsonSerializer.Serialize(row, Json)));
-            state.PendingTelegram.Add(new(row.Id, fileId, extension, replyText));
+            if (updateId is long sourceUpdate) state.Revisions.Add(new(row.Id, 0, StoreUnits.Id(sourceUpdate), evidence ?? JsonSerializer.Serialize(row, Json)));
+            var work = new TelegramWork(row.Id, fileId, extension, replyText, mime);
+            state.PendingTelegram.Add(work);
+            if (fileId is not null) state.MediaReferences.Add(work);
             Log(kind, chat, message, "دریافت شد");
             try { Save(updateId); }
             catch
@@ -354,6 +462,7 @@ sealed class Pilot : IDisposable
                 state.Groups[groupIndex] = group;
                 state.Messages.RemoveAt(state.Messages.Count - 1);
                 state.PendingTelegram.RemoveAt(state.PendingTelegram.Count - 1);
+                if (fileId is not null) state.MediaReferences.RemoveAt(state.MediaReferences.Count - 1);
                 state.Activity.RemoveAt(state.Activity.Count - 1);
                 throw;
             }
@@ -361,15 +470,145 @@ sealed class Pilot : IDisposable
         }
     }
 
-    internal void Analyse(int id, string intent, string hint, string? file, string? digest, string? raw)
+    internal Task<T> StartTelegramWork<T>(TelegramJob job, Func<Task<T>> start)
+    {
+        lock (gate)
+        {
+            if (!IsCurrentJob(job) || !JobPermitted(job.Message)) throw new ScopeDenied();
+            return start();
+        }
+    }
+
+    internal void QuarantineTelegram(long chat, long id)
+    {
+        lock (gate) SaveSecurity(() => Log("intake_quarantine", chat, id, "sender_scope"));
+    }
+
+    internal bool CheckTelegramJob(TelegramJob job)
+    {
+        lock (gate) return IsCurrentJob(job) && JobPermitted(job.Message);
+    }
+
+    private bool IsCurrentJob(TelegramJob job) =>
+        state.PendingTelegram.Contains(job.Work) && state.Messages[job.Message.Id - 1] == job.Message;
+
+    private bool JobPermitted(Incoming row) =>
+        row.Mode == "manual" ? Bound(row.ChatId, row.Customer, row.Binding) :
+        Bound(row.ChatId, row.Customer, row.Binding) &&
+        (row.ReceivedAt is null || SenderDisposition(row.ChatId, row.Sender) == "received");
+
+    internal void StopInvalidJob(TelegramJob job)
+    {
+        lock (gate)
+        {
+            if (!IsCurrentJob(job) || JobPermitted(job.Message)) return;
+            SaveSecurity(() =>
+            {
+                var row = job.Message;
+                state.Messages[row.Id - 1] = row with { Quarantined = true, Status = "quarantined", MediaState = row.MediaState is null ? null : "quarantined" };
+                state.PendingTelegram.Remove(job.Work);
+                Log("intake_quarantine", row.ChatId, row.MessageId, "scope");
+            });
+        }
+    }
+
+    internal void FailMedia(TelegramJob job, string failure, bool transient)
+    {
+        lock (gate)
+        {
+            if (!IsCurrentJob(job) || !JobPermitted(job.Message)) return;
+            var row = job.Message;
+            var attempt = checked(row.Attempts + 1);
+            DateTimeOffset? retry = transient && attempt < 3 ? clock.GetUtcNow().AddSeconds(2 * attempt) : null;
+            SaveSecurity(() =>
+            {
+                state.Messages[row.Id - 1] = row with
+                {
+                    Attempts = attempt, RetryAt = retry, Failure = failure, MediaState = retry is null ? "failed" : "retry",
+                    Status = "review", Hint = "دریافت فایل انجام نشد. وضعیت و تلاش دوباره را بررسی کنید."
+                };
+                if (retry is null) state.PendingTelegram.Remove(job.Work);
+                Log("media_failure", row.ChatId, row.MessageId, failure);
+            });
+        }
+    }
+
+    internal void RetryMedia(StaffAccount actor, int id)
+    {
+        WithMessage(actor, id, row =>
+        {
+            var work = state.MediaReferences.SingleOrDefault(x => x.MessageId == row.Id);
+            if (row.MediaState != "failed" || work is null || row.Quarantined || !JobPermitted(row))
+                throw new PilotException("این پیوست برای تلاش دوباره آماده نیست.");
+            SaveSecurity(() =>
+            {
+                state.Messages[id - 1] = row with { RetryAt = null, Attempts = 0, Failure = null, MediaState = "pending", Status = "received" };
+                state.PendingTelegram.Add(work);
+                Log("media_retry", row.ChatId, row.MessageId, $"actor={actor.TelegramId}");
+            });
+            return true;
+        });
+    }
+
+    internal Incoming Import(StaffAccount actor, ManualInput input)
+    {
+        lock (gate)
+        {
+            if (!Bound(input.ChatId, input.Customer, ActiveBinding(input.ChatId)?.Version ?? 0) || !HasRole(actor, input.ChatId, StaffRole.Operator))
+                throw new ScopeDenied();
+            if (string.IsNullOrWhiteSpace(input.Source) || input.Source.Length > 250 ||
+                input.Text?.Length > 16000 || input.SentAt == default ||
+                (string.IsNullOrWhiteSpace(input.Text) && input.ContentBase64 is null))
+                throw new PilotException("منبع، مشتری، زمان اصلی و متن یا فایل را وارد کنید.");
+            var id = state.Messages.Count + 1;
+            SavedOriginal? file = null;
+            if (input.ContentBase64 is not null)
+            {
+                if (input.ContentBase64.Length > (Originals.Limit + 2) / 3 * 4)
+                    throw new PilotException("فایل از ۸ مگابایت بزرگ‌تر است.");
+                byte[] bytes;
+                try { bytes = Convert.FromBase64String(input.ContentBase64); }
+                catch (FormatException) { throw new PilotException("فایل دستی قابل خواندن نیست."); }
+                file = Originals.Store(id, Originals.Extension(input.Mime), bytes);
+            }
+            var row = new Incoming(id, input.ChatId, 0, actor.TelegramId, input.Customer, file is null ? "text" : "document",
+                input.Text ?? "", input.SentAt, "manual", "review", File: file?.Name, Digest: file?.Digest,
+                Binding: ActiveBinding(input.ChatId)!.Version, ReceivedAt: clock.GetUtcNow(), Source: input.Source,
+                Intent: "unclear", Hint: "مدرک دستی برای بررسی ثبت شد.", MediaState: file is null ? null : "stored",
+                MediaBytes: file?.Bytes, Mime: file is null ? null : input.Mime, StorageDigest: file?.StorageDigest);
+            SaveSecurity(() =>
+            {
+                state.Messages.Add(row);
+                state.Revisions.Add(new(id, 0, $"manual:{id}", JsonSerializer.Serialize(row, Json)));
+                Log("manual_import", input.ChatId, null, $"actor={actor.TelegramId};id={id}");
+            });
+            return row;
+        }
+    }
+
+    internal bool CompleteTelegram(TelegramJob job, string intent, string hint, SavedOriginal? file, string? raw)
+    {
+        lock (gate)
+        {
+            if (!IsCurrentJob(job) || !JobPermitted(job.Message)) return false;
+            Analyse(job.Message.Id, intent, hint, file?.Name, file?.Digest, raw, file);
+            return true;
+        }
+    }
+
+    internal void Analyse(int id, string intent, string hint, string? file, string? digest, string? raw, SavedOriginal? original = null)
     {
         lock (gate)
         {
             var index = state.Messages.FindIndex(x => x.Id == id);
             var item = state.Messages[index];
             var duplicate = digest is not null && state.Messages.Any(x => x.Id != id && x.Digest == digest);
-            var status = duplicate ? "duplicate" : intent == "ordinary" ? "ignored" : "review";
-            state.Messages[index] = item with { Intent = intent, Hint = hint, File = file, Digest = digest, Raw = raw, Status = status };
+            var status = duplicate ? "duplicate" : intent == "ordinary" && item.Hint is null ? "ignored" : "review";
+            state.Messages[index] = item with { Intent = intent, Hint = item.Status == "received" && item.Hint is not null && item.Failure is null ? item.Hint + " " + hint : hint,
+                File = file, Digest = digest, Raw = raw, Status = status, RetryAt = null,
+                MediaState = original is null ? item.MediaState : "stored", MediaBytes = original?.Bytes ?? item.MediaBytes,
+                StorageDigest = original?.StorageDigest ?? item.StorageDigest, Failure = null,
+                Attempts = original is null ? item.Attempts : checked(item.Attempts + 1) };
             var pendingIndex = state.PendingTelegram.FindIndex(work => work.MessageId == id);
             var pending = pendingIndex >= 0 ? state.PendingTelegram[pendingIndex] : null;
             if (pendingIndex >= 0) state.PendingTelegram.RemoveAt(pendingIndex);
@@ -415,27 +654,34 @@ sealed class Pilot : IDisposable
         }
     }
 
-    internal void MarkEdited(long chat, long message, long sender, long? updateId = null, string? evidence = null)
+    internal bool MarkEdited(long chat, long message, long sender, long? updateId = null, string? evidence = null)
     {
         lock (gate)
         {
             var i = state.Messages.FindIndex(x => x.ChatId == chat && x.MessageId == message && x.Sender == sender);
-            if (i < 0) return;
+            if (i < 0) return false;
             var row = state.Messages[i];
             if (!Bound(chat, row.Customer, row.Binding) ||
-                (!IsOwner(sender) && !state.Groups.Any(group => group.ChatId == chat && group.Members.Contains(sender)))) return;
-            if (updateId is long edit && state.Revisions.Any(x => x.InboxId == row.Id && x.UpdateId == StoreUnits.Id(edit))) return;
+                (!IsOwner(sender) && !state.Groups.Any(group => group.ChatId == chat && group.Members.Contains(sender)))) return false;
+            if (updateId is long edit && state.Revisions.Any(x => x.InboxId == row.Id && x.UpdateId == StoreUnits.Id(edit))) return false;
             var revision = updateId is null ? row.Revision : checked(row.Revision + 1);
             state.Messages[i] = row with { Edited = true, Revision = revision };
             if (updateId is long sourceUpdate) state.Revisions.Add(new(row.Id, revision, StoreUnits.Id(sourceUpdate), evidence ?? ""));
+            for (var index = 0; index < state.Orders.Count; index++)
+                if (state.Orders[index].SourceId == row.Id)
+                    state.Orders[index] = state.Orders[index] with { EvidenceChanged = true };
+            for (var index = 0; index < state.Entries.Count; index++)
+                if (state.Entries[index].MessageId == row.Id)
+                    state.Entries[index] = state.Entries[index] with { EvidenceChanged = true };
             Log("edited", chat, message, "ویرایش ثبت شد. داده قبلی حفظ شد.");
             Save(updateId);
+            return true;
         }
     }
 
     internal Task ConfirmReceipt(Incoming row, Func<Task> send)
     {
-        lock (gate) return Bound(row.ChatId, row.Customer, row.Binding) ? send() : Task.CompletedTask;
+        lock (gate) return JobPermitted(row) ? send() : Task.CompletedTask;
     }
 
     internal Order CreateOrder(OrderInput input)
@@ -444,7 +690,7 @@ sealed class Pilot : IDisposable
         {
             var source = state.Messages.FirstOrDefault(x => x.Id == input.MessageId)
                 ?? throw new PilotException("پیام معرفی حساب پیدا نشد.");
-            if (source.Quarantined || source.Edited || source.Status is not "review" || source.Intent is "receipt" or "increase" or "cancel")
+            if (source.Quarantined || source.Edited || source.Mode == "manual" || source.Kind == "voice" || source.MediaState is "failed" or "pending" or "retry" || source.Status is not "review" || source.Intent is "receipt" or "increase" or "cancel")
                 throw new PilotException("وضعیت این پیام اجازه ساخت دستور جدید نمی‌دهد.");
             if (state.Orders.Any(x => x.SourceId == source.Id)) throw new PilotException("برای این پیام دستور صادر شده است.");
             if (!DateOnly.TryParseExact(input.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
@@ -483,7 +729,7 @@ sealed class Pilot : IDisposable
             var index = state.Orders.FindIndex(x => x.Id == id && !x.Quarantined && x.SendStatus == "pending");
             if (index < 0) return false;
             var order = state.Orders[index];
-            if (order.PayerChat != chat || !Bound(chat, order.Payer, order.PayerBinding) ||
+            if (order.EvidenceChanged || order.PayerChat != chat || !Bound(chat, order.Payer, order.PayerBinding) ||
                 order.ReceiverChat is not long receiver || !Bound(receiver, order.Receiver, order.ReceiverBinding)) return false;
             state.Orders[index] = state.Orders[index] with { SendStatus = "sending" };
             Save();
@@ -510,7 +756,7 @@ sealed class Pilot : IDisposable
         {
             var row = state.Messages.FirstOrDefault(x => x.Id == input.MessageId);
             var order = state.Orders.FirstOrDefault(x => x.Id == input.OrderId);
-            if (row is null || order is null || row.Quarantined || order.Quarantined || row.Status != "review" || row.Edited || row.Customer != order.Payer
+            if (row is null || order is null || row.Quarantined || row.Mode == "manual" || row.Kind == "voice" || order.Quarantined || order.EvidenceChanged || row.Status != "review" || row.Edited || row.Customer != order.Payer
                 || row.OrderId is int linked && linked != order.Id || row.Intent is not ("receipt" or "unclear")
                 || (row.Mode == "live") != (order.PayerChat is not null)
                 || row.Mode == "live" && (row.File is null || row.ChatId != order.PayerChat))
@@ -577,7 +823,7 @@ sealed class Pilot : IDisposable
             var i = state.Entries.FindIndex(x => x.MessageId == id && !x.Quarantined && x.Delivery == "pending");
             if (i < 0) return false;
             var order = state.Orders[state.Entries[i].OrderId - 1];
-            if (order.ReceiverChat != chat || !Bound(chat, order.Receiver, order.ReceiverBinding) ||
+            if (state.Entries[i].EvidenceChanged || order.EvidenceChanged || order.ReceiverChat != chat || !Bound(chat, order.Receiver, order.ReceiverBinding) ||
                 order.PayerChat is not long payer || !Bound(payer, order.Payer, order.PayerBinding)) return false;
             state.Entries[i] = state.Entries[i] with { Delivery = "sending" };
             Save();
@@ -628,15 +874,15 @@ sealed class Pilot : IDisposable
         }
     }
 
-    internal void QuestionSent(long chat, long message)
+    internal void QuestionSent(long chat, long message, int source)
     {
         lock (gate)
         {
-            Log("question", chat, message, "ارسال شد");
+            Log("question", chat, message, "ارسال شد", source);
             Save();
         }
     }
 
-    private void Log(string kind, long? chat, long? message, string outcome) =>
-        state.Activity.Add(new(clock.GetUtcNow(), kind, chat, message, outcome));
+    private void Log(string kind, long? chat, long? message, string outcome, int? relatedSource = null) =>
+        state.Activity.Add(new(clock.GetUtcNow(), kind, chat, message, outcome, relatedSource));
 }
