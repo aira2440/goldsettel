@@ -141,6 +141,153 @@ public sealed class BaselineTests(ITestOutputHelper output)
         output.WriteLine("review first HTTP 200, replay 400, second 200: " + final.GetRawText());
     }
 
+    [Fact]
+    public async Task S02ReceiveDiagnosticsRecoveryAndAuthorization()
+    {
+        using var sandbox = new Sandbox();
+        var telegram = new FakeTelegram();
+        using var host = sandbox.Host(telegram, new FakeModel(invalid: true));
+        using var client = Client(host);
+        var idle = await Until(client, s => s.GetProperty("receive").GetProperty("lastPoll").ValueKind == JsonValueKind.String);
+        var health = idle.GetProperty("receive");
+        Assert.Equal("healthy", health.GetProperty("readerState").GetString());
+        Assert.Equal(0, health.GetProperty("backlogCount").GetInt32());
+        Assert.Equal(JsonValueKind.Null, health.GetProperty("receivedAt").ValueKind);
+        telegram.StopPolling = true;
+        await Until(client, s => s.GetProperty("receive").GetProperty("error").ValueKind == JsonValueKind.String);
+        telegram.StopPolling = false;
+        telegram.NetworkLoss = true;
+        var lost = await Until(client, s => s.GetProperty("receive").GetProperty("error").ToString().Contains("شبکه"));
+        Assert.DoesNotContain("SECRET", lost.GetRawText());
+        // Deliberately reverse update order to verify that the permitted earlier message is not skipped.
+        telegram.Enqueue(Update(2, Group21, 72, "غیرمجاز", sender: 444));
+        telegram.Enqueue(Update(1, Group12, 71, "بدون مبلغ"));
+        telegram.Enqueue(Update(3, 444, 73, "/status", "private", sender: 444));
+        telegram.Enqueue(Update(4, Group21, 74, "/status"));
+        telegram.Enqueue(Update(5, Owner, 75, "/status", "private"));
+        telegram.NetworkLoss = false;
+        var recovered = await Until(client, s => Rows(s).Length == 1 &&
+            Row(s, 71).GetProperty("status").GetString() == "review" && telegram.Sent.Count == 2);
+        health = recovered.GetProperty("receive");
+        Assert.Equal("healthy", health.GetProperty("readerState").GetString());
+        Assert.Equal(JsonValueKind.Null, health.GetProperty("lastSafeError").ValueKind);
+        foreach (var key in new[] { "receivedAt", "persistedAt", "lastAnalysisAt" })
+            Assert.Equal(JsonValueKind.String, health.GetProperty(key).ValueKind);
+        Assert.Equal("unclear", Row(recovered, 71).GetProperty("intent").GetString());
+        Assert.False(Row(recovered, 71).TryGetProperty("amount", out _));
+        Assert.Empty(recovered.GetProperty("state").GetProperty("orders").EnumerateArray());
+        Assert.Empty(recovered.GetProperty("state").GetProperty("entries").EnumerateArray());
+        Assert.Contains("اپراتور ثبت نشده", telegram.Sent.Single(x => x.GetProperty("chat_id").GetInt64() == 444).GetProperty("text").GetString());
+        Assert.Contains("در صف تحلیل", telegram.Sent.Single(x => x.GetProperty("chat_id").GetInt64() == Owner).GetProperty("text").GetString());
+        Assert.DoesNotContain(telegram.Sent, x => x.GetProperty("chat_id").GetInt64() < 0);
+    }
+
+    [Fact]
+    public void S02SaveBeforeAckReplayAndWriteFailure()
+    {
+        using var sandbox = new Sandbox();
+        var settings = new PilotSettings { DataPath = sandbox.DataPath };
+        var pilot = new Pilot(settings);
+        pilot.AddIncoming(Group12, 81, Owner, "text", "test", DateTimeOffset.FromUnixTimeSeconds(Sent), null, null, "", null);
+        // Stop at the precise boundary after storing the message but before acknowledging the update.
+        pilot = new Pilot(settings);
+        Assert.Equal(0, pilot.TelegramOffset);
+        Assert.Null(pilot.AddIncoming(Group12, 81, Owner, "text", "test", DateTimeOffset.FromUnixTimeSeconds(Sent), null, null, "", null));
+        Assert.Single(pilot.Snapshot().Messages);
+        Assert.Equal(1, pilot.TelegramQueueCount);
+        var temp = Path.Combine(sandbox.DataPath, "store.json.tmp");
+        Directory.CreateDirectory(temp);
+        Assert.ThrowsAny<UnauthorizedAccessException>(() => pilot.UpdateOffset(2));
+        Assert.Equal(0, pilot.TelegramOffset);
+        Assert.ThrowsAny<UnauthorizedAccessException>(() => pilot.AddIncoming(Group21, 82, Owner, "text", "test", DateTimeOffset.FromUnixTimeSeconds(Sent), null, null, "", null));
+        Assert.Single(pilot.Snapshot().Messages);
+        Assert.ThrowsAny<UnauthorizedAccessException>(() => pilot.Analyse(1, "unclear", "test", null, null, null));
+        Assert.Equal("received", pilot.Snapshot().Messages[0].Status);
+        Assert.Equal(1, pilot.TelegramQueueCount);
+        Directory.Delete(temp);
+        Assert.NotNull(pilot.AddIncoming(Group21, 82, Owner, "text", "test", DateTimeOffset.FromUnixTimeSeconds(Sent), null, null, "", null));
+        pilot.UpdateOffset(3);
+        pilot = new Pilot(settings);
+        Assert.Equal(3, pilot.TelegramOffset);
+        Assert.Equal(2, pilot.TelegramQueueCount);
+        Assert.Equal(2, pilot.Snapshot().Messages.Count);
+    }
+
+    [Fact]
+    public async Task S02SlowOcrDoesNotBlockAnotherGroup()
+    {
+        using var sandbox = new Sandbox();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var telegram = new FakeTelegram();
+        using var host = sandbox.Host(telegram, new FakeModel(), async (file, ct) =>
+        {
+            Assert.True(File.Exists(file));
+            entered.TrySetResult();
+            await release.Task.WaitAsync(ct);
+            return null;
+        });
+        using var client = Client(host);
+        telegram.Enqueue(new { update_id = 1, message = new { message_id = 91, date = Sent,
+            from = new { id = Owner, is_bot = false }, chat = new { id = Group12, type = "supergroup" },
+            photo = new[] { new { file_id = "synthetic-photo" } } } });
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        telegram.Enqueue(Update(2, Group21, 92, "پیام آزمایشی"));
+        var pending = await Until(client, s => Rows(s).Length == 2);
+        Assert.Equal(2, pending.GetProperty("receive").GetProperty("backlogCount").GetInt32());
+        Assert.Equal("healthy", pending.GetProperty("receive").GetProperty("readerState").GetString());
+        release.TrySetResult();
+        var done = await Until(client, s => s.GetProperty("receive").GetProperty("backlogCount").GetInt32() == 0);
+        Assert.Equal("review", Row(done, 91).GetProperty("status").GetString());
+        Assert.Empty(done.GetProperty("state").GetProperty("entries").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task S02WebhookAndUnauthorizedStartupRemainVisibleWithoutDeletingUpdates()
+    {
+        using var sandbox = new Sandbox();
+        var telegram = new FakeTelegram { Webhook = true };
+        using (var host = sandbox.Host(telegram, new FakeModel()))
+        using (var client = Client(host))
+        {
+            var state = await Until(client, s => s.GetProperty("receive").GetProperty("error").ValueKind == JsonValueKind.String);
+            Assert.Contains("Webhook", state.GetProperty("receive").GetProperty("lastSafeError").GetString());
+            Assert.DoesNotContain("SECRET", state.GetRawText());
+            Assert.Empty(telegram.Offsets);
+        }
+        telegram = new FakeTelegram { Unauthorized = true };
+        using var next = sandbox.Host(telegram, new FakeModel());
+        using var second = Client(next);
+        var failure = await Until(second, s => s.GetProperty("receive").GetProperty("error").ValueKind == JsonValueKind.String);
+        Assert.Contains("401", failure.GetProperty("receive").GetProperty("lastSafeError").GetString());
+        Assert.Empty(telegram.Offsets);
+        Assert.Empty(Rows(failure));
+    }
+
+    [Fact]
+    public void S02PollStalenessDependsOnTransportNotMessages()
+    {
+        var clock = new TestClock();
+        var settings = new PilotSettings { Telegram = new("12345:" + new string('x', 30)) };
+        using var http = new HttpClient(new FakeTelegram());
+        var telegram = new Telegram(settings, http, clock);
+        Assert.Equal("starting", telegram.ReaderState(telegram.ReceiveHealth));
+        telegram.ReportReceive();
+        clock.Now += TimeSpan.FromSeconds(40);
+        Assert.Equal("healthy", telegram.ReaderState(telegram.ReceiveHealth));
+        Assert.Null(telegram.ReceiveHealth.ReceivedAt);
+        clock.Now += TimeSpan.FromSeconds(10);
+        Assert.Equal("stalled", telegram.ReaderState(telegram.ReceiveHealth));
+        telegram.ReportReceive();
+        Assert.Equal("healthy", telegram.ReaderState(telegram.ReceiveHealth));
+    }
+
+    private sealed class TestClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
     private static HttpClient Client(WebApplicationFactory<Program> host) =>
         host.CreateClient(new() { BaseAddress = new Uri("http://localhost") });
     private static async Task<JsonElement> State(HttpClient client) =>
@@ -158,9 +305,9 @@ public sealed class BaselineTests(ITestOutputHelper output)
         }
     }
 
-    private static object Update(long update, long chat, long id, string text, string type = "supergroup") =>
+    private static object Update(long update, long chat, long id, string text, string type = "supergroup", long sender = Owner) =>
         new { update_id = update, message = new { message_id = id, date = Sent, text,
-            from = new { id = Owner, is_bot = false }, chat = new { id = chat, type, title = "Synthetic" } } };
+            from = new { id = sender, is_bot = false }, chat = new { id = chat, type, title = "Synthetic" } } };
 
     private sealed class Sandbox : IDisposable
     {
@@ -185,13 +332,13 @@ public sealed class BaselineTests(ITestOutputHelper output)
             pilot.Link(Owner, Group12, "Synthetic", pilot.LinkCode("12"));
             pilot.Link(Owner, Group21, "Synthetic", pilot.LinkCode("21"));
         }
-        public WebApplicationFactory<Program> Host(FakeTelegram telegram, FakeModel model) =>
+        public WebApplicationFactory<Program> Host(FakeTelegram telegram, FakeModel model, Func<string, CancellationToken, Task<string?>>? ocr = null) =>
             new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<Telegram>();
                 services.RemoveAll<MessageReader>();
                 services.AddSingleton(new Telegram(settings, new HttpClient(telegram)));
-                services.AddSingleton(new MessageReader(settings, new HttpClient(model)));
+                services.AddSingleton(new MessageReader(settings, new HttpClient(model), ocr));
             }));
         public void Dispose()
         {
@@ -203,24 +350,31 @@ public sealed class BaselineTests(ITestOutputHelper output)
     private sealed class FakeTelegram : HttpMessageHandler
     {
         private readonly ConcurrentQueue<object> updates = new();
-        private int stopped;
+        private int stopped, networkLoss;
+        public bool NetworkLoss { get => Volatile.Read(ref networkLoss) != 0; set => Volatile.Write(ref networkLoss, value ? 1 : 0); }
         private long sequence = 900;
         public ConcurrentQueue<JsonElement> Sent { get; } = new();
         public ConcurrentQueue<long> Offsets { get; } = new();
         public bool StopPolling { get => Volatile.Read(ref stopped) != 0; set => Volatile.Write(ref stopped, value ? 1 : 0); }
+        public bool Webhook { get; init; }
+        public bool Unauthorized { get; init; }
         public void Enqueue(object value) => updates.Enqueue(value);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Assert.Equal("api.telegram.org", request.RequestUri!.Host);
             var method = request.RequestUri.Segments.Last();
+            if (request.Method == HttpMethod.Get && request.RequestUri.AbsolutePath.EndsWith("/synthetic.jpg"))
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) };
             var body = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
             switch (method)
             {
-                case "getMe": return Result(new { id = 999, username = "synthetic_bot", can_read_all_group_messages = true });
-                case "getWebhookInfo": return Result(new { url = "" });
+                case "getFile": return Result(new { file_path = "synthetic.jpg", file_size = 3 });
+                case "getMe": if (Unauthorized) return new HttpResponseMessage(HttpStatusCode.Unauthorized); return Result(new { id = 999, username = "synthetic_bot", can_read_all_group_messages = true });
+                case "getWebhookInfo": return Result(new { url = Webhook ? "https://synthetic.invalid/SECRET" : "" });
                 case "getUpdates":
                     Offsets.Enqueue(body.GetProperty("offset").GetInt64());
                     await Task.Delay(50, ct);
+                    if (NetworkLoss) throw new HttpRequestException("SECRET simulated proxy URL");
                     if (StopPolling) return new HttpResponseMessage(HttpStatusCode.Conflict);
                     var batch = new List<object>();
                     while (updates.TryDequeue(out var item)) batch.Add(item);
@@ -235,7 +389,7 @@ public sealed class BaselineTests(ITestOutputHelper output)
             new(HttpStatusCode.OK) { Content = JsonContent.Create(new { ok = true, result }) };
     }
 
-    private sealed class FakeModel(bool delayFirst = false) : HttpMessageHandler
+    private sealed class FakeModel(bool delayFirst = false, bool invalid = false) : HttpMessageHandler
     {
         private int calls;
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -252,7 +406,7 @@ public sealed class BaselineTests(ITestOutputHelper output)
             }
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = JsonContent.Create(new { message = new { content = "{\"intent\":\"account\",\"hint\":\"مبلغ مشخص نیست\"}" } })
+                Content = JsonContent.Create(new { message = new { content = invalid ? "invalid JSON" : "{\"intent\":\"account\",\"hint\":\"مبلغ مشخص نیست\"}" } })
             };
         }
     }

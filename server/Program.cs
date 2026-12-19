@@ -58,7 +58,16 @@ app.MapGet("/api/state", (Pilot pilot, Telegram telegram, MessageReader reader) 
     {
         state = new { snapshot.Owner, snapshot.Groups, snapshot.Messages, snapshot.Orders, snapshot.Entries, snapshot.Activity },
         telegram = telegram.Status, bot = telegram.Username, model = reader.Model,
-        receive = new { health.LastPoll, health.Error, pending = snapshot.PendingTelegram.Count }
+        receive = new
+        {
+            health.LastPoll, health.Error, pending = snapshot.PendingTelegram.Count,
+            health.ReceivedAt,
+            persistedAt = snapshot.Activity.LastOrDefault(x => x.Outcome == "دریافت شد")?.At,
+            lastAnalysisAt = snapshot.Activity.LastOrDefault(x => x.Kind == "analysis")?.At,
+            backlogCount = snapshot.PendingTelegram.Count,
+            lastSafeError = health.Error,
+            readerState = telegram.ReaderState(health)
+        }
     };
 });
 app.MapPost("/api/link", (CustomerInput input, Pilot pilot) => new { code = pilot.LinkCode(input.Customer) });

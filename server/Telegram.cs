@@ -11,18 +11,22 @@ sealed class TelegramFailure(string message, bool definite = false, HttpStatusCo
     internal HttpStatusCode? Code { get; } = code;
 }
 
-internal sealed record TelegramReceiveHealth(DateTimeOffset? LastPoll = null, string? Error = null);
+internal sealed record TelegramReceiveHealth(DateTimeOffset? LastPoll = null, string? Error = null, DateTimeOffset? ReceivedAt = null);
 
 sealed class Telegram
 {
     private readonly string? token;
     private readonly HttpClient http;
+    private readonly TimeProvider clock;
+    private readonly DateTimeOffset startedAt;
     public Telegram(PilotSettings settings) : this(settings, new HttpClient()) { }
 
-    internal Telegram(PilotSettings settings, HttpClient http)
+    internal Telegram(PilotSettings settings, HttpClient http, TimeProvider? clock = null)
     {
         token = settings.Telegram.Token;
         this.http = http;
+        this.clock = clock ?? TimeProvider.System;
+        startedAt = this.clock.GetUtcNow();
         http.Timeout = TimeSpan.FromSeconds(settings.Telegram.TimeoutSeconds);
     }
     internal bool Enabled => !string.IsNullOrWhiteSpace(token);
@@ -31,9 +35,20 @@ sealed class Telegram
     private volatile TelegramReceiveHealth receiveHealth = new();
     internal TelegramReceiveHealth ReceiveHealth => receiveHealth;
 
-    internal void ReportReceive(string? problem = null)
+    internal string ReaderState(TelegramReceiveHealth health)
     {
-        receiveHealth = new(problem is null ? DateTimeOffset.UtcNow : receiveHealth.LastPoll, problem);
+        if (!Enabled) return "offline";
+        if (health.Error is not null) return "error";
+        // A long poll may legitimately take the configured HTTP timeout. Message inactivity is not a failure.
+        if (clock.GetUtcNow() - (health.LastPoll ?? startedAt) > http.Timeout + TimeSpan.FromSeconds(10)) return "stalled";
+        return health.LastPoll is null ? "starting" : "healthy";
+    }
+
+    internal void ReportReceive(string? problem = null, bool hasUpdates = false)
+    {
+        var now = clock.GetUtcNow();
+        receiveHealth = new(problem is null ? now : receiveHealth.LastPoll, problem,
+            hasUpdates ? now : receiveHealth.ReceivedAt);
     }
 
     internal async Task<JsonElement> Call(string method, object arguments, CancellationToken ct)
@@ -135,14 +150,16 @@ sealed class MessageReader
 {
     private readonly PilotSettings settings;
     private readonly HttpClient local;
+    private readonly Func<string, CancellationToken, Task<string?>>? testOcr;
 
     public MessageReader(PilotSettings settings)
         : this(settings, new HttpClient(new HttpClientHandler { UseProxy = false })) { }
 
-    internal MessageReader(PilotSettings settings, HttpClient local)
+    internal MessageReader(PilotSettings settings, HttpClient local, Func<string, CancellationToken, Task<string?>>? testOcr = null)
     {
         this.settings = settings;
         this.local = local;
+        this.testOcr = testOcr;
         local.Timeout = TimeSpan.FromSeconds(settings.Ollama.TimeoutSeconds);
     }
     internal string? Model => settings.Ollama.Model;
@@ -192,6 +209,7 @@ sealed class MessageReader
 
     internal async Task<string?> Ocr(string file, CancellationToken ct)
     {
+        if (testOcr is not null) return await testOcr(file, ct);
         var configured = string.IsNullOrWhiteSpace(settings.Ocr.TesseractPath)
             ? null : settings.Ocr.TesseractPath;
         var windows = @"C:\Program Files\Tesseract-OCR\tesseract.exe";
@@ -247,7 +265,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
                 if (pilot.OwnerCode is string code) Console.WriteLine($"Private message to @{telegram.Username}: /owner {code}");
                 break;
             }
-            catch (Exception problem) when (problem is PilotException or TelegramFailure or IOException
+            catch (Exception problem) when (problem is PilotException or TelegramFailure or IOException or UnauthorizedAccessException
                 or JsonException or KeyNotFoundException or InvalidOperationException)
             {
                 var text = problem is PilotException or TelegramFailure
@@ -274,14 +292,15 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
                 }, ct);
                 if (updates.ValueKind != JsonValueKind.Array)
                     throw new TelegramFailure("پاسخ دریافت تلگرام قابل خواندن نیست.");
-                telegram.ReportReceive();
-                foreach (var update in updates.EnumerateArray())
+                telegram.ReportReceive(hasUpdates: updates.GetArrayLength() > 0);
+                foreach (var update in updates.EnumerateArray().OrderBy(x => x.GetProperty("update_id").GetInt64()))
                 {
+                    var next = checked(update.GetProperty("update_id").GetInt64() + 1);
+                    if (next <= pilot.TelegramOffset) continue;
                     try { await Handle(update, ct); }
-                    catch (TelegramFailure problem) { telegram.ReportReceive($"پاسخ به پیام تلگرام ارسال نشد. {problem.Message}"); }
-                    catch (Exception problem) when (problem is JsonException or KeyNotFoundException or InvalidOperationException)
-                    { telegram.ReportReceive("یکی از رویدادهای تلگرام قابل خواندن نبود."); }
-                    pilot.UpdateOffset(update.GetProperty("update_id").GetInt64() + 1);
+                    catch (TelegramFailure) { Console.WriteLine("Telegram command reply was not delivered."); }
+                    // Parsing/storage failures escape to the retry loop without acknowledging this update.
+                    pilot.UpdateOffset(next);
                 }
             }
             catch (TelegramFailure problem)
@@ -291,7 +310,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
                     : problem.Message);
                 await Task.Delay(TimeSpan.FromSeconds(5), ct);
             }
-            catch (Exception problem) when (problem is IOException or JsonException or KeyNotFoundException or InvalidOperationException)
+            catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException or OverflowException)
             {
                 telegram.ReportReceive("ذخیره یا خواندن رویداد تلگرام ناموفق بود. تلاش دوباره انجام می‌شود.");
                 await Task.Delay(TimeSpan.FromSeconds(5), ct);
@@ -311,7 +330,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
             }
 
             try { await Analyse(job, ct); }
-            catch (Exception problem) when (problem is TelegramFailure or PilotException or IOException
+            catch (Exception problem) when (problem is TelegramFailure or PilotException or IOException or UnauthorizedAccessException
                 or JsonException or KeyNotFoundException or InvalidOperationException)
             {
                 Console.WriteLine($"Telegram message analysis requires review: {problem.GetType().Name}");
@@ -344,8 +363,9 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
                 || string.Equals(command[0], "/status@" + telegram.Username, StringComparison.OrdinalIgnoreCase)))
             {
                 var state = pilot.Snapshot();
+                var reception = telegram.ReaderState(telegram.ReceiveHealth) == "healthy" ? "دریافت تلگرام برقرار است." : "سلامت دریافت تلگرام نیاز به بررسی دارد.";
                 var response = state.Owner == user
-                    ? $"دریافت تلگرام برقرار است. گروه‌های متصل: {state.Groups.Count}. در صف تحلیل: {pilot.TelegramQueueCount}."
+                    ? $"{reception} گروه‌های متصل: {state.Groups.Count}. در صف تحلیل: {pilot.TelegramQueueCount}."
                     : "ربات فعال است. این حساب به عنوان اپراتور ثبت نشده است.";
                 await telegram.Say(chat, response, ct);
             }

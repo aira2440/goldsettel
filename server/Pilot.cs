@@ -90,8 +90,10 @@ sealed class Pilot
     {
         lock (gate)
         {
-            state.Offset = Math.Max(offset, state.Offset);
-            Save();
+            var previous = state.Offset;
+            state.Offset = Math.Max(offset, previous);
+            try { Save(); }
+            catch { state.Offset = previous; throw; }
         }
     }
 
@@ -177,7 +179,14 @@ sealed class Pilot
             state.Messages.Add(row);
             state.PendingTelegram.Add(new(row.Id, fileId, extension, replyText));
             Log(kind, chat, message, "دریافت شد");
-            Save();
+            try { Save(); }
+            catch
+            {
+                state.Messages.RemoveAt(state.Messages.Count - 1);
+                state.PendingTelegram.RemoveAt(state.PendingTelegram.Count - 1);
+                state.Activity.RemoveAt(state.Activity.Count - 1);
+                throw;
+            }
             return row;
         }
     }
@@ -191,9 +200,18 @@ sealed class Pilot
             var duplicate = digest is not null && state.Messages.Any(x => x.Id != id && x.Digest == digest);
             var status = duplicate ? "duplicate" : intent == "ordinary" ? "ignored" : "review";
             state.Messages[index] = item with { Intent = intent, Hint = hint, File = file, Digest = digest, Raw = raw, Status = status };
-            state.PendingTelegram.RemoveAll(work => work.MessageId == id);
+            var pendingIndex = state.PendingTelegram.FindIndex(work => work.MessageId == id);
+            var pending = pendingIndex >= 0 ? state.PendingTelegram[pendingIndex] : null;
+            if (pendingIndex >= 0) state.PendingTelegram.RemoveAt(pendingIndex);
             Log("analysis", item.ChatId, item.MessageId, status);
-            Save();
+            try { Save(); }
+            catch
+            {
+                state.Messages[index] = item;
+                if (pending is not null) state.PendingTelegram.Insert(pendingIndex, pending);
+                state.Activity.RemoveAt(state.Activity.Count - 1);
+                throw;
+            }
         }
     }
 

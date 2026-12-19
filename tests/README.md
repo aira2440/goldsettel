@@ -19,3 +19,9 @@ With .NET 10, Node.js, Playwright and a Chromium executable available, run the w
 ```
 
 Start the published app using GOLDSETTLE_CONFIG set to the temporary config. Run `GOLDSETTLE_TEST_PANEL=http://127.0.0.1:5182 CHROMIUM_PATH=/path/to/chromium node tests/ui-baseline.cjs` (adjust the port and executable; Playwright must be resolvable by Node). The browser opens the inbox row, checks the missing-amount hint and required empty amount input, and asserts zero orders and entries. It performs no POST requests. Alternatively inspect these same fields manually. Stop the temporary app and delete its data/config after the check. Never use a real panel.
+
+## S02 receive regression
+
+The .NET suite additionally uses fake Telegram/network responses, a controlled OCR gate and a manually advanced clock. It verifies startup failure, no webhook changes, idle vs stalled polling, safe error/recovery, owner-only private status, invalid model output and the save-before-ack boundary. No live service is contacted. The synthetic two-group supervised procedure is in `tests/S02-supervised.md`.
+
+To test the compiled panel with old/missing API keys and stale status, serve `web/dist` on a disposable loopback HTTP server, then run `GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51994 CHROMIUM_PATH=/path/to/chromium node tests/ui-receive.cjs` with Playwright available. All `/api/state` requests are intercepted with synthetic data; the check exercises recovery after a failed refresh. Existing `ui-baseline.cjs` remains applicable.

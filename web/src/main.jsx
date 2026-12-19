@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
@@ -38,11 +38,20 @@ function App() {
   const [busy,setBusy] = useState(false);
   const [link,setLink] = useState(null);
   const [showAll,setShowAll] = useState(false);
+  const [refreshError,setRefreshError] = useState('');
+  const refreshId = useRef(0);
+  const appliedRefreshId = useRef(0);
 
   async function refresh() {
-    const response = await fetch('/api/state', {cache:'no-store'});
-    if (!response.ok) throw new Error('خواندن وضعیت ناموفق بود.');
-    setData(await response.json());
+    const id = ++refreshId.current;
+    try {
+      const response = await fetch('/api/state', {cache:'no-store', signal:AbortSignal.timeout(10000)});
+      if (!response.ok) throw new Error('خواندن وضعیت ناموفق بود.');
+      const current = await response.json();
+      if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setData(current);setRefreshError('');}
+    } catch (e) {
+      if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setRefreshError('وضعیت پنل به‌روز نیست؛ آخرین داده نمایش داده می‌شود.');}
+    }
   }
   useEffect(() => {
     const load = () => refresh().catch(e => setError(e.message));
@@ -68,8 +77,12 @@ function App() {
     }
   }
 
-  if (!data) return <main className="loading">{error || 'در حال خواندن وضعیت پایلوت…'}</main>;
+  if (!data) return <main className="loading">{refreshError || error || 'در حال خواندن وضعیت پایلوت…'}</main>;
   const {state} = data;
+  const health = data.receive ?? {};
+  const backlog = health.backlogCount ?? health.pending;
+  const readerLabels = {healthy:'دریافت تلگرام سالم', error:'خطای دریافت تلگرام', stalled:'دریافت تلگرام متوقف یا کند شده است', starting:'در انتظار اولین بررسی تلگرام', offline:'دریافت تلگرام آفلاین'};
+  const readerLabel = readerLabels[health.readerState] ?? (health.error ? readerLabels.error : 'وضعیت دریافت نامشخص');
   const row = state.messages.find(item => item.id === selected);
   const queue = state.messages.filter(item => showAll || !['ignored','ordered','booked'].includes(item.status));
   const orderTotal = state.orders.reduce((sum,item) => sum + item.amount, 0);
@@ -94,8 +107,10 @@ function App() {
         <article><span>مانده دستورها</span><strong>{money(orderTotal-paid)}</strong></article>
         <article><span>تسویه ماک</span><strong>{money(paid)}</strong></article>
       </div>
-      {data.receive?.error && <p className="error" role="alert">دریافت تلگرام · {data.receive.error}</p>}
-      {data.receive?.lastPoll && <p className="note">آخرین بررسی موفق تلگرام: {new Date(data.receive.lastPoll).toLocaleTimeString('fa-IR',{timeZone:'Asia/Tehran'})} · در صف تحلیل: {fa.format(data.receive.pending)}</p>}
+      {refreshError && <p className="error" role="alert">{refreshError}</p>}
+      {(health.lastSafeError ?? health.error) && <p className="error" role="alert">دریافت تلگرام · {health.lastSafeError ?? health.error}</p>}
+      <p className="note" role="status">{refreshError ? 'سلامت جاری دریافت نامشخص است' : readerLabel} · {backlog == null ? 'صف تحلیل: نامشخص' : backlog === 0 ? 'صف تحلیل خالی است' : `در صف تحلیل: ${fa.format(backlog)}`}</p>
+      <p className="note">آخرین بررسی موفق تلگرام: {currentTime(health.lastPoll)} · آخرین رویداد دریافتی: {currentTime(health.receivedAt)} · آخرین پیام ذخیره‌شده: {currentTime(health.persistedAt)} · آخرین تحلیل: {currentTime(health.lastAnalysisAt)}</p>
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p className="note" role="status">{notice}</p>}
       {tab==='inbox' && <section className="panel"><div className="panel-head"><div><h2>صف پیام‌ها</h2><p>{data.model ? 'مدل محلی: '+data.model : 'مدل محلی تنظیم نشده و تفسیر متن با اپراتور است.'}</p></div>
