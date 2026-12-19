@@ -2,6 +2,28 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 
+if (args.Length > 0 && args[0] == "--stage-legacy")
+{
+    if (args.Length != 2 || string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GOLDSETTLE_STAGE_DB")))
+    {
+        Console.Error.WriteLine("Use --stage-legacy <copied store.json> with GOLDSETTLE_STAGE_DB targeting a dedicated empty staging database.");
+        Environment.ExitCode = 2;
+        return;
+    }
+    try
+    {
+        var result = LegacyStage.Import(Environment.GetEnvironmentVariable("GOLDSETTLE_STAGE_DB")!, args[1]);
+        Console.WriteLine(JsonSerializer.Serialize(result));
+    }
+    catch (Exception error)
+    {
+        // Database errors may contain private values. Do not emit connection strings or source data.
+        Console.Error.WriteLine($"Staging failed ({error.GetType().Name}); no dispatch was started.");
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 PilotSettings settings;
 try { settings = PilotSettings.Load(AppContext.BaseDirectory); }
 catch (PilotException error)
