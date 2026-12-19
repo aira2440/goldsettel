@@ -88,7 +88,7 @@ internal sealed record PilotSettings
             DataPath = dataPath,
             Telegram = settings.Telegram with { Token = token },
             Ollama = settings.Ollama with { Model = settings.Ollama.Model?.Trim() },
-            Ocr = settings.Ocr with { TesseractPath = settings.Ocr.TesseractPath?.Trim() }
+            Ocr = settings.Ocr with { TesseractPath = string.IsNullOrWhiteSpace(settings.Ocr.TesseractPath) ? null : settings.Ocr.TesseractPath.Trim() }
         };
     }
 
@@ -114,4 +114,4 @@ internal sealed record PilotSettings
 internal sealed record PanelSettings(int Port = 5182);
 internal sealed record TelegramSettings(string? Token = null, int TimeoutSeconds = 35);
 internal sealed record OllamaSettings(string? Model = null, int Port = 11434, int TimeoutSeconds = 120, bool ProposalFilling = true);
-internal sealed record OcrSettings(string? TesseractPath = null, int TimeoutSeconds = 20);
+internal sealed record OcrSettings(string? TesseractPath = null, int TimeoutSeconds = 20, bool ReceiptReaderEnabled = true);

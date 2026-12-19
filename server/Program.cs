@@ -61,6 +61,12 @@ builder.Services.AddSingleton<ISensitiveApproval, NoSensitiveApproval>();
 builder.Services.AddSingleton<Pilot>();
 builder.Services.AddSingleton<Telegram>();
 builder.Services.AddSingleton<MessageReader>();
+builder.Services.AddSingleton(provider =>
+{
+    var ocr = provider.GetRequiredService<PilotSettings>().Ocr;
+    var tools = new LocalReceiptTools(ocr);
+    return new ReceiptReader(ocr, tools, tools);
+});
 builder.Services.AddHostedService<Worker>();
 var app = builder.Build();
 app.Use(async (context, next) =>
@@ -179,6 +185,13 @@ app.MapPost("/api/message/{id:int}/analyse", async (int id, HttpContext context,
     var result = await reader.Interpret(source, ct);
     return pilot.WithMessage(Actor(context), id, _ => pilot.SaveTextAnalysis(message, result));
 }).WithMetadata(review);
+app.MapPost("/api/message/{id:int}/analyse-receipt", async (int id, HttpContext context, Pilot pilot, ReceiptReader reader, CancellationToken ct) =>
+{
+    var actor = Actor(context);
+    var (row, bytes) = pilot.ReceiptForAnalysis(actor, id);
+    var reading = await reader.Read(bytes, row.Mime, row.Digest!, row.Revision, ct, row.Id);
+    return pilot.SaveReceiptAnalysis(actor, row, reading);
+}).WithMetadata(reviewSensitive);
 app.MapPost("/api/order", async (OrderInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
     var order = pilot.WithMessage(Actor(context), input.MessageId, _ => pilot.CreateOrder(input));

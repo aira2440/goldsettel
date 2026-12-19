@@ -37,3 +37,17 @@ For staging, stop all pilot writers and make a **copy** of `store.json` and refe
 **Rollback after writes:** stop the host and workers, preserve DB backup, reconcile current counts, integer IRR, attachment digests, cursor and pending/unknown delivery states. With the same private config run `dotnet run --project server/GoldSettle.csproj -- --rollback-relational /private/new-empty-directory`. It creates a new snapshot and copies verified attachment bytes without overwriting old data, retires the database, and removes the recovery hold only after retirement commits. The old directory still refuses JSON startup and the retired database refuses activation. Verify the new snapshot and cursor before pointing configuration at the recovery directory with `storeConnection` omitted and `activateStagedStore` false. A leftover `store.rollback.pending` requires operator reconciliation; never delete it blindly. Retain the retired database (including update keys) as audit evidence. No real cutover is performed by tests.
 
 For the full S05 API/browser rehearsal, set `GOLDSETTLE_TEST_PG` to a disposable server as above, and optionally `GOLDSETTLE_TEST_UI_FIXTURE` to a private temporary directory for synthetic response snapshots. Run the entire test suite. The `S05ApiAndWorkerPreserveAmountsAndRecoverImportedQueue` test captures old/new actual API responses from fake transport hosts. Serve `web/dist` on loopback and run `node tests/ui-store.cjs` with `GOLDSETTLE_TEST_UI_FIXTURE`, `GOLDSETTLE_TEST_PANEL` and Chromium/Playwright as described above. It compares old/new UI amounts and verifies historical send controls are disabled.
+
+## S09 خوانش فیش
+
+در کپی آزمایشی، ImageMagick 7 (`magick`)، Poppler (`pdfinfo` و `pdftoppm`) و Tesseract با داده‌های `fas` و `eng` را در مسیر ابزارهای محلی قرار دهید. `zbarimg` برای خواندن QR استفاده می‌شود. نصب این ابزار در ویندوز باید جداگانه بررسی شود. با نمونه‌های کاملاً مصنوعی از ریشهٔ پروژه اجرا کنید.
+
+```bash
+GOLDSETTLE_TEST_RECEIPT_TOOLS=1 dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter FullyQualifiedName~S09 --logger 'console;verbosity=detailed'
+```
+
+آزمون ابزار محلی، PDF دوصفحه‌ای انگلیسی را خودش می‌سازد. `GOLDSETTLE_TEST_RECEIPT_PERSIAN` مسیر PNG مصنوعی با عنوان «رسید آزمایشی»، «مبلغ: ۸۰۰۰۰۰ ریال»، «کارمزد: ۲۰۰ ریال» و «شماره پیگیری: ۰۰۱۲۳۴۵۶» است. کنترل رگرسیون برای تصویر اختیاری فارسی با خوانش مشاهده‌شده در Tesseract 5.5.0 تنظیم شده است و برای نسخه یا فونت دیگر باید با خروجی همان نمونه تطبیق داده شود. `GOLDSETTLE_TEST_RECEIPT_QR` مسیر PNG مصنوعی QR با متن `Tracking: 00123456` است. در صورت تنظیم متغیر QR باید `zbarimg` واقعاً در دسترس باشد.
+
+هر نسخهٔ خوانش به شناسهٔ ردیف پیوست، هش اصل و نسخهٔ منبع وصل است. `originalCorners` مختصات پیکسلی چهار گوشه روی تصویر صفحه، به ترتیب بالا-چپ، بالا-راست، پایین-راست، پایین-چپ است. `rotation` چرخش ساعت‌گرد پس از تصحیح پرسپکتیو است. `bounds` فیلد در تصویر تصحیح‌شده و چرخیده ثبت می‌شود. رندر تصویر حداکثر ۲۴۰۰ پیکسل در ضلع بلند و رندر PDF حداکثر ۲۰۰۰ پیکسل است. نتیجهٔ خوانش ماشینی برای بررسی دستی است. مبالغ نرمال‌شده به ریال و شناسه‌ها رشته‌ای هستند.
+
+برای بازگشت، در پیکربندی خصوصی `ocr.receiptReaderEnabled` را `false` کنید. اصل‌ها و نسخه‌های قبلی در دسترس می‌مانند و اصل تازه به صف بررسی می‌رود. بازگشت به برنامه‌ای که محافظ ثبت تک‌فیش را ندارد، نیازمند توقف نویسنده‌ها و تطبیق داده است.

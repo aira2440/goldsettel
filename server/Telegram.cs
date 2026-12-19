@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -225,48 +224,11 @@ sealed class MessageReader
         catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException) { return null; }
     }
 
-    internal async Task<string?> Ocr(byte[] file, CancellationToken ct)
-    {
-        if (testOcr is not null) return await testOcr(file, ct);
-        var configured = string.IsNullOrWhiteSpace(settings.Ocr.TesseractPath)
-            ? null : settings.Ocr.TesseractPath;
-        var windows = @"C:\Program Files\Tesseract-OCR\tesseract.exe";
-        using var tool = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = configured ?? (File.Exists(windows) ? windows : "tesseract"),
-                ArgumentList = { "stdin", "stdout", "-l", "fas+eng", "--psm", "11" },
-                UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                CreateNoWindow = true
-            }
-        };
-        try { if (!tool.Start()) return null; }
-        catch (System.ComponentModel.Win32Exception) { return null; }
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(TimeSpan.FromSeconds(settings.Ocr.TimeoutSeconds));
-        try
-        {
-            var output = tool.StandardOutput.ReadToEndAsync(limit.Token);
-            var errors = tool.StandardError.ReadToEndAsync(limit.Token);
-            try { await tool.StandardInput.BaseStream.WriteAsync(file, limit.Token); }
-            catch (IOException) { /* Process closure is checked below. */ }
-            finally { tool.StandardInput.Close(); }
-            await tool.WaitForExitAsync(limit.Token);
-            if (tool.ExitCode != 0 || (await errors).Contains("Failed loading language")) return null;
-            var raw = (await output).Trim();
-            return raw[..Math.Min(raw.Length, 7000)];
-        }
-        catch (OperationCanceledException)
-        {
-            if (!tool.HasExited) tool.Kill();
-            if (ct.IsCancellationRequested) throw;
-            return null;
-        }
-    }
+    internal Func<byte[], CancellationToken, Task<string?>>? TestOcr => testOcr;
+
 }
 
-sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : BackgroundService
+sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, ReceiptReader receipts) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -482,11 +444,14 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
             row.OrderId is not null ? "پاسخ به دستور دریافت شد. داده‌های بانکی نیاز به تأیید دارند." :
             "نوع مدرک یا دستور مرتبط را اپراتور تعیین کند.";
         string? raw = null;
-        if (work.Extension is ".jpg" or ".png" or ".webp")
+        ReceiptReading? reading = null;
+        if (!row.Edited && row.Kind is ("photo" or "document"))
         {
-            try { raw = await reader.Ocr(data, ct); }
-            catch (Exception problem) when (problem is IOException or InvalidOperationException or UnauthorizedAccessException)
-            { hint += " خواندن ماشینی فایل ناموفق بود."; }
+            if (work.Extension is ".jpg" or ".png" or ".webp" && reader.TestOcr is { } testOcr)
+                raw = await testOcr(data, ct);
+            else
+                reading = await receipts.Read(data, work.Mime ?? (row.Kind == "photo" ? "image/jpeg" : null),
+                    original.Digest, row.Revision, ct, row.Id);
         }
         MessageProposal? proposal = null;
         if (row.Kind == "voice")
@@ -500,7 +465,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
         }
         else
         {
-            if (raw is null) hint += " این فایل برای بررسی دستی نگه داشته شد.";
+            if (reading is not null || raw is null) hint += " اصل فایل و شواهد هر ناحیه برای بررسی دستی نگه داشته شد.";
             if (!row.Edited && row.OrderId is null && (!string.IsNullOrWhiteSpace(row.Text) || !string.IsNullOrWhiteSpace(raw)))
             {
                 proposal = await reader.Interpret(pilot.ProposalInput(row), ct, raw, "ocr");
@@ -508,7 +473,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
                 hint += " " + proposal.Hint;
             }
         }
-        if (pilot.CompleteTelegram(job, intent, hint, original, raw, proposal) && row.OrderId is not null && !row.Quarantined)
+        if (pilot.CompleteTelegram(job, intent, hint, original, raw, proposal, reading) && row.OrderId is not null && !row.Quarantined)
             await pilot.ConfirmReceipt(row, async () => await telegram.Say(row.ChatId, $"پیام #{row.Id} برای دستور GS-{row.OrderId} دریافت شد و نیاز به بررسی دارد.", ct));
     }
 

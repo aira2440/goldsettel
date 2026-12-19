@@ -117,6 +117,7 @@ function App() {
   if (!state) return <main className="loading"><p role="status">{readerLabel}</p></main>;
   const row = state.messages.find(item => item.id === selected);
   const proposal = row?.proposals?.at(-1);
+  const multipleSlipRegions = row?.receiptReadings?.some(reading=>reading.pages.reduce((count,page)=>count+page.slips.length,0)>1);
   const draft = drafts[row?.id] ?? {};
   const queue = state.messages.filter(item => showAll || !['ignored','ordered','booked'].includes(item.status));
   const orderTotal = state.orders.reduce((sum,item) => sum + item.amount, 0);
@@ -238,12 +239,16 @@ function App() {
           <div><h3>برداشت و شواهد</h3><p>{row.hint || 'در انتظار بررسی'}</p>{row.kind==='text' && !row.quarantined && !row.edited &&
             ['review','ignored'].includes(row.status) &&
             <Button disabled={busy} onClick={()=>post('message/'+row.id+'/analyse',{},'نتیجه تحلیل به‌روز شد.')}>{busy?'در حال پردازش…':'تحلیل دوباره متن'}</Button>}{row.raw && <pre dir="auto">{row.raw}</pre>}
-          {proposal && <ProposalDetails key={row.id} proposals={row.proposals}/>}</div></div>
+          {proposal && <ProposalDetails key={row.id} proposals={row.proposals}/>}
+          {row.receiptReadings?.length>0 && <ReceiptDetails key={row.id} readings={row.receiptReadings}/>}
+          {row.file && ['photo','document'].includes(row.kind) && !row.quarantined && !row.edited &&
+            <Button disabled={busy} onClick={()=>post('message/'+row.id+'/analyse-receipt',{},'نسخهٔ خوانش ثبت شد.')}>خواندن دوباره فیش</Button>}
+          </div></div>
           {row.quarantined && <p className="note">سابقه قرنطینه‌شده؛ صرفاً برای مشاهده و تطبیق.</p>}
           {row.edited && <p className="error">پیام ویرایش شده است. پیش از هر اقدام، نسخه جدید را در تلگرام بررسی کنید.</p>}
-          {canOwn && row.mode!=='manual' && row.kind!=='voice' && !['pending','failed','retry'].includes(row.mediaState) && row.status==='review' && !row.quarantined && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
+          {canOwn && !multipleSlipRegions && row.mode!=='manual' && row.kind!=='voice' && !['pending','failed','retry'].includes(row.mediaState) && row.status==='review' && !row.quarantined && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
             <OrderForm key={row.id} row={row} proposal={data.proposalFilling?proposal:null} draft={draft} onEdit={fields=>updateDraft(row.id,fields)} groups={state.groups.filter(group=>group.customer!==row.customer && state.bindings?.some(binding=>binding.chatId===group.chatId && !binding.revokedAt))} busy={busy} onSave={input=>post('order',input,'دستور آزمایشی ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
-          {row.mode!=='manual' && row.kind!=='voice' && row.status==='review' && !row.quarantined && !row.edited && (row.intent==='receipt' || row.file && row.intent==='unclear') &&
+          {!row.receiptReadings?.length && row.mode!=='manual' && row.kind!=='voice' && row.status==='review' && !row.quarantined && !row.edited && (row.intent==='receipt' || row.file && row.intent==='unclear') &&
             <ReviewForm key={row.id} row={row} orders={state.orders} busy={busy}
               onSave={input=>post('review',input,'دو سند ماک ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
           {row.mode==='live' && !row.quarantined && !row.edited && row.status==='review' && <form className="entryform" onSubmit={event=>{
@@ -276,6 +281,37 @@ function ProposalDetails({proposals}) {
     {proposal.evidence.length>0 && <ul>{proposal.evidence.map(item=><li key={item.field}>{fieldLabels[item.field]} ({sourceLabels[item.source]}) · <bdi>{item.quote}</bdi></li>)}</ul>}
     {proposal.question && <p>{proposal.question}</p>}
   </div>;
+}
+function ReceiptDetails({readings}) {
+  const [selected,setSelected] = useState(null);
+  const reading = readings.find(item=>item.version===selected) ?? readings.at(-1);
+  const irr = value => value == null ? 'نامشخص' : fa.format(BigInt(value))+' ریال';
+  const outcomes = {review:'در صف بررسی',unsupported:'قالب پشتیبانی نمی‌شود',unavailable:'ابزار محلی در دسترس نیست',
+    unreadable:'خواندن فایل ممکن نبود',timeout:'زمان خواندن پایان یافت',disabled:'خوانش غیرفعال است'};
+  const names = {amount:'مبلغ',amountWords:'مبلغ به حروف',fee:'کارمزد',tracking:'شماره پیگیری',reference:'مرجع',
+    form:'شماره فرم',request:'شماره درخواست',transaction:'شناسه تراکنش',depositor:'نام واریزکننده',
+    bank:'بانک',template:'نسخه قالب',time:'ساعت',date:'تاریخ',status:'وضعیت',destination:'مقصد',
+    accountOwner:'صاحب حساب',clerk:'متصدی',method:'روش',unit:'واحد',unlabelled:'متن بدون برچسب',
+    handwriting:'دست‌نویس', 'handwriting-candidate':'جوهر رنگی یا دست‌نویس احتمالی',qr:'QR'};
+  return <section aria-label="شواهد فیش">
+    {readings.length>1 && <label>نسخهٔ خوانش<select value={selected??''} onChange={event=>setSelected(event.target.value?Number(event.target.value):null)}>
+      <option value="">آخرین نسخه ({readings.at(-1).version})</option>
+      {readings.slice(0,-1).map(item=><option key={item.version} value={item.version}>{item.version}</option>)}
+    </select></label>}
+    <p>{outcomes[reading.outcome]} · بررسی اصل فایل با اپراتور است.</p>
+    {reading.unavailable.length>0 && <p>ابزار در دسترس نبود <bdi>{reading.unavailable.join('، ')}</bdi></p>}
+    {reading.pages.map(page=><section key={page.number}>
+      <h4>صفحهٔ {fa.format(page.number)}</h4>
+      {page.slips.map((slip,index)=><details key={slip.id}>
+        <summary>ناحیهٔ {fa.format(index+1)} · {slip.uncertain.length>0?'شواهد نامطمئن':'نیازمند بازبینی'}</summary>
+        <p>مختصات در تصویر صفحه <bdi dir="ltr">{slip.region.x}, {slip.region.y} · {slip.region.width} × {slip.region.height}</bdi></p>
+        <p>مبلغ <bdi>{irr(slip.fields.amount)}</bdi> · کارمزد <bdi>{irr(slip.fields.fee)}</bdi></p>
+        <p>شماره پیگیری <bdi>{slip.fields.tracking??'نامشخص'}</bdi> · نام واریزکننده <bdi>{slip.depositor??'نامشخص'}</bdi></p>
+        {slip.uncertain.length>0 && <p>نامطمئن {slip.uncertain.map(key=>names[key]??key).join('، ')}</p>}
+        {slip.evidence.length>0 && <ul>{slip.evidence.map((item,position)=><li key={position}>{names[item.label]??item.label}{item.source==='handwriting-candidate'?' (جوهر رنگی)':''} · <bdi>{item.raw}</bdi> · <bdi>{item.method}</bdi></li>)}</ul>}
+      </details>)}
+    </section>)}
+  </section>;
 }
 function OrderForm({row,proposal,draft,onEdit,groups,onSave,busy}) {
   const sample = row.mode==='sample';

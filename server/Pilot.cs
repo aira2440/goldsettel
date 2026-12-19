@@ -11,7 +11,7 @@ sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string 
     int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false, bool Quarantined = false, int Revision = 0, int Binding = 1,
     DateTimeOffset? ReceivedAt = null, long? ReplyTo = null, int? QuestionSourceId = null, string? Source = null,
     string? MediaState = null, string? Mime = null, int? MediaBytes = null, string? StorageDigest = null,
-    string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null);
+    string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null, ReceiptReading[]? ReceiptReadings = null);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
     int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false);
 sealed record Entry(int MessageId, int OrderId, string Bank, string Method, string Reference, string Day, long Amount,
@@ -586,22 +586,25 @@ sealed class Pilot : IDisposable
         }
     }
 
-    internal bool CompleteTelegram(TelegramJob job, string intent, string hint, SavedOriginal? file, string? raw, MessageProposal? proposal = null)
+    internal bool CompleteTelegram(TelegramJob job, string intent, string hint, SavedOriginal? file, string? raw, MessageProposal? proposal = null, ReceiptReading? reading = null)
     {
         lock (gate)
         {
             if (!IsCurrentJob(job) || !JobPermitted(job.Message)) return false;
+            if (reading is not null && (file is null || reading.AttachmentId != job.Message.Id ||
+                reading.SourceRevision != job.Message.Revision || reading.OriginalDigest != file.Digest))
+                throw new PilotException("نسخهٔ خوانش با اصل فایل منطبق نیست.");
             if (job.Message.Kind == "text" && job.Message.OrderId is not null && intent == "receipt")
             {
                 intent = "unclear";
                 hint = "متن به دستور مرتبط است. برای ثبت سند اصل فیش لازم است.";
             }
-            Analyse(job.Message.Id, intent, hint, file?.Name, file?.Digest, raw, file, proposal);
+            Analyse(job.Message.Id, intent, hint, file?.Name, file?.Digest, raw, file, proposal, reading: reading);
             return true;
         }
     }
 
-    internal void Analyse(int id, string intent, string hint, string? file, string? digest, string? raw, SavedOriginal? original = null, MessageProposal? proposal = null, bool reanalysis = false)
+    internal void Analyse(int id, string intent, string hint, string? file, string? digest, string? raw, SavedOriginal? original = null, MessageProposal? proposal = null, bool reanalysis = false, ReceiptReading? reading = null)
     {
         lock (gate)
         {
@@ -616,6 +619,7 @@ sealed class Pilot : IDisposable
                 MediaState = original is null ? item.MediaState : "stored", MediaBytes = original?.Bytes ?? item.MediaBytes,
                 StorageDigest = original?.StorageDigest ?? item.StorageDigest, Failure = null,
                 Attempts = original is null ? item.Attempts : checked(item.Attempts + 1),
+                ReceiptReadings = reading is null ? item.ReceiptReadings : AppendReceipt(item, reading),
                 Proposals = proposal is null ? item.Proposals : [.. proposals, proposal with { Version = checked(proposals.Length + 1) }] };
             var pendingIndex = reanalysis ? -1 : state.PendingTelegram.FindIndex(work => work.MessageId == id);
             var pending = pendingIndex >= 0 ? state.PendingTelegram[pendingIndex] : null;
@@ -631,6 +635,47 @@ sealed class Pilot : IDisposable
                 throw;
             }
         }
+    }
+
+    private static ReceiptReading[] AppendReceipt(Incoming row, ReceiptReading reading)
+    {
+        var history = row.ReceiptReadings ?? [];
+        var version = checked(history.Length + 1);
+        var pages = reading.Pages.Select(page => page with
+        {
+            Slips = page.Slips.Select(slip => slip with
+            {
+                Evidence = slip.Evidence.Select(field => field with { Version = version }).ToArray()
+            }).ToArray()
+        }).ToArray();
+        return [.. history, reading with { Version = version, Pages = pages }];
+    }
+
+    internal (Incoming Row, byte[] Bytes) ReceiptForAnalysis(StaffAccount actor, int id)
+    {
+        return WithMessage(actor, id, row =>
+        {
+            if (row.Edited || row.Quarantined || row.Kind is not ("photo" or "document") || row.Digest is null)
+                throw new PilotException("اصل این فیش برای خواندن دوباره در دسترس نیست.");
+            return (row, Originals.Read(row) ?? throw new PilotException("اصل فایل قابل بازیابی نیست."));
+        });
+    }
+
+    internal ReceiptReading SaveReceiptAnalysis(StaffAccount actor, Incoming original, ReceiptReading reading)
+    {
+        return WithMessage(actor, original.Id, row =>
+        {
+            if (row != original || row.Edited || row.Quarantined ||
+                row.Id != reading.AttachmentId || row.Digest != reading.OriginalDigest || row.Revision != reading.SourceRevision)
+                throw new PilotException("در زمان خواندن، وضعیت مدرک تغییر کرد.");
+            var versions = AppendReceipt(row, reading);
+            SaveSecurity(() =>
+            {
+                state.Messages[row.Id - 1] = row with { ReceiptReadings = versions };
+                Log("receipt_analysis", row.ChatId, row.MessageId, reading.Outcome);
+            });
+            return versions[^1];
+        });
     }
 
     internal AnalysisSource ProposalInput(Incoming row)
@@ -723,6 +768,8 @@ sealed class Pilot : IDisposable
                 ?? throw new PilotException("پیام معرفی حساب پیدا نشد.");
             if (source.Quarantined || source.Edited || source.Mode == "manual" || source.Kind == "voice" || source.MediaState is "failed" or "pending" or "retry" || source.Status is not "review" || source.Intent is "receipt" or "increase" or "cancel")
                 throw new PilotException("وضعیت این پیام اجازه ساخت دستور جدید نمی‌دهد.");
+            if (source.ReceiptReadings?.Any(reading => reading.Pages.Sum(page => page.Slips.Length) > 1) == true)
+                throw new PilotException("پیوست چندناحیه‌ای برای بررسی دستی نگه داشته شد.");
             if (state.Orders.Any(x => x.SourceId == source.Id)) throw new PilotException("برای این پیام دستور صادر شده است.");
             if (!DateOnly.TryParseExact(input.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
                 throw new PilotException("تاریخ تسویه را با قالب YYYY-MM-DD وارد کنید.");
@@ -792,6 +839,8 @@ sealed class Pilot : IDisposable
                 || (row.Mode == "live") != (order.PayerChat is not null)
                 || row.Mode == "live" && (row.File is null || row.ChatId != order.PayerChat))
                 throw new PilotException("فیش و دستور با هم سازگار نیستند یا فیش آماده بررسی نیست.");
+            if (row.ReceiptReadings is { Length: > 0 })
+                throw new PilotException("شواهد ناحیه‌ای فیش برای بررسی دستی نگه داشته شد. مسیر آزمایشی تک‌فیش امکان تأیید آن را ندارد.");
             if (input.PaymentDay != order.Day || !TimeOnly.TryParseExact(input.PaymentTime, "HH:mm",
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out var paidTime))
                 throw new PilotException("تاریخ پرداخت باید با سررسید دستور منطبق و ساعت معتبر باشد.");
