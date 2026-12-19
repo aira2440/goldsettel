@@ -14,6 +14,15 @@ using Xunit.Abstractions;
 
 public sealed class BaselineTests(ITestOutputHelper output)
 {
+    internal static readonly string OwnerToken = new('a', 64);
+    internal static readonly StaffAccount OwnerAccount = Account(101, StaffRole.Owner, OwnerToken);
+    internal static StaffAccount Account(long id, StaffRole role, string token) =>
+        new(id, role, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token))));
+    internal sealed class ApproveFixture : ISensitiveApproval
+    {
+        public bool IsApproved(Microsoft.AspNetCore.Http.HttpContext context, StaffAccount account) => true;
+    }
+
     private const long Owner = 101, Group12 = -1201, Group21 = -2101;
     private const string Day = "2026-01-15";
     private static readonly long Sent = DateTimeOffset.Parse(Day + "T17:55:00+03:30").ToUnixTimeSeconds();
@@ -61,7 +70,7 @@ public sealed class BaselineTests(ITestOutputHelper output)
     {
         using var db = new StageTests.StageSandbox();
         using var sandbox = new Sandbox();
-        using (var pilot = new Pilot(new PilotSettings { DataPath = sandbox.DataPath }))
+        using (var pilot = new Pilot(new PilotSettings { DataPath = sandbox.DataPath, Staff = [OwnerAccount] }))
         {
             pilot.AddOfflineSample();
             var order = pilot.CreateOrder(new(1, Day, 800_000_000, "DEMO-4821"));
@@ -70,7 +79,7 @@ public sealed class BaselineTests(ITestOutputHelper output)
         JsonElement old;
         using (var host = sandbox.Host(new FakeTelegram(), new FakeModel()))
         using (var client = Client(host)) old = await State(client);
-        using (var pilot = new Pilot(new PilotSettings { DataPath = sandbox.DataPath }))
+        using (var pilot = new Pilot(new PilotSettings { DataPath = sandbox.DataPath, Staff = [OwnerAccount] }))
             pilot.AddIncoming(Group12, 72, Owner, "text", "synthetic pending", DateTimeOffset.FromUnixTimeSeconds(Sent), null, null, "", null);
         sandbox.Activate(db.Connection);
         var telegram = new FakeTelegram();
@@ -228,7 +237,7 @@ public sealed class BaselineTests(ITestOutputHelper output)
     public void S02SaveBeforeAckReplayAndWriteFailure()
     {
         using var sandbox = new Sandbox();
-        var settings = new PilotSettings { DataPath = sandbox.DataPath };
+        var settings = new PilotSettings { DataPath = sandbox.DataPath, Staff = [OwnerAccount] };
         var pilot = new Pilot(settings);
         pilot.AddIncoming(Group12, 81, Owner, "text", "test", DateTimeOffset.FromUnixTimeSeconds(Sent), null, null, "", null);
         // Stop at the precise boundary after storing the message but before acknowledging the update.
@@ -327,14 +336,146 @@ public sealed class BaselineTests(ITestOutputHelper output)
         Assert.Equal("healthy", telegram.ReaderState(telegram.ReceiveHealth));
     }
 
+    [Fact]
+    public void S06UpgradeWithUnmappedOwnerLeavesCursorAndSnapshotUntouched()
+    {
+        using var sandbox = new Sandbox();
+        var snapshot = Path.Combine(sandbox.DataPath, "store.json");
+        var legacy = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(snapshot))!.AsObject();
+        legacy.Remove("bindings");
+        File.WriteAllText(snapshot, legacy.ToJsonString());
+        var before = File.ReadAllBytes(snapshot);
+        var settings = new PilotSettings { DataPath = sandbox.DataPath, Telegram = new("12345:" + new string('x', 30)) };
+        Assert.Throws<PilotException>(() => new Pilot(settings));
+        Assert.Throws<PilotException>(() => new Pilot(settings with { Staff = [OwnerAccount with { TelegramId = 999 }] }));
+        Assert.Equal(before, File.ReadAllBytes(snapshot));
+        using var pilot = new Pilot(settings with { Staff = [OwnerAccount] });
+        Assert.Equal(0, pilot.TelegramOffset);
+        Assert.Equal(2, pilot.Snapshot().Bindings.Count);
+    }
+
+    [Fact]
+    public async Task S06ScopesRejectForgeryAndRevocationAtFileFetch()
+    {
+        var operatorToken = new string('b', 64);
+        var managerToken = new string('c', 64);
+        var supportToken = new string('d', 64);
+        var op = Account(102, StaffRole.Operator, operatorToken);
+        var manager = Account(103, StaffRole.Manager, managerToken);
+        var support = Account(104, StaffRole.Support, supportToken);
+        using var sandbox = new Sandbox([op, manager, support]);
+        using (var pilot = new Pilot(new PilotSettings { DataPath = sandbox.DataPath, Staff = [OwnerAccount] }))
+        {
+            foreach (var chat in new[] { Group12, Group21 })
+            {
+                var row = pilot.AddIncoming(chat, 941, Owner, "photo", "synthetic", DateTimeOffset.UtcNow, null, null, "", null)!;
+                var file = $"message-{row.Id}.jpg";
+                File.WriteAllText(Path.Combine(sandbox.DataPath, file), "synthetic attachment");
+                pilot.Analyse(row.Id, "receipt", "synthetic", file, "fixture", null);
+            }
+            pilot.Allow(OwnerAccount, Group12, op.TelegramId, StaffRole.Operator);
+            pilot.Allow(OwnerAccount, Group21, op.TelegramId, StaffRole.Accountant);
+        }
+
+        using var host = sandbox.Host(new FakeTelegram(), new FakeModel());
+        using var owner = Client(host);
+        using var actor = Client(host);
+        actor.DefaultRequestHeaders.Authorization = new("Bearer", operatorToken);
+        Assert.Single(Rows(await State(actor)));
+        Assert.Equal(HttpStatusCode.OK, (await actor.GetAsync("/api/file/1")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await actor.GetAsync("/api/file/2")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await actor.PostAsJsonAsync("/api/message/2/analyse", new { })).StatusCode);
+        actor.DefaultRequestHeaders.Authorization = new("Bearer", managerToken);
+        actor.DefaultRequestHeaders.Add("X-Role", "Owner");
+        Assert.Equal(HttpStatusCode.Forbidden, (await actor.PostAsJsonAsync("/api/link", new { customer = "12", chatId = -7001 })).StatusCode);
+        actor.DefaultRequestHeaders.Authorization = new("Bearer", supportToken);
+        var supportState = await State(actor);
+        Assert.False(supportState.TryGetProperty("state", out _));
+        Assert.False(supportState.GetProperty("receive").TryGetProperty("backlogCount", out _));
+        actor.DefaultRequestHeaders.Authorization = null;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await actor.GetAsync("/api/state")).StatusCode);
+        actor.DefaultRequestHeaders.Authorization = new("Bearer", operatorToken);
+
+        var before = (await State(owner)).GetProperty("state");
+        Assert.Equal(2, before.GetProperty("groups").GetArrayLength());
+        Assert.Empty(before.GetProperty("orders").EnumerateArray());
+        Assert.Empty(before.GetProperty("entries").EnumerateArray());
+        Assert.Contains(before.GetProperty("activity").EnumerateArray(), x => x.GetProperty("kind").GetString() == "authorization_denied");
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync("/api/binding/revoke", new { chatId = Group12 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await actor.GetAsync("/api/file/1")).StatusCode);
+        Assert.Empty(Rows(await State(actor)));
+    }
+
+    [Fact]
+    public async Task S06PrivateBindingRejectsGroupCommandAndRequiresFreshSecondFactor()
+    {
+        using var sandbox = new Sandbox();
+        var telegram = new FakeTelegram();
+        using var host = sandbox.Host(telegram, new FakeModel(), approve: false);
+        using var owner = Client(host);
+        const long target = -4501;
+        var issued = await owner.PostAsJsonAsync("/api/link", new { customer = "12", chatId = target });
+        issued.EnsureSuccessStatusCode();
+        var code = (await issued.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString();
+        telegram.Enqueue(Update(1, target, 951, "/bind " + code));
+        telegram.Enqueue(Update(2, 404, 952, "/bind " + code, "private", 404));
+        await Until(owner, state => state.GetProperty("state").GetProperty("activity").EnumerateArray()
+            .Count(x => x.GetProperty("kind").GetString() == "authorization_denied") >= 2);
+        Assert.Equal(2, (await State(owner)).GetProperty("state").GetProperty("groups").GetArrayLength());
+        telegram.Enqueue(Update(3, Owner, 953, "/bind " + code, "private"));
+        telegram.Enqueue(Update(4, Owner, 954, "/bind " + code, "private"));
+        var result = (await Until(owner, state => state.GetProperty("state").GetProperty("activity").EnumerateArray()
+            .Count(x => x.GetProperty("kind").GetString() == "authorization_denied") >= 3))
+            .GetProperty("state");
+        Assert.Equal(3, result.GetProperty("groups").GetArrayLength());
+        Assert.Single(result.GetProperty("bindings").EnumerateArray(), x => x.GetProperty("chatId").GetInt64() == target);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync("/api/binding/revoke", new { chatId = target })).StatusCode);
+    }
+
+    [Fact]
+    public async Task S06BindingConcurrencyExpiryRenameAndExplicitDestination()
+    {
+        using var sandbox = new Sandbox();
+        var clock = new TestClock();
+        var settings = new PilotSettings { DataPath = sandbox.DataPath, Staff = [OwnerAccount] };
+        using var pilot = new Pilot(settings, clock);
+        var expired = pilot.LinkCode(OwnerAccount, "12", -3301);
+        clock.Now += TimeSpan.FromMinutes(5);
+        Assert.Null(pilot.BindPrivate(Owner, expired));
+        var code = pilot.LinkCode(OwnerAccount, "12", -3301);
+        var claims = await Task.WhenAll(Task.Run(() => pilot.BindPrivate(Owner, code)), Task.Run(() => pilot.BindPrivate(Owner, code)));
+        Assert.Single(claims.OfType<Group>());
+        var first = pilot.AddIncoming(Group12, 961, Owner, "text", "first", clock.Now, null, null, "", null, title: "Same")!;
+        var second = pilot.AddIncoming(Group21, 962, Owner, "text", "second", clock.Now, null, null, "", null, title: "Same")!;
+        Assert.Equal(2, pilot.Snapshot().Groups.Count(group => group.Title == "Same"));
+        pilot.Analyse(first.Id, "account", "fixture", null, null, null);
+        pilot.Analyse(second.Id, "account", "fixture", null, null, null);
+        var receiver = pilot.CreateOrder(new(first.Id, "2026-01-15", 10, "DEMO-4821"));
+        Assert.Throws<PilotException>(() => pilot.CreateOrder(new(second.Id, "2026-01-15", 10, "DEMO-4821")));
+        var payer = pilot.CreateOrder(new(second.Id, "2026-01-15", 10, "DEMO-4821", -3301));
+        Assert.Equal(receiver.Receiver, payer.Payer);
+        Assert.Equal(-3301, payer.PayerChat);
+        Assert.False(pilot.StartOrderSend(payer.Id, Group12));
+        Assert.Equal("12", pilot.AddIncoming(-3301, 963, Owner, "text", "rename", clock.Now, null, null, "", null, title: "Renamed")!.Customer);
+        pilot.Revoke(OwnerAccount, -3301);
+        Assert.False(pilot.StartOrderSend(payer.Id, -3301));
+        Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "12", -3301)));
+        Assert.False(pilot.StartOrderSend(payer.Id, -3301));
+        Assert.Equal([1, 2], pilot.Snapshot().Bindings.Where(x => x.ChatId == -3301).Select(x => x.Version));
+    }
+
     private sealed class TestClock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    private static HttpClient Client(WebApplicationFactory<Program> host) =>
-        host.CreateClient(new() { BaseAddress = new Uri("http://localhost") });
+    private static HttpClient Client(WebApplicationFactory<Program> host)
+    {
+        var client = host.CreateClient(new() { BaseAddress = new Uri("http://localhost") });
+        client.DefaultRequestHeaders.Authorization = new("Bearer", OwnerToken);
+        return client;
+    }
     private static async Task<JsonElement> State(HttpClient client) =>
         await client.GetFromJsonAsync<JsonElement>("/api/state");
     private static JsonElement[] Rows(JsonElement state) => state.GetProperty("state").GetProperty("messages").EnumerateArray().ToArray();
@@ -360,12 +501,13 @@ public sealed class BaselineTests(ITestOutputHelper output)
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         private PilotSettings settings;
         public string DataPath => settings.DataPath;
-        public Sandbox()
+        public Sandbox(StaffAccount[]? additionalStaff = null)
         {
             Directory.CreateDirectory(root);
             settings = new PilotSettings
             {
                 DataPath = Path.Combine(root, "store"),
+                Staff = [OwnerAccount, .. additionalStaff ?? []],
                 Telegram = new("12345:" + new string('x', 30)),
                 Ollama = new("synthetic-model", 12434, 180)
             };
@@ -374,8 +516,8 @@ public sealed class BaselineTests(ITestOutputHelper output)
             Environment.SetEnvironmentVariable("GOLDSETTLE_CONFIG", config);
             using var pilot = new Pilot(settings);
             Assert.True(pilot.TryOwn(Owner, pilot.OwnerCode!));
-            pilot.Link(Owner, Group12, "Synthetic", pilot.LinkCode("12"));
-            pilot.Link(Owner, Group21, "Synthetic", pilot.LinkCode("21"));
+            Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "12", Group12)));
+            Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "21", Group21)));
         }
         public void Activate(string connection)
         {
@@ -383,9 +525,14 @@ public sealed class BaselineTests(ITestOutputHelper output)
             settings = settings with { StoreConnection = connection, ActivateStagedStore = true };
             File.WriteAllText(Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG")!, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         }
-        public WebApplicationFactory<Program> Host(FakeTelegram telegram, FakeModel model, Func<string, CancellationToken, Task<string?>>? ocr = null) =>
+        public WebApplicationFactory<Program> Host(FakeTelegram telegram, FakeModel model, Func<string, CancellationToken, Task<string?>>? ocr = null, bool approve = true) =>
             new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             {
+                if (approve)
+                {
+                    services.RemoveAll<ISensitiveApproval>();
+                    services.AddSingleton<ISensitiveApproval, ApproveFixture>();
+                }
                 services.RemoveAll<Telegram>();
                 services.RemoveAll<MessageReader>();
                 services.AddSingleton(new Telegram(settings, new HttpClient(telegram)));

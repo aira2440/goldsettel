@@ -98,15 +98,18 @@ public sealed class StageTests
         var snapshot = sandbox.Snapshot(); var original = File.ReadAllBytes(snapshot);
         LegacyStage.Import(sandbox.Connection, snapshot);
         using (var v1 = new StoreDb(sandbox.Connection))
-            v1.Database.ExecuteSqlRaw("DROP TABLE goldsettle.\"Revisions\"; ALTER TABLE goldsettle.\"Checkpoints\" DROP COLUMN \"ActivationId\";");
-        var settings = new PilotSettings { DataPath = sandbox.Root, StoreConnection = sandbox.Connection };
+            v1.Database.ExecuteSqlRaw("DROP TABLE goldsettle.\"Revisions\"; ALTER TABLE goldsettle.\"Checkpoints\" DROP COLUMN \"ActivationId\", DROP COLUMN \"SecurityProjection\";");
+        var settings = new PilotSettings { DataPath = sandbox.Root, StoreConnection = sandbox.Connection, Staff = [BaselineTests.OwnerAccount] };
         Assert.Throws<PilotException>(() => new Pilot(settings));
+        Assert.Throws<PilotException>(() => new Pilot(settings with { ActivateStagedStore = true, Staff = [] }));
         using (var pilot = new Pilot(settings with { ActivateStagedStore = true }))
         {
             Assert.All(pilot.Snapshot().Messages, x => Assert.True(x.Quarantined));
+            var binding = Assert.Single(pilot.Snapshot().Bindings);
+            Assert.Equal((1, "0012", 101L), (binding.Version, binding.Customer, binding.Actor));
             Assert.Equal(800_000_000L, pilot.Snapshot().Orders[0].Amount);
             Assert.Equal(300_000_000L, pilot.Snapshot().Entries[0].Amount);
-            Assert.False(pilot.StartOrderSend(1)); Assert.False(pilot.StartDelivery(2));
+            Assert.False(pilot.StartOrderSend(1, -2101)); Assert.False(pilot.StartDelivery(2, -1201));
             Assert.Throws<PilotException>(() => pilot.CreateOrder(new(3, "2026-01-15", 10, "DEMO-4821")));
             Assert.Throws<PilotException>(() => pilot.QuestionTarget(4));
             Assert.ThrowsAny<IOException>(() => new Pilot(new PilotSettings { DataPath = sandbox.Root }));
@@ -118,20 +121,23 @@ public sealed class StageTests
             pilot.MarkEdited(-1201, 43, 101, 20, "new version"); pilot.UpdateOffset(21);
             pilot.MarkEdited(-1201, 43, 101, 20, "new version");
             Assert.Equal(1, pilot.Snapshot().Messages.Last().Revision);
-            pilot.AddOfflineSample();
-            var sample = pilot.Snapshot().Messages.First(x => x.Mode == "sample" && !x.Quarantined);
-            var order = pilot.CreateOrder(new(sample.Id, "2026-01-15", 800_000_000, "DEMO-4821"));
+            Assert.NotNull(pilot.BindPrivate(101, pilot.LinkCode(BaselineTests.OwnerAccount, "12", -1202)));
+            Assert.NotNull(pilot.BindPrivate(101, pilot.LinkCode(BaselineTests.OwnerAccount, "21", -2101)));
+            var source = pilot.AddIncoming(-1202, 44, 101, "text", "new account", DateTimeOffset.UtcNow, null, null, "", null)!;
+            pilot.Analyse(source.Id, "account", "synthetic", null, null, null);
+            var order = pilot.CreateOrder(new(source.Id, "2026-01-15", 800_000_000, "DEMO-4821"));
             Assert.Equal(800_000_000L, order.Amount);
-            Assert.True(pilot.StartOrderSend(order.Id));
+            Assert.True(pilot.StartOrderSend(order.Id, -2101));
         }
         Assert.Throws<PilotException>(() => new Pilot(new PilotSettings { DataPath = sandbox.Root }));
         using (var restarted = new Pilot(settings))
         {
+            Assert.Equal(3, restarted.Snapshot().Bindings.Count);
             Assert.Equal(21, restarted.TelegramOffset); Assert.Equal(1, restarted.TelegramQueueCount);
             Assert.Equal(43, restarted.NextTelegramJob()!.Message.MessageId);
             Assert.Equal("unknown", restarted.Snapshot().Orders.Last().SendStatus);
-            Assert.False(restarted.StartOrderSend(restarted.Snapshot().Orders.Last().Id));
-            Assert.False(restarted.StartDelivery(2));
+            Assert.False(restarted.StartOrderSend(restarted.Snapshot().Orders.Last().Id, -2101));
+            Assert.False(restarted.StartDelivery(2, -1201));
             Assert.Null(restarted.AddIncoming(-1201, 43, 101, "text", "replay", DateTimeOffset.UtcNow, null, null, "", null, 19));
         }
         using var db = new StoreDb(sandbox.Connection);
@@ -143,11 +149,12 @@ public sealed class StageTests
         var recovery = Path.Combine(sandbox.Root, "recovery");
         using (var pilot = new Pilot(settings)) pilot.RollbackTo(recovery);
         Assert.Throws<PilotException>(() => new Pilot(settings));
-        using (var rolledBack = new Pilot(new PilotSettings { DataPath = recovery }))
+        using (var rolledBack = new Pilot(new PilotSettings { DataPath = recovery, Staff = [BaselineTests.OwnerAccount] }))
         {
+            Assert.Equal(3, rolledBack.Snapshot().Bindings.Count);
             Assert.Equal(21, rolledBack.TelegramOffset); Assert.Equal(1, rolledBack.TelegramQueueCount);
             Assert.Equal("unknown", rolledBack.Snapshot().Orders.Last().SendStatus);
-            Assert.False(rolledBack.StartOrderSend(1)); Assert.False(rolledBack.StartDelivery(2));
+            Assert.False(rolledBack.StartOrderSend(1, -2101)); Assert.False(rolledBack.StartDelivery(2, -1201));
         }
         Assert.Equal(original, File.ReadAllBytes(snapshot));
     }

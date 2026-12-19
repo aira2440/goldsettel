@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 
 internal sealed record PilotSettings
 {
+    public StaffAccount[] Staff { get; init; } = [];
     public string? StoreConnection { get; init; }
     public bool ActivateStagedStore { get; init; }
     public string DataPath { get; init; } = "pilot-data";
@@ -73,6 +74,7 @@ internal sealed record PilotSettings
             settings.Ollama.TimeoutSeconds is < 1 or > 600 || settings.Ocr.TimeoutSeconds is < 1 or > 600)
             throw new PilotException("زمان انتظار Telegram باید ۲۵ تا ۶۰۰، و Ollama و OCR باید ۱ تا ۶۰۰ ثانیه باشد.");
 
+        settings.ValidateStaff();
         var dataPath = Path.GetFullPath(string.IsNullOrWhiteSpace(settings.DataPath)
             ? "pilot-data" : settings.DataPath, appDirectory);
         if (IsInside(dataPath, publicDirectory))
@@ -88,6 +90,17 @@ internal sealed record PilotSettings
             Ollama = settings.Ollama with { Model = settings.Ollama.Model?.Trim() },
             Ocr = settings.Ocr with { TesseractPath = settings.Ocr.TesseractPath?.Trim() }
         };
+    }
+
+    internal void ValidateStaff()
+    {
+        if (Staff is null || Staff.Any(account => account is null || account.TelegramId <= 0 ||
+            !Enum.IsDefined(account.Role) || account.TokenSha256 is null ||
+            !Regex.IsMatch(account.TokenSha256, "^[0-9a-fA-F]{64}$")) ||
+            Staff.Select(account => account.TokenSha256).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Staff.Length ||
+            Staff.Select(account => account.TelegramId).Distinct().Count() != Staff.Length ||
+            Staff.Count(account => account.Role == StaffRole.Owner) > 1)
+            throw new PilotException("پیکربندی هویت کارکنان معتبر نیست.");
     }
 
     private static bool IsInside(string path, string directory)

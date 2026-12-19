@@ -15,10 +15,10 @@ The integration suite uses the actual API host but replaces both HTTP transports
 With .NET 10, Node.js, Playwright and a Chromium executable available, run the web build above and publish the server to a disposable directory. Use a separate config file with an empty Telegram token, no Ollama model, a free loopback panel port, and its own temporary dataPath. Copy web/dist into the published app's wwwroot. Seed store.json in that temporary dataPath with the following synthetic snapshot:
 
 ```json
-{"messages":[{"id":1,"chatId":-1201,"messageId":51,"sender":101,"customer":"12","kind":"text","text":"حساب آزمایشی بدون مبلغ","sentAt":"2026-01-15T14:25:00Z","mode":"live","status":"review","intent":"account","hint":"مبلغ مشخص نیست"}]}
+{"owner":101,"groups":[{"customer":"12","chatId":-1201,"title":"Synthetic","members":[]}],"messages":[{"id":1,"chatId":-1201,"messageId":51,"sender":101,"customer":"12","kind":"text","text":"حساب آزمایشی بدون مبلغ","sentAt":"2026-01-15T14:25:00Z","mode":"live","status":"review","intent":"account","hint":"مبلغ مشخص نیست"}]}
 ```
 
-Start the published app using GOLDSETTLE_CONFIG set to the temporary config. Run `GOLDSETTLE_TEST_PANEL=http://127.0.0.1:5182 CHROMIUM_PATH=/path/to/chromium node tests/ui-baseline.cjs` (adjust the port and executable; Playwright must be resolvable by Node). The browser opens the inbox row, checks the missing-amount hint and required empty amount input, and asserts zero orders and entries. It performs no POST requests. Alternatively inspect these same fields manually. Stop the temporary app and delete its data/config after the check. Never use a real panel.
+In this disposable config set `staff` to an array with owner `telegramId: 101`, `role: 0`, and `tokenSha256` computed as the hex SHA-256 of `"a".repeat(64)` (fixture only). Start the published app using GOLDSETTLE_CONFIG set to the temporary config. Run `GOLDSETTLE_TEST_PANEL=http://127.0.0.1:5182 CHROMIUM_PATH=/path/to/chromium node tests/ui-baseline.cjs` (adjust the port and executable; Playwright must be resolvable by Node). The browser opens the inbox row, checks the missing-amount hint and required empty amount input, and asserts zero orders and entries. It performs no POST requests. Alternatively inspect these same fields manually. Stop the temporary app and delete its data/config after the check. Never use a real panel.
 
 ## S02 receive regression
 

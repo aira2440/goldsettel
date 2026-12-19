@@ -53,6 +53,7 @@ internal sealed class StoreCheckpoint
     public string Counts { get; set; } = "";
     public string Stage { get; set; } = "staged";
     public DateTimeOffset ImportedUtc { get; set; }
+    public string? SecurityProjection { get; set; }
     public string? ActivationId { get; set; }
     public string OriginalSnapshotBase64 { get; set; } = "";
 }
@@ -203,6 +204,7 @@ internal static class LegacyStage
             entries = state.Entries.Count, audit = state.Activity.Count, jobs = state.PendingTelegram.Count, outbox = state.Orders.Count + state.Entries.Count,
             reservedIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Amount)), paidIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Paid)) });
         db.Checkpoints.Add(new() { SourceSha256 = hash, AttachmentLinksSha256 = linksHash, Counts = counts,
+            SecurityProjection = JsonSerializer.Serialize(new SecurityProjection(state.Bindings, state.Groups), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();

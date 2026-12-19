@@ -55,6 +55,9 @@ Console.WriteLine($"GoldSettle panel: {panelUrl}");
 if (!string.IsNullOrWhiteSpace(settings.Ollama.Model))
     Console.WriteLine($"Ollama endpoint: http://127.0.0.1:{settings.Ollama.Port} · {settings.Ollama.Model}");
 Console.WriteLine(string.IsNullOrEmpty(settings.Telegram.Token) ? "Telegram: offline" : "Telegram: configured");
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<PanelIdentity>();
+builder.Services.AddSingleton<ISensitiveApproval, NoSensitiveApproval>();
 builder.Services.AddSingleton<Pilot>();
 builder.Services.AddSingleton<Telegram>();
 builder.Services.AddSingleton<MessageReader>();
@@ -76,6 +79,12 @@ app.Use(async (context, next) =>
         return;
     }
     try { await next(); }
+    catch (ScopeDenied)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 403;
+        await context.Response.WriteAsJsonAsync(new { error = "دسترسی مجاز نیست." });
+    }
     catch (PilotException error)
     {
         if (context.Response.HasStarted) throw;
@@ -83,17 +92,51 @@ app.Use(async (context, next) =>
         await context.Response.WriteAsJsonAsync(new { error = error.Message });
     }
 });
+app.UseRouting();
+app.Use(async (context, next) =>
+{
+    if (!context.Request.Path.StartsWithSegments("/api")) { await next(); return; }
+    context.Response.Headers.CacheControl = "no-store";
+    var access = context.GetEndpoint()?.Metadata.GetMetadata<PanelAccess>();
+    if (access is null) { context.Response.StatusCode = 404; return; }
+    var actor = context.RequestServices.GetRequiredService<PanelIdentity>().Authenticate(context.Request.Headers.Authorization);
+    if (actor is null) { context.Response.StatusCode = 401; return; }
+    if (access.Roles.Length > 0 && !access.Roles.Contains(actor.Role))
+    {
+        context.RequestServices.GetRequiredService<Pilot>().RejectPanel(actor.TelegramId);
+        throw new ScopeDenied();
+    }
+    if (actor.Role == StaffRole.Owner &&
+        !context.RequestServices.GetRequiredService<Pilot>().IsOwner(actor.TelegramId)) throw new ScopeDenied();
+    if (access.Sensitive &&
+        !context.RequestServices.GetRequiredService<ISensitiveApproval>().IsApproved(context, actor)) throw new ScopeDenied();
+    context.Items[typeof(StaffAccount)] = actor;
+    await next();
+});
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapGet("/api/state", (Pilot pilot, Telegram telegram, MessageReader reader) =>
+
+static StaffAccount Actor(HttpContext context) => (StaffAccount)context.Items[typeof(StaffAccount)]!;
+var owner = new PanelAccess(false, StaffRole.Owner);
+var ownerSensitive = new PanelAccess(true, StaffRole.Owner);
+var review = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator, StaffRole.Accountant);
+var reviewSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator, StaffRole.Accountant);
+
+app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, MessageReader reader) =>
 {
-    var snapshot = pilot.Snapshot();
+    var actor = Actor(context);
     var health = telegram.ReceiveHealth;
-    return new
+    if (actor.Role is StaffRole.Support or StaffRole.Manager)
+        return (object)new { receive = new { readerState = telegram.ReaderState(health) } };
+    var snapshot = pilot.ScopedSnapshot(actor);
+    var isOwner = actor.Role == StaffRole.Owner;
+    return (object)new
     {
-        state = new { snapshot.Owner, snapshot.Groups, snapshot.Messages, snapshot.Orders, snapshot.Entries, snapshot.Activity },
-        telegram = telegram.Status, bot = telegram.Username, model = reader.Model,
-        receive = new
+        role = actor.Role.ToString().ToLowerInvariant(),
+        state = new { snapshot.Owner, snapshot.Groups, snapshot.Messages, snapshot.Orders, snapshot.Entries, snapshot.Activity, bindings = isOwner ? snapshot.Bindings : null },
+        telegram = isOwner ? telegram.Status : null, bot = isOwner ? telegram.Username : null, model = isOwner ? reader.Model : null,
+        receive = isOwner ? new
         {
             health.LastPoll, health.Error, pending = snapshot.PendingTelegram.Count,
             health.ReceivedAt,
@@ -102,75 +145,99 @@ app.MapGet("/api/state", (Pilot pilot, Telegram telegram, MessageReader reader) 
             backlogCount = snapshot.PendingTelegram.Count,
             lastSafeError = health.Error,
             readerState = telegram.ReaderState(health)
-        }
+        } : null
     };
-});
-app.MapPost("/api/link", (CustomerInput input, Pilot pilot) => new { code = pilot.LinkCode(input.Customer) });
-app.MapPost("/api/allow", (MemberInput input, Pilot pilot) =>
-    pilot.Allow(input.Customer, input.UserId));
-app.MapPost("/api/message/{id:int}/analyse", async (int id, Pilot pilot, MessageReader reader, CancellationToken ct) =>
+}).WithMetadata(new PanelAccess(false));
+app.MapPost("/api/link", (CustomerInput input, HttpContext context, Pilot pilot) =>
+    new { code = pilot.LinkCode(Actor(context), input.Customer, input.ChatId) }).WithMetadata(owner);
+app.MapPost("/api/allow", (MemberInput input, HttpContext context, Pilot pilot) =>
+    pilot.Allow(Actor(context), input.ChatId, input.UserId, input.Role)).WithMetadata(ownerSensitive);
+app.MapPost("/api/binding/revoke", (BindingInput input, HttpContext context, Pilot pilot) =>
+{
+    pilot.Revoke(Actor(context), input.ChatId);
+    return Results.Ok();
+}).WithMetadata(ownerSensitive);
+app.MapPost("/api/message/{id:int}/analyse", async (int id, HttpContext context, Pilot pilot, MessageReader reader, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(reader.Model))
         throw new PilotException("هنگام اجرای GoldSettle نام مدل محلی Ollama را وارد کنید.");
-    var message = pilot.TextForAnalysis(id);
+    var message = pilot.WithMessage(Actor(context), id, _ => pilot.TextForAnalysis(id));
     var result = await reader.Classify(message.Text, null, ct);
-    pilot.SaveTextAnalysis(message, result.Intent, result.Hint);
-    return Results.Ok();
-});
-app.MapPost("/api/order", async (OrderInput input, Pilot pilot, Telegram telegram, CancellationToken ct) =>
+    return pilot.WithMessage(Actor(context), id, _ =>
+    {
+        pilot.SaveTextAnalysis(message, result.Intent, result.Hint);
+        return Results.Ok();
+    });
+}).WithMetadata(review);
+app.MapPost("/api/order", async (OrderInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
-    var order = pilot.CreateOrder(input);
+    var order = pilot.WithMessage(Actor(context), input.MessageId, _ => pilot.CreateOrder(input));
     if (order.PayerChat is long chat && telegram.Enabled)
-        await telegram.SendOrder(pilot, order, chat, ct);
+        await pilot.WithOrder(Actor(context), order.Id, _ => telegram.SendOrder(pilot, order, chat, ct));
     return order;
-});
-app.MapPost("/api/order/{id:int}/send", async (int id, Pilot pilot, Telegram telegram, CancellationToken ct) =>
+}).WithMetadata(ownerSensitive);
+app.MapPost("/api/order/{id:int}/send", async (int id, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
-    var order = pilot.Snapshot().Orders.FirstOrDefault(x => x.Id == id) ?? throw new PilotException("دستور پیدا نشد.");
-    if (order.PayerChat is not long chat || !telegram.Enabled)
-        throw new PilotException("گروه پرداخت‌کننده یا ربات متصل نیست.");
-    await telegram.SendOrder(pilot, order, chat, ct);
+    await pilot.WithOrder(Actor(context), id, order =>
+    {
+        if (order.PayerChat is not long chat || !telegram.Enabled)
+            throw new PilotException("گروه پرداخت‌کننده یا ربات متصل نیست.");
+        return telegram.SendOrder(pilot, order, chat, ct);
+    });
     return Results.Ok();
-});
-app.MapPost("/api/review", (ReviewInput input, Pilot pilot) => pilot.Review(input));
-app.MapPost("/api/deliver", async (DeliveryInput input, Pilot pilot, Telegram telegram, CancellationToken ct) =>
+}).WithMetadata(ownerSensitive);
+app.MapPost("/api/review", (ReviewInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithMessage(Actor(context), input.MessageId, _ =>
+        pilot.WithOrder(Actor(context), input.OrderId, _ => pilot.Review(input)))).WithMetadata(reviewSensitive);
+app.MapPost("/api/deliver", async (DeliveryInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
-    var delivery = pilot.GetDelivery(input.MessageId);
-    if (delivery.Order.ReceiverChat is not long chat || !telegram.Enabled)
-        throw new PilotException("گروه معرفی‌کننده یا ربات متصل نیست.");
-    await telegram.Deliver(pilot, delivery, chat, ct);
+    await pilot.WithMessage(Actor(context), input.MessageId, _ =>
+    {
+        var delivery = pilot.GetDelivery(input.MessageId);
+        return pilot.WithOrder(Actor(context), delivery.Order.Id, order =>
+        {
+            if (order.ReceiverChat is not long chat || !telegram.Enabled)
+                throw new PilotException("گروه معرفی‌کننده یا ربات متصل نیست.");
+            return telegram.Deliver(pilot, delivery, chat, ct);
+        });
+    });
     return Results.Ok();
-});
-app.MapPost("/api/question", async (QuestionInput input, Pilot pilot, Telegram telegram, CancellationToken ct) =>
+}).WithMetadata(ownerSensitive);
+app.MapPost("/api/question", async (QuestionInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(input.Text) || input.Text.Length > 500)
         throw new PilotException("پرسش باید بین ۱ تا ۵۰۰ نویسه باشد.");
-    var row = pilot.QuestionTarget(input.MessageId);
     try
     {
-        var result = await telegram.Call("sendMessage", new {
-            chat_id = row.ChatId, text = input.Text.Trim(),
-            reply_parameters = new { message_id = row.MessageId }
-        }, ct);
-        pilot.QuestionSent(row.ChatId, result.GetProperty("message_id").GetInt64());
+        var send = pilot.WithMessage(Actor(context), input.MessageId, _ =>
+        {
+            var row = pilot.QuestionTarget(input.MessageId);
+            var result = telegram.Call("sendMessage", new {
+                chat_id = row.ChatId, text = input.Text.Trim(),
+                reply_parameters = new { message_id = row.MessageId }
+            }, ct);
+            return (Row: row, Result: result);
+        });
+        pilot.QuestionSent(send.Row.ChatId, (await send.Result).GetProperty("message_id").GetInt64());
         return Results.Ok();
     }
     catch (TelegramFailure problem) { throw new PilotException(problem.Message); }
-});
-app.MapPost("/api/demo", (Pilot pilot) => pilot.AddOfflineSample());
-app.MapGet("/api/file/{id:int}", (int id, Pilot pilot) =>
-{
-    var row = pilot.Snapshot().Messages.FirstOrDefault(x => x.Id == id);
-    if (row?.File is null) return Results.NotFound();
-    var path = Path.Combine(pilot.DataPath, row.File);
-    if (!File.Exists(path)) return Results.NotFound();
-    return Results.File(path, "application/octet-stream", "receipt-" + id + Path.GetExtension(path));
-});
+}).WithMetadata(reviewSensitive);
+app.MapPost("/api/demo", (Pilot pilot) => pilot.AddOfflineSample()).WithMetadata(owner);
+app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
+    pilot.WithMessage<IResult>(Actor(context), id, row =>
+    {
+        if (row.File is not string file || Path.GetFileName(file) != file || file.Contains('\\')) return Results.NotFound();
+        var info = new FileInfo(Path.Combine(pilot.DataPath, file));
+        if (!info.Exists || info.LinkTarget is not null) return Results.NotFound();
+        return Results.File(info.OpenRead(), "application/octet-stream", "receipt-" + id + info.Extension);
+    })).WithMetadata(reviewSensitive);
 app.Run();
 
-record CustomerInput(string Customer);
-record MemberInput(string Customer, long UserId);
-record OrderInput(int MessageId, string Day, long AmountToman, string Destination);
+record CustomerInput(string Customer, long ChatId);
+record MemberInput(long ChatId, long UserId, StaffRole? Role);
+record BindingInput(long ChatId);
+record OrderInput(int MessageId, string Day, long AmountToman, string Destination, long? PayerChatId = null);
 record DeliveryInput(int MessageId);
 record ReviewInput(int MessageId, int OrderId, long AmountToman, string Destination, string Bank,
                    string Method, string Reference, string PaymentDay, string PaymentTime);

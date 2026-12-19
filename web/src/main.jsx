@@ -31,6 +31,9 @@ function Table({head, children}) {
 }
 function App() {
   const [data,setData] = useState(null);
+  const [token,setToken] = useState('');
+  const [login,setLogin] = useState(false);
+  const headers = token ? {Authorization:'Bearer '+token} : {};
   const [tab,setTab] = useState('inbox');
   const [selected,setSelected] = useState(null);
   const [error,setError] = useState('');
@@ -45,10 +48,14 @@ function App() {
   async function refresh() {
     const id = ++refreshId.current;
     try {
-      const response = await fetch('/api/state', {cache:'no-store', signal:AbortSignal.timeout(10000)});
+      const response = await fetch('/api/state', {cache:'no-store', headers, signal:AbortSignal.timeout(10000)});
+      if (response.status===401 || response.status===403) {
+        if (id > appliedRefreshId.current) {appliedRefreshId.current=id;setData(null);setLogin(true);}
+        return;
+      }
       if (!response.ok) throw new Error('خواندن وضعیت ناموفق بود.');
       const current = await response.json();
-      if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setData(current);setRefreshError('');}
+      if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setData(current);setLogin(false);setRefreshError('');}
     } catch (e) {
       if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setRefreshError('وضعیت پنل به‌روز نیست؛ آخرین داده نمایش داده می‌شود.');}
     }
@@ -58,13 +65,13 @@ function App() {
     load();
     const timer = setInterval(load, 5000);
     return () => clearInterval(timer);
-  }, []);
+  }, [token]);
 
   async function post(url, body, message, done) {
     setBusy(true);setError('');setNotice('');
     try {
       const result = await fetch('/api/' + url, {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+        method:'POST', headers:{...headers,'Content-Type':'application/json'}, body:JSON.stringify(body)
       });
       const value = await result.json().catch(() => ({}));
       if (!result.ok) throw new Error(value.error || 'عملیات انجام نشد.');
@@ -77,18 +84,42 @@ function App() {
     }
   }
 
+  async function download(id) {
+    setError('');
+    try {
+      const response = await fetch('/api/file/'+id,{headers,cache:'no-store'});
+      if (!response.ok) throw new Error('دریافت پیوست مجاز نیست یا فایل در دسترس نیست.');
+      const url = URL.createObjectURL(await response.blob());
+      const a = document.createElement('a');
+      a.href=url;
+      a.download=response.headers.get('Content-Disposition')?.match(/filename="?([^";]+)/)?.[1] ?? 'receipt-'+id;
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    } catch (e) {setError(e.message);}
+  }
+
+  if (login) return <main className="loading"><form onSubmit={event=>{
+    event.preventDefault();
+    const next=new FormData(event.currentTarget).get('token');
+    event.currentTarget.reset();
+    if(next===token) void refresh(); else setToken(next);
+  }}><label>کلید دسترسی پنل<input name="token" autoComplete="off" type="password" minLength={64} maxLength={64} required/></label>
+  <Button primary type="submit">ورود</Button></form></main>;
   if (!data) return <main className="loading">{refreshError || error || 'در حال خواندن وضعیت پایلوت…'}</main>;
   const {state} = data;
   const health = data.receive ?? {};
   const backlog = health.backlogCount ?? health.pending;
   const readerLabels = {healthy:'دریافت تلگرام سالم', error:'خطای دریافت تلگرام', stalled:'دریافت تلگرام متوقف یا کند شده است', starting:'در انتظار اولین بررسی تلگرام', offline:'دریافت تلگرام آفلاین'};
   const readerLabel = readerLabels[health.readerState] ?? (health.error ? readerLabels.error : 'وضعیت دریافت نامشخص');
+  if (!state) return <main className="loading"><p role="status">{readerLabel}</p></main>;
   const row = state.messages.find(item => item.id === selected);
   const queue = state.messages.filter(item => showAll || !['ignored','ordered','booked'].includes(item.status));
   const orderTotal = state.orders.reduce((sum,item) => sum + item.amount, 0);
   const paid = state.orders.reduce((sum,item) => sum + item.paid, 0);
   const actions = {inbox:'صف پیام‌ها',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
+  if (data.role && data.role!=='owner') {delete actions.groups;delete actions.activity;}
   const openRow = id => {setTab('inbox');setSelected(id);setError('');setNotice('');};
+  const canOwn = !data.role || data.role==='owner';
   const offline = () => post('demo', {}, 'پیام‌های نمونه آفلاین آماده‌اند.', value => openRow(value.id));
 
   return <div className="layout">
@@ -100,7 +131,7 @@ function App() {
     </aside>
     <div className="content"><header className="bar"><strong>{actions[tab]}</strong><span>{data.telegram==='offline'?'تلگرام آفلاین':data.telegram}</span></header>
     <main>
-      <section className="hero"><div><h1>مرکز عملیات GoldSettle</h1><p>پیام تلگرام، دستور پرداخت و دو سند ماک در یک پرونده</p></div><Button primary onClick={offline} disabled={busy}>بارگذاری نمونه آفلاین</Button></section>
+      <section className="hero"><div><h1>مرکز عملیات GoldSettle</h1><p>پیام تلگرام، دستور پرداخت و دو سند ماک در یک پرونده</p></div>{canOwn && <Button primary onClick={offline} disabled={busy}>بارگذاری نمونه آفلاین</Button>}</section>
       <div className="metrics">
         <article><span>گروه‌های متصل</span><strong>{fa.format(state.groups.length)} از ۲</strong></article>
         <article><span>پیام‌های نیازمند رسیدگی</span><strong>{fa.format(state.messages.filter(x=>['received','review','late','extra'].includes(x.status)).length)}</strong></article>
@@ -125,39 +156,45 @@ function App() {
         {state.orders.length ? <Table head={['دستور','پرداخت‌کننده','معرفی‌کننده','سررسید','سهم رزرو','مانده','ارسال']}>
           {[...state.orders].reverse().map(item=><tr key={item.id}><td><bdi>GS-{item.id}</bdi></td><td>{item.payer}</td>
           <td>{item.receiver}</td><td>{item.day}</td><td>{money(item.amount)}</td><td>{money(item.amount-item.paid)}</td>
-          <td>{item.quarantined ? 'قرنطینه · غیرقابل ارسال' : item.payerChat ? <><Tag value={item.sendStatus}/>{item.sendStatus==='pending' && <Button disabled={busy} onClick={()=>post('order/'+item.id+'/send',{},'دستور به تلگرام ارسال شد.')}>ارسال</Button>}</>:'آفلاین'}</td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
+          <td>{item.quarantined ? 'قرنطینه · غیرقابل ارسال' : item.payerChat ? <><Tag value={item.sendStatus}/>{canOwn && item.sendStatus==='pending' && <Button disabled={busy} onClick={()=>post('order/'+item.id+'/send',{},'دستور به تلگرام ارسال شد.')}>ارسال</Button>}</>:'آفلاین'}</td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
         {!!state.entries.length && <><div className="panel-head"><h2>اسناد ماک</h2></div>
           <Table head={['پیام','کاهش بدهی','کاهش طلب','مبلغ','برگشت نتیجه']}>
           {state.entries.map(item=><tr key={item.messageId}><td>#{item.messageId}</td><td><bdi>{item.debtDoc}</bdi> · {item.debtor}</td><td><bdi>{item.creditDoc}</bdi> · {item.creditor}</td>
             <td>{money(item.amount)}</td><td>{item.quarantined ? 'قرنطینه · غیرقابل ارسال' : state.orders.find(order=>order.id===item.orderId)?.receiverChat ?
-            <><Tag value={item.delivery}/>{item.delivery==='pending' && <Button disabled={busy} onClick={()=>post('deliver',{messageId:item.messageId},'خلاصه به گروه معرفی‌کننده ارسال شد.')}>ارسال خلاصه</Button>}</>:'آفلاین'}</td></tr>)}</Table></>}
+            <><Tag value={item.delivery}/>{canOwn && item.delivery==='pending' && <Button disabled={busy} onClick={()=>post('deliver',{messageId:item.messageId},'خلاصه به گروه معرفی‌کننده ارسال شد.')}>ارسال خلاصه</Button>}</>:'آفلاین'}</td></tr>)}</Table></>}
       </section>}
       {tab==='groups' && <section className="panel"><div className="panel-head"><div><h2>اتصال گروه‌ها</h2><p>اتصال بر پایه کد مشتری و شناسه ثابت گروه است.</p></div><span className="tag">{state.owner?'اپراتور ثبت شده':'اپراتور ثبت نشده'}</span></div>
         <div className="padded">{!state.owner && <p className="note">در حالت تلگرام، فرمان خصوصی اپراتور را از پنجره اجرا بگیرید.</p>}
-          <div className="cards">{['12','21'].map(customer=>{
-            const group=state.groups.find(item=>item.customer===customer);
-            return <article key={customer}><h3>مشتری {customer}</h3>
-            {group ? <><p>{group.title || 'گروه متصل'} · <bdi>{group.chatId}</bdi></p>
-            <p>افراد مجاز علاوه بر اپراتور: {group.members.map(String).join('، ') || '—'}</p>
-            <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);void post('allow',{customer,userId:number(f.get('userId'))},'عضو به فهرست مجاز گروه اضافه شد.');}}>
-              <label>شناسه عددی تلگرام<input name="userId" inputMode="numeric" required/></label><Button type="submit" disabled={busy}>افزودن فرستنده مجاز</Button>
-            </form></>:<Button primary disabled={!state.owner||busy} onClick={()=>post('link',{customer},'',result=>setLink({customer,code:result.code}))}>ساخت کد اتصال</Button>}</article>;
-          })}</div>
-          {link && <p className="note">برای مشتری {link.customer}، با حساب اپراتور در گروه مقصد این فرمان یک‌بارمصرف را بفرستید. کد پنج دقیقه اعتبار دارد.<br/><bdi><code>/link{data.bot?'@'+data.bot:''} {link.code}</code></bdi></p>}
+          <div className="cards">{['12','21'].map(customer=><article key={customer}><h3>مشتری {customer}</h3>
+            {state.groups.filter(group=>group.customer===customer && (!state.bindings || state.bindings.some(binding=>binding.chatId===group.chatId && !binding.revokedAt))).map(group=><div key={group.chatId}>
+              <p>{group.title || 'گروه متصل'} · <bdi>{group.chatId}</bdi></p>
+              <p>افراد مجاز: {group.members.map(String).join('، ') || '—'}</p>
+              <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);void post('allow',{chatId:group.chatId,userId:number(f.get('userId')),role:f.get('role')===''?null:Number(f.get('role'))},'عضویت به‌روز شد.');}}>
+                <label>شناسه عددی تلگرام<input name="userId" inputMode="numeric" required/></label>
+                <label>نقش گروه<select name="role"><option value="1">اپراتور</option><option value="2">حسابدار</option><option value="3">مدیر</option><option value="4">پشتیبان</option><option value="">لغو عضویت</option></select></label>
+                <Button type="submit" disabled={busy}>ثبت عضویت</Button>
+              </form>
+              <Button disabled={busy} onClick={()=>post('binding/revoke',{chatId:group.chatId},'اتصال لغو شد.')}>لغو اتصال</Button>
+            </div>)}
+            <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);const chatId=number(f.get('chatId'));void post('link',{customer,chatId},'',result=>setLink({customer,code:result.code}));}}>
+              <label>شناسه عددی گروه<input name="chatId" inputMode="text" required/></label>
+              <Button primary type="submit" disabled={!state.owner||busy}>ساخت کد اتصال</Button>
+            </form></article>)}</div>
+          {link && <p className="note">برای مشتری {link.customer}، با حساب مالک این فرمان را در گفت‌وگوی خصوصی با ربات بفرستید. کد پنج دقیقه اعتبار دارد.<br/><bdi><code>/bind {link.code}</code></bdi></p>}
         </div></section>}
       {tab==='activity' && <section className="panel"><div className="panel-head"><h2>سابقه ارسال و دریافت</h2></div>
         {state.activity.length ? <Table head={['زمان تهران','عملیات','شناسه گروه','شناسه پیام','نتیجه']}>
         {[...state.activity].reverse().map((item,i)=><tr key={i}><td>{currentTime(item.at)}</td><td>{label(item.kind)}</td>
           <td><bdi>{item.chat??'—'}</bdi></td><td>{item.message??'—'}</td><td>{label(item.outcome)}</td></tr>)}</Table>:<p className="empty">رویدادی ثبت نشده است.</p>}</section>}
       {row && tab==='inbox' && <section className="panel detail"><div className="panel-head"><div><h2>پیام #{row.id} · مشتری {row.customer}</h2><p>{label(row.kind)} · {currentTime(row.sentAt)}</p></div><Button onClick={()=>setSelected(null)}>بستن</Button></div>
-        <div className="padded"><div className="two"><div><h3>اصل پیام</h3><pre>{row.text || 'بدون شرح'}</pre>{row.file && <a href={'/api/file/'+row.id} download>دریافت اصل پیوست</a>}</div>
-          <div><h3>برداشت و شواهد</h3><p>{row.hint || 'در انتظار بررسی'}</p>{data.model && row.kind==='text' && !row.quarantined && !row.edited &&
+        <div className="padded"><div className="two"><div><h3>اصل پیام</h3><pre>{row.text || 'بدون شرح'}</pre>{row.file && <Button onClick={()=>download(row.id)}>دریافت اصل پیوست</Button>}</div>
+          <div><h3>برداشت و شواهد</h3><p>{row.hint || 'در انتظار بررسی'}</p>{(data.model || data.role==='operator' || data.role==='accountant') && row.kind==='text' && !row.quarantined && !row.edited &&
             ['review','ignored'].includes(row.status) &&
             <Button disabled={busy} onClick={()=>post('message/'+row.id+'/analyse',{},'نتیجه تحلیل به‌روز شد.')}>{busy?'در حال پردازش…':'تحلیل دوباره متن'}</Button>}{row.raw && <pre dir="auto">{row.raw}</pre>}</div></div>
           {row.quarantined && <p className="note">سابقه قرنطینه‌شده؛ صرفاً برای مشاهده و تطبیق.</p>}
           {row.edited && <p className="error">پیام ویرایش شده است. پیش از هر اقدام، نسخه جدید را در تلگرام بررسی کنید.</p>}
-          {row.status==='review' && !row.quarantined && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
-            <OrderForm key={row.id} row={row} busy={busy} onSave={input=>post('order',input,'دستور آزمایشی ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
+          {canOwn && row.status==='review' && !row.quarantined && !row.edited && row.intent!=='receipt' && !['increase','cancel'].includes(row.intent) &&
+            <OrderForm key={row.id} row={row} groups={state.groups.filter(group=>group.customer!==row.customer && state.bindings?.some(binding=>binding.chatId===group.chatId && !binding.revokedAt))} busy={busy} onSave={input=>post('order',input,'دستور آزمایشی ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
           {row.status==='review' && !row.quarantined && !row.edited && (row.intent==='receipt' || row.file && row.intent==='unclear') &&
             <ReviewForm key={row.id} row={row} orders={state.orders} busy={busy}
               onSave={input=>post('review',input,'دو سند ماک ثبت شد.',()=>{setSelected(null);setTab('orders');})}/>}
@@ -175,13 +212,14 @@ function App() {
 function fields(data,names) {
   return Object.fromEntries(names.map(name=>[name,digit(data.get(name)).trim()]));
 }
-function OrderForm({row,onSave,busy}) {
+function OrderForm({row,groups,onSave,busy}) {
   return <form className="entryform" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
-    onSave({...fields(f,['day','destination']),messageId:row.id,amountToman:number(f.get('amountToman'))});}}>
+    onSave({...fields(f,['day','destination']),messageId:row.id,amountToman:number(f.get('amountToman')),payerChatId:f.get('payerChatId')?Number(f.get('payerChatId')):null});}}>
     <h3>تأیید معرفی حساب و ساخت دستور</h3>
     <div className="form-grid"><label>مبلغ درخواست، تومان<input name="amountToman" inputMode="numeric" required defaultValue={row.mode==='sample'?'800000000':''}/></label>
     <label>مقصد ساختگی<input name="destination" placeholder="DEMO-4821" required defaultValue={row.mode==='sample'?'DEMO-4821':''}/></label>
     <label>سررسید میلادی<input name="day" type="date" required defaultValue={row.mode==='sample'?localDay():''}/></label></div>
+    {row.mode==='live' && groups.length>1 && <label>گروه پرداخت‌کننده<select name="payerChatId" required><option value="">انتخاب گروه</option>{groups.map(group=><option key={group.chatId} value={group.chatId}>{group.title} · {group.chatId}</option>)}</select></label>}
     <Button primary type="submit" disabled={busy}>تأیید و رزرو آزمایشی</Button>
   </form>;
 }

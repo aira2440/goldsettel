@@ -8,14 +8,17 @@ const { chromium } = require('playwright');
     headless: true, args: ['--no-sandbox'] });
   const page = await browser.newPage();
   try {
+    const token = 'a'.repeat(64); // Synthetic fixture only.
     await page.goto(panel);
+    await page.getByLabel('کلید دسترسی پنل').fill(token);
+    await page.getByRole('button', { name: 'ورود', exact: true }).click();
     await page.getByText('حساب آزمایشی بدون مبلغ', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'بررسی', exact: true }).click();
     await page.getByText('مبلغ مشخص نیست', { exact: true }).waitFor();
     const amount = page.locator('input[name=amountToman]');
     assert.equal(await amount.inputValue(), '');
     assert.equal(await amount.getAttribute('required'), '');
-    const state = await (await page.request.get(panel + '/api/state')).json();
+    const state = await (await page.request.get(panel + '/api/state', { headers: { Authorization: 'Bearer '+token } })).json();
     assert.equal(state.state.messages.length, 1);
     assert.equal(state.state.messages[0].intent, 'account');
     assert.equal(state.state.orders.length, 0);

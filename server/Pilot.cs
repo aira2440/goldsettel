@@ -5,12 +5,12 @@ using System.Text.RegularExpressions;
 
 sealed class PilotException(string message) : Exception(message);
 
-sealed record Group(string Customer, long ChatId, string Title, List<long> Members);
+sealed record Group(string Customer, long ChatId, string Title, List<long> Members, Dictionary<long, StaffRole>? Roles = null);
 sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string Customer, string Kind,
     string Text, DateTimeOffset SentAt, string Mode, string Status, string? File = null, string? Digest = null,
-    int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false, bool Quarantined = false, int Revision = 0);
+    int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false, bool Quarantined = false, int Revision = 0, int Binding = 1);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
-    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false);
+    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1);
 sealed record Entry(int MessageId, int OrderId, string Bank, string Method, string Reference, string Day, long Amount,
     string Destination, string DebtDoc, string CreditDoc, string Debtor, string Creditor, string Delivery = "pending", bool Quarantined = false);
 sealed record Activity(DateTimeOffset At, string Kind, long? Chat, long? Message, string Outcome);
@@ -22,6 +22,7 @@ sealed record PilotState
     public long? Owner { get; set; }
     public long Offset { get; set; }
     public long? Bot { get; set; }
+    public List<BindingVersion> Bindings { get; init; } = [];
     public List<Group> Groups { get; init; } = [];
     public List<Incoming> Messages { get; init; } = [];
     public List<Order> Orders { get; init; } = [];
@@ -39,7 +40,9 @@ sealed class Pilot : IDisposable
     private static readonly TimeSpan Tehran = TimeSpan.FromMinutes(210);
     private const long MockDebt = 800_000_000;
     private readonly object gate = new();
-    private readonly Dictionary<string, (string Code, DateTimeOffset Expires)> links = [];
+    private readonly Dictionary<string, LinkChallenge> links = new(StringComparer.Ordinal);
+    private readonly long? configuredOwner;
+    private readonly TimeProvider clock;
     private readonly string statePath;
     private PilotState state;
     private PilotState? committed;
@@ -49,8 +52,11 @@ sealed class Pilot : IDisposable
     internal string DataPath { get; }
     internal static string Today => DateTimeOffset.UtcNow.ToOffset(Tehran).ToString("yyyy-MM-dd");
 
-    public Pilot(PilotSettings settings)
+    public Pilot(PilotSettings settings, TimeProvider? clock = null)
     {
+        settings.ValidateStaff();
+        configuredOwner = settings.Staff.SingleOrDefault(x => x.Role == StaffRole.Owner)?.TelegramId;
+        this.clock = clock ?? TimeProvider.System;
         DataPath = settings.DataPath;
         Directory.CreateDirectory(DataPath);
         statePath = Path.Combine(DataPath, "store.json");
@@ -60,7 +66,7 @@ sealed class Pilot : IDisposable
             if (File.Exists(Path.Combine(DataPath, "store.rollback.pending"))) throw new PilotException("بازیابی هنوز تأیید نشده است.");
             if (!string.IsNullOrWhiteSpace(settings.StoreConnection))
             {
-                relational = new RuntimeStore(settings.StoreConnection, DataPath, settings.ActivateStagedStore);
+                relational = new RuntimeStore(settings.StoreConnection, DataPath, settings.ActivateStagedStore, configuredOwner);
                 state = relational.Load();
                 committed = Clone(state);
             }
@@ -70,13 +76,25 @@ sealed class Pilot : IDisposable
                 state = File.Exists(statePath) ? JsonSerializer.Deserialize<PilotState>(File.ReadAllText(statePath), Json)
                     ?? throw new InvalidDataException("Pilot state is empty.") : new PilotState();
             }
-        if (state.Owner is null) OwnerCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
-        // A restart cannot prove an operation in flight was delivered.
-        for (int i = 0; i < state.Orders.Count; i++)
-            if (state.Orders[i].SendStatus == "sending") state.Orders[i] = state.Orders[i] with { SendStatus = "unknown" };
-        for (int i = 0; i < state.Entries.Count; i++)
-            if (state.Entries[i].Delivery == "sending") state.Entries[i] = state.Entries[i] with { Delivery = "unknown" };
-        Save();
+            if ((state.Owner is long owner && configuredOwner != owner) ||
+                (!string.IsNullOrEmpty(settings.Telegram.Token) && configuredOwner is null) ||
+                (state.Owner is null && state.Groups.Count > 0))
+                throw new PilotException("شناسه مالک تلگرام را پیش از راه‌اندازی یا مهاجرت در تنظیمات خصوصی تأیید کنید.");
+            if (state.Bindings.Count == 0 && state.Groups.Count > 0 && state.Owner is long legacyOwner)
+            {
+                foreach (var group in state.Groups)
+                {
+                    state.Bindings.Add(new(group.ChatId, group.Customer, 1, legacyOwner, null));
+                    Log("group_migrate", group.ChatId, null, $"actor={legacyOwner};version=1");
+                }
+            }
+            if (state.Owner is null && configuredOwner is not null) OwnerCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
+            // A restart cannot prove an operation in flight was delivered.
+            for (int i = 0; i < state.Orders.Count; i++)
+                if (state.Orders[i].SendStatus == "sending") state.Orders[i] = state.Orders[i] with { SendStatus = "unknown" };
+            for (int i = 0; i < state.Entries.Count; i++)
+                if (state.Entries[i].Delivery == "sending") state.Entries[i] = state.Entries[i] with { Delivery = "unknown" };
+            Save();
         }
         catch { relational?.Dispose(); writerLease.Dispose(); throw; }
     }
@@ -130,10 +148,13 @@ sealed class Pilot : IDisposable
     {
         lock (gate)
         {
-            if (state.Owner is not null || OwnerCode is null || OwnerCode != code) return false;
-            state.Owner = user;
+            if (state.Owner is not null || configuredOwner != user || OwnerCode is null || OwnerCode != code) return false;
+            SaveSecurity(() =>
+            {
+                state.Owner = user;
+                Log("owner_bootstrap", null, null, $"actor={user}");
+            });
             OwnerCode = null;
-            Save();
             return true;
         }
     }
@@ -149,62 +170,178 @@ sealed class Pilot : IDisposable
         }
     }
 
-    internal string LinkCode(string customer)
+    internal bool IsOwner(long actor)
+    {
+        lock (gate) return configuredOwner == actor && state.Owner == actor;
+    }
+
+    private BindingVersion? ActiveBinding(long chat) =>
+        state.Bindings.LastOrDefault(x => x.ChatId == chat && x.RevokedAt is null);
+    private bool Bound(long chat, string customer, int version) =>
+        ActiveBinding(chat) is { } binding && binding.Customer == customer && binding.Version == version;
+    private bool CanRead(StaffAccount actor, Incoming row, StaffRole? role = StaffRole.Operator) =>
+        row.Mode == "sample" ? IsOwner(actor.TelegramId) :
+        Bound(row.ChatId, row.Customer, row.Binding) && HasRole(actor, row.ChatId, role);
+
+    private bool HasRole(StaffAccount actor, long chat, StaffRole? required = null)
+    {
+        if (IsOwner(actor.TelegramId)) return true;
+        if (actor.Role is not (StaffRole.Operator or StaffRole.Accountant)) return false;
+        var roles = state.Groups.FirstOrDefault(x => x.ChatId == chat)?.Roles;
+        return roles is not null && roles.TryGetValue(actor.TelegramId, out var role) &&
+            (required is null ? role is StaffRole.Operator or StaffRole.Accountant : role == required);
+    }
+
+    private bool CanRead(StaffAccount actor, Order order) =>
+        order.PayerChat is not long payer || order.ReceiverChat is not long receiver
+            ? IsOwner(actor.TelegramId)
+            : Bound(payer, order.Payer, order.PayerBinding) && Bound(receiver, order.Receiver, order.ReceiverBinding) &&
+              (HasRole(actor, payer) || HasRole(actor, receiver));
+
+    internal PilotState ScopedSnapshot(StaffAccount actor)
     {
         lock (gate)
         {
-            if (!Customers.Contains(customer) || state.Owner is null)
-                throw new PilotException("ابتدا اپراتور را ثبت کنید و مشتری ۱۲ یا ۲۱ را انتخاب کنید.");
-            if (state.Groups.Any(x => x.Customer == customer))
-                throw new PilotException("این مشتری قبلاً گروه دارد. اتصال موجود قابل جابه‌جایی نیست.");
-            var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(10));
-            links[customer] = (code, DateTimeOffset.UtcNow.AddMinutes(5));
+            var copy = Clone(state);
+            if (IsOwner(actor.TelegramId)) return copy;
+            copy.Orders.RemoveAll(order => !CanRead(actor, order));
+            var evidence = copy.Messages.Where(row => CanRead(actor, row, null)).Select(row => row.Id).ToHashSet();
+            var orders = copy.Orders.Select(order => order.Id).ToHashSet();
+            copy.Entries.RemoveAll(entry => !evidence.Contains(entry.MessageId) || !orders.Contains(entry.OrderId));
+            copy.Messages.RemoveAll(row => !CanRead(actor, row));
+            copy.Groups.Clear();
+            copy.Activity.Clear();
+            copy.Owner = null;
+            return copy;
+        }
+    }
+
+    internal T WithMessage<T>(StaffAccount actor, int id, Func<Incoming,T> action)
+    {
+        lock (gate)
+        {
+            var row = state.Messages.FirstOrDefault(x => x.Id == id);
+            if (row is null || !CanRead(actor, row)) throw new ScopeDenied();
+            return action(row);
+        }
+    }
+
+    internal T WithOrder<T>(StaffAccount actor, int id, Func<Order,T> action)
+    {
+        lock (gate)
+        {
+            var order = state.Orders.FirstOrDefault(x => x.Id == id);
+            if (order is null || !CanRead(actor, order)) throw new ScopeDenied();
+            return action(order);
+        }
+    }
+
+    private void SaveSecurity(Action mutation)
+    {
+        var before = Clone(state);
+        try { mutation(); Save(); }
+        catch { state = before; throw; }
+    }
+
+    internal string LinkCode(StaffAccount actor, string customer, long chat)
+    {
+        lock (gate)
+        {
+            if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
+            if (!Customers.Contains(customer) || chat >= 0 || ActiveBinding(chat) is not null)
+                throw new PilotException("شناسهٔ گروه و مشتری معتبر و آزاد را وارد کنید.");
+            var now = clock.GetUtcNow();
+            foreach (var key in links.Where(x => x.Value.Expires <= now || x.Value.ChatId == chat).Select(x => x.Key).ToList())
+                links.Remove(key);
+            var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            links.Add(code, new(customer, chat, actor.TelegramId, now.AddMinutes(5)));
             return code;
         }
     }
 
-    internal Group Link(long sender, long chat, string title, string code)
+    internal Group? BindPrivate(long sender, string code)
     {
         lock (gate)
         {
-            if (state.Owner != sender) throw new PilotException("اتصال گروه فقط با حساب اپراتور مجاز است.");
-            var match = links.FirstOrDefault(x => x.Value.Code == code && x.Value.Expires > DateTimeOffset.UtcNow);
-            if (match.Key is null) throw new PilotException("کد اتصال معتبر یا فعال نیست.");
-            if (state.Groups.Any(x => x.ChatId == chat || x.Customer == match.Key))
-                throw new PilotException("گروه یا مشتری قبلاً متصل است.");
-            var group = new Group(match.Key, chat, title, []);
-            state.Groups.Add(group);
-            links.Remove(match.Key);
-            Log("group_link", chat, null, $"مشتری {group.Customer} متصل شد");
-            Save();
+            if (!IsOwner(sender) || !links.TryGetValue(code, out var challenge) ||
+                challenge.Actor != sender || challenge.Expires <= clock.GetUtcNow() || ActiveBinding(challenge.ChatId) is not null)
+                return null;
+            var group = new Group(challenge.Customer, challenge.ChatId, "", [], []);
+            var version = state.Bindings.Where(x => x.ChatId == group.ChatId).Select(x => x.Version).DefaultIfEmpty().Max() + 1;
+            SaveSecurity(() =>
+            {
+                state.Bindings.Add(new(group.ChatId, group.Customer, version, sender, clock.GetUtcNow()));
+                state.Groups.RemoveAll(x => x.ChatId == group.ChatId);
+                state.Groups.Add(group);
+                Log("group_link", group.ChatId, null, $"actor={sender};version={version}");
+            });
+            links.Remove(code);
             return group;
         }
     }
 
-    internal Group Allow(string customer, long user)
+    internal void RejectCommand(long chat, long sender, long message)
+    {
+        lock (gate) SaveSecurity(() => Log("authorization_denied", chat, message, $"actor={sender}"));
+    }
+
+    internal void RejectPanel(long actor)
+    {
+        lock (gate) SaveSecurity(() => Log("authorization_denied", null, null, $"actor={actor}"));
+    }
+
+    internal void Revoke(StaffAccount actor, long chat)
     {
         lock (gate)
         {
-            if (user <= 0) throw new PilotException("شناسه عددی تلگرام معتبر نیست.");
-            var group = state.Groups.FirstOrDefault(x => x.Customer == customer)
-                ?? throw new PilotException("ابتدا گروه مشتری را متصل کنید.");
-            if (!group.Members.Contains(user)) group.Members.Add(user);
-            Save();
-            return group;
+            if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
+            var binding = ActiveBinding(chat) ?? throw new ScopeDenied();
+            SaveSecurity(() =>
+            {
+                state.Bindings[state.Bindings.IndexOf(binding)] = binding with { RevokedAt = clock.GetUtcNow() };
+                Log("group_revoke", chat, null, $"actor={actor.TelegramId};version={binding.Version}");
+            });
+        }
+    }
+
+    internal Group Allow(StaffAccount actor, long chat, long user, StaffRole? role)
+    {
+        lock (gate)
+        {
+            if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
+            if (user <= 0 || role is StaffRole.Owner || role is { } value && !Enum.IsDefined(value) || ActiveBinding(chat) is null)
+                throw new PilotException("گروه، شناسه یا نقش معتبر نیست.");
+            var index = state.Groups.FindIndex(x => x.ChatId == chat);
+            var group = state.Groups[index];
+            var roles = group.Roles is null ? [] : new Dictionary<long, StaffRole>(group.Roles);
+            var members = group.Members.ToList();
+            if (role is { } grant) { roles[user] = grant; if (!members.Contains(user)) members.Add(user); }
+            else { roles.Remove(user); members.Remove(user); }
+            var updated = group with { Members = members, Roles = roles };
+            SaveSecurity(() =>
+            {
+                state.Groups[index] = updated;
+                Log("membership_change", chat, null, $"actor={actor.TelegramId};member={user};role={role}");
+            });
+            return updated;
         }
     }
 
     internal Incoming? AddIncoming(long chat, long message, long sender, string kind, string text,
-        DateTimeOffset sent, long? reply, string? fileId, string extension, string? replyText, long? updateId = null)
+        DateTimeOffset sent, long? reply, string? fileId, string extension, string? replyText, long? updateId = null, string? title = null)
     {
         lock (gate)
         {
             var group = state.Groups.FirstOrDefault(x => x.ChatId == chat);
-            if (group is null || (state.Owner != sender && !group.Members.Contains(sender))) return null;
+            var binding = ActiveBinding(chat);
+            if (group is null || binding is null || configuredOwner is null || state.Owner != configuredOwner ||
+                (!IsOwner(sender) && !group.Members.Contains(sender))) return null;
             if (state.Messages.Any(x => x.ChatId == chat && x.MessageId == message)) return null;
-            var order = state.Orders.FirstOrDefault(x => !x.Quarantined && x.PayerChat == chat && reply is not null && x.TelegramMessage == reply);
+            var order = state.Orders.FirstOrDefault(x => !x.Quarantined && x.PayerChat == chat && x.PayerBinding == binding.Version && reply is not null && x.TelegramMessage == reply);
             var row = new Incoming(state.Messages.Count + 1, chat, message, sender, group.Customer, kind, text, sent,
-                "live", "received", OrderId: order?.Id);
+                "live", "received", OrderId: order?.Id, Binding: binding.Version);
+            var groupIndex = state.Groups.IndexOf(group);
+            if (!string.IsNullOrWhiteSpace(title)) state.Groups[groupIndex] = group with { Title = title };
             state.Messages.Add(row);
             if (updateId is long sourceUpdate) state.Revisions.Add(new(row.Id, 0, StoreUnits.Id(sourceUpdate), JsonSerializer.Serialize(row, Json)));
             state.PendingTelegram.Add(new(row.Id, fileId, extension, replyText));
@@ -214,6 +351,7 @@ sealed class Pilot : IDisposable
             {
                 if (relational is not null) throw;
                 if (updateId is not null) state.Revisions.RemoveAt(state.Revisions.Count - 1);
+                state.Groups[groupIndex] = group;
                 state.Messages.RemoveAt(state.Messages.Count - 1);
                 state.PendingTelegram.RemoveAt(state.PendingTelegram.Count - 1);
                 state.Activity.RemoveAt(state.Activity.Count - 1);
@@ -284,6 +422,8 @@ sealed class Pilot : IDisposable
             var i = state.Messages.FindIndex(x => x.ChatId == chat && x.MessageId == message && x.Sender == sender);
             if (i < 0) return;
             var row = state.Messages[i];
+            if (!Bound(chat, row.Customer, row.Binding) ||
+                (!IsOwner(sender) && !state.Groups.Any(group => group.ChatId == chat && group.Members.Contains(sender)))) return;
             if (updateId is long edit && state.Revisions.Any(x => x.InboxId == row.Id && x.UpdateId == StoreUnits.Id(edit))) return;
             var revision = updateId is null ? row.Revision : checked(row.Revision + 1);
             state.Messages[i] = row with { Edited = true, Revision = revision };
@@ -291,6 +431,11 @@ sealed class Pilot : IDisposable
             Log("edited", chat, message, "ویرایش ثبت شد. داده قبلی حفظ شد.");
             Save(updateId);
         }
+    }
+
+    internal Task ConfirmReceipt(Incoming row, Func<Task> send)
+    {
+        lock (gate) return Bound(row.ChatId, row.Customer, row.Binding) ? send() : Task.CompletedTask;
     }
 
     internal Order CreateOrder(OrderInput input)
@@ -306,18 +451,23 @@ sealed class Pilot : IDisposable
                 throw new PilotException("تاریخ تسویه را با قالب YYYY-MM-DD وارد کنید.");
             if (input.AmountToman is <= 0 or > 100_000_000_000 || (input.Destination is null || !Regex.IsMatch(input.Destination, "^DEMO-[0-9]{4}$")))
                 throw new PilotException("مبلغ مثبت و مقصد ساختگی مثل DEMO-4821 لازم است.");
+            if (!Customers.Contains(source.Customer))
+                throw new PilotException("این مشتری برای مسیر آزمایشی دستور پیکربندی نشده است.");
             var payer = Customers.First(x => x != source.Customer);
-            var receiverGroup = state.Groups.FirstOrDefault(x => x.Customer == source.Customer);
-            var payerGroup = state.Groups.FirstOrDefault(x => x.Customer == payer);
-            if (source.Mode == "live" && (receiverGroup is null || payerGroup is null))
+            var receiverBinding = ActiveBinding(source.ChatId);
+            var payerBindings = state.Bindings.Where(x => x.RevokedAt is null && x.Customer == payer).ToList();
+            var payerBinding = input.PayerChatId is long selected
+                ? payerBindings.SingleOrDefault(x => x.ChatId == selected)
+                : payerBindings.Count == 1 ? payerBindings[0] : null;
+            if (source.Mode == "live" && (receiverBinding is null || receiverBinding.Version != source.Binding || receiverBinding.Customer != source.Customer || payerBinding is null))
                 throw new PilotException("هر دو گروه را پیش از صدور دستور متصل کنید.");
             var committed = state.Orders.Where(x => !x.Quarantined && x.Day == input.Day && x.Payer == payer
                 && (x.PayerChat is not null) == (source.Mode == "live")).Sum(x => x.Amount);
             var amount = Math.Min(input.AmountToman, MockDebt - committed);
             if (amount <= 0) throw new PilotException("در این سررسید مانده آزاد ماک کافی نیست.");
             var order = new Order(state.Orders.Count + 1, source.Customer, payer, input.Day, amount,
-                0, input.Destination, source.Id, source.Mode == "live" ? receiverGroup?.ChatId : null,
-                source.Mode == "live" ? payerGroup?.ChatId : null);
+                0, input.Destination, source.Id, source.Mode == "live" ? receiverBinding!.ChatId : null,
+                source.Mode == "live" ? payerBinding!.ChatId : null, ReceiverBinding: receiverBinding?.Version ?? 1, PayerBinding: payerBinding?.Version ?? 1);
             state.Orders.Add(order);
             state.Messages[source.Id - 1] = source with { Status = "ordered" };
             Log("order", source.ChatId, source.MessageId, $"GS-{order.Id}");
@@ -326,12 +476,15 @@ sealed class Pilot : IDisposable
         }
     }
 
-    internal bool StartOrderSend(int id)
+    internal bool StartOrderSend(int id, long chat)
     {
         lock (gate)
         {
             var index = state.Orders.FindIndex(x => x.Id == id && !x.Quarantined && x.SendStatus == "pending");
             if (index < 0) return false;
+            var order = state.Orders[index];
+            if (order.PayerChat != chat || !Bound(chat, order.Payer, order.PayerBinding) ||
+                order.ReceiverChat is not long receiver || !Bound(receiver, order.Receiver, order.ReceiverBinding)) return false;
             state.Orders[index] = state.Orders[index] with { SendStatus = "sending" };
             Save();
             return true;
@@ -417,12 +570,15 @@ sealed class Pilot : IDisposable
         }
     }
 
-    internal bool StartDelivery(int id)
+    internal bool StartDelivery(int id, long chat)
     {
         lock (gate)
         {
             var i = state.Entries.FindIndex(x => x.MessageId == id && !x.Quarantined && x.Delivery == "pending");
             if (i < 0) return false;
+            var order = state.Orders[state.Entries[i].OrderId - 1];
+            if (order.ReceiverChat != chat || !Bound(chat, order.Receiver, order.ReceiverBinding) ||
+                order.PayerChat is not long payer || !Bound(payer, order.Payer, order.PayerBinding)) return false;
             state.Entries[i] = state.Entries[i] with { Delivery = "sending" };
             Save();
             return true;
@@ -482,5 +638,5 @@ sealed class Pilot : IDisposable
     }
 
     private void Log(string kind, long? chat, long? message, string outcome) =>
-        state.Activity.Add(new(DateTimeOffset.UtcNow, kind, chat, message, outcome));
+        state.Activity.Add(new(clock.GetUtcNow(), kind, chat, message, outcome));
 }

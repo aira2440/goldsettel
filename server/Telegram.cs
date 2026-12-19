@@ -112,7 +112,7 @@ sealed class Telegram
 
     internal async Task SendOrder(Pilot pilot, Order order, long chat, CancellationToken ct)
     {
-        if (!pilot.StartOrderSend(order.Id)) throw new PilotException("ارسال این دستور انجام شده یا نیاز به بررسی دارد.");
+        if (!pilot.StartOrderSend(order.Id, chat)) throw new PilotException("ارسال این دستور انجام شده یا نیاز به بررسی دارد.");
         try
         {
             var id = await Say(chat,
@@ -130,7 +130,7 @@ sealed class Telegram
 
     internal async Task Deliver(Pilot pilot, Delivery delivery, long chat, CancellationToken ct)
     {
-        if (!pilot.StartDelivery(delivery.Entry.MessageId))
+        if (!pilot.StartDelivery(delivery.Entry.MessageId, chat))
             throw new PilotException("ارسال این نتیجه انجام شده یا نیاز به بررسی دارد.");
         try
         {
@@ -354,17 +354,24 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
         var text = String(message, "text");
         var caption = String(message, "caption");
         var command = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        if (type == "private")
+        if (type == "private" && chat == user)
         {
             if (command.Length == 2 && command[0] == "/owner" && pilot.TryOwn(user, command[1].Trim()))
                 await telegram.Say(chat, "اپراتور ثبت شد. در پنل محلی برای هر مشتری کد اتصال بگیرید.", ct);
+            else if (command.Length > 0 && command[0] == "/bind")
+            {
+                if (command.Length == 2 && pilot.BindPrivate(user, command[1].Trim()) is not null)
+                    await telegram.Say(chat, "اتصال گروه ثبت شد.", ct);
+                else
+                    pilot.RejectCommand(chat, user, id);
+            }
             else if (command.Length == 1 && (string.Equals(command[0], "status", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(command[0], "/status", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(command[0], "/status@" + telegram.Username, StringComparison.OrdinalIgnoreCase)))
             {
                 var state = pilot.Snapshot();
                 var reception = telegram.ReaderState(telegram.ReceiveHealth) == "healthy" ? "دریافت تلگرام برقرار است." : "سلامت دریافت تلگرام نیاز به بررسی دارد.";
-                var response = state.Owner == user
+                var response = pilot.IsOwner(user)
                     ? $"{reception} گروه‌های متصل: {state.Groups.Count}. در صف تحلیل: {pilot.TelegramQueueCount}."
                     : "ربات فعال است. این حساب به عنوان اپراتور ثبت نشده است.";
                 await telegram.Say(chat, response, ct);
@@ -376,15 +383,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
         {
             var parts = command[0].Split('@', 2);
             if (parts.Length == 2 && !string.Equals(parts[1], telegram.Username, StringComparison.OrdinalIgnoreCase)) return;
-            if (parts[0] == "/link" && command.Length == 2 && pilot.Snapshot().Owner == user)
-            {
-                try
-                {
-                    var linked = pilot.Link(user, chat, String(group, "title"), command[1].Trim());
-                    await telegram.Say(chat, $"گروه مشتری {linked.Customer} ثبت شد.", ct);
-                }
-                catch (PilotException error) { await telegram.Say(user, error.Message, ct); }
-            }
+            pilot.RejectCommand(chat, user, id);
             return; // Business messages carry no mandatory command. Group commands never rebind.
         }
 
@@ -395,7 +394,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
             reply.TryGetProperty("message_id", out var sourceId) ? sourceId.GetInt64() : null;
         pilot.AddIncoming(chat, id, user, media.Kind, contents,
             DateTimeOffset.FromUnixTimeSeconds(message.GetProperty("date").GetInt64()), replyId,
-            media.FileId, media.Extension, replyId is not null ? String(reply, "text") : null, update.GetProperty("update_id").GetInt64());
+            media.FileId, media.Extension, replyId is not null ? String(reply, "text") : null, update.GetProperty("update_id").GetInt64(), String(group, "title"));
     }
 
     private async Task Analyse(TelegramJob job, CancellationToken ct)
@@ -437,7 +436,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader) : Back
             pilot.Analyse(row.Id, intent, "فایل دریافت نشد. پیام برای بررسی باقی ماند.", null, null, null);
         }
         if (row.OrderId is not null && !row.Quarantined)
-            await telegram.Say(row.ChatId, $"پیام #{row.Id} برای دستور GS-{row.OrderId} دریافت شد و نیاز به بررسی دارد.", ct);
+            await pilot.ConfirmReceipt(row, async () => await telegram.Say(row.ChatId, $"پیام #{row.Id} برای دستور GS-{row.OrderId} دریافت شد و نیاز به بررسی دارد.", ct));
     }
 
     private static string String(JsonElement value, string name) =>

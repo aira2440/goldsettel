@@ -1,0 +1,36 @@
+using System.Security.Cryptography;
+using System.Text;
+
+enum StaffRole { Owner, Operator, Accountant, Manager, Support }
+
+sealed record StaffAccount(long TelegramId, StaffRole Role, string TokenSha256);
+sealed record BindingVersion(long ChatId, string Customer, int Version, long Actor, DateTimeOffset? ValidFrom, DateTimeOffset? RevokedAt = null);
+sealed record LinkChallenge(string Customer, long ChatId, long Actor, DateTimeOffset Expires);
+sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Groups);
+
+sealed class ScopeDenied : Exception;
+
+sealed class PanelIdentity(PilotSettings settings)
+{
+    internal StaffAccount? Authenticate(string? header)
+    {
+        if (header is null || !header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) || header.Length != 71)
+            return null;
+        var digest = SHA256.HashData(Encoding.UTF8.GetBytes(header[7..]));
+        return settings.Staff.SingleOrDefault(account =>
+            CryptographicOperations.FixedTimeEquals(digest, Convert.FromHexString(account.TokenSha256)));
+    }
+}
+
+// An adapter must verify independent, fresh evidence for the authenticated actor and request.
+// Until an adapter is registered, sensitive panel actions are disabled.
+interface ISensitiveApproval
+{
+    bool IsApproved(HttpContext context, StaffAccount account);
+}
+sealed class NoSensitiveApproval : ISensitiveApproval
+{
+    public bool IsApproved(HttpContext context, StaffAccount account) => false;
+}
+
+sealed record PanelAccess(bool Sensitive, params StaffRole[] Roles);

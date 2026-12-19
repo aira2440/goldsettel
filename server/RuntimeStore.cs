@@ -18,7 +18,7 @@ internal sealed class RuntimeStore : IDisposable
     private static long Number(string id) => long.Parse(id, System.Globalization.CultureInfo.InvariantCulture);
     private StoreDb Db() => new(connection, session);
 
-    internal RuntimeStore(string connection, string directory, bool activate)
+    internal RuntimeStore(string connection, string directory, bool activate, long? configuredOwner)
     {
         this.connection = connection;
         var builder = new NpgsqlConnectionStringBuilder(connection) { Pooling = false };
@@ -33,10 +33,14 @@ internal sealed class RuntimeStore : IDisposable
             // v1 staging can predate the runtime columns. Upgrade forward, transactionally,
             // only after checking the version using SQL independent of the EF model.
             using (var command = new NpgsqlCommand("SELECT \"SchemaVersion\" FROM goldsettle.\"Checkpoints\" WHERE \"Id\"=1", session, (NpgsqlTransaction)Microsoft.EntityFrameworkCore.Storage.DbContextTransactionExtensions.GetDbTransaction(tx)))
-                if (command.ExecuteScalar() is not int version || version is < 1 or > 2)
+                if (command.ExecuteScalar() is not int version || version is < 1 or > 3)
                     throw new InvalidDataException("Unknown or missing staging schema.");
             UpgradeSchema(db);
             var checkpoint = db.Checkpoints.Single();
+            if (checkpoint.OwnerId is not null && (configuredOwner is null || Id(configuredOwner.Value) != checkpoint.OwnerId))
+                throw new InvalidDataException("Validate the stored owner before activation.");
+            if (checkpoint.OwnerId is null && db.Channels.Any())
+                throw new InvalidDataException("Unowned channels require review.");
             var marker = Path.Combine(directory, "store.postgres");
             if (checkpoint.Stage == "staged")
             {
@@ -71,7 +75,7 @@ internal sealed class RuntimeStore : IDisposable
             }
             else if (checkpoint.Stage != "active" || !File.Exists(marker) || checkpoint.ActivationId != File.ReadAllText(marker))
                 throw new InvalidOperationException("Database and data directory do not match.");
-            checkpoint.SchemaVersion = 2;
+            checkpoint.SchemaVersion = 3;
             db.SaveChanges(); tx.Commit();
         }
         catch { session.Dispose(); throw new PilotException("فعال‌سازی یا بازکردن پایگاه تراکنشی ناموفق بود؛ داده‌ها را تطبیق دهید و دوباره راه‌اندازی کنید."); }
@@ -81,6 +85,7 @@ internal sealed class RuntimeStore : IDisposable
     {
             db.Database.ExecuteSqlRaw("""
                 ALTER TABLE goldsettle."Checkpoints" ADD COLUMN IF NOT EXISTS "ActivationId" text;
+                ALTER TABLE goldsettle."Checkpoints" ADD COLUMN IF NOT EXISTS "SecurityProjection" text;
                 CREATE TABLE IF NOT EXISTS goldsettle."Revisions" (
                   "InboxId" integer NOT NULL REFERENCES goldsettle."Inbox"("Id") ON DELETE CASCADE,
                   "Revision" integer NOT NULL, "UpdateId" text NOT NULL, "Evidence" text NOT NULL,
@@ -100,11 +105,13 @@ internal sealed class RuntimeStore : IDisposable
     {
         using var db = Db();
         var check = db.Checkpoints.AsNoTracking().Single();
+        var projection = check.SecurityProjection is null ? null : Decode<SecurityProjection>(check.SecurityProjection);
         var members = db.Members.AsNoTracking().ToList();
         return new PilotState
         {
             Owner = check.OwnerId is null ? null : Number(check.OwnerId), Bot = check.BotId is null ? null : Number(check.BotId), Offset = Number(check.Cursor),
-            Groups = db.Channels.AsNoTracking().ToList().Select(x => new Group(x.CustomerId, Number(x.Id), x.Title, members.Where(m => m.ChannelId == x.Id).Select(m => Number(m.UserId)).ToList())).OrderBy(x => x.Customer).ToList(),
+            Bindings = projection?.Bindings ?? [],
+            Groups = projection?.Groups ?? db.Channels.AsNoTracking().ToList().Select(x => new Group(x.CustomerId, Number(x.Id), x.Title, members.Where(m => m.ChannelId == x.Id).Select(m => Number(m.UserId)).ToList())).OrderBy(x => x.Customer).ToList(),
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Order>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Paid = StoreUnits.ToToman(x.PaidIrr), Quarantined = x.Quarantined, SendStatus = x.Quarantined ? "held" : Decode<Order>(x.Evidence).SendStatus }).ToList(),
             Entries = db.Entries.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<Entry>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Reference = x.Reference, Quarantined = x.Quarantined, Delivery = x.Quarantined ? "held" : Decode<Entry>(x.Evidence).Delivery }).ToList(),
@@ -136,7 +143,7 @@ internal sealed class RuntimeStore : IDisposable
             var customers = state.Groups.Select(x => x.Customer).Concat(state.Messages.Select(x => x.Customer)).Concat(state.Orders.SelectMany(x => new[] { x.Payer, x.Receiver })).Distinct(StringComparer.Ordinal);
             Upsert(db, db.Customers, customers.Select(x => new StoreCustomer { Id = x }), x => x.Id);
             Upsert(db, db.Channels, state.Groups.Select(x => new StoreChannel { Id = Id(x.ChatId), CustomerId = x.Customer, Title = x.Title }), x => x.Id);
-            Upsert(db, db.Members, state.Groups.SelectMany(x => x.Members.Select(m => new StoreMember { ChannelId = Id(x.ChatId), UserId = Id(m) })), x => (x.ChannelId, x.UserId, x.Version));
+            Upsert(db, db.Members, state.Groups.SelectMany(x => x.Members.Select(m => new StoreMember { ChannelId = Id(x.ChatId), UserId = Id(m) })), x => (x.ChannelId, x.UserId, x.Version), removeMissing: true);
             Upsert(db, db.Inbox, state.Messages.Select(x => new StoreInbox { Id = x.Id, Channel = x.Mode == "sample" ? "sample" : "telegram", ChatId = Id(x.ChatId), MessageId = Id(x.Mode == "sample" ? x.Id : x.MessageId), Revision = x.Revision, CustomerId = x.Customer, SenderId = Id(x.Sender), SentUtc = x.SentAt.ToUniversalTime(), OffsetMinutes = (int)x.SentAt.Offset.TotalMinutes, Evidence = Encode(x), Quarantined = x.Quarantined }), x => x.Id);
             var attachments = state.Messages.Where(x => x.File is not null).Select(x => new StoreAttachment { InboxId = x.Id, Path = x.File!, Sha256 = x.Digest ?? throw new InvalidDataException("Missing digest.") }).ToList();
             foreach (var attachment in attachments) VerifyAttachment(directory, attachment.Path, attachment.Sha256);
@@ -153,6 +160,7 @@ internal sealed class RuntimeStore : IDisposable
                 if (!db.Updates.Any(x => x.BotId == key && x.UpdateId == value)) db.Updates.Add(new() { BotId = key, UpdateId = value });
             }
             checkpoint.BotId = state.Bot is long b ? Id(b) : null;
+            checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();
