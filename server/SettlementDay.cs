@@ -51,7 +51,7 @@ sealed partial class Pilot
         var share = order.AllocationPlanId is { } plan ? state.Allocations.FirstOrDefault(item => item.PlanId == plan)?
             .Shares.SingleOrDefault(share => share.OrderId == order.Id) : null;
         var paid = share?.Verified is { Length: > 0 } applications
-            ? applications.Sum(payment => payment.AmountIrr) : StoreUnits.ToIrr(order.Paid);
+            ? applications.Where(payment => payment.CorrectionKey is null).Sum(payment => payment.AmountIrr) : order.StoredPaidIrr;
         return Math.Max(0, checked(order.StoredAmountIrr - paid - (share?.ReleasedIrr ?? 0)));
     }
 

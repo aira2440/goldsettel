@@ -13,6 +13,7 @@
   },
   "dataPath": "pilot-data",
   "allocationEnabled": false,
+  "mockPostingEnabled": false,
   "instructionDispatchEnabled": false,
   "allocationCustomers": [],
   "receiveApprovalsEnabled": false,

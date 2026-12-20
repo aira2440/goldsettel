@@ -20,7 +20,7 @@ sealed record ReviewItem(int MessageId, string Group, string Customer, string Sl
     string? Bank, string? AmountIrr, DateOnly? Day, string? OriginalDepositor, string? Depositor, string? Tracking,
     bool CanSubmit, IReadOnlyDictionary<string, ReviewField> Fields, ReviewApproval? DepositorApproval,
     SubstituteApproval? Substitute, ReviewAudit[] History, string[] TransferTargets, int? OrderId, DateTimeOffset? FollowUpAt,
-    TimingAssessment? TimingEvidence = null, MatchResult? Match = null, int[]? MatchInstructions = null, SplitView[]? Splits = null, string? SplitRemainingIrr = null);
+    TimingAssessment? TimingEvidence = null, MatchResult? Match = null, int[]? MatchInstructions = null, SplitView[]? Splits = null, string? SplitRemainingIrr = null, PostingView[]? Postings = null);
 sealed class ReviewConflict : Exception;
 
 sealed partial class Pilot
@@ -160,6 +160,7 @@ sealed partial class Pilot
         var canEdit = reviewPolicy.Enabled && mine;
         var check = matching.Enabled ? CheckPaymentMatch(actor, row, item, slip).Result : null;
         var splits = ReviewSplits(actor, row, item, slip);
+        var postings = ReviewPostings(actor, row, item);
         var splitRemaining = canEdit ? SplitSource(row, item, slip).Check?.Result.RemainingIrr : null;
         var tracking = matching.Enabled ? check?.Identifier : Tracking(item, slip);
         var targets = canEdit ? reviewStaff.Where(target => target.TelegramId != actor.TelegramId &&
@@ -169,7 +170,8 @@ sealed partial class Pilot
             reviewPolicy.Enabled && !active && capacity && item.Status != "rejected", canEdit, item.Status,
             slip is null || slip.Uncertain.Length > 0 || string.IsNullOrWhiteSpace(slip.Fields.GetValueOrDefault("tracking")) ?
                 "unreadable" : "readable",
-            TimingLabel(timing.Reason), "not_booked", "unknown", deadline, Field(item, slip, "bank"), Field(item, slip, "amount"),
+            TimingLabel(timing.Reason), postings.Any(item => item.State == "verified" && item.CorrectionState != "verified") ? "booked" : "not_booked",
+            CollectionUnknown, deadline, Field(item, slip, "bank"), Field(item, slip, "amount"),
             day, slip?.Depositor, Field(item, slip, "depositor"), tracking,
             canEdit && (matching.Enabled ? item.Status is not ("matched" or "duplicate_payment") && splits.Length == 0 :
                 item.Status != "reviewed_pending_validation" && tracking is { Length: > 0 } &&
@@ -178,7 +180,7 @@ sealed partial class Pilot
             item.Substitute, item.History, targets, item.OrderId ?? row.OrderId, item.FollowUpAt, timing, check,
             matching.Enabled && slip is not null && InstructionReplies(row).Length == 0 && Field(item, slip, "instruction") is null ?
                 state.Orders.Where(order => CanRead(actor, order) && EligibleAllocation(row, item, slip, order) is not null)
-                    .Select(order => order.Id).ToArray() : null, splits, splitRemaining);
+                    .Select(order => order.Id).ToArray() : null, splits, splitRemaining, postings);
     }
 
     private static string Required(string? text, string label, int limit = 500) =>

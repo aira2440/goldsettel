@@ -109,7 +109,7 @@ public sealed class StageTests
             Assert.Equal((1, "0012", 101L), (binding.Version, binding.Customer, binding.Actor));
             Assert.Equal(800_000_000L, pilot.Snapshot().Orders[0].Amount);
             Assert.Equal(300_000_000L, pilot.Snapshot().Entries[0].Amount);
-            Assert.Throws<PilotException>(() => pilot.QueueInstruction(BaselineTests.OwnerAccount, 1)); Assert.False(pilot.StartDelivery(2, -1201));
+            Assert.Throws<PilotException>(() => pilot.QueueInstruction(BaselineTests.OwnerAccount, 1)); Assert.All(pilot.Snapshot().Entries, entry => Assert.True(entry.Quarantined));
             Assert.Throws<PilotException>(() => pilot.SaveLegacyDraft(BaselineTests.OwnerAccount, new(3, "2026-01-15", 10, "DEMO-4821")));
             Assert.Throws<PilotException>(() => pilot.QuestionTarget(4));
             Assert.ThrowsAny<IOException>(() => new Pilot(new PilotSettings { DataPath = sandbox.Root }));
@@ -140,7 +140,7 @@ public sealed class StageTests
             Assert.Equal(43, restarted.NextTelegramJob()!.Message.MessageId);
             Assert.Equal("unknown", restarted.Snapshot().Orders.Last().SendStatus);
             Assert.Throws<PilotException>(() => restarted.QueueInstruction(BaselineTests.OwnerAccount, restarted.Snapshot().Orders.Last().Id));
-            Assert.False(restarted.StartDelivery(2, -1201));
+            Assert.All(restarted.Snapshot().Entries, entry => Assert.True(entry.Quarantined));
             Assert.Null(restarted.AddIncoming(-1201, 43, 101, "text", "replay", DateTimeOffset.UtcNow, null, null, "", null, 19));
         }
         using var db = new StoreDb(sandbox.Connection);
@@ -157,7 +157,7 @@ public sealed class StageTests
             Assert.Equal(3, rolledBack.Snapshot().Bindings.Count);
             Assert.Equal(21, rolledBack.TelegramOffset); Assert.Equal(1, rolledBack.TelegramQueueCount);
             Assert.Equal("unknown", rolledBack.Snapshot().Orders.Last().SendStatus);
-            Assert.Throws<PilotException>(() => rolledBack.QueueInstruction(BaselineTests.OwnerAccount, 1)); Assert.False(rolledBack.StartDelivery(2, -1201));
+            Assert.Throws<PilotException>(() => rolledBack.QueueInstruction(BaselineTests.OwnerAccount, 1)); Assert.All(rolledBack.Snapshot().Entries, entry => Assert.True(entry.Quarantined));
         }
         Assert.Equal(original, File.ReadAllBytes(snapshot));
     }

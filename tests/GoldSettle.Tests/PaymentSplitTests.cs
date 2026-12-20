@@ -205,7 +205,7 @@ public sealed partial class BaselineTests
         {
             Assert.Equal(approved, restarted.ReadSplit(OwnerAccount, approved.PaymentId));
             using var copy = new StoreDb(db.Connection);
-            Assert.Equal(11, copy.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(RuntimeStore.CurrentSchemaVersion, copy.Checkpoints.Single().SchemaVersion);
             Assert.Equal(2, copy.Inbox.Count());
             Assert.Equal(SplitOrdinary, Assert.Single(copy.Orders).AmountIrr);
             Assert.Equal(0, Assert.Single(copy.Orders).PaidIrr);

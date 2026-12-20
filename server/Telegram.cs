@@ -120,22 +120,6 @@ sealed class Telegram
         return result.GetProperty("message_id").GetInt64();
     }
 
-    internal async Task Deliver(Pilot pilot, Delivery delivery, long chat, CancellationToken ct)
-    {
-        if (!pilot.StartDelivery(delivery.Entry.MessageId, chat))
-            throw new PilotException("ارسال این نتیجه انجام شده یا نیاز به بررسی دارد.");
-        try
-        {
-            var id = await Say(chat, $"تسویه ماک GS-{delivery.Order.Id}\nمبلغ: {delivery.Entry.Amount:N0} تومان\n" +
-                $"شماره اسناد: {delivery.Entry.DebtDoc} و {delivery.Entry.CreditDoc}", ct);
-            pilot.DeliveryState(delivery.Entry.MessageId, chat, id, "sent");
-        }
-        catch (TelegramFailure error)
-        {
-            pilot.DeliveryState(delivery.Entry.MessageId, chat, null, error.Definite ? "pending" : "unknown");
-            throw new PilotException($"نتیجه ارسال تأیید نشد. {error.Message}");
-        }
-    }
 }
 
 sealed class MessageReader

@@ -98,8 +98,9 @@ sealed partial class Pilot
             var share = reservation?.Shares.SingleOrDefault(item => item.OrderId == order.Id);
             if (reservation is null || share is null || share.AmountIrr != order.StoredAmountIrr ||
                 share.ChatId != order.PayerChat || share.Binding != order.PayerBinding || share.Payer != order.Payer ||
-                order.Paid != 0 || share.ReleasedIrr != 0 || share.Verified is { Length: > 0 } ||
+                order.StoredPaidIrr != 0 || share.ReleasedIrr != 0 || share.Verified is { Length: > 0 } ||
                 state.Entries.Any(entry => entry.OrderId == id) ||
+                state.PaymentClaims.Any(claim => claim.OrderId == id && claim.Invalidation?.CapacityReleased != true) ||
                 state.Messages.Any(row => row.OrderId == id || row.Reviews?.Any(review => review.OrderId == id) == true))
                 throw new PilotException("رزرو یا شواهد پرداخت نیاز به تطبیق دارد. ظرفیت همچنان نگه داشته شد.");
 

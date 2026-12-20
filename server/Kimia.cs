@@ -6,9 +6,9 @@ sealed record KimiaSnapshot(string Customer, KimiaDue Due, long? CashIrr, decima
 
 sealed record KimiaDocumentPair(string OperationKey, long AmountIrr, string Payer, string Receiver,
     string RefA, string RefB, long Version, string? OriginalKey = null);
-enum KimiaOutcome { VerifiedPair, NotFound, Conflict }
+enum KimiaOutcome { VerifiedPair, NotFound, Conflict, Partial, Unknown }
 sealed record KimiaResult(KimiaOutcome Outcome, KimiaDocumentPair? Pair = null);
-sealed record KimiaChange(long Version, KimiaSnapshot? Snapshot, KimiaDocumentPair? Pair);
+sealed record KimiaChange(long Version, KimiaSnapshot? Snapshot, KimiaDocumentPair? Pair, KimiaDocumentPair? PartialPair = null);
 sealed record KimiaChangePage(long Cursor, IReadOnlyList<KimiaChange> Items);
 
 interface IKimiaBalances
@@ -26,6 +26,12 @@ interface IKimiaLookup
 {
     KimiaResult Lookup(string operationKey);
     KimiaResult LookupReference(string reference);
+}
+
+// Completion is optional. The adapter verifies its own evidence before adding a missing reference.
+interface IKimiaPosting : IKimiaDocuments, IKimiaLookup
+{
+    KimiaResult Complete(KimiaDocumentPair partial);
 }
 
 interface IKimiaChanges

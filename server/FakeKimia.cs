@@ -2,7 +2,7 @@ using System.Text.Json;
 
 // Synthetic filesystem namespace. It is intentionally independent of PilotState,
 // the live worker and the transactional store. One writer owns a namespace.
-sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaChanges, IDisposable
+sealed class FakeKimia : IKimiaBalances, IKimiaPosting, IKimiaChanges, IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly object gate = new();
@@ -89,6 +89,9 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
             if (FindOperation(paymentKey) is { } prior)
                 return prior.OriginalKey is null && prior.AmountIrr == amountIrr && prior.Payer == payer && prior.Receiver == receiver
                     ? Found(prior) : new(KimiaOutcome.Conflict);
+            if (FindPartial(paymentKey) is { } partial)
+                return partial.AmountIrr == amountIrr && partial.Payer == payer && partial.Receiver == receiver
+                    ? new(KimiaOutcome.Partial, partial) : new(KimiaOutcome.Conflict);
             return CommitPair(paymentKey, amountIrr, payer, receiver, null);
         }
     }
@@ -102,8 +105,10 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
             EnsureOpen();
             if (FindOperation(correctionKey) is { } prior)
                 return prior.OriginalKey == originalKey ? Found(prior) : new(KimiaOutcome.Conflict);
+            if (FindPartial(correctionKey) is { } partial)
+                return partial.OriginalKey == originalKey ? new(KimiaOutcome.Partial, partial) : new(KimiaOutcome.Conflict);
             if (FindOperation(originalKey) is not { } original) return new(KimiaOutcome.NotFound);
-            if (original.OriginalKey is not null || journal.Exists(x => x.Pair?.OriginalKey == originalKey))
+            if (original.OriginalKey is not null || journal.Exists(x => x.Pair?.OriginalKey == originalKey || x.PartialPair?.OriginalKey == originalKey))
                 return new(KimiaOutcome.Conflict);
             // Correlate with the original normalized input. No vendor direction is inferred.
             return CommitPair(correctionKey, original.AmountIrr, original.Payer, original.Receiver, originalKey);
@@ -116,7 +121,8 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
         lock (gate)
         {
             EnsureOpen();
-            return Found(FindOperation(operationKey));
+            return FindOperation(operationKey) is { } pair ? Found(pair) :
+                FindPartial(operationKey) is { } partial ? new(KimiaOutcome.Partial, partial) : Found(null);
         }
     }
 
@@ -126,7 +132,22 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
         lock (gate)
         {
             EnsureOpen();
-            return Found(journal.Find(x => x.Pair is { } pair && (pair.RefA == reference || pair.RefB == reference))?.Pair);
+            return journal.Find(x => x.Pair is { } pair && (pair.RefA == reference || pair.RefB == reference))?.Pair is { } match
+                ? Found(match) : journal.Find(x => x.PartialPair?.RefA == reference)?.PartialPair is { } partial
+                ? new(KimiaOutcome.Partial, partial) : Found(null);
+        }
+    }
+
+    public KimiaResult Complete(KimiaDocumentPair partial)
+    {
+        lock (gate)
+        {
+            EnsureOpen();
+            if (FindPartial(partial.OperationKey) != partial) return new(KimiaOutcome.Conflict);
+            if (FindOperation(partial.OperationKey) is { } prior) return Found(prior);
+            var pair = partial with { RefB = Reference(partial.Version) + "-B", Version = NextVersion };
+            Append(new(pair.Version, null, pair));
+            return Found(pair);
         }
     }
 
@@ -152,6 +173,8 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
 
     private long NextVersion => journal.Count + 1L;
     private KimiaDocumentPair? FindOperation(string key) => journal.Find(x => x.Pair?.OperationKey == key)?.Pair;
+    private KimiaDocumentPair? FindPartial(string key) => journal.Find(x => x.PartialPair?.OperationKey == key)?.PartialPair;
+    private string Reference(long version) => FormattableString.Invariant($"{referencePrefix}-{version:D8}");
     private static KimiaResult Found(KimiaDocumentPair? pair) =>
         pair is null ? new(KimiaOutcome.NotFound) : new(KimiaOutcome.VerifiedPair, pair);
 
@@ -161,8 +184,13 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
         nextTimeout = FakeKimiaTimeout.None;
         if (timeout == FakeKimiaTimeout.BeforeCommit) throw new TimeoutException("Fake Kimia acknowledgement timed out.");
         var version = NextVersion;
-        var reference = FormattableString.Invariant($"{referencePrefix}-{version:D8}");
+        var reference = Reference(version);
         var pair = new KimiaDocumentPair(key, amountIrr, payer, receiver, $"{reference}-A", $"{reference}-B", version, originalKey);
+        if (timeout == FakeKimiaTimeout.AfterFirstReference)
+        {
+            Append(new(version, null, null, pair with { RefB = "" }));
+            throw new TimeoutException("Fake Kimia acknowledgement timed out.");
+        }
         Append(new(version, null, pair));
         if (timeout == FakeKimiaTimeout.AfterCommit) throw new TimeoutException("Fake Kimia acknowledgement timed out.");
         return Found(pair);
@@ -170,28 +198,42 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
 
     private void ValidateJournal()
     {
-        HashSet<string> operationKeys = new(StringComparer.Ordinal);
-        HashSet<string> references = new(StringComparer.Ordinal);
+        var operationKeys = new HashSet<string>(StringComparer.Ordinal);
+        var references = new HashSet<string>(StringComparer.Ordinal);
+        var partials = new Dictionary<string, KimiaDocumentPair>(StringComparer.Ordinal);
         for (var index = 0; index < journal.Count; index++)
         {
             var change = journal[index];
-            if (change is null || change.Version != index + 1L || (change.Snapshot is null) == (change.Pair is null))
+            if (change is null || change.Version != index + 1L ||
+                (change.Snapshot is null ? 0 : 1) + (change.Pair is null ? 0 : 1) + (change.PartialPair is null ? 0 : 1) != 1)
                 throw new InvalidDataException("Invalid fake Kimia change.");
             if (change.Snapshot is { } snapshot && snapshot.Version != change.Version)
                 throw new InvalidDataException("Invalid fake Kimia snapshot version.");
-            if (change.Pair is { } pair && (pair.Version != change.Version || pair.AmountIrr <= 0 ||
+            if ((change.Pair ?? change.PartialPair) is not { } pair) continue;
+
+            if (pair.Version != change.Version || pair.AmountIrr <= 0 ||
                 string.IsNullOrWhiteSpace(pair.OperationKey) || string.IsNullOrWhiteSpace(pair.Payer) || string.IsNullOrWhiteSpace(pair.Receiver) ||
-                string.IsNullOrWhiteSpace(pair.RefA) || string.IsNullOrWhiteSpace(pair.RefB) ||
-                !operationKeys.Add(pair.OperationKey) || !references.Add(pair.RefA) || !references.Add(pair.RefB)))
+                string.IsNullOrWhiteSpace(pair.RefA))
+                throw new InvalidDataException("Invalid fake Kimia document references.");
+            if (change.PartialPair is not null)
+            {
+                if (pair.RefB != "" || !operationKeys.Add(pair.OperationKey) || !references.Add(pair.RefA))
+                    throw new InvalidDataException("Invalid fake Kimia first reference.");
+                partials.Add(pair.OperationKey, pair);
+            }
+            else if (string.IsNullOrWhiteSpace(pair.RefB) || !references.Add(pair.RefB) ||
+                (partials.Remove(pair.OperationKey, out var partial)
+                    ? partial != (pair with { Version = partial.Version, RefB = "" })
+                    : !operationKeys.Add(pair.OperationKey) || !references.Add(pair.RefA)))
                 throw new InvalidDataException("Invalid fake Kimia document pair.");
         }
     }
 
-    // A readable JSON array alone is not authoritative. Check the persisted
-    // synthetic contract, including namespace-bound opaque references and links.
+    // Only the fake adapter knows how to validate its namespace and partial journal.
     private void ValidateAuthoritativeJournal()
     {
         var prior = new Dictionary<string, KimiaDocumentPair>(StringComparer.Ordinal);
+        var partials = new Dictionary<string, KimiaDocumentPair>(StringComparer.Ordinal);
         var corrected = new HashSet<string>(StringComparer.Ordinal);
         foreach (var change in journal)
         {
@@ -206,14 +248,17 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
                     throw new InvalidDataException("Invalid authoritative fake Kimia snapshot.");
                 continue;
             }
-            var pair = change.Pair!; // The structural check already validated presence and uniqueness.
-            var reference = FormattableString.Invariant($"{referencePrefix}-{pair.Version:D8}");
-            if (pair.RefA != reference + "-A" || pair.RefB != reference + "-B" ||
+
+            var pair = (change.Pair ?? change.PartialPair)!;
+            var partial = partials.GetValueOrDefault(pair.OperationKey);
+            var reference = Reference(partial?.Version ?? pair.Version);
+            if (pair.RefA != reference + "-A" || pair.RefB != (change.PartialPair is null ? reference + "-B" : "") ||
                 pair.OriginalKey is { } original && (!prior.TryGetValue(original, out var payment) ||
-                    payment.OriginalKey is not null || !corrected.Add(original) || payment.AmountIrr != pair.AmountIrr ||
+                    payment.OriginalKey is not null || partial is null && !corrected.Add(original) || payment.AmountIrr != pair.AmountIrr ||
                     payment.Payer != pair.Payer || payment.Receiver != pair.Receiver))
-                throw new InvalidDataException("Invalid authoritative fake Kimia pair.");
-            prior.Add(pair.OperationKey, pair);
+                throw new InvalidDataException("Invalid authoritative fake Kimia references.");
+            if (change.PartialPair is not null) partials.Add(pair.OperationKey, pair);
+            else prior.Add(pair.OperationKey, pair);
         }
     }
 
@@ -248,4 +293,4 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
     }
 }
 
-enum FakeKimiaTimeout { None, BeforeCommit, AfterCommit }
+enum FakeKimiaTimeout { None, BeforeCommit, AfterCommit, AfterFirstReference }

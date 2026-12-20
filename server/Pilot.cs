@@ -12,7 +12,7 @@ sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string 
     string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null, ReceiptReading[]? ReceiptReadings = null, ReviewCase[]? Reviews = null);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
     int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false, int? ReceiveRequestId = null, int? AccountVersion = null, bool NotificationReviewPending = false, long? AllocationAmountIrr = null, Guid? AllocationPlanId = null,
-    long? QueuedBy = null, InstructionCancellation? Cancellation = null)
+    long? QueuedBy = null, InstructionCancellation? Cancellation = null, long? PaidAmountIrr = null)
 {
     public string InstructionStatus => Cancellation is { } cancellation
         ? cancellation.VerifiedAt is null ? "cancellationPending" : "cancelled"
@@ -20,6 +20,10 @@ sealed record Order(int Id, string Receiver, string Payer, string Day, long Amou
     internal bool MayHaveReachedPayer => SendStatus is "sent" or "confirmed" or "sending" or "unknown";
     internal bool MatchesInstructionReply(long reply) => TelegramMessage == reply || Cancellation?.NoticeMessage == reply;
     internal long StoredAmountIrr => AllocationAmountIrr ?? StoreUnits.ToIrr(Amount);
+    internal long StoredPaidIrr => PaidAmountIrr ?? StoreUnits.ToIrr(Paid);
+    public string? PaidToman => PaidAmountIrr is long irr ? (irr / 10m).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+    public string? RemainingToman => PaidAmountIrr is long ? ((StoredAmountIrr - StoredPaidIrr) / 10m)
+        .ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
     public string? AllocationToman => AllocationAmountIrr is long irr ? (irr / 10m).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
 }
 sealed record Entry(int MessageId, int OrderId, string Bank, string Method, string Reference, string Day, long Amount,
@@ -45,6 +49,8 @@ sealed record PilotState
     public List<DateOnly> ReminderDays { get; init; } = [];
     public List<TimingCase> TimingCases { get; init; } = [];
     public List<PaymentClaim> PaymentClaims { get; init; } = [];
+    public List<PostingOperation> Postings { get; init; } = [];
+    public List<NonPaymentReport> NonPaymentReports { get; init; } = [];
     public List<ExtraLedgerItem> ExtraLedger { get; init; } = [];
     public List<Order> Orders { get; init; } = [];
     public List<Entry> Entries { get; init; } = [];
@@ -54,7 +60,6 @@ sealed record PilotState
     public List<TelegramWork> MediaReferences { get; init; } = [];
     public List<TelegramWork> PendingTelegram { get; init; } = [];
 }
-sealed record Delivery(Order Order, Entry Entry);
 
 sealed partial class Pilot : IDisposable
 {
@@ -75,7 +80,7 @@ sealed partial class Pilot : IDisposable
     internal string? OwnerCode { get; private set; }
     internal string DataPath { get; }
 
-    public Pilot(PilotSettings settings, TimeProvider? clock = null, IKimiaBalances? balances = null)
+    public Pilot(PilotSettings settings, TimeProvider? clock = null, IKimiaBalances? balances = null, IKimiaPosting? posting = null)
     {
         settings.ValidateStaff();
         matching = settings.PaymentMatching;
@@ -90,6 +95,8 @@ sealed partial class Pilot : IDisposable
         instructionDispatchEnabled = settings.InstructionDispatchEnabled;
         configuredCustomers = Customers.Concat(settings.AllocationCustomers).ToHashSet(StringComparer.Ordinal);
         this.balances = balances;
+        this.posting = posting;
+        mockPostingEnabled = settings.MockPostingEnabled;
         receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled;
         receiveBanks = settings.ReceiveBanks;
         reviewPolicy = settings.ReviewQueue;
@@ -351,6 +358,8 @@ sealed partial class Pilot : IDisposable
         {
             var copy = Clone(state);
             copy.PaymentClaims.Clear();
+            copy.Postings.Clear();
+            copy.NonPaymentReports.Clear();
             for (var index = 0; index < copy.Orders.Count; index++)
             {
                 var order = copy.Orders[index];
@@ -881,43 +890,6 @@ sealed partial class Pilot : IDisposable
                 }
                 Log("order_delivery", order.PayerChat, message, status);
             });
-        }
-    }
-
-    internal Delivery GetDelivery(int id)
-    {
-        lock (gate)
-        {
-            var entry = state.Entries.FirstOrDefault(x => x.MessageId == id)
-                ?? throw new PilotException("دو سند ماک برای این فیش پیدا نشد.");
-            return new Delivery(state.Orders[entry.OrderId - 1], entry);
-        }
-    }
-
-    internal bool StartDelivery(int id, long chat)
-    {
-        lock (gate)
-        {
-            var i = state.Entries.FindIndex(x => x.MessageId == id && !x.Quarantined && x.Delivery == "pending");
-            if (i < 0) return false;
-            var order = state.Orders[state.Entries[i].OrderId - 1];
-            if (state.Entries[i].EvidenceChanged || order.EvidenceChanged || order.ReceiverChat != chat || !Bound(chat, order.Receiver, order.ReceiverBinding) ||
-                order.PayerChat is not long payer || !Bound(payer, order.Payer, order.PayerBinding)) return false;
-            state.Entries[i] = state.Entries[i] with { Delivery = "sending" };
-            Save();
-            return true;
-        }
-    }
-
-    internal void DeliveryState(int id, long? chat, long? message, string status)
-    {
-        lock (gate)
-        {
-            var i = state.Entries.FindIndex(x => x.MessageId == id);
-            if (state.Entries[i].Quarantined) throw new PilotException("سوابق قرنطینه قابل ارسال نیستند.");
-            state.Entries[i] = state.Entries[i] with { Delivery = status };
-            Log("receipt_delivery", chat, message, status);
-            Save();
         }
     }
 

@@ -351,7 +351,7 @@ sealed partial class Pilot
 }
 
 // Read the isolated fake on demand so a damaged or unavailable journal cannot stop inbox startup.
-sealed class PolicyFakeBalances(PilotSettings settings, TimeProvider clock) : IKimiaBalances, IKimiaLookup
+sealed class PolicyFakeBalances(PilotSettings settings, TimeProvider clock) : IKimiaBalances, IKimiaPosting
 {
     private const string JournalNamespace = "S13";
     private readonly object reads = new();
@@ -367,6 +367,12 @@ sealed class PolicyFakeBalances(PilotSettings settings, TimeProvider clock) : IK
 
     public KimiaResult Lookup(string operationKey) => ReadLookup(fake => fake.Lookup(operationKey));
     public KimiaResult LookupReference(string reference) => ReadLookup(fake => fake.LookupReference(reference));
+
+    public KimiaResult Submit(string paymentKey, long amountIrr, string payer, string receiver) =>
+        ReadLookup(fake => fake.Submit(paymentKey, amountIrr, payer, receiver));
+    public KimiaResult Correct(string correctionKey, string originalKey) =>
+        ReadLookup(fake => fake.Correct(correctionKey, originalKey));
+    public KimiaResult Complete(KimiaDocumentPair partial) => ReadLookup(fake => fake.Complete(partial));
 
     private KimiaResult ReadLookup(Func<FakeKimia, KimiaResult> query)
     {

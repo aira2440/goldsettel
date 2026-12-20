@@ -16,7 +16,8 @@ internal static class StoreUnits
         Amount = row.AllocationPlanId is not null ? row.AmountIrr / 10 : ToToman(row.AmountIrr),
         AllocationPlanId = row.AllocationPlanId,
         AllocationAmountIrr = row.AllocationPlanId is not null ? row.AmountIrr : null,
-        Paid = ToToman(row.PaidIrr),
+        Paid = row.AllocationPlanId is not null ? row.PaidIrr / 10 : ToToman(row.PaidIrr),
+        PaidAmountIrr = evidence.PaidAmountIrr is not null ? row.PaidIrr : null,
         Quarantined = includeQuarantine ? row.Quarantined : evidence.Quarantined,
         SendStatus = includeQuarantine && row.Quarantined ? "held" : evidence.SendStatus
     };
@@ -203,7 +204,7 @@ internal static class LegacyStage
         // The entire prior pilot used fake Kimia entries, including Telegram mode.
         // Keep the original values and references, never create active obligations/outgoing jobs from them.
         db.Orders.AddRange(state.Orders.Select(x => new StoreOrder { Id = x.Id, InboxId = x.SourceId, AllocationPlanId = x.AllocationPlanId,
-            AmountIrr = x.StoredAmountIrr, PaidIrr = StoreUnits.ToIrr(x.Paid), Quarantined = true,
+            AmountIrr = x.StoredAmountIrr, PaidIrr = x.StoredPaidIrr, Quarantined = true,
             Evidence = Encode(x with { Amount = 0, Paid = 0 }) }));
         db.Entries.AddRange(state.Entries.Select(x => new StoreEntry { InboxId = x.MessageId, OrderId = x.OrderId,
             AmountIrr = StoreUnits.ToIrr(x.Amount), Reference = x.Reference, Quarantined = true, Evidence = Encode(x with { Amount = 0 }) }));
@@ -213,7 +214,8 @@ internal static class LegacyStage
             .Concat(state.Orders.Where(x => x.Cancellation is { NoticeStatus: not "unneeded" })
                 .Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}:cancel", OrderId = x.Id, Quarantined = true, Status = "held" }))
             .Concat(state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId, Quarantined = true, Status = "held" }))
-            .Concat(state.DayNotices.Select(x => new StoreOutbox { BusinessKey = x.Key, Quarantined = true, Status = "held" })));
+            .Concat(state.DayNotices.Select(x => new StoreOutbox { BusinessKey = x.Key, Quarantined = true, Status = "held" }))
+            .Concat(RuntimeStore.PostingOutbox(state, quarantine: true)));
         // The old cursor does not prove which update IDs were observed. Never fabricate them.
         if (state.TelegramEnvelopes.Count > 0)
         {
@@ -224,13 +226,13 @@ internal static class LegacyStage
         var counts = Encode(new { customers = db.Customers.Local.Count, channels = db.Channels.Local.Count,
             members = db.Members.Local.Count, inbox = state.Messages.Count, attachments = attachments.Count, orders = state.Orders.Count,
             entries = state.Entries.Count, audit = state.Activity.Count, jobs = state.PendingTelegram.Count, outbox = db.Outbox.Local.Count,
-            reservedIrr = state.Orders.Sum(x => x.StoredAmountIrr), paidIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Paid)) });
+            reservedIrr = state.Orders.Sum(x => x.StoredAmountIrr), paidIrr = state.Orders.Sum(x => x.StoredPaidIrr) });
         db.Checkpoints.Add(new() { SchemaVersion = RuntimeStore.CurrentSchemaVersion, SourceSha256 = hash, AttachmentLinksSha256 = linksHash, Counts = counts,
             MediaProjection = Encode(state.MediaReferences),
             SecurityProjection = JsonSerializer.Serialize(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations,
                 state.DayClosures, state.DayNotices.Select(x =>
                     x.Status is "queued" or "sending" ? x with { Status = "held" } : x).ToList(),
-                state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims), Json),
+                state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();

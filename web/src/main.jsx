@@ -4,6 +4,15 @@ import './style.css';
 
 const fa = new Intl.NumberFormat('fa-IR');
 const money = n => fa.format(n) + ' تومان';
+function tomanToIrr(toman) {
+  const [whole, fraction='0'] = String(toman).split('.');
+  return BigInt(whole)*10n + BigInt(fraction);
+}
+function displayIrrInToman(irr) {
+  const remainder = irr%10n;
+  const fraction = remainder===0n ? '' : '٫'+fa.format(remainder);
+  return fa.format(irr/10n)+fraction+' تومان';
+}
 const labels = {
   account:'معرفی حساب', receipt:'فیش', increase:'افزایش مبلغ', cancel:'لغو / توقف',
   unclear:'نیاز به تفسیر', ordinary:'پیام عادی', received:'دریافت‌شده', ignored:'بدون اقدام مالی',
@@ -170,9 +179,10 @@ function App() {
   const requestDispatchBlocked = order => order.receiveRequestId!=null &&
     !state.receiveRequests?.some(request=>request.id===order.receiveRequestId && request.status==='approved' &&
       request.accounts.at(-1)?.version===order.accountVersion);
-  const orderTotal = state.orders.reduce((sum,item) => sum + Number(item.instructionStatus==='cancelled' ? 0 : item.allocationToman ?? item.amount), 0);
+  const orderTotal = state.orders.reduce((sum,item) => sum + (item.instructionStatus==='cancelled' ? 0n :
+    tomanToIrr(item.allocationToman ?? item.amount)), 0n);
   const customerCodes = data.customerCodes ?? ["12","21"];
-  const paid = state.orders.reduce((sum,item) => sum + item.paid, 0);
+  const paid = state.orders.reduce((sum,item) => sum + tomanToIrr(item.paidToman ?? item.paid), 0n);
   const actions = {inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
   if (data.role==='accountant') {delete actions.reviews;delete actions.requests;delete actions.settlement;}
   if (data.role && data.role!=='owner') {delete actions.groups;delete actions.activity;}
@@ -193,8 +203,8 @@ function App() {
       <div className="metrics">
         <article><span>گروه‌های متصل</span><strong>{fa.format(state.groups.length)} از {fa.format(customerCodes.length)}</strong></article>
         <article><span>پیام‌های نیازمند رسیدگی</span><strong>{fa.format(state.messages.filter(x=>['received','review','late','extra'].includes(x.status)).length)}</strong></article>
-        <article><span>{state.orders.some(x=>x.quarantined)?'مانده ماک به همراه سوابق قرنطینه':'مانده دستورها'}</span><strong>{money(orderTotal-paid)}</strong></article>
-        <article><span>{state.entries.some(x=>x.quarantined)?'تسویه ماک به همراه سوابق قرنطینه':'تسویه ماک'}</span><strong>{money(paid)}</strong></article>
+        <article><span>{state.orders.some(x=>x.quarantined)?'مانده ماک به همراه سوابق قرنطینه':'مانده دستورها'}</span><strong>{displayIrrInToman(orderTotal-paid)}</strong></article>
+        <article><span>{state.entries.some(x=>x.quarantined)?'تسویه ماک به همراه سوابق قرنطینه':'تسویه ماک'}</span><strong>{displayIrrInToman(paid)}</strong></article>
       </div>
       {refreshError && <p className="error" role="alert">{refreshError}</p>}
       {(health.lastSafeError ?? health.error) && <p className="error" role="alert">دریافت تلگرام · {health.lastSafeError ?? health.error}</p>}
@@ -249,14 +259,13 @@ function App() {
         {state.orders.length ? <Table head={['دستور','پرداخت‌کننده','معرفی‌کننده','سررسید','سهم رزرو','مانده','ارسال']}>
           {[...state.orders].reverse().map(item=><tr key={item.id}><td><bdi>GS-{item.id}</bdi></td><td>{item.payer}</td>
           <td>{item.receiver}</td><td>{item.day}</td><td>{item.allocationToman ? item.allocationToman+' تومان' : money(item.amount)}</td>
-          <td>{item.instructionStatus==='cancelled' ? money(0) : item.allocationToman && !item.paid ? item.allocationToman+' تومان' : money(Number(item.allocationToman ?? item.amount)-item.paid)}</td>
+          <td>{item.instructionStatus==='cancelled' ? money(0) : item.remainingToman!=null ? item.remainingToman+' تومان' : item.allocationToman && !item.paid ? item.allocationToman+' تومان' : money(Number(item.allocationToman ?? item.amount)-item.paid)}</td>
           <td><InstructionActions order={item} canOwn={canOwn} enabled={data.instructionDispatchEnabled} busy={busy}
             blocked={requestDispatchBlocked(item)} post={post}/></td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
         {!!state.entries.length && <><div className="panel-head"><h2>اسناد ماک</h2></div>
           <Table head={['پیام','کاهش بدهی','کاهش طلب','مبلغ','برگشت نتیجه']}>
           {state.entries.map(item=><tr key={item.messageId}><td>#{item.messageId}</td><td><bdi>{item.debtDoc}</bdi> · {item.debtor}</td><td><bdi>{item.creditDoc}</bdi> · {item.creditor}</td>
-            <td>{money(item.amount)}</td><td>{item.evidenceChanged ? 'نیاز به بازبینی فیش' : item.quarantined ? 'قرنطینه · غیرقابل ارسال' : state.orders.find(order=>order.id===item.orderId)?.receiverChat ?
-            <><Tag value={item.delivery}/>{canOwn && item.delivery==='pending' && <Button disabled={busy} onClick={()=>post('deliver',{messageId:item.messageId},'خلاصه به گروه معرفی‌کننده ارسال شد.')}>ارسال خلاصه</Button>}</>:'آفلاین'}</td></tr>)}</Table></>}
+            <td>{money(item.amount)}</td><td>{item.evidenceChanged ? 'نیاز به بازبینی فیش' : item.quarantined ? 'قرنطینه · غیرقابل ارسال' : 'سابقهٔ تاریخی'}</td></tr>)}</Table></>}
       </section>}
       {tab==='groups' && <section className="panel"><div className="panel-head"><div><h2>اتصال گروه‌ها</h2><p>اتصال بر پایه کد مشتری و شناسه ثابت گروه است.</p></div><span className="tag">{state.owner?'اپراتور ثبت شده':'اپراتور ثبت نشده'}</span></div>
         <div className="padded">{!state.owner && <p className="note">در حالت تلگرام، فرمان خصوصی اپراتور را از پنجره اجرا بگیرید.</p>}
@@ -724,7 +733,43 @@ function SettlementDay({headers,post,busy,openRow}) {
   </section>;
 }
 
-const splitLabels = {split_proposed:'در انتظار تأیید تقسیم',split_approved:'تقسیم تأیید شده',
+const postingLabels = {
+  ready:'آمادهٔ ثبت',submitted:'در انتظار استعلام دو مرجع',partial:'ثبت ناقص',unknown:'نتیجهٔ نامعلوم',
+  verified:'دو مرجع تأیید شد',correctiveReview:'نیاز به تطبیق مالی'
+};
+const postingReasons = {
+  posting_stopped:'ثبت مالی متوقف است',eligibility_changed:'شرایط پرداخت تغییر کرده است',
+  unverified_readback:'مراجع یا اطلاعات مالی تطبیق ندارند',lookup_unresolved:'استعلام قطعی در دسترس نیست',
+  acknowledgement_unresolved:'پاسخ ثبت نامعلوم است',fresh_balance_required:'ماندهٔ تازه لازم است',
+  balance_insufficient:'ماندهٔ قابل استفاده کافی نیست',explicit_restriction:'شرط صریح مدیر اعمال شد',
+  evidence_changed:'مدرک تغییر کرده است'
+};
+
+function PostingReview({item,submit,busy}) {
+  return (item.postings??[]).map(posting=><section className="entryform" key={posting.paymentId}>
+    <h4>ثبت مالی ماک · {postingLabels[posting.state]}</h4>
+    {posting.reason && <p>{postingReasons[posting.reason]??reviewLabel(posting.reason)}</p>}
+    <p>مبلغ {fa.format(BigInt(posting.amountIrr))} ریال{posting.openIrr!=null &&
+      <> · ماندهٔ باز {fa.format(BigInt(posting.openIrr))} ریال</>}</p>
+    <p>مرجع اول <bdi>{posting.refA??'—'}</bdi> · مرجع دوم <bdi>{posting.refB??'—'}</bdi></p>
+    <p>وصول مستقل بانک {reviewLabel(posting.collectionStatus)}</p>
+    {posting.correctionState && <div>
+      <p>عدم واریز گزارش شده · اصلاح مالی {postingLabels[posting.correctionState]}</p>
+      {posting.correctionReason && <p>{postingReasons[posting.correctionReason]??reviewLabel(posting.correctionReason)}</p>}
+      <p>مراجع اصلاح <bdi>{posting.correctionRefA??'—'}</bdi> · <bdi>{posting.correctionRefB??'—'}</bdi></p>
+    </div>}
+    {posting.canReport && <form onSubmit={event=>{
+      event.preventDefault();
+      const reason=new FormData(event.currentTarget).get('reason');
+      void submit('payments/'+posting.paymentId+'/non-payment',{reason},'گزارش عدم واریز ثبت نشد.');
+    }}>
+      <label>دلیل گزارش عدم واریز<input name="reason" required maxLength={500}/></label>
+      <Button type="submit" disabled={busy}>ثبت گزارش عدم واریز</Button>
+    </form>}
+  </section>);
+}
+
+const splitLabels = {verified:'دو مرجع تأیید شد',split_proposed:'در انتظار تأیید تقسیم',split_approved:'تقسیم تأیید شده',
   split_held:'متوقف برای بررسی',non_payment_reported:'عدم واریز گزارش شده',no_ordinary:'بدون مبلغ عادی'};
 
 function SplitReview({item,submit,busy}) {
@@ -849,21 +894,21 @@ function ReviewQueue({headers,state,initialMessage,download}) {
     finally {await load(filter);setBusy(false);}
   }
 
-  const splitRetry = useRef(null);
-  async function submitSplit(path,command) {
+  const paymentRetry = useRef(null);
+  async function submitPaymentAction(path,command,errorMessage='عملیات تقسیم انجام نشد.') {
     setBusy(true);setError('');++loaded.current;
     const payload = JSON.stringify(command);
-    if(splitRetry.current?.path!==path || splitRetry.current?.payload!==payload)
-      splitRetry.current={path,payload,key:crypto.randomUUID()};
+    if(paymentRetry.current?.path!==path || paymentRetry.current?.payload!==payload)
+      paymentRetry.current={path,payload,key:crypto.randomUUID()};
     try {
       const result = await fetch('/api/'+path,{method:'POST',
         headers:{...headers,'Content-Type':'application/json'},
-        body:JSON.stringify({...command,key:splitRetry.current.key})});
+        body:JSON.stringify({...command,key:paymentRetry.current.key})});
       if(!result.ok) {
         const problem = await result.json().catch(()=>({}));
-        throw new Error(problem.error||'عملیات تقسیم انجام نشد.');
+        throw new Error(problem.error||errorMessage);
       }
-      splitRetry.current=null;
+      paymentRetry.current=null;
     } catch(problem) {setError(problem.message);}
     finally {await load(filter);setBusy(false);}
   }
@@ -927,7 +972,8 @@ function ReviewQueue({headers,state,initialMessage,download}) {
                 <td>{bank??'—'}</td><td><bdi>{amount??'—'}</bdi></td><td><bdi>{day??'—'}</bdi></td><td><bdi>{identifier??'—'}</bdi></td></tr>)}
           </Table>}
         </div>}
-        <SplitReview item={item} submit={submitSplit} busy={busy}/>
+        <PostingReview item={item} submit={submitPaymentAction} busy={busy}/>
+        <SplitReview item={item} submit={submitPaymentAction} busy={busy}/>
         {source?.receiptReadings?.length>0 && <ReceiptDetails readings={source.receiptReadings}/>}
         <p>نام در اصل <bdi>{item.originalDepositor??'نامشخص'}</bdi> · نام فعلی <bdi>{item.depositor??'نامشخص'}</bdi></p>
         <p>تأیید انسانی {item.depositorApproval ? <><bdi>{item.depositorApproval.actor}</bdi> · {currentTime(item.depositorApproval.at)} · {item.depositorApproval.source}</> : 'ثبت نشده'}</p>

@@ -8,7 +8,8 @@ sealed record BindingVersion(long ChatId, string Customer, int Version, long Act
 sealed record LinkChallenge(string Customer, long ChatId, long Actor, DateTimeOffset Expires);
 sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Groups, List<ReceiveRequest>? ReceiveRequests = null, List<ManagerPolicy>? Policies = null, List<AllocationReservation>? Allocations = null,
     List<DayClosure>? DayClosures = null, List<DayNotice>? DayNotices = null, List<DateOnly>? ReminderDays = null,
-    List<TimingCase>? TimingCases = null, List<ExtraLedgerItem>? ExtraLedger = null, List<PaymentClaim>? PaymentClaims = null);
+    List<TimingCase>? TimingCases = null, List<ExtraLedgerItem>? ExtraLedger = null, List<PaymentClaim>? PaymentClaims = null,
+    List<PostingOperation>? Postings = null, List<NonPaymentReport>? NonPaymentReports = null);
 
 sealed class ScopeDenied : Exception;
 

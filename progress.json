@@ -18,7 +18,7 @@
   {"id": "S17-FIX", "requires": ["S17"], "status": "done"},
   {"id": "S17-FIX-02", "requires": ["S17-FIX"], "status": "done"},
   {"id": "S17A", "requires": ["S17", "S16A", "S17-FIX-02"], "status": "done"},
-  {"id": "S18", "requires": ["S12", "S13", "S17A", "S03"], "status": "todo"},
+  {"id": "S18", "requires": ["S12", "S13", "S17A", "S03"], "status": "done"},
   {"id": "S18B", "requires": ["S18"], "status": "todo"},
   {"id": "S19", "requires": ["S18B"], "status": "todo"},
   {"id": "S11", "requires": ["S09", "S10"], "status": "todo"},

@@ -61,6 +61,7 @@ builder.Services.AddSingleton<ISensitiveApproval, NoSensitiveApproval>();
 builder.Services.AddSingleton<PolicyFakeBalances>();
 builder.Services.AddSingleton<IKimiaBalances>(provider => provider.GetRequiredService<PolicyFakeBalances>());
 builder.Services.AddSingleton<IKimiaLookup>(provider => provider.GetRequiredService<PolicyFakeBalances>());
+builder.Services.AddSingleton<IKimiaPosting>(provider => provider.GetRequiredService<PolicyFakeBalances>());
 builder.Services.AddSingleton<Pilot>();
 builder.Services.AddSingleton<Telegram>();
 builder.Services.AddSingleton<MessageReader>();
@@ -72,6 +73,7 @@ builder.Services.AddSingleton(provider =>
 });
 builder.Services.AddHostedService<Worker>();
 builder.Services.AddHostedService<SettlementScheduleWorker>();
+builder.Services.AddHostedService<PaymentPostingWorker>();
 var app = builder.Build();
 app.Use(async (context, next) =>
 {
@@ -291,20 +293,12 @@ app.MapGet("/api/review/queue/{id:int}/crop", async (int id, string slipId, long
 app.MapPost("/api/review", (ReviewInput input, HttpContext context, Pilot pilot) =>
     pilot.ChangeReview(Actor(context), input.MessageId, new(input.SlipId, input.ExpectedVersion, "recheck",
         Reason: input.Reason, OrderId: input.OrderId))).WithMetadata(queueSensitive);
-app.MapPost("/api/deliver", async (DeliveryInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
-{
-    await pilot.WithMessage(Actor(context), input.MessageId, _ =>
-    {
-        var delivery = pilot.GetDelivery(input.MessageId);
-        return pilot.WithOrder(Actor(context), delivery.Order.Id, order =>
-        {
-            if (order.ReceiverChat is not long chat || !telegram.Enabled)
-                throw new PilotException("گروه معرفی‌کننده یا ربات متصل نیست.");
-            return telegram.Deliver(pilot, delivery, chat, ct);
-        });
-    });
-    return Results.Ok();
-}).WithMetadata(ownerSensitive);
+// Legacy entries are historical; S18B will consume the verified summary outbox.
+app.MapPost("/api/deliver", () => Results.Problem("سوابق قدیمی قابل ارسال نیستند.", statusCode: 409))
+    .WithMetadata(ownerSensitive);
+app.MapPost("/api/payments/{paymentId:guid}/non-payment", (Guid paymentId, NonPaymentInput input, HttpContext context, Pilot pilot) =>
+    pilot.ReportNonPayment(Actor(context), paymentId, input))
+    .WithMetadata(new PanelAccess(true, StaffRole.Operator));
 app.MapPost("/api/question", async (QuestionInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(input.Text) || input.Text.Length > 500)
@@ -345,7 +339,6 @@ record CustomerSenderInput(long ChatId, long UserId, bool Enabled);
 record ManualInput(long ChatId, string Customer, string Source, string? Text, DateTimeOffset SentAt, string? ContentBase64 = null, string? Mime = null);
 record BindingInput(long ChatId);
 record OrderInput(int MessageId, string Day, long AmountToman, string Destination, long? PayerChatId = null);
-record DeliveryInput(int MessageId);
 record ReviewInput(int MessageId, int? OrderId, string? SlipId, long ExpectedVersion, string? Reason);
 
 record QuestionInput(int MessageId, string Text);

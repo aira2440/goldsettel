@@ -7,7 +7,7 @@ sealed class AllocationConflict : Exception;
 
 // Each share is a bilateral hold. S15 can release only a verified unused remainder.
 // The verified payment history is supplied by the accounting consumer (S18).
-sealed record AllocationApplication(string OperationKey, long AmountIrr);
+sealed record AllocationApplication(string OperationKey, long AmountIrr, string? CorrectionKey = null);
 sealed record AllocationShare(int OrderId, string Payer, long ChatId, int Binding, long AmountIrr,
     long RemainingIrr, long SnapshotVersion, DateTimeOffset SnapshotAsOf, string Reason,
     AllocationApplication[]? Verified = null, long ReleasedIrr = 0);
@@ -71,7 +71,7 @@ sealed partial class Pilot
             if (share.SnapshotVersion > snapshot.Version) return null;
             var verified = share.Verified ?? [];
             if (verified.Length > 0 && snapshot.ReflectedOperationKeys is null) return null;
-            var reflected = verified.Where(item => snapshot.ReflectedOperationKeys!.Contains(item.OperationKey, StringComparer.Ordinal))
+            var reflected = verified.Where(item => item.CorrectionKey is null && snapshot.ReflectedOperationKeys!.Contains(item.OperationKey, StringComparer.Ordinal))
                 .Sum(item => item.AmountIrr);
             remaining = Math.Max(0, remaining - (share.AmountIrr - share.ReleasedIrr - reflected));
         }

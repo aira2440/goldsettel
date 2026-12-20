@@ -8,7 +8,7 @@ using Npgsql;
 // DTO is a compatibility projection. All changes to a projection commit together.
 internal sealed class RuntimeStore : IDisposable
 {
-    internal const int CurrentSchemaVersion = 11;
+    internal const int CurrentSchemaVersion = 12;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly NpgsqlConnection session;
     private readonly string connection;
@@ -128,6 +128,8 @@ internal sealed class RuntimeStore : IDisposable
             TimingCases = projection?.TimingCases ?? [],
             ExtraLedger = projection?.ExtraLedger ?? [],
             PaymentClaims = projection?.PaymentClaims ?? [],
+            Postings = projection?.Postings ?? [],
+            NonPaymentReports = projection?.NonPaymentReports ?? [],
             Groups = projection?.Groups ?? db.Channels.AsNoTracking().ToList().Select(x => new Group(x.CustomerId, Number(x.Id), x.Title, members.Where(m => m.ChannelId == x.Id).Select(m => Number(m.UserId)).ToList())).OrderBy(x => x.Customer).ToList(),
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => StoreUnits.ReadOrder(x, Decode<Order>(x.Evidence))).ToList(),
@@ -170,7 +172,7 @@ internal sealed class RuntimeStore : IDisposable
                 if (!existingAttachments.TryGetValue(attachment.InboxId, out var existing) || existing.Path != attachment.Path || existing.Sha256 != attachment.Sha256)
                     VerifyAttachment(directory, attachment.Path, attachment.Sha256);
             Upsert(db, db.Attachments, attachments, x => x.InboxId);
-            Upsert(db, db.Orders, state.Orders.Select(x => new StoreOrder { Id = x.Id, InboxId = x.SourceId, AllocationPlanId = x.AllocationPlanId, AmountIrr = x.StoredAmountIrr, PaidIrr = StoreUnits.ToIrr(x.Paid), Evidence = Encode(x with { Amount = 0, Paid = 0 }), Quarantined = x.Quarantined }), x => x.Id);
+            Upsert(db, db.Orders, state.Orders.Select(x => new StoreOrder { Id = x.Id, InboxId = x.SourceId, AllocationPlanId = x.AllocationPlanId, AmountIrr = x.StoredAmountIrr, PaidIrr = x.StoredPaidIrr, Evidence = Encode(x with { Amount = 0, Paid = 0 }), Quarantined = x.Quarantined }), x => x.Id);
             Upsert(db, db.Entries, state.Entries.Select(x => new StoreEntry { InboxId = x.MessageId, OrderId = x.OrderId, AmountIrr = StoreUnits.ToIrr(x.Amount), Reference = x.Reference, Evidence = Encode(x with { Amount = 0 }), Quarantined = x.Quarantined }), x => x.InboxId);
             Upsert(db, db.Audit, state.Activity.Select((x, i) => new StoreAudit { Id = i + 1, AtUtc = x.At.ToUniversalTime(), OffsetMinutes = (int)x.At.Offset.TotalMinutes, Evidence = Encode(x) }), x => x.Id);
             Upsert(db, db.Jobs, state.PendingTelegram.Select(x => new StoreJob { InboxId = x.MessageId, Evidence = Encode(x) }), x => x.InboxId, true);
@@ -183,7 +185,8 @@ internal sealed class RuntimeStore : IDisposable
             var summaries = state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId,
                 Quarantined = x.Quarantined, Status = x.Quarantined ? "held" : x.Delivery });
             var dayNotices = state.DayNotices.Select(x => new StoreOutbox { BusinessKey = x.Key, Status = x.Status });
-            Upsert(db, db.Outbox, instructions.Concat(notices).Concat(summaries).Concat(dayNotices), x => x.BusinessKey);
+            var postingEvents = PostingOutbox(state);
+            Upsert(db, db.Outbox, instructions.Concat(notices).Concat(summaries).Concat(dayNotices).Concat(postingEvents), x => x.BusinessKey);
             Upsert(db, db.Revisions, state.Revisions.Select(x => new StoreRevision { InboxId = x.InboxId, Revision = x.Revision, UpdateId = x.UpdateId, Evidence = x.Evidence }), x => (x.InboxId, x.Revision));
             if (updateId is long update && state.Bot is long bot)
             {
@@ -196,12 +199,28 @@ internal sealed class RuntimeStore : IDisposable
             checkpoint.BotId = state.Bot is long b ? Id(b) : null;
             checkpoint.MediaProjection = Encode(state.MediaReferences);
             checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations,
-                state.DayClosures, state.DayNotices, state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims));
+                state.DayClosures, state.DayNotices, state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();
         }
         catch (Exception) { faulted = true; throw new IOException("Transactional save failed; restart and reconcile before further writes."); }
+    }
+
+    internal static IEnumerable<StoreOutbox> PostingOutbox(PilotState state, bool quarantine = false)
+    {
+        foreach (var operation in state.Postings.Where(operation => operation.State == "verified" && operation.Summary is not null))
+        {
+            var order = state.Orders.Single(item => item.Id == operation.OrderId);
+            var held = quarantine || order.Quarantined || order.EvidenceChanged ||
+                state.NonPaymentReports.Any(report => report.PaymentId == operation.PaymentId) ||
+                state.PaymentClaims.Single(claim => claim.Id == operation.PaymentId).Invalidation is not null;
+            yield return new StoreOutbox
+            {
+                BusinessKey = $"payment:{operation.Key}:verified", OrderId = operation.OrderId,
+                Quarantined = quarantine || order.Quarantined, Status = held ? "held" : "pending"
+            };
+        }
     }
 
     // Forward recovery to a NEW directory; never replace the pre-cutover JSON.

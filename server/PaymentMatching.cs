@@ -208,7 +208,7 @@ sealed partial class Pilot
     }
 
     private PaymentMatchCheck CheckPaymentMatch(StaffAccount actor, Incoming row, ReviewCase item, Slip? slip,
-        TimingCreditProposal? timingCredit = null, bool revalidating = false)
+        TimingCreditProposal? timingCredit = null, bool revalidating = false, bool recheckPolicy = false)
     {
         var bankStatus = slip is null ? ("unknown", false) : ReceiptBankStatus(item, slip);
         var effective = slip is null ? null : EffectiveIdentifier(item, slip);
@@ -248,7 +248,7 @@ sealed partial class Pilot
         var priorOrigin = state.PaymentClaims.LastOrDefault(c => c.Invalidation is null && c.Evidence.MessageId == row.Id &&
             c.Evidence.SlipId == item.SlipId && c.Evidence.Revision == row.Revision && c.Evidence.Reading == item.ReadingVersion);
         if (priorOrigin is not null && (priorOrigin.Identity != identity || priorOrigin.OrderId != order.Id ||
-            priorOrigin.RuleVersion != matching.Version || priorOrigin.PolicyVersion != PolicyVersion ||
+            priorOrigin.RuleVersion != matching.Version || !recheckPolicy && priorOrigin.PolicyVersion != PolicyVersion ||
             item.History.Any(h => h.Version > priorOrigin.ReviewVersion && h.Action is "save_field" or "confirm_depositor" or "approve_substitute" or "reject")))
             return Stop("claim_evidence_changed", order: order.Id, payment: priorOrigin.Id);
 
@@ -295,7 +295,7 @@ sealed partial class Pilot
             }
         }
 
-        if (state.Entries.Any(entry => entry.MessageId != row.Id && (
+        if (state.Entries.Any(entry => entry.MessageId == row.Id || (
             state.Messages.Any(other => other.Id == entry.MessageId && other.Digest == pixels.Digest) ||
             RuleKey(entry.Bank) == identity.Bank && RuleKey(entry.Method) == identity.Method &&
             entry.Reference == identity.Identifier && entry.Day == day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) &&
@@ -331,11 +331,13 @@ sealed partial class Pilot
             var share = state.Allocations.FirstOrDefault(a => a.PlanId == claim.PlanId)?
                 .Shares.SingleOrDefault(a => a.OrderId == claim.OrderId);
             // Missing/old lifecycle evidence and any possible financial effect fail closed.
-            var unposted = claim.Split is null && claim.FinancialState == "unposted" && balances is IKimiaLookup && share is not null &&
+            var lookup = mockPostingEnabled ? posting : balances as IKimiaLookup;
+            var unposted = claim.Split is null && claim.FinancialState == "unposted" && lookup is not null && share is not null &&
+                !state.Postings.Any(operation => operation.Key == claim.OperationKey && operation.RequestVersion is not null) &&
                 !(share.Verified?.Any(a => a.OperationKey == claim.OperationKey) ?? false) &&
                 !state.Entries.Any(e => e.MessageId == messageId || e.OrderId == claim.OrderId) &&
-                state.Orders.Any(o => o.Id == claim.OrderId && o.Paid == 0);
-            if (unposted && balances is IKimiaLookup lookup)
+                state.Orders.Any(o => o.Id == claim.OrderId && o.StoredPaidIrr == 0);
+            if (unposted && lookup is not null)
             {
                 try
                 {
@@ -388,7 +390,7 @@ sealed partial class Pilot
     }
 
     // Downstream must call immediately before consuming; stale evidence, timing or policy cannot use a cached match.
-    internal PaymentClaim? CurrentPaymentClaim(Guid id)
+    internal PaymentClaim? CurrentPaymentClaim(Guid id, bool recheckPolicy = false)
     {
         lock (gate)
         {
@@ -401,7 +403,7 @@ sealed partial class Pilot
                 (selected.Case.Status != "matched" || selected.Case.PaymentId != id)) return null;
             var reviewer = MatchReviewer(row, selected.Case, claim.ReviewVersion);
             if (reviewer is null) return null;
-            var check = CheckPaymentMatch(reviewer, row, selected.Case, selected.Slip, timingCredit);
+            var check = CheckPaymentMatch(reviewer, row, selected.Case, selected.Slip, timingCredit, recheckPolicy: recheckPolicy);
             return check.Result.Reasons.Length == 0 && check.Result.PaymentId == id ? claim : null;
         }
     }

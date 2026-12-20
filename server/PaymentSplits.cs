@@ -30,7 +30,7 @@ sealed partial class Pilot
         foreach (var candidate in orders)
         {
             var paid = shares[candidate.Id].Verified is { Length: > 0 } applications
-                ? applications.Sum(payment => payment.AmountIrr) : StoreUnits.ToIrr(candidate.Paid);
+                ? applications.Where(payment => payment.CorrectionKey is null).Sum(payment => payment.AmountIrr) : candidate.StoredPaidIrr;
             requestRoom -= Math.Min(requestRoom, paid);
         }
         var pending = 0;
@@ -68,7 +68,7 @@ sealed partial class Pilot
 
     private static long? SplitReviewVersion(ReviewCase item) => item.History.LastOrDefault(action => action.Action == "recheck")?.Version;
 
-    private (PaymentMatchCheck? Check, string? TimingCaseId) SplitSource(Incoming row, ReviewCase item, Slip? slip)
+    private (PaymentMatchCheck? Check, string? TimingCaseId) SplitSource(Incoming row, ReviewCase item, Slip? slip, bool recheckPolicy = false)
     {
         if (!matching.SplitsEnabled || item.Status != "reviewed_pending_validation" ||
             SplitReviewVersion(item) is not long version || MatchReviewer(row, item, version) is not { } reviewer)
@@ -78,7 +78,7 @@ sealed partial class Pilot
             candidate.Revision == row.Revision && candidate.CreditProposal is not null);
         var credit = timing is null ? null : CurrentTimingCreditProposal(timing.Id);
         if (timing is not null && credit is null) return (null, null);
-        var check = CheckPaymentMatch(reviewer, row, item, slip, credit);
+        var check = CheckPaymentMatch(reviewer, row, item, slip, credit, recheckPolicy: recheckPolicy);
         return (check.Result.Reasons is ["OverShare"] ? check : null, credit?.CaseId);
     }
 
@@ -88,11 +88,11 @@ sealed partial class Pilot
     private static bool ValidSplit(long gross, long ordinary, long extra, SplitBasis basis) =>
         ordinary >= 0 && ordinary <= basis.Remaining && ordinary <= gross && extra > 0 && extra == checked(gross - ordinary);
 
-    private bool CurrentSplit(Incoming row, ReviewCase item, Slip? slip, PaymentClaim claim)
+    private bool CurrentSplit(Incoming row, ReviewCase item, Slip? slip, PaymentClaim claim, bool recheckPolicy = false)
     {
         if (claim.Invalidation is not null || claim.Split is not { NonPayment: null } split ||
             SplitReviewVersion(item) != claim.ReviewVersion) return false;
-        var (check, timingId) = SplitSource(row, item, slip);
+        var (check, timingId) = SplitSource(row, item, slip, recheckPolicy);
         if (check?.Basis is not { } basis || check.Result.PaymentId != claim.Id || timingId != claim.TimingCaseId) return false;
         var proposal = split.Proposals[^1];
         return proposal.Basis.RequestVersion == basis.RequestVersion &&
@@ -106,11 +106,13 @@ sealed partial class Pilot
         var split = claim.Split!;
         var proposal = split.Proposals[^1];
         var approved = split.Approval;
-        var status = split.NonPayment is not null ? "non_payment_reported" : !current ? "split_held" :
+        var posted = state.Postings.SingleOrDefault(operation => operation.Key == claim.OperationKey);
+        var status = split.NonPayment is not null ? "non_payment_reported" : !current && posted?.State != "verified" ? "split_held" :
             approved is not null ? "split_approved" : "split_proposed";
         return new(claim.Id, proposal.Version, IrrText(claim.Identity.AmountIrr), IrrText(proposal.Ordinary),
             IrrText(proposal.Extra), status, proposal.Reason,
             approved is null ? null : new(approved.OrdinaryId, IrrText(proposal.Ordinary),
+                split.NonPayment is null && posted?.State == "verified" ? "verified" :
                 split.NonPayment is null && proposal.Ordinary == 0 ? "no_ordinary" : status),
             approved is null ? null : new(approved.Surplus.Id, IrrText(approved.Surplus.AmountIrr), status),
             current && approved is null && CanApproveSplit(actor), CanReportSplit(actor, claim), claim.TimingCaseId);
@@ -181,10 +183,10 @@ sealed partial class Pilot
         return (claim, row);
     }
 
-    private bool CurrentSplitForRow(Incoming row, PaymentClaim claim)
+    private bool CurrentSplitForRow(Incoming row, PaymentClaim claim, bool recheckPolicy = false)
     {
         var (_, slip, item) = ReviewCases(row).FirstOrDefault(candidate => candidate.Case.SlipId == claim.Evidence.SlipId);
-        return item is not null && CurrentSplit(row, item, slip, claim);
+        return item is not null && CurrentSplit(row, item, slip, claim, recheckPolicy);
     }
 
     internal SplitView ReadSplit(StaffAccount actor, Guid paymentId)
@@ -226,14 +228,18 @@ sealed partial class Pilot
                 split = split with { NonPayment = audit };
             }
             var saved = claim with { Split = split };
-            SaveSecurity(() => state.PaymentClaims[state.PaymentClaims.IndexOf(claim)] = saved);
+            SaveSecurity(() =>
+            {
+                state.PaymentClaims[state.PaymentClaims.IndexOf(claim)] = saved;
+                if (!approve) SaveNonPaymentReport(claim, audit);
+            });
             return PaymentSplitView(actor, saved, current);
         }
     }
 
     // S18 must begin its durable operation under the same writer gate and apply
     // fresh balance/policy checks before using this amount and the root key.
-    internal OrdinaryPayment? CurrentOrdinaryPayment(Guid id)
+    internal OrdinaryPayment? CurrentOrdinaryPayment(Guid id, bool recheckPolicy = false)
     {
         lock (gate)
         {
@@ -243,10 +249,10 @@ sealed partial class Pilot
                 .Shares.SingleOrDefault(item => item.OrderId == claim.OrderId);
             if (share is null || share.Verified?.Any(item => item.OperationKey == claim.OperationKey) == true) return null;
             if (claim.Split is null)
-                return CurrentPaymentClaim(id) is null ? null : new(id, claim.OperationKey, claim.OrderId, claim.PlanId, claim.Identity.AmountIrr, null);
+                return CurrentPaymentClaim(id, recheckPolicy) is null ? null : new(id, claim.OperationKey, claim.OrderId, claim.PlanId, claim.Identity.AmountIrr, null);
             if (claim.Split.Approval is not { } approval || claim.Split.Proposals[^1].Ordinary <= 0 ||
                 state.Messages.FirstOrDefault(row => row.Id == claim.Evidence.MessageId) is not { } source ||
-                !CurrentSplitForRow(source, claim)) return null;
+                !CurrentSplitForRow(source, claim, recheckPolicy)) return null;
             return new(id, claim.OperationKey, claim.OrderId, claim.PlanId, claim.Split.Proposals[^1].Ordinary, approval.OrdinaryId);
         }
     }
