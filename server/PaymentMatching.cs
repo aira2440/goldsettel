@@ -3,7 +3,7 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-sealed record PaymentMatchingSettings(bool Enabled = false, string? Version = null, TrackingRule[]? Rules = null);
+sealed record PaymentMatchingSettings(bool Enabled = false, string? Version = null, TrackingRule[]? Rules = null, bool SplitsEnabled = false, long[]? SplitApprovers = null);
 sealed record TrackingRule(string Bank, string Method, string Form, string Version, string Field, string Label, string Pattern);
 sealed record PaymentEvidence(int MessageId, string SlipId, int Revision, int Reading, int Page, ReceiptBox Region,
     string Digest, string RegionDigest, ulong?[] Similarity);
@@ -14,7 +14,7 @@ sealed record PaymentClaimInvalidation(string Reason, string Actor, DateTimeOffs
 sealed record PaymentClaim(Guid Id, int OrderId, Guid PlanId, long ReviewVersion, long PolicyVersion,
     string RuleVersion, string BankStatus, string IdentifierLabel, PaymentEvidence Evidence, PaymentIdentity Identity,
     DateTimeOffset At, string? TimingCaseId = null, string FinancialState = "unknown",
-    PaymentClaimInvalidation? Invalidation = null)
+    PaymentClaimInvalidation? Invalidation = null, PaymentSplit? Split = null)
 {
     internal string OperationKey => Id.ToString("N");
 }
@@ -23,7 +23,7 @@ sealed record MatchComparison(int MessageId, string SlipId, long Version, string
 sealed record MatchResult(int? AllocationId, string[] Reasons, string BankStatus, string CollectionStatus,
     string[] Missing, long PolicyVersion, string? RuleVersion, Guid? PaymentId, string? Identifier, string? IdentifierLabel,
     int[] Candidates, MatchComparison? Comparison = null, string? GrossIrr = null, string? RemainingIrr = null);
-sealed record PaymentMatchCheck(MatchResult Result, PaymentEvidence? Evidence = null, PaymentIdentity? Identity = null, Guid? PlanId = null);
+sealed record PaymentMatchCheck(MatchResult Result, PaymentEvidence? Evidence = null, PaymentIdentity? Identity = null, Guid? PlanId = null, SplitBasis? Basis = null);
 
 sealed partial class Pilot
 {
@@ -305,16 +305,13 @@ sealed partial class Pilot
         // ReviewTiming already checks bank time, customer submission and the
         // immutable actual closure. Internal processing delay is not a new payment.
         // Allocation creation/dispatch retain their independent closure guards.
-        var pendingForOrder = state.PaymentClaims.Where(c => c.OrderId == order.Id && c != priorOrigin &&
-            c.Invalidation?.CapacityReleased != true &&
-            !(share.Verified?.Any(p => p.OperationKey == c.OperationKey) ?? false))
-            .Aggregate(0L, (total, claim) => checked(total + claim.Identity.AmountIrr));
-        var remaining = Math.Max(0, checked(Math.Min(Outstanding(order), share.RemainingIrr) - pendingForOrder));
-        if (timing.Reason == "OverShare" || amount > remaining)
+        var basis = SplitCapacity(order, reservation, share, priorOrigin, timing.Reason == "PostCloseExtra");
+        var remaining = basis.Remaining;
+        if (priorOrigin?.Split is not null || amount > remaining)
         {
-            var held = Stop("OverShare", order: order.Id);
+            var held = Stop("OverShare", order: order.Id, payment: priorOrigin?.Id);
             return new(held.Result with { GrossIrr = amount.ToString(CultureInfo.InvariantCulture),
-                RemainingIrr = remaining.ToString(CultureInfo.InvariantCulture) }, pixels, identity, reservation.PlanId);
+                RemainingIrr = remaining.ToString(CultureInfo.InvariantCulture) }, pixels, identity, reservation.PlanId, basis);
         }
 
         return new(new(order.Id, [], bankStatus.Item1, CollectionUnknown, [], PolicyVersion, matching.Version, priorOrigin?.Id,
@@ -334,7 +331,7 @@ sealed partial class Pilot
             var share = state.Allocations.FirstOrDefault(a => a.PlanId == claim.PlanId)?
                 .Shares.SingleOrDefault(a => a.OrderId == claim.OrderId);
             // Missing/old lifecycle evidence and any possible financial effect fail closed.
-            var unposted = claim.FinancialState == "unposted" && balances is IKimiaLookup && share is not null &&
+            var unposted = claim.Split is null && claim.FinancialState == "unposted" && balances is IKimiaLookup && share is not null &&
                 !(share.Verified?.Any(a => a.OperationKey == claim.OperationKey) ?? false) &&
                 !state.Entries.Any(e => e.MessageId == messageId || e.OrderId == claim.OrderId) &&
                 state.Orders.Any(o => o.Id == claim.OrderId && o.Paid == 0);
@@ -396,7 +393,7 @@ sealed partial class Pilot
         lock (gate)
         {
             var claim = state.PaymentClaims.FirstOrDefault(candidate => candidate.Id == id);
-            if (claim is null || claim.Invalidation is not null || state.Messages.FirstOrDefault(row => row.Id == claim.Evidence.MessageId) is not { } row) return null;
+            if (claim is null || claim.Split is not null || claim.Invalidation is not null || state.Messages.FirstOrDefault(row => row.Id == claim.Evidence.MessageId) is not { } row) return null;
             var selected = ReviewCases(row).FirstOrDefault(x => x.Case.SlipId == claim.Evidence.SlipId);
             if (selected.Case is null) return null;
             var timingCredit = claim.TimingCaseId is { } caseId ? CurrentTimingCreditProposal(caseId) : null;

@@ -626,7 +626,7 @@ public sealed partial class BaselineTests
             Assert.Equal(3, pilot.Snapshot().PaymentClaims.Count);
             AssertMatchInvariants(pilot, mock);
             using var db = new StoreDb(store.Connection);
-            Assert.Equal(10, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(RuntimeStore.CurrentSchemaVersion, db.Checkpoints.Single().SchemaVersion);
             Assert.Equal(inbox, db.Inbox.Count());
             Assert.Equal(1231, db.Orders.Sum(o => o.AmountIrr));
             Assert.Equal(0, db.Orders.Sum(o => o.PaidIrr));
@@ -675,7 +675,7 @@ public sealed partial class BaselineTests
         Assert.Equal("0", second.Match!.RemainingIrr);
         Assert.Contains("OverShare", second.Match.Reasons);
         using var verify = new StoreDb(store.Connection);
-        Assert.Equal(10, verify.Checkpoints.Single().SchemaVersion);
+        Assert.Equal(RuntimeStore.CurrentSchemaVersion, verify.Checkpoints.Single().SchemaVersion);
         Assert.Empty(verify.Entries);
         AssertMatchInvariants(upgraded, mock);
     }

@@ -80,6 +80,10 @@ sealed partial class Pilot : IDisposable
         settings.ValidateStaff();
         matching = settings.PaymentMatching;
         trackingPatterns = CompileTrackingRules(matching);
+        if (matching.SplitApprovers is { } approvers &&
+            (approvers.Distinct().Count() != approvers.Length || approvers.Any(id =>
+                !settings.Staff.Any(actor => actor.TelegramId == id && actor.Role is StaffRole.Owner or StaffRole.Operator))))
+            throw new PilotException("مجوز تأیید تقسیم باید به کارکنان پنل با دسترسی بررسی فیش داده شود.");
         settlementDays = settings.SettlementDays;
         managerSettings = settings.ManagerPolicy;
         allocationEnabled = settings.AllocationEnabled;

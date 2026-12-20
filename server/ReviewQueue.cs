@@ -20,7 +20,7 @@ sealed record ReviewItem(int MessageId, string Group, string Customer, string Sl
     string? Bank, string? AmountIrr, DateOnly? Day, string? OriginalDepositor, string? Depositor, string? Tracking,
     bool CanSubmit, IReadOnlyDictionary<string, ReviewField> Fields, ReviewApproval? DepositorApproval,
     SubstituteApproval? Substitute, ReviewAudit[] History, string[] TransferTargets, int? OrderId, DateTimeOffset? FollowUpAt,
-    TimingAssessment? TimingEvidence = null, MatchResult? Match = null, int[]? MatchInstructions = null);
+    TimingAssessment? TimingEvidence = null, MatchResult? Match = null, int[]? MatchInstructions = null, SplitView[]? Splits = null, string? SplitRemainingIrr = null);
 sealed class ReviewConflict : Exception;
 
 sealed partial class Pilot
@@ -159,6 +159,8 @@ sealed partial class Pilot
         var mine = active && item.Owner == actor.TelegramId;
         var canEdit = reviewPolicy.Enabled && mine;
         var check = matching.Enabled ? CheckPaymentMatch(actor, row, item, slip).Result : null;
+        var splits = ReviewSplits(actor, row, item, slip);
+        var splitRemaining = canEdit ? SplitSource(row, item, slip).Check?.Result.RemainingIrr : null;
         var tracking = matching.Enabled ? check?.Identifier : Tracking(item, slip);
         var targets = canEdit ? reviewStaff.Where(target => target.TelegramId != actor.TelegramId &&
             ReviewScope(target, row) && HasReviewCapacity(target, now)).Select(target => StoreUnits.Id(target.TelegramId)).ToArray() : [];
@@ -169,14 +171,14 @@ sealed partial class Pilot
                 "unreadable" : "readable",
             TimingLabel(timing.Reason), "not_booked", "unknown", deadline, Field(item, slip, "bank"), Field(item, slip, "amount"),
             day, slip?.Depositor, Field(item, slip, "depositor"), tracking,
-            canEdit && (matching.Enabled ? item.Status is not ("matched" or "duplicate_payment") :
+            canEdit && (matching.Enabled ? item.Status is not ("matched" or "duplicate_payment") && splits.Length == 0 :
                 item.Status != "reviewed_pending_validation" && tracking is { Length: > 0 } &&
                 DepositorConfirmed(item, slip) && SubmittedFieldsPresent(item, slip) && day is not null && BankTime(item, slip) is not null),
             item.Fields, item.Depositor,
             item.Substitute, item.History, targets, item.OrderId ?? row.OrderId, item.FollowUpAt, timing, check,
             matching.Enabled && slip is not null && InstructionReplies(row).Length == 0 && Field(item, slip, "instruction") is null ?
                 state.Orders.Where(order => CanRead(actor, order) && EligibleAllocation(row, item, slip, order) is not null)
-                    .Select(order => order.Id).ToArray() : null);
+                    .Select(order => order.Id).ToArray() : null, splits, splitRemaining);
     }
 
     private static string Required(string? text, string label, int limit = 500) =>
@@ -275,6 +277,9 @@ sealed partial class Pilot
                         {
                             if (command.OrderId is int candidate) WithOrder(actor, candidate, _ => true);
                             item = item with { OrderId = command.OrderId ?? item.OrderId ?? row.OrderId, FollowUpAt = null };
+                            if (state.PaymentClaims.Any(claim => claim.Split is not null &&
+                                claim.Evidence.MessageId == row.Id && claim.Evidence.SlipId == item.SlipId))
+                                throw new ReviewConflict();
                             match = CheckPaymentMatch(actor, row, item, selected.Slip, revalidating: true);
                             item = item with { Status = match.Result.Reasons.FirstOrDefault() switch
                             {

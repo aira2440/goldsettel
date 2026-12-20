@@ -322,7 +322,7 @@ sealed partial class Pilot
         }
     }
 
-    private (PolicyDecision? Hold, DateOnly Due, bool Priority, ManagerPolicy[] Policies) CheckCandidate(PolicyCandidate candidate, DateTimeOffset now)
+    private (PolicyDecision? Hold, DateOnly Due, bool Priority, ManagerPolicy[] Policies) CheckCandidate(PolicyCandidate candidate, DateTimeOffset now, bool validateAmount = true)
     {
         (PolicyDecision, DateOnly, bool, ManagerPolicy[]) Hold(string reason, PolicyDisposition status = PolicyDisposition.Review) =>
             (new(status, reason, PolicyVersion), default, false, []);
@@ -337,8 +337,8 @@ sealed partial class Pilot
             !state.Messages.Any(row => row.Id == request.MessageId && !row.Quarantined &&
                 row.Revision == revision.SourceRevision && Bound(row.ChatId, row.Customer, row.Binding)))
             return Hold("scope_or_version_changed");
-        if (!Enum.IsDefined(candidate.Stage) || candidate.AmountIrr <= 0 || candidate.AmountIrr > revision.TotalIrr ||
-            candidate.AmountIrr < revision.Limits.MinimumIrr || candidate.AmountIrr > revision.Limits.MaximumIrr)
+        if (!Enum.IsDefined(candidate.Stage) || validateAmount && (candidate.AmountIrr <= 0 || candidate.AmountIrr > revision.TotalIrr ||
+            candidate.AmountIrr < revision.Limits.MinimumIrr || candidate.AmountIrr > revision.Limits.MaximumIrr))
             return Hold("request_limits");
         if (policies.Any(policy => policy.Rule.Action == PolicyAction.ExclusivePayer && policy.Rule.Payer != candidate.Payer))
             return Hold("exclusive_payer");

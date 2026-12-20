@@ -399,7 +399,7 @@ public sealed partial class BaselineTests
             excess = ActMatch(restarted, ActMatch(restarted, excess, "claim"), "recheck");
             Assert.Equal("1131", excess.Match!.RemainingIrr);
             using var store = new StoreDb(db.Connection);
-            Assert.Equal(10, store.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(RuntimeStore.CurrentSchemaVersion, store.Checkpoints.Single().SchemaVersion);
             Assert.Empty(store.Entries);
             Assert.Equal(0, Assert.Single(store.Orders).PaidIrr);
             restarted.RollbackTo(recovery);

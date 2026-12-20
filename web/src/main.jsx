@@ -724,6 +724,57 @@ function SettlementDay({headers,post,busy,openRow}) {
   </section>;
 }
 
+const splitLabels = {split_proposed:'در انتظار تأیید تقسیم',split_approved:'تقسیم تأیید شده',
+  split_held:'متوقف برای بررسی',non_payment_reported:'عدم واریز گزارش شده',no_ordinary:'بدون مبلغ عادی'};
+
+function SplitReview({item,submit,busy}) {
+  const splits = item.splits ?? [];
+  const previous = splits.at(-1);
+  const gross = item.amountIrr;
+  const remaining = item.splitRemainingIrr;
+  function send(event,path,action,version) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    if(action==='propose') {
+      fields.ordinaryIrr = digit(fields.ordinaryIrr.trim());
+      fields.extraIrr = digit(fields.extraIrr.trim());
+    }
+    void submit(path,{...fields,action,expectedVersion:version,slipId:item.slipId,reviewVersion:item.version});
+  }
+  return <>
+    {remaining != null && gross && (!previous || previous.status==='split_held' && !previous.surplus) &&
+      <form className="entryform" key={remaining} onSubmit={event=>send(event,'review/queue/'+item.messageId+'/split','propose',previous?.version??0)}>
+        <h4>پیشنهاد تقسیم مبلغ</h4>
+        <p>مبلغ کل {fa.format(BigInt(gross))} ریال · سقف عادی {fa.format(BigInt(remaining))} ریال</p>
+        <div className="form-grid">
+          <label>بخش عادی (ریال)<input name="ordinaryIrr" inputMode="numeric" defaultValue={remaining} required/></label>
+          <label>بخش مازاد (ریال)<input name="extraIrr" inputMode="numeric" defaultValue={String(BigInt(gross)-BigInt(remaining))} required/></label>
+          <label>دلیل پیشنهاد تقسیم<input name="reason" maxLength={500} required/></label>
+        </div>
+        <Button type="submit" disabled={busy}>ثبت پیشنهاد تقسیم</Button>
+      </form>}
+    {splits.map(split=><div className="entryform" key={split.paymentId}>
+      <h4>{splitLabels[split.status]}</h4>
+      <p>شناسهٔ پرداخت <bdi>{split.paymentId}</bdi> · مبلغ کل {fa.format(BigInt(split.grossIrr))} ریال</p>
+      {split.timingCaseId && <p>پروندهٔ زمانی <bdi>{split.timingCaseId}</bdi></p>}
+      <Table head={['بخش','مبلغ (ریال)','مرجع','وضعیت']}>
+        {[['عادی',split.ordinaryIrr,split.ordinary],['مازاد',split.extraIrr,split.surplus]].map(([label,amount,portion])=>
+          <tr key={label}><td>{label}</td><td>{fa.format(BigInt(amount))}</td>
+            <td><bdi>{portion?.id??'—'}</bdi></td><td>{splitLabels[portion?.status??split.status]}</td></tr>)}
+      </Table>
+      <p>{split.reason}</p>
+      {split.canApprove && <form onSubmit={event=>send(event,'payment-splits/'+split.paymentId,'approve',split.version)}>
+        <label>دلیل تأیید تقسیم<input name="reason" maxLength={500} required/></label>
+        <Button type="submit" disabled={busy}>تأیید تقسیم</Button>
+      </form>}
+      {split.canReport && <form onSubmit={event=>send(event,'payment-splits/'+split.paymentId,'report_non_payment',split.version)}>
+        <label>دلیل گزارش عدم واریز<input name="reason" maxLength={500} required/></label>
+        <Button type="submit" disabled={busy}>ثبت گزارش عدم واریز</Button>
+      </form>}
+    </div>)}
+  </>;
+}
+
 function ReviewQueue({headers,state,initialMessage,download}) {
   const [items,setItems] = useState([]);
   const [filter,setFilter] = useState('');
@@ -798,6 +849,25 @@ function ReviewQueue({headers,state,initialMessage,download}) {
     finally {await load(filter);setBusy(false);}
   }
 
+  const splitRetry = useRef(null);
+  async function submitSplit(path,command) {
+    setBusy(true);setError('');++loaded.current;
+    const payload = JSON.stringify(command);
+    if(splitRetry.current?.path!==path || splitRetry.current?.payload!==payload)
+      splitRetry.current={path,payload,key:crypto.randomUUID()};
+    try {
+      const result = await fetch('/api/'+path,{method:'POST',
+        headers:{...headers,'Content-Type':'application/json'},
+        body:JSON.stringify({...command,key:splitRetry.current.key})});
+      if(!result.ok) {
+        const problem = await result.json().catch(()=>({}));
+        throw new Error(problem.error||'عملیات تقسیم انجام نشد.');
+      }
+      splitRetry.current=null;
+    } catch(problem) {setError(problem.message);}
+    finally {await load(filter);setBusy(false);}
+  }
+
   const submit=(action)=>event=>{event.preventDefault();void act(action,event.currentTarget);};
   const workflow = ['request_evidence','escalate','follow_up','reject'];
   return <section className="panel">
@@ -857,6 +927,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
                 <td>{bank??'—'}</td><td><bdi>{amount??'—'}</bdi></td><td><bdi>{day??'—'}</bdi></td><td><bdi>{identifier??'—'}</bdi></td></tr>)}
           </Table>}
         </div>}
+        <SplitReview item={item} submit={submitSplit} busy={busy}/>
         {source?.receiptReadings?.length>0 && <ReceiptDetails readings={source.receiptReadings}/>}
         <p>نام در اصل <bdi>{item.originalDepositor??'نامشخص'}</bdi> · نام فعلی <bdi>{item.depositor??'نامشخص'}</bdi></p>
         <p>تأیید انسانی {item.depositorApproval ? <><bdi>{item.depositorApproval.actor}</bdi> · {currentTime(item.depositorApproval.at)} · {item.depositorApproval.source}</> : 'ثبت نشده'}</p>

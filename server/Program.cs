@@ -273,6 +273,12 @@ app.MapGet("/api/review/queue", ([AsParameters] ReviewFilter filter, HttpContext
     pilot.Queue(Actor(context), filter)).WithMetadata(queueReaders);
 app.MapPost("/api/review/queue/{id:int}", (int id, ReviewCommand command, HttpContext context, Pilot pilot) =>
     pilot.ChangeReview(Actor(context), id, command)).WithMetadata(queueSensitive);
+app.MapPost("/api/review/queue/{id:int}/split", (int id, SplitCommand command, HttpContext context, Pilot pilot) =>
+    pilot.ProposeSplit(Actor(context), id, command)).WithMetadata(queueSensitive);
+app.MapPost("/api/payment-splits/{paymentId:guid}", (Guid paymentId, SplitCommand command, HttpContext context, Pilot pilot) =>
+    pilot.ChangeSplit(Actor(context), paymentId, command)).WithMetadata(queueSensitive);
+app.MapGet("/api/payment-splits/{paymentId:guid}", (Guid paymentId, HttpContext context, Pilot pilot) =>
+    pilot.ReadSplit(Actor(context), paymentId)).WithMetadata(queueReaders);
 app.MapGet("/api/review/queue/{id:int}/crop", async (int id, string slipId, long version, HttpContext context,
     Pilot pilot, ReceiptReader reader, CancellationToken ct) =>
 {
