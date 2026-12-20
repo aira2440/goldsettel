@@ -123,7 +123,8 @@ function App() {
   const requestDispatchBlocked = order => order.receiveRequestId!=null &&
     !state.receiveRequests?.some(request=>request.id===order.receiveRequestId && request.status==='approved' &&
       request.accounts.at(-1)?.version===order.accountVersion);
-  const orderTotal = state.orders.reduce((sum,item) => sum + item.amount, 0);
+  const orderTotal = state.orders.reduce((sum,item) => sum + Number(item.allocationToman ?? item.amount), 0);
+  const customerCodes = data.customerCodes ?? ["12","21"];
   const paid = state.orders.reduce((sum,item) => sum + item.paid, 0);
   const actions = {inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
   if (data.role==='accountant') {delete actions.reviews;delete actions.requests;}
@@ -143,7 +144,7 @@ function App() {
     <main>
       <section className="hero"><div><h1>مرکز عملیات GoldSettle</h1><p>پیام تلگرام، دستور پرداخت و دو سند ماک در یک پرونده</p></div>{canOwn && <Button primary onClick={offline} disabled={busy}>بارگذاری نمونه آفلاین</Button>}</section>
       <div className="metrics">
-        <article><span>گروه‌های متصل</span><strong>{fa.format(state.groups.length)} از ۲</strong></article>
+        <article><span>گروه‌های متصل</span><strong>{fa.format(state.groups.length)} از {fa.format(customerCodes.length)}</strong></article>
         <article><span>پیام‌های نیازمند رسیدگی</span><strong>{fa.format(state.messages.filter(x=>['received','review','late','extra'].includes(x.status)).length)}</strong></article>
         <article><span>{state.orders.some(x=>x.quarantined)?'مانده ماک به همراه سوابق قرنطینه':'مانده دستورها'}</span><strong>{money(orderTotal-paid)}</strong></article>
         <article><span>{state.entries.some(x=>x.quarantined)?'تسویه ماک به همراه سوابق قرنطینه':'تسویه ماک'}</span><strong>{money(paid)}</strong></article>
@@ -195,13 +196,13 @@ function App() {
           <td><Tag value={item.status}/>{item.edited && <small>ویرایش‌شده</small>}</td><td><Button onClick={()=>openRow(item.id)}>بررسی</Button></td></tr>)}</Table>:
           <p className="empty">برای شروع یک گروه متصل کنید یا نمونه آفلاین را بارگذاری کنید.</p>}
       </section>}
-      {tab==='requests' && <ReceiveRequests requests={state.receiveRequests??[]} approvalsEnabled={data.receiveApprovalsEnabled}
-        messages={state.messages} busy={busy} onChange={(id,input,done)=>post('receive-requests/'+id,input,'تغییر درخواست ثبت شد.',done)} onSource={openRow}/>}
+      {tab==='requests' && <ReceiveRequests requests={state.receiveRequests??[]} approvalsEnabled={data.receiveApprovalsEnabled} allocationEnabled={data.allocationEnabled}
+        onAllocation={post} messages={state.messages} busy={busy} onChange={(id,input,done)=>post('receive-requests/'+id,input,'تغییر درخواست ثبت شد.',done)} onSource={openRow}/>}
       {tab==='orders' && <section className="panel"><div className="panel-head"><h2>دستورهای پرداخت</h2></div>
         {state.orders.length ? <Table head={['دستور','پرداخت‌کننده','معرفی‌کننده','سررسید','سهم رزرو','مانده','ارسال']}>
           {[...state.orders].reverse().map(item=><tr key={item.id}><td><bdi>GS-{item.id}</bdi></td><td>{item.payer}</td>
-          <td>{item.receiver}</td><td>{item.day}</td><td>{money(item.amount)}</td><td>{money(item.amount-item.paid)}</td>
-          <td>{item.notificationReviewPending ? 'نیاز به پیگیری مخاطب قبلی' : item.evidenceChanged ? 'نیاز به بازبینی منبع' : requestDispatchBlocked(item) ? 'ارسال متوقف' : item.quarantined ? 'قرنطینه · غیرقابل ارسال' : item.payerChat ? <><Tag value={item.sendStatus}/>{canOwn && item.sendStatus==='pending' && <Button disabled={busy} onClick={()=>post('order/'+item.id+'/send',{},'دستور به تلگرام ارسال شد.')}>ارسال</Button>}</>:'آفلاین'}</td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
+          <td>{item.receiver}</td><td>{item.day}</td><td>{item.allocationToman ? item.allocationToman+' تومان' : money(item.amount)}</td><td>{item.allocationToman && !item.paid ? item.allocationToman+' تومان' : money(Number(item.allocationToman ?? item.amount)-item.paid)}</td>
+          <td>{item.notificationReviewPending ? 'نیاز به پیگیری مخاطب قبلی' : item.evidenceChanged ? 'نیاز به بازبینی منبع' : requestDispatchBlocked(item) ? 'ارسال متوقف' : item.quarantined ? 'قرنطینه · غیرقابل ارسال' : item.allocationToman ? 'در صف دستور' : item.payerChat ? <><Tag value={item.sendStatus}/>{canOwn && item.sendStatus==='pending' && <Button disabled={busy} onClick={()=>post('order/'+item.id+'/send',{},'دستور به تلگرام ارسال شد.')}>ارسال</Button>}</>:'آفلاین'}</td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
         {!!state.entries.length && <><div className="panel-head"><h2>اسناد ماک</h2></div>
           <Table head={['پیام','کاهش بدهی','کاهش طلب','مبلغ','برگشت نتیجه']}>
           {state.entries.map(item=><tr key={item.messageId}><td>#{item.messageId}</td><td><bdi>{item.debtDoc}</bdi> · {item.debtor}</td><td><bdi>{item.creditDoc}</bdi> · {item.creditor}</td>
@@ -210,7 +211,7 @@ function App() {
       </section>}
       {tab==='groups' && <section className="panel"><div className="panel-head"><div><h2>اتصال گروه‌ها</h2><p>اتصال بر پایه کد مشتری و شناسه ثابت گروه است.</p></div><span className="tag">{state.owner?'اپراتور ثبت شده':'اپراتور ثبت نشده'}</span></div>
         <div className="padded">{!state.owner && <p className="note">در حالت تلگرام، فرمان خصوصی اپراتور را از پنجره اجرا بگیرید.</p>}
-          <div className="cards">{['12','21'].map(customer=><article key={customer}><h3>مشتری {customer}</h3>
+          <div className="cards">{customerCodes.map(customer=><article key={customer}><h3>مشتری {customer}</h3>
             {state.groups.filter(group=>group.customer===customer && (!state.bindings || state.bindings.some(binding=>binding.chatId===group.chatId && !binding.revokedAt))).map(group=><div key={group.chatId}>
               <p>{group.title || 'گروه متصل'} · <bdi>{group.chatId}</bdi></p>
               <p>اعضای ثبت‌شده: {group.members.map(String).join('، ') || '—'}</p>
@@ -387,15 +388,16 @@ function OrderForm({row,proposal,draft,onEdit,onSave,busy}) {
 
 const receiveFieldLabels = {amount:'مبلغ اولیه',unit:'واحد',due:'سررسید',split:'تقسیم',minimum:'حداقل',maximum:'حداکثر',count:'تعداد',method:'روش',increase:'افزایش'};
 const receiveStatus = {draft:'پیش‌نویس', approved:'تأیید حساب', frozen:'ارسال تازه متوقف', cancelled:'لغوشده'};
-function ReceiveRequests({requests,approvalsEnabled,messages,busy,onChange,onSource}) {
+function ReceiveRequests({requests,approvalsEnabled,allocationEnabled,onAllocation,messages,busy,onChange,onSource}) {
   return <section className="panel"><div className="panel-head"><h2>درخواست‌های حساب</h2></div>
     <div className="padded">{requests.length===0 && <p>درخواستی ثبت نشده است.</p>}
       {requests.map(request=><ReceiveRequest key={request.id} request={request} approvalsEnabled={approvalsEnabled}
-        source={messages.find(message=>message.id===request.messageId)} busy={busy} onChange={onChange} onSource={onSource}/>)}
+        source={messages.find(message=>message.id===request.messageId)} busy={busy} onChange={onChange} onSource={onSource}
+        allocationEnabled={allocationEnabled} onAllocation={onAllocation}/>)}
     </div>
   </section>;
 }
-function ReceiveRequest({request,approvalsEnabled,source,busy,onChange,onSource}) {
+function ReceiveRequest({request,approvalsEnabled,allocationEnabled,onAllocation,source,busy,onChange,onSource}) {
   const [draft,setDraft] = useState({});
   const increase = useRef(null);
   const fieldsUpdate = values=>setDraft(previous=>({...previous,...values}));
@@ -412,6 +414,8 @@ function ReceiveRequest({request,approvalsEnabled,source,busy,onChange,onSource}
     </ul></details>
     <p>{current.limits.split?'تقسیم مجاز':'تقسیم غیرفعال'} · حداقل <bdi>{current.limits.minimumIrr??'—'}</bdi> ریال · حداکثر <bdi>{current.limits.maximumIrr??'—'}</bdi> ریال · تعداد <bdi>{current.limits.count??'—'}</bdi> · روش {current.limits.method??'—'}</p>
     <Button onClick={()=>onSource(request.messageId)}>دیدن پیام منبع</Button>
+    {allocationEnabled && request.status==='approved' && <AllocationProposal key={current.version}
+      requestId={request.id} method={current.limits.method} busy={busy} post={onAllocation}/>}
     <details open><summary>نسخه‌های حساب</summary>
       {request.accounts.map(version=><div key={version.version}>
         <p>نسخه {fa.format(version.version)} · <bdi>{version.mask}</bdi> · {version.complete?'قالب کامل':'ناقص یا نامعتبر'}</p>
@@ -461,6 +465,45 @@ function ReceiveRequest({request,approvalsEnabled,source,busy,onChange,onSource}
       </details>
     </>}
   </article>;
+}
+const allocationReasons = {
+  eligible:'واجد شرایط', manager_priority:'اولویت مدیر', fewest_instructions:'کمترین تعداد دستور در سررسید مؤثر',
+  deadline:'سررسید گذشته', policy_stop:'توقف تخصیص', emergency_stop:'توقف اضطراری',
+  policy_conflict:'تعارض سیاست', exclusive_payer:'خارج از انحصار پرداخت‌کننده',
+  explicit_restriction:'شرط صریح مدیر نیازمند بررسی است', scope_or_version_changed:'اتصال یا نسخه تغییر کرده است',
+  request_unavailable:'درخواست باز و تأییدشده نیست', request_limits:'خارج از محدودیت درخواست',
+  snapshot_stale:'مانده منقضی', snapshot_unavailable:'مانده در دسترس نیست', snapshot_missing:'مانده ثبت نشده',
+  snapshot_invalid:'نسخهٔ مانده نامعتبر', snapshot_disabled:'خواندن مانده غیرفعال', balance_unknown:'مانده نامشخص',
+  balance_insufficient:'ظرفیت کمتر از حداقل سهم', reflection_unknown:'انعکاس ثبت نیازمند تطبیق است',
+  ambiguous_destination:'مخاطب پرداخت‌کننده نیازمند تعیین است',
+  request_filled:'ظرفیت این درخواست تکمیل شده است.', count_limit:'حداکثر تعداد سهم‌های این درخواست ثبت شده است.'
+};
+function AllocationProposal({requestId,method,busy,post}) {
+  const [proposal,setProposal] = useState(null);
+  const path = 'receive-requests/'+requestId+'/allocation-';
+  return <details>
+    <summary>پیشنهاد و رزرو سهم‌ها</summary>
+    {method && <p>روش مصوب {method}</p>}
+    <Button disabled={busy} onClick={()=>{
+      setProposal(null);
+      void post(path+'proposal',{method},'',result=>setProposal({...result,key:crypto.randomUUID()}));
+    }}>محاسبهٔ پیشنهاد</Button>
+    {proposal && <>
+      <p>سررسید مؤثر <bdi>{proposal.due}</bdi> · ظرفیت درخواست <bdi>{proposal.freeToman} تومان</bdi> · باقی‌مانده پس از رزرو پیشنهادی <bdi>{proposal.remainingToman} تومان</bdi></p>
+      {proposal.shares.length>0 ? <Table head={['مشتری','سهم پیشنهادی','ظرفیت باقی‌ماندهٔ پرداخت‌کننده','دلیل انتخاب']}>
+        {proposal.shares.map(share=><tr key={share.payer}>
+          <td><bdi>{share.payer}</bdi></td><td><bdi>{share.amountToman} تومان</bdi></td>
+          <td><bdi>{share.remainingToman} تومان</bdi></td><td>{allocationReasons[share.reason]}</td>
+        </tr>)}
+      </Table> : <p>{allocationReasons[proposal.reason] ?? 'سهم قابل رزرو پیدا نشد.'}</p>}
+      <ul>{proposal.candidates.filter(candidate=>!proposal.shares.some(share=>share.payer===candidate.payer)).map(candidate=>
+        <li key={candidate.payer}><bdi>{candidate.payer}</bdi> · {allocationReasons[candidate.reason] ?? candidate.reason}
+          {candidate.remainingToman!==null && <> · <bdi>{candidate.remainingToman} تومان</bdi></>}</li>)}</ul>
+      {proposal.planId && <Button primary disabled={busy} onClick={()=>post(path+'reservation',
+        {planId:proposal.planId,versions:proposal.versions,key:proposal.key},
+        'رزرو ثبت شد و دستورها در صف قرار گرفتند.',()=>setProposal(null))}>ثبت رزرو</Button>}
+    </>}
+  </details>;
 }
 const reviewFields = {bank:'بانک',method:'روش انتقال',amount:'مبلغ (ریال)',destination:'مقصد',
   date:'تاریخ بانک (میلادی)',time:'ساعت بانک (تهران)',tracking:'شماره پیگیری',depositor:'نام واریزکننده'};

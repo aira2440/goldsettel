@@ -98,6 +98,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = "نسخهٔ درخواست یا کلید افزایش با دادهٔ فعلی سازگار نیست." });
     }
+    catch (AllocationConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "برنامه، ظرفیت یا نسخهٔ رزرو تغییر کرده است. پیشنهاد تازه بگیرید." });
+    }
     catch (PolicyConflict)
     {
         if (context.Response.HasStarted) throw;
@@ -160,7 +166,8 @@ app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, M
     {
         role = actor.Role.ToString().ToLowerInvariant(),
         state = new { snapshot.Owner, snapshot.Groups, snapshot.Messages, snapshot.Orders, snapshot.Entries, snapshot.Activity, receiveRequests = snapshot.ReceiveRequests.Select(Pilot.ReceiveView), bindings = isOwner ? snapshot.Bindings : null },
-        telegram = isOwner ? telegram.Status : null, bot = isOwner ? telegram.Username : null, model = isOwner ? reader.Model : null, proposalFilling = settings.Ollama.ProposalFilling, receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled,
+        customerCodes = isOwner ? pilot.CustomerCodes : null,
+        telegram = isOwner ? telegram.Status : null, bot = isOwner ? telegram.Username : null, model = isOwner ? reader.Model : null, proposalFilling = settings.Ollama.ProposalFilling, receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled, allocationEnabled = isOwner && settings.AllocationEnabled,
         receive = isOwner ? new
         {
             health.LastPoll, health.Error, pending = snapshot.PendingTelegram.Count,
@@ -234,6 +241,12 @@ app.MapPost("/api/receive-requests", (ReceiveDraft input, HttpContext context, P
     pilot.CreateReceiveRequest(Actor(context), input)).WithMetadata(receiveWriters);
 app.MapPost("/api/receive-requests/{id:int}", (int id, ReceiveChange change, HttpContext context, Pilot pilot) =>
     pilot.ChangeReceiveRequest(Actor(context), id, change)).WithMetadata(receiveWriters);
+app.MapPost("/api/receive-requests/{id:int}/allocation-proposal",
+    (int id, AllocationProposalInput input, HttpContext context, Pilot pilot, CancellationToken ct) =>
+        pilot.ProposeAllocations(Actor(context), id, input, ct)).WithMetadata(owner);
+app.MapPost("/api/receive-requests/{id:int}/allocation-reservation",
+    (int id, AllocationReserveInput input, HttpContext context, Pilot pilot, CancellationToken ct) =>
+        pilot.ReserveAllocations(Actor(context), id, input, ct)).WithMetadata(ownerSensitive);
 app.MapPost("/api/order/{id:int}/send", async (int id, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
     await pilot.WithOrder(Actor(context), id, order =>

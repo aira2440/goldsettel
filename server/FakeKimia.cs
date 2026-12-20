@@ -49,8 +49,8 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
         }
     }
 
-    internal KimiaSnapshot SetCashBalance(string customer, DateOnly tehranDate, long? amountIrr) =>
-        SetBalance(customer, new(tehranDate, KimiaAsset.Cash), amountIrr, null, null);
+    internal KimiaSnapshot SetCashBalance(string customer, DateOnly tehranDate, long? amountIrr, string[]? reflectedOperationKeys = null) =>
+        SetBalance(customer, new(tehranDate, KimiaAsset.Cash), amountIrr, null, null, reflectedOperationKeys);
 
     internal KimiaSnapshot SetGoldBalance(string customer, DateOnly tehranDate, decimal? quantity, string unit)
     {
@@ -58,13 +58,15 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
         return SetBalance(customer, new(tehranDate, KimiaAsset.Gold), null, quantity, unit);
     }
 
-    private KimiaSnapshot SetBalance(string customer, KimiaDue due, long? cashIrr, decimal? goldQuantity, string? goldUnit)
+    private KimiaSnapshot SetBalance(string customer, KimiaDue due, long? cashIrr, decimal? goldQuantity, string? goldUnit, string[]? reflectedOperationKeys = null)
     {
         RequireId(customer, nameof(customer));
         lock (gate)
         {
             EnsureOpen();
-            var snapshot = new KimiaSnapshot(customer, due, cashIrr, goldQuantity, goldUnit, clock.GetUtcNow(), NextVersion);
+            if (reflectedOperationKeys?.Any(key => FindOperation(key) is not { OriginalKey: null } pair || pair.Payer != customer) == true)
+                throw new InvalidDataException("A reflected operation must be verified for this payer.");
+            var snapshot = new KimiaSnapshot(customer, due, cashIrr, goldQuantity, goldUnit, clock.GetUtcNow(), NextVersion, reflectedOperationKeys?.ToArray());
             Append(new(snapshot.Version, snapshot, null));
             return snapshot;
         }

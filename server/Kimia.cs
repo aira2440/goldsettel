@@ -2,7 +2,7 @@
 enum KimiaAsset { Cash, Gold }
 readonly record struct KimiaDue(DateOnly TehranDate, KimiaAsset Asset);
 sealed record KimiaSnapshot(string Customer, KimiaDue Due, long? CashIrr, decimal? GoldQuantity,
-    string? GoldUnit, DateTimeOffset AsOf, long Version);
+    string? GoldUnit, DateTimeOffset AsOf, long Version, string[]? ReflectedOperationKeys = null);
 
 sealed record KimiaDocumentPair(string OperationKey, long AmountIrr, string Payer, string Receiver,
     string RefA, string RefB, long Version, string? OriginalKey = null);

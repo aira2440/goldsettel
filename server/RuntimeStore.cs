@@ -8,6 +8,7 @@ using Npgsql;
 // DTO is a compatibility projection. All changes to a projection commit together.
 internal sealed class RuntimeStore : IDisposable
 {
+    internal const int CurrentSchemaVersion = 5;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly NpgsqlConnection session;
     private readonly string connection;
@@ -33,7 +34,7 @@ internal sealed class RuntimeStore : IDisposable
             // v1 staging can predate the runtime columns. Upgrade forward, transactionally,
             // only after checking the version using SQL independent of the EF model.
             using (var command = new NpgsqlCommand("SELECT \"SchemaVersion\" FROM goldsettle.\"Checkpoints\" WHERE \"Id\"=1", session, (NpgsqlTransaction)Microsoft.EntityFrameworkCore.Storage.DbContextTransactionExtensions.GetDbTransaction(tx)))
-                if (command.ExecuteScalar() is not int version || version is < 1 or > 4)
+                if (command.ExecuteScalar() is not int version || version is < 1 or > CurrentSchemaVersion)
                     throw new InvalidDataException("Unknown or missing staging schema.");
             UpgradeSchema(db);
             var checkpoint = db.Checkpoints.Single();
@@ -75,7 +76,7 @@ internal sealed class RuntimeStore : IDisposable
             }
             else if (checkpoint.Stage != "active" || !File.Exists(marker) || checkpoint.ActivationId != File.ReadAllText(marker))
                 throw new InvalidOperationException("Database and data directory do not match.");
-            checkpoint.SchemaVersion = 4;
+            checkpoint.SchemaVersion = CurrentSchemaVersion;
             db.SaveChanges(); tx.Commit();
         }
         catch { session.Dispose(); throw new PilotException("فعال‌سازی یا بازکردن پایگاه تراکنشی ناموفق بود؛ داده‌ها را تطبیق دهید و دوباره راه‌اندازی کنید."); }
@@ -88,6 +89,11 @@ internal sealed class RuntimeStore : IDisposable
                 ALTER TABLE goldsettle."Checkpoints" ADD COLUMN IF NOT EXISTS "SecurityProjection" text;
                 ALTER TABLE goldsettle."Checkpoints" ADD COLUMN IF NOT EXISTS "MediaProjection" text;
                 ALTER TABLE goldsettle."Updates" ADD COLUMN IF NOT EXISTS "Envelope" text;
+                ALTER TABLE goldsettle."Orders" ADD COLUMN IF NOT EXISTS "AllocationPlanId" uuid;
+                CREATE UNIQUE INDEX IF NOT EXISTS "IX_Orders_LegacyInboxId"
+                    ON goldsettle."Orders" ("InboxId") WHERE "AllocationPlanId" IS NULL;
+                CREATE INDEX IF NOT EXISTS "IX_Orders_SourceInboxId" ON goldsettle."Orders" ("InboxId");
+                DROP INDEX IF EXISTS goldsettle."IX_Orders_InboxId";
                 CREATE TABLE IF NOT EXISTS goldsettle."Revisions" (
                   "InboxId" integer NOT NULL REFERENCES goldsettle."Inbox"("Id") ON DELETE CASCADE,
                   "Revision" integer NOT NULL, "UpdateId" text NOT NULL, "Evidence" text NOT NULL,
@@ -115,9 +121,10 @@ internal sealed class RuntimeStore : IDisposable
             Bindings = projection?.Bindings ?? [],
             ReceiveRequests = projection?.ReceiveRequests ?? [],
             Policies = projection?.Policies ?? [],
+            Allocations = projection?.Allocations ?? [],
             Groups = projection?.Groups ?? db.Channels.AsNoTracking().ToList().Select(x => new Group(x.CustomerId, Number(x.Id), x.Title, members.Where(m => m.ChannelId == x.Id).Select(m => Number(m.UserId)).ToList())).OrderBy(x => x.Customer).ToList(),
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
-            Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Order>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Paid = StoreUnits.ToToman(x.PaidIrr), Quarantined = x.Quarantined, SendStatus = x.Quarantined ? "held" : Decode<Order>(x.Evidence).SendStatus }).ToList(),
+            Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => StoreUnits.ReadOrder(x, Decode<Order>(x.Evidence))).ToList(),
             Entries = db.Entries.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<Entry>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Reference = x.Reference, Quarantined = x.Quarantined, Delivery = x.Quarantined ? "held" : Decode<Entry>(x.Evidence).Delivery }).ToList(),
             Activity = db.Audit.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Activity>(x.Evidence)).ToList(),
             TelegramEnvelopes = check.BotId is null ? [] : db.Updates.AsNoTracking().Where(x => x.BotId == check.BotId && x.Envelope != null).AsEnumerable().Select(x => Decode<TelegramEnvelope>(x.Envelope!)).ToList(),
@@ -157,7 +164,7 @@ internal sealed class RuntimeStore : IDisposable
                 if (!existingAttachments.TryGetValue(attachment.InboxId, out var existing) || existing.Path != attachment.Path || existing.Sha256 != attachment.Sha256)
                     VerifyAttachment(directory, attachment.Path, attachment.Sha256);
             Upsert(db, db.Attachments, attachments, x => x.InboxId);
-            Upsert(db, db.Orders, state.Orders.Select(x => new StoreOrder { Id = x.Id, InboxId = x.SourceId, AmountIrr = StoreUnits.ToIrr(x.Amount), PaidIrr = StoreUnits.ToIrr(x.Paid), Evidence = Encode(x with { Amount = 0, Paid = 0 }), Quarantined = x.Quarantined }), x => x.Id);
+            Upsert(db, db.Orders, state.Orders.Select(x => new StoreOrder { Id = x.Id, InboxId = x.SourceId, AllocationPlanId = x.AllocationPlanId, AmountIrr = x.StoredAmountIrr, PaidIrr = StoreUnits.ToIrr(x.Paid), Evidence = Encode(x with { Amount = 0, Paid = 0 }), Quarantined = x.Quarantined }), x => x.Id);
             Upsert(db, db.Entries, state.Entries.Select(x => new StoreEntry { InboxId = x.MessageId, OrderId = x.OrderId, AmountIrr = StoreUnits.ToIrr(x.Amount), Reference = x.Reference, Evidence = Encode(x with { Amount = 0 }), Quarantined = x.Quarantined }), x => x.InboxId);
             Upsert(db, db.Audit, state.Activity.Select((x, i) => new StoreAudit { Id = i + 1, AtUtc = x.At.ToUniversalTime(), OffsetMinutes = (int)x.At.Offset.TotalMinutes, Evidence = Encode(x) }), x => x.Id);
             Upsert(db, db.Jobs, state.PendingTelegram.Select(x => new StoreJob { InboxId = x.MessageId, Evidence = Encode(x) }), x => x.InboxId, true);
@@ -173,7 +180,7 @@ internal sealed class RuntimeStore : IDisposable
             }
             checkpoint.BotId = state.Bot is long b ? Id(b) : null;
             checkpoint.MediaProjection = Encode(state.MediaReferences);
-            checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies));
+            checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();

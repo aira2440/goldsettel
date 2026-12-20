@@ -11,7 +11,11 @@ sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string 
     string? MediaState = null, string? Mime = null, int? MediaBytes = null, string? StorageDigest = null,
     string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null, ReceiptReading[]? ReceiptReadings = null, ReviewCase[]? Reviews = null);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
-    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false, int? ReceiveRequestId = null, int? AccountVersion = null, bool NotificationReviewPending = false);
+    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false, int? ReceiveRequestId = null, int? AccountVersion = null, bool NotificationReviewPending = false, long? AllocationAmountIrr = null, Guid? AllocationPlanId = null)
+{
+    internal long StoredAmountIrr => AllocationAmountIrr ?? StoreUnits.ToIrr(Amount);
+    public string? AllocationToman => AllocationAmountIrr is long irr ? (irr / 10m).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+}
 sealed record Entry(int MessageId, int OrderId, string Bank, string Method, string Reference, string Day, long Amount,
     string Destination, string DebtDoc, string CreditDoc, string Debtor, string Creditor, string Delivery = "pending", bool Quarantined = false, bool EvidenceChanged = false);
 sealed record Activity(DateTimeOffset At, string Kind, long? Chat, long? Message, string Outcome, int? RelatedSourceId = null);
@@ -29,6 +33,7 @@ sealed record PilotState
     public List<Incoming> Messages { get; init; } = [];
     public List<ReceiveRequest> ReceiveRequests { get; init; } = [];
     public List<ManagerPolicy> Policies { get; init; } = [];
+    public List<AllocationReservation> Allocations { get; init; } = [];
     public List<Order> Orders { get; init; } = [];
     public List<Entry> Entries { get; init; } = [];
     public List<Activity> Activity { get; init; } = [];
@@ -64,6 +69,8 @@ sealed partial class Pilot : IDisposable
     {
         settings.ValidateStaff();
         managerSettings = settings.ManagerPolicy;
+        allocationEnabled = settings.AllocationEnabled;
+        configuredCustomers = Customers.Concat(settings.AllocationCustomers).ToHashSet(StringComparer.Ordinal);
         this.balances = balances;
         receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled;
         receiveBanks = settings.ReceiveBanks;
@@ -281,6 +288,8 @@ sealed partial class Pilot : IDisposable
         }
     }
 
+    internal string[] CustomerCodes => configuredCustomers.Order(StringComparer.Ordinal).ToArray();
+
     internal bool IsOwner(long actor)
     {
         lock (gate) return configuredOwner == actor && state.Owner == actor;
@@ -370,7 +379,7 @@ sealed partial class Pilot : IDisposable
         lock (gate)
         {
             if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
-            if (!Customers.Contains(customer) || chat >= 0 || ActiveBinding(chat) is not null)
+            if (!configuredCustomers.Contains(customer) || chat >= 0 || ActiveBinding(chat) is not null)
                 throw new PilotException("شناسهٔ گروه و مشتری معتبر و آزاد را وارد کنید.");
             var now = clock.GetUtcNow();
             foreach (var key in links.Where(x => x.Value.Expires <= now || x.Value.ChatId == chat).Select(x => x.Key).ToList())
@@ -800,7 +809,7 @@ sealed partial class Pilot : IDisposable
             var index = state.Orders.FindIndex(x => x.Id == id && !x.Quarantined && x.SendStatus == "pending");
             if (index < 0) return false;
             var order = state.Orders[index];
-            if (OrderPolicyStopped(order) || order.EvidenceChanged || !ReceiveAllowsDispatch(order) || order.PayerChat != chat || !Bound(chat, order.Payer, order.PayerBinding) ||
+            if (order.AllocationAmountIrr is not null || OrderPolicyStopped(order) || order.EvidenceChanged || !ReceiveAllowsDispatch(order) || order.PayerChat != chat || !Bound(chat, order.Payer, order.PayerBinding) ||
                 order.ReceiverChat is not long receiver || !Bound(receiver, order.Receiver, order.ReceiverBinding)) return false;
             state.Orders[index] = state.Orders[index] with { SendStatus = "sending" };
             Save();

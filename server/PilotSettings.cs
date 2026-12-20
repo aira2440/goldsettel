@@ -10,6 +10,8 @@ internal sealed record PilotSettings
     public PanelSettings Panel { get; init; } = new();
     public TelegramSettings Telegram { get; init; } = new();
     public OllamaSettings Ollama { get; init; } = new();
+    public bool AllocationEnabled { get; init; }
+    public string[] AllocationCustomers { get; init; } = [];
     public bool ReceiveApprovalsEnabled { get; init; }
     public Dictionary<string, string> ReceiveBanks { get; init; } = new(StringComparer.Ordinal);
     public ManagerPolicySettings ManagerPolicy { get; init; } = new();
@@ -113,6 +115,10 @@ internal sealed record PilotSettings
             ReviewQueue.Capacity.Any(limit => limit.Value <= 0 ||
                 !Staff.Any(account => account.TelegramId == limit.Key && account.Role is StaffRole.Owner or StaffRole.Operator))))
             throw new PilotException("مدت واگذاری و ظرفیت کارکنان صف بررسی را در تنظیمات خصوصی وارد کنید.");
+        if (AllocationCustomers is null || AllocationCustomers.Any(customer => string.IsNullOrWhiteSpace(customer) ||
+            customer != customer.Trim() || customer.Length > 128) ||
+            AllocationCustomers.Distinct(StringComparer.Ordinal).Count() != AllocationCustomers.Length)
+            throw new PilotException("کدهای مشتریان تخصیص در تنظیمات خصوصی معتبر نیستند.");
         if (ManagerPolicy is null || ManagerPolicy.PreviewSeconds is <= 0 ||
             ManagerPolicy.SnapshotMaxAgeSeconds is <= 0 ||
             ManagerPolicy.SnapshotTimeoutSeconds is <= 0 or > 4_294_967 || // Maximum bounded .NET timer interval, in seconds.

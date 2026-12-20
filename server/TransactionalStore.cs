@@ -11,6 +11,16 @@ internal static class StoreUnits
     internal static long ToIrr(long toman) => checked(toman * 10);
     internal static long ToToman(long irr) => irr % 10 == 0 ? irr / 10
         : throw new InvalidDataException("Legacy DTO cannot represent fractional toman.");
+    internal static Order ReadOrder(StoreOrder row, Order evidence, bool includeQuarantine = true) => evidence with
+    {
+        Amount = row.AllocationPlanId is not null ? row.AmountIrr / 10 : ToToman(row.AmountIrr),
+        AllocationPlanId = row.AllocationPlanId,
+        AllocationAmountIrr = row.AllocationPlanId is not null ? row.AmountIrr : null,
+        Paid = ToToman(row.PaidIrr),
+        Quarantined = includeQuarantine ? row.Quarantined : evidence.Quarantined,
+        SendStatus = includeQuarantine && row.Quarantined ? "held" : evidence.SendStatus
+    };
+
     internal static string Id(long id) => id.ToString(CultureInfo.InvariantCulture);
 }
 
@@ -34,7 +44,7 @@ internal sealed class StoreInbox
     public bool Quarantined { get; set; }
 }
 internal sealed class StoreAttachment { public int InboxId { get; set; } public string Path { get; set; } = ""; public string Sha256 { get; set; } = ""; }
-internal sealed class StoreOrder { public int Id { get; set; } public int InboxId { get; set; } public long AmountIrr { get; set; } public long PaidIrr { get; set; } public string Evidence { get; set; } = ""; public bool Quarantined { get; set; } }
+internal sealed class StoreOrder { public int Id { get; set; } public int InboxId { get; set; } public Guid? AllocationPlanId { get; set; } public long AmountIrr { get; set; } public long PaidIrr { get; set; } public string Evidence { get; set; } = ""; public bool Quarantined { get; set; } }
 internal sealed class StoreEntry { public int InboxId { get; set; } public int OrderId { get; set; } public long AmountIrr { get; set; } public string Reference { get; set; } = ""; public string Evidence { get; set; } = ""; public bool Quarantined { get; set; } }
 internal sealed class StoreAudit { public int Id { get; set; } public DateTimeOffset AtUtc { get; set; } public int OffsetMinutes { get; set; } public string Evidence { get; set; } = ""; }
 internal sealed class StoreJob { public int InboxId { get; set; } public string Evidence { get; set; } = ""; }
@@ -91,7 +101,9 @@ internal sealed class StoreDb(string connection, NpgsqlConnection? session = nul
         b.Entity<StoreAttachment>().HasKey(x => x.InboxId);
         b.Entity<StoreAttachment>().HasOne<StoreInbox>().WithMany().HasForeignKey(x => x.InboxId);
         b.Entity<StoreOrder>().HasKey(x => x.Id);
-        b.Entity<StoreOrder>().HasIndex(x => x.InboxId).IsUnique();
+        b.Entity<StoreOrder>().HasIndex(x => x.InboxId, "IX_Orders_SourceInboxId");
+        b.Entity<StoreOrder>().HasIndex(x => x.InboxId, "IX_Orders_LegacyInboxId")
+            .IsUnique().HasFilter("\"AllocationPlanId\" IS NULL");
         b.Entity<StoreOrder>().HasOne<StoreInbox>().WithMany().HasForeignKey(x => x.InboxId);
         b.Entity<StoreEntry>().HasKey(x => x.InboxId);
         b.Entity<StoreEntry>().HasOne<StoreInbox>().WithMany().HasForeignKey(x => x.InboxId);
@@ -132,7 +144,7 @@ internal static class LegacyStage
         if (state.Offset < 0 || state.Messages.Any(x => x.Id <= 0) || state.Orders.Any(x => x.Id <= 0))
             throw new InvalidDataException("Invalid legacy identifiers or cursor.");
         // Legacy amounts are explicitly documented as toman. Other source formats are not accepted.
-        if (state.Orders.Any(x => x.Amount <= 0 || x.Paid < 0 || x.Paid > x.Amount) || state.Entries.Any(x => x.Amount <= 0))
+        if (state.Orders.Any(x => x.StoredAmountIrr <= 0 || x.Paid < 0 || x.Paid > x.Amount) || state.Entries.Any(x => x.Amount <= 0))
             throw new InvalidDataException("Invalid legacy amounts; review source manually.");
         var messages = state.Messages.ToDictionary(x => x.Id);
         var orders = state.Orders.ToDictionary(x => x.Id);
@@ -190,8 +202,8 @@ internal static class LegacyStage
         db.Revisions.AddRange(state.Revisions.Select(x => new StoreRevision { InboxId = x.InboxId, Revision = x.Revision, UpdateId = x.UpdateId, Evidence = x.Evidence }));
         // The entire prior pilot used fake Kimia entries, including Telegram mode.
         // Keep the original values and references, never create active obligations/outgoing jobs from them.
-        db.Orders.AddRange(state.Orders.Select(x => new StoreOrder { Id = x.Id, InboxId = x.SourceId,
-            AmountIrr = StoreUnits.ToIrr(x.Amount), PaidIrr = StoreUnits.ToIrr(x.Paid), Quarantined = true,
+        db.Orders.AddRange(state.Orders.Select(x => new StoreOrder { Id = x.Id, InboxId = x.SourceId, AllocationPlanId = x.AllocationPlanId,
+            AmountIrr = x.StoredAmountIrr, PaidIrr = StoreUnits.ToIrr(x.Paid), Quarantined = true,
             Evidence = Encode(x with { Amount = 0, Paid = 0 }) }));
         db.Entries.AddRange(state.Entries.Select(x => new StoreEntry { InboxId = x.MessageId, OrderId = x.OrderId,
             AmountIrr = StoreUnits.ToIrr(x.Amount), Reference = x.Reference, Quarantined = true, Evidence = Encode(x with { Amount = 0 }) }));
@@ -209,10 +221,10 @@ internal static class LegacyStage
         var counts = Encode(new { customers = db.Customers.Local.Count, channels = db.Channels.Local.Count,
             members = db.Members.Local.Count, inbox = state.Messages.Count, attachments = attachments.Count, orders = state.Orders.Count,
             entries = state.Entries.Count, audit = state.Activity.Count, jobs = state.PendingTelegram.Count, outbox = state.Orders.Count + state.Entries.Count,
-            reservedIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Amount)), paidIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Paid)) });
-        db.Checkpoints.Add(new() { SourceSha256 = hash, AttachmentLinksSha256 = linksHash, Counts = counts,
+            reservedIrr = state.Orders.Sum(x => x.StoredAmountIrr), paidIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Paid)) });
+        db.Checkpoints.Add(new() { SchemaVersion = RuntimeStore.CurrentSchemaVersion, SourceSha256 = hash, AttachmentLinksSha256 = linksHash, Counts = counts,
             MediaProjection = Encode(state.MediaReferences),
-            SecurityProjection = JsonSerializer.Serialize(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies), Json),
+            SecurityProjection = JsonSerializer.Serialize(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();
@@ -238,7 +250,7 @@ internal static class LegacyStage
         var checkpoint = db.Checkpoints.AsNoTracking().Single();
         var source = JsonSerializer.Deserialize<PilotState>(Convert.FromBase64String(checkpoint.OriginalSnapshotBase64), Json)!;
         var orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x =>
-            JsonSerializer.Deserialize<Order>(x.Evidence, Json)! with { Amount = StoreUnits.ToToman(x.AmountIrr), Paid = StoreUnits.ToToman(x.PaidIrr) }).ToList();
+            StoreUnits.ReadOrder(x, JsonSerializer.Deserialize<Order>(x.Evidence, Json)!, includeQuarantine: false)).ToList();
         var entries = db.Entries.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x =>
             JsonSerializer.Deserialize<Entry>(x.Evidence, Json)! with { Amount = StoreUnits.ToToman(x.AmountIrr), Reference = x.Reference }).ToList();
         return source with { Orders = orders, Entries = entries };

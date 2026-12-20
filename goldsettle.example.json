@@ -12,6 +12,8 @@
     "port": 5182
   },
   "dataPath": "pilot-data",
+  "allocationEnabled": false,
+  "allocationCustomers": [],
   "receiveApprovalsEnabled": false,
   "receiveBanks": {},
   "reviewQueue": {

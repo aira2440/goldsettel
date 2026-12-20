@@ -490,7 +490,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         private PilotSettings settings;
         public string DataPath => settings.DataPath;
-        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null)
+        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false)
         {
             Directory.CreateDirectory(root);
             settings = new PilotSettings
@@ -499,6 +499,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                 Staff = [OwnerAccount, .. additionalStaff ?? []],
                 ReviewQueue = reviewPolicy ?? new(),
                 ReceiveApprovalsEnabled = receiveApprovals,
+                AllocationEnabled = allocationEnabled,
                 ManagerPolicy = managerPolicy ?? new(),
                 ReceiveBanks = ReceiveBankFixture,
                 Telegram = new("12345:" + new string('x', 30)),

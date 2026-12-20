@@ -80,7 +80,7 @@ public sealed partial class BaselineTests
         }
         using (var schema = new StoreDb(db.Connection))
         {
-            Assert.Equal(4, schema.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(RuntimeStore.CurrentSchemaVersion, schema.Checkpoints.Single().SchemaVersion);
             Assert.Equal("retired", schema.Checkpoints.Single().Stage);
             Assert.NotNull(schema.Updates.Single().Envelope);
             Assert.Equal(2, schema.Revisions.Count());
