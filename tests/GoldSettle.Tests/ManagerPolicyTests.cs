@@ -128,7 +128,7 @@ public sealed partial class BaselineTests
             LegacyOrderFixture.Add(pilot, new(1, "12", "21", Day, 10, 0, IbanOne, request.MessageId, Group12, Group21,
                 ReceiveRequestId: request.Id, AccountVersion: 1));
             SetPolicy(pilot, Emergency(clock, PolicyAction.EmergencyStop));
-            Assert.False(pilot.StartOrderSend(1, Group21));
+            Assert.Throws<PilotException>(() => pilot.QueueInstruction(BaselineTests.OwnerAccount, 1));
             Assert.NotNull(pilot.AddIncoming(Group21, 913, CustomerSender, "text", "ورودی آزمایشی در حال توقف",
                 clock.Now, null, null, "", null));
         }

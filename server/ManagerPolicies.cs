@@ -126,7 +126,7 @@ sealed partial class Pilot
         var requests = state.ReceiveRequests.Where(request => request.Status is not ("cancelled" or "closed") &&
             (scope is null || request.IntroducingCustomer == scope.Customer && request.Revisions[^1].Due == scope.Due &&
                 (scope.RequestId is null || request.Id == scope.RequestId))).ToArray();
-        var orders = state.Orders.Where(order => !order.Quarantined && order.SendStatus == "pending" &&
+        var orders = state.Orders.Where(order => !order.Quarantined && order.InstructionStatus is "pending" or "queued" &&
             (scope is null || order.Receiver == scope.Customer && order.Day == scope.Due.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) &&
                 (scope.RequestId is null || scope.RequestId == order.ReceiveRequestId))).ToArray();
         var groups = state.Bindings.Where(binding => binding.RevokedAt is null &&

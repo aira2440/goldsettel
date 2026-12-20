@@ -168,6 +168,7 @@ app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, M
         state = new { snapshot.Owner, snapshot.Groups, snapshot.Messages, snapshot.Orders, snapshot.Entries, snapshot.Activity, receiveRequests = snapshot.ReceiveRequests.Select(Pilot.ReceiveView), bindings = isOwner ? snapshot.Bindings : null },
         customerCodes = isOwner ? pilot.CustomerCodes : null,
         telegram = isOwner ? telegram.Status : null, bot = isOwner ? telegram.Username : null, model = isOwner ? reader.Model : null, proposalFilling = settings.Ollama.ProposalFilling, receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled, allocationEnabled = isOwner && settings.AllocationEnabled,
+        instructionDispatchEnabled = isOwner && settings.InstructionDispatchEnabled,
         receive = isOwner ? new
         {
             health.LastPoll, health.Error, pending = snapshot.PendingTelegram.Count,
@@ -247,16 +248,10 @@ app.MapPost("/api/receive-requests/{id:int}/allocation-proposal",
 app.MapPost("/api/receive-requests/{id:int}/allocation-reservation",
     (int id, AllocationReserveInput input, HttpContext context, Pilot pilot, CancellationToken ct) =>
         pilot.ReserveAllocations(Actor(context), id, input, ct)).WithMetadata(ownerSensitive);
-app.MapPost("/api/order/{id:int}/send", async (int id, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
-{
-    await pilot.WithOrder(Actor(context), id, order =>
-    {
-        if (order.PayerChat is not long chat || !telegram.Enabled)
-            throw new PilotException("گروه پرداخت‌کننده یا ربات متصل نیست.");
-        return telegram.SendOrder(pilot, order, chat, ct);
-    });
-    return Results.Ok();
-}).WithMetadata(ownerSensitive);
+app.MapPost("/api/order/{id:int}/send", (int id, HttpContext context, Pilot pilot) =>
+    pilot.QueueInstruction(Actor(context), id)).WithMetadata(ownerSensitive);
+app.MapPost("/api/order/{id:int}/cancellation", (int id, InstructionCancellationInput input, HttpContext context, Pilot pilot) =>
+    pilot.ChangeInstructionCancellation(Actor(context), id, input)).WithMetadata(ownerSensitive);
 var queueReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator);
 var queueSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator);
 app.MapGet("/api/review/queue", ([AsParameters] ReviewFilter filter, HttpContext context, Pilot pilot) =>

@@ -444,12 +444,12 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         pilot.SaveLegacyDraft(OwnerAccount, new(second.Id, "2026-01-15", 10, "DEMO-4821", -3301));
         Assert.Empty(pilot.Snapshot().Orders);
         var payer = LegacyOrderFixture.Add(pilot, new(1, "21", "12", "2026-01-15", 10, 0, "DEMO-4821", second.Id, Group21, -3301));
-        Assert.False(pilot.StartOrderSend(payer.Id, Group12));
+        Assert.Throws<PilotException>(() => pilot.QueueInstruction(OwnerAccount, payer.Id));
         Assert.Equal("12", pilot.AddIncoming(-3301, 963, Owner, "text", "rename", clock.Now, null, null, "", null, title: "Renamed")!.Customer);
         pilot.Revoke(OwnerAccount, -3301);
-        Assert.False(pilot.StartOrderSend(payer.Id, -3301));
+        Assert.Null(pilot.AddIncoming(-3301, 964, Owner, "text", "revoked", clock.Now, null, null, "", null));
         Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "12", -3301)));
-        Assert.False(pilot.StartOrderSend(payer.Id, -3301));
+        Assert.Equal(2, pilot.AddIncoming(-3301, 964, Owner, "text", "rebound", clock.Now, null, null, "", null)!.Binding);
         Assert.Equal([1, 2], pilot.Snapshot().Bindings.Where(x => x.ChatId == -3301).Select(x => x.Version));
     }
 
@@ -490,7 +490,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         private PilotSettings settings;
         public string DataPath => settings.DataPath;
-        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false)
+        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false)
         {
             Directory.CreateDirectory(root);
             settings = new PilotSettings
@@ -500,6 +500,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                 ReviewQueue = reviewPolicy ?? new(),
                 ReceiveApprovalsEnabled = receiveApprovals,
                 AllocationEnabled = allocationEnabled,
+                InstructionDispatchEnabled = instructionDispatchEnabled,
                 ManagerPolicy = managerPolicy ?? new(),
                 ReceiveBanks = ReceiveBankFixture,
                 Telegram = new("12345:" + new string('x', 30)),
@@ -565,6 +566,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         public int FileCalls;
         public bool Webhook { get; init; }
         public bool Unauthorized { get; init; }
+        public Func<JsonElement, HttpResponseMessage?>? SendOutcome { get; init; }
         public void Enqueue(object value) => updates.Enqueue(value);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -591,7 +593,11 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                     return Result(batch);
                 case "sendMessage":
                     Sent.Enqueue(body);
-                    return Result(new { message_id = Interlocked.Increment(ref sequence) });
+                    return SendOutcome?.Invoke(body) ?? Result(new
+                    {
+                        message_id = Interlocked.Increment(ref sequence),
+                        chat = new { id = body.GetProperty("chat_id").GetInt64() }
+                    });
                 default: throw new InvalidOperationException("Unexpected fake Telegram operation: " + method);
             }
         }

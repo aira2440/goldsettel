@@ -11,7 +11,7 @@
   {"id": "S12", "requires": ["S08", "S10"], "status": "done"},
   {"id": "S13", "requires": ["S03", "S06"], "status": "done"},
   {"id": "S14", "requires": ["S12", "S13"], "status": "done"},
-  {"id": "S15", "requires": ["S14"], "status": "todo"},
+  {"id": "S15", "requires": ["S14"], "status": "done"},
   {"id": "S16", "requires": ["S15"], "status": "todo"},
   {"id": "S16A", "requires": ["S16"], "status": "todo"},
   {"id": "S17", "requires": ["S09", "S10", "S16A"], "status": "todo"},

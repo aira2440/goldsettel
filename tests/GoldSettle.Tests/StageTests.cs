@@ -109,7 +109,7 @@ public sealed class StageTests
             Assert.Equal((1, "0012", 101L), (binding.Version, binding.Customer, binding.Actor));
             Assert.Equal(800_000_000L, pilot.Snapshot().Orders[0].Amount);
             Assert.Equal(300_000_000L, pilot.Snapshot().Entries[0].Amount);
-            Assert.False(pilot.StartOrderSend(1, -2101)); Assert.False(pilot.StartDelivery(2, -1201));
+            Assert.Throws<PilotException>(() => pilot.QueueInstruction(BaselineTests.OwnerAccount, 1)); Assert.False(pilot.StartDelivery(2, -1201));
             Assert.Throws<PilotException>(() => pilot.SaveLegacyDraft(BaselineTests.OwnerAccount, new(3, "2026-01-15", 10, "DEMO-4821")));
             Assert.Throws<PilotException>(() => pilot.QuestionTarget(4));
             Assert.ThrowsAny<IOException>(() => new Pilot(new PilotSettings { DataPath = sandbox.Root }));
@@ -128,9 +128,8 @@ public sealed class StageTests
             pilot.SaveLegacyDraft(BaselineTests.OwnerAccount, new(source.Id, "2026-01-15", 800_000_000, "DEMO-4821"));
             Assert.Single(pilot.Snapshot().Orders);
             var order = LegacyOrderFixture.Add(pilot, new(2, "12", "21", "2026-01-15", 800_000_000, 0,
-                "DEMO-4821", source.Id, -1202, -2101, PayerBinding: 1));
+                "DEMO-4821", source.Id, -1202, -2101, SendStatus: "sending", PayerBinding: 1));
             Assert.Equal(800_000_000L, order.Amount);
-            Assert.True(pilot.StartOrderSend(order.Id, -2101));
         }
         Assert.Throws<PilotException>(() => new Pilot(new PilotSettings { DataPath = sandbox.Root }));
         using (var restarted = new Pilot(settings))
@@ -140,7 +139,7 @@ public sealed class StageTests
             Assert.Equal(21, restarted.TelegramOffset); Assert.Equal(1, restarted.TelegramQueueCount);
             Assert.Equal(43, restarted.NextTelegramJob()!.Message.MessageId);
             Assert.Equal("unknown", restarted.Snapshot().Orders.Last().SendStatus);
-            Assert.False(restarted.StartOrderSend(restarted.Snapshot().Orders.Last().Id, -2101));
+            Assert.Throws<PilotException>(() => restarted.QueueInstruction(BaselineTests.OwnerAccount, restarted.Snapshot().Orders.Last().Id));
             Assert.False(restarted.StartDelivery(2, -1201));
             Assert.Null(restarted.AddIncoming(-1201, 43, 101, "text", "replay", DateTimeOffset.UtcNow, null, null, "", null, 19));
         }
@@ -158,7 +157,7 @@ public sealed class StageTests
             Assert.Equal(3, rolledBack.Snapshot().Bindings.Count);
             Assert.Equal(21, rolledBack.TelegramOffset); Assert.Equal(1, rolledBack.TelegramQueueCount);
             Assert.Equal("unknown", rolledBack.Snapshot().Orders.Last().SendStatus);
-            Assert.False(rolledBack.StartOrderSend(1, -2101)); Assert.False(rolledBack.StartDelivery(2, -1201));
+            Assert.Throws<PilotException>(() => rolledBack.QueueInstruction(BaselineTests.OwnerAccount, 1)); Assert.False(rolledBack.StartDelivery(2, -1201));
         }
         Assert.Equal(original, File.ReadAllBytes(snapshot));
     }

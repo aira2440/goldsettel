@@ -107,15 +107,14 @@ public sealed partial class BaselineTests
             LegacyOrderFixture.Add(pilot, new(2, "12", "21", Day, 10, 0, IbanOne, source.Id, Group12, Group21,
                 ReceiveRequestId: 1, AccountVersion: 1));
             LegacyOrderFixture.Add(pilot, new(3, "12", "21", Day, 10, 0, IbanOne, source.Id, Group12, Group21,
-                ReceiveRequestId: 1, AccountVersion: 1));
-            Assert.True(pilot.StartOrderSend(3, Group21));
+                SendStatus: "sending", ReceiveRequestId: 1, AccountVersion: 1));
             pilot.ChangeReceiveRequest(editors[0], 1, new("destination", 2, Kind: "iban", Identifier: IbanTwo,
                 ActualOwner: SyntheticOwner, OwnerSource: "مدرک جدید", IdentifierSource: "مدرک جدید", Bank: SyntheticBank));
-            Assert.False(pilot.StartOrderSend(2, Group21));
+            Assert.Throws<PilotException>(() => pilot.QueueInstruction(BaselineTests.OwnerAccount, 2));
             pilot.OrderSent(3, 902, "sent");
             Assert.Throws<ScopeDenied>(() => pilot.ChangeReceiveRequest(editors[0], 1, Approve(3, IbanTwo)));
             pilot.ChangeReceiveRequest(OwnerAccount, 1, Approve(3, IbanTwo));
-            Assert.False(pilot.StartOrderSend(2, Group21));
+            Assert.Throws<PilotException>(() => pilot.QueueInstruction(BaselineTests.OwnerAccount, 2));
             var request = Assert.Single(pilot.Snapshot().ReceiveRequests);
             Assert.Equal(new[] { "••••0007", "••••0008" }, request.Accounts.Select(account => account.Mask));
             Assert.Equal(new[] { 901L, 902L }, request.Notifications.Select(notice => notice.TelegramMessage!.Value));
@@ -123,7 +122,7 @@ public sealed partial class BaselineTests
             Assert.All(request.Notifications, notice => Assert.Equal(1, notice.AccountVersion));
             LegacyOrderFixture.Add(pilot, new(4, "12", "21", Day, 10, 0, "DEMO-0007", source.Id, Group12, Group21));
             Assert.True(pilot.MarkEdited(Group12, source.MessageId, CustomerSender, 950, "نسخهٔ تغییر مصنوعی"));
-            Assert.False(pilot.StartOrderSend(4, Group21));
+            Assert.Throws<PilotException>(() => pilot.QueueInstruction(BaselineTests.OwnerAccount, 4));
             Assert.True(pilot.Snapshot().Orders[0].NotificationReviewPending);
             Assert.False(pilot.Snapshot().Orders[3].NotificationReviewPending);
             Assert.Equal("frozen", Assert.Single(pilot.Snapshot().ReceiveRequests).Status);

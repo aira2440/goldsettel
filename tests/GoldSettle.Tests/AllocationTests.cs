@@ -49,7 +49,8 @@ public sealed partial class BaselineTests
             receipt = AllocationView(await pilot.ReserveAllocations(OwnerAccount, 1, input, default));
             Assert.Equal(receipt.GetRawText(), AllocationView(await pilot.ReserveAllocations(OwnerAccount, 1, input, default)).GetRawText());
             Assert.Empty(pilot.Snapshot().Entries);
-            Assert.All(pilot.Snapshot().Orders, order => Assert.False(pilot.StartOrderSend(order.Id, order.PayerChat!.Value)));
+            Assert.All(pilot.Snapshot().Orders, order => Assert.Equal("queued", order.InstructionStatus));
+            Assert.False(await pilot.DispatchNextInstruction((_, _, _) => throw new InvalidOperationException("dispatch disabled"), default));
         }
         using (var db = new StoreDb(store.Connection))
         {
@@ -57,7 +58,7 @@ public sealed partial class BaselineTests
             Assert.Equal(2000 * MillionToman, db.Orders.Sum(row => row.AmountIrr));
             Assert.All(db.Orders, row => Assert.Equal(input.PlanId, row.AllocationPlanId));
             Assert.Equal(3, db.Outbox.Count());
-            Assert.All(db.Outbox, row => Assert.Equal("pending", row.Status));
+            Assert.All(db.Outbox, row => Assert.Equal("queued", row.Status));
         }
         var recovery = Path.Combine(store.Root, "s14-recovery");
         using (var pilot = new Pilot(settings, clock, fake))
@@ -248,7 +249,7 @@ public sealed partial class BaselineTests
     }
 
     [Fact]
-    public async Task S14ApiUsesIndependentApprovalBlocksOldSendAndRejectsChangedPolicy()
+    public async Task S14ApiUsesIndependentApprovalQueriesOutboxAndRejectsChangedPolicy()
     {
         using var sandbox = new Sandbox(additionalStaff: [PolicyManager, ReceiveOperators()[0]], receiveApprovals: true,
             managerPolicy: PolicySettings, allocationEnabled: true);
@@ -281,7 +282,9 @@ public sealed partial class BaselineTests
             proposal = await client.PostAsJsonAsync(proposalPath, new AllocationProposalInput());
             input = ReservationInput(await proposal.Content.ReadFromJsonAsync<JsonElement>());
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(reservePath, input)).StatusCode);
-            Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/order/1/send", new { })).StatusCode);
+            using var queued = await client.PostAsJsonAsync("/api/order/1/send", new { });
+            Assert.Equal(HttpStatusCode.OK, queued.StatusCode);
+            Assert.Equal("queued", (await queued.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
             Assert.Empty(telegram.Sent);
             Assert.Single(pilot.Snapshot().Orders);
             Assert.Empty(pilot.Snapshot().Entries);

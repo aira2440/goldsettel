@@ -61,7 +61,9 @@ sealed class Telegram
                     response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized,
                     response.StatusCode);
             var json = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
-            if (!json.TryGetProperty("result", out var result)) throw new TelegramFailure("پاسخ تلگرام قابل خواندن نیست.");
+            if (!json.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True ||
+                !json.TryGetProperty("result", out var result))
+                throw new TelegramFailure("پاسخ تلگرام قابل خواندن نیست.");
             return result.Clone();
         }
         catch (HttpRequestException) { throw new TelegramFailure("دسترسی شبکه به تلگرام برقرار نشد."); }
@@ -110,22 +112,12 @@ sealed class Telegram
         { throw new TelegramFailure("دریافت فایل از تلگرام به پایان نرسید."); }
     }
 
-    internal async Task SendOrder(Pilot pilot, Order order, long chat, CancellationToken ct)
+    internal async Task<long> SendInstruction(long chat, string text, CancellationToken ct)
     {
-        if (!pilot.StartOrderSend(order.Id, chat)) throw new PilotException("ارسال این دستور انجام شده یا نیاز به بررسی دارد.");
-        try
-        {
-            var id = await Say(chat,
-                $"دستور آزمایشی GS-{order.Id}\nسهم شما: {order.Amount:N0} تومان\n" +
-                $"مقصد ساختگی: {order.Destination}\nسررسید: {order.Day} ساعت ۱۸ تهران\n" +
-                "فیش ساختگی را می‌توانید در پاسخ به همین پیام بفرستید. پرداخت واقعی انجام ندهید.", ct);
-            pilot.OrderSent(order.Id, id, "sent");
-        }
-        catch (TelegramFailure error)
-        {
-            pilot.OrderSent(order.Id, null, error.Definite ? "pending" : "unknown");
-            throw new PilotException($"دستور ثبت شد. ارسال تأیید نشد. {error.Message}");
-        }
+        var result = await Call("sendMessage", new { chat_id = chat, text }, ct);
+        if (result.GetProperty("chat").GetProperty("id").GetInt64() != chat)
+            throw new TelegramFailure("مخاطب پاسخ تلگرام با دستور سازگار نیست.");
+        return result.GetProperty("message_id").GetInt64();
     }
 
     internal async Task Deliver(Pilot pilot, Delivery delivery, long chat, CancellationToken ct)
@@ -260,7 +252,24 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
             }
         }
 
-        await Task.WhenAll(Poll(ct), ProcessIncoming(false, ct), ProcessIncoming(true, ct));
+        await Task.WhenAll(Poll(ct), ProcessIncoming(false, ct), ProcessIncoming(true, ct), ProcessInstructions(ct));
+    }
+
+    private async Task ProcessInstructions(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                if (!await pilot.DispatchNextInstruction(telegram.SendInstruction, ct)) await Task.Delay(300, ct);
+            }
+            catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or JsonException or
+                FormatException or System.Security.Cryptography.CryptographicException)
+            {
+                Console.WriteLine($"Instruction dispatch requires reconciliation: {problem.GetType().Name}");
+                await Task.Delay(TimeSpan.FromSeconds(3), ct);
+            }
+        }
     }
 
     private async Task Poll(CancellationToken ct)

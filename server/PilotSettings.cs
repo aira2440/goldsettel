@@ -10,6 +10,7 @@ internal sealed record PilotSettings
     public PanelSettings Panel { get; init; } = new();
     public TelegramSettings Telegram { get; init; } = new();
     public OllamaSettings Ollama { get; init; } = new();
+    public bool InstructionDispatchEnabled { get; init; }
     public bool AllocationEnabled { get; init; }
     public string[] AllocationCustomers { get; init; } = [];
     public bool ReceiveApprovalsEnabled { get; init; }

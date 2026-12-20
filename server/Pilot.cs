@@ -11,8 +11,14 @@ sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string 
     string? MediaState = null, string? Mime = null, int? MediaBytes = null, string? StorageDigest = null,
     string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null, ReceiptReading[]? ReceiptReadings = null, ReviewCase[]? Reviews = null);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
-    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false, int? ReceiveRequestId = null, int? AccountVersion = null, bool NotificationReviewPending = false, long? AllocationAmountIrr = null, Guid? AllocationPlanId = null)
+    int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false, int? ReceiveRequestId = null, int? AccountVersion = null, bool NotificationReviewPending = false, long? AllocationAmountIrr = null, Guid? AllocationPlanId = null,
+    long? QueuedBy = null, InstructionCancellation? Cancellation = null)
 {
+    public string InstructionStatus => Cancellation is { } cancellation
+        ? cancellation.VerifiedAt is null ? "cancellationPending" : "cancelled"
+        : SendStatus == "sent" ? "confirmed" : SendStatus;
+    internal bool MayHaveReachedPayer => SendStatus is "sent" or "confirmed" or "sending" or "unknown";
+    internal bool MatchesInstructionReply(long reply) => TelegramMessage == reply || Cancellation?.NoticeMessage == reply;
     internal long StoredAmountIrr => AllocationAmountIrr ?? StoreUnits.ToIrr(Amount);
     public string? AllocationToman => AllocationAmountIrr is long irr ? (irr / 10m).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
 }
@@ -70,6 +76,7 @@ sealed partial class Pilot : IDisposable
         settings.ValidateStaff();
         managerSettings = settings.ManagerPolicy;
         allocationEnabled = settings.AllocationEnabled;
+        instructionDispatchEnabled = settings.InstructionDispatchEnabled;
         configuredCustomers = Customers.Concat(settings.AllocationCustomers).ToHashSet(StringComparer.Ordinal);
         this.balances = balances;
         receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled;
@@ -120,7 +127,13 @@ sealed partial class Pilot : IDisposable
             if (state.Owner is null && configuredOwner is not null) OwnerCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
             // A restart cannot prove an operation in flight was delivered.
             for (int i = 0; i < state.Orders.Count; i++)
-                if (state.Orders[i].SendStatus == "sending") state.Orders[i] = state.Orders[i] with { SendStatus = "unknown" };
+            {
+                var order = state.Orders[i];
+                if (order.SendStatus == "sending") order = order with { SendStatus = "unknown" };
+                if (order.Cancellation is { NoticeStatus: "sending" } cancellation)
+                    order = order with { Cancellation = cancellation with { NoticeStatus = "unknown" } };
+                state.Orders[i] = order;
+            }
             for (var index = 0; index < state.ReceiveRequests.Count; index++)
             {
                 var request = state.ReceiveRequests[index];
@@ -326,6 +339,15 @@ sealed partial class Pilot : IDisposable
             for (var index = 0; index < copy.Orders.Count; index++)
             {
                 var order = copy.Orders[index];
+                if (!IsOwner(actor.TelegramId))
+                {
+                    var cancellation = order.Cancellation;
+                    copy.Orders[index] = order = order with
+                    {
+                        QueuedBy = null,
+                        Cancellation = cancellation is null ? null : cancellation with { Evidence = null, Reason = "", RequestedBy = 0, VerifiedBy = null }
+                    };
+                }
                 if (order.ReceiveRequestId is int requestId)
                 {
                     var mask = copy.ReceiveRequests.FirstOrDefault(request => request.Id == requestId)?.Accounts
@@ -468,7 +490,7 @@ sealed partial class Pilot : IDisposable
             if (group is null || binding is null || configuredOwner is null || state.Owner != configuredOwner ||
                 (!IsOwner(sender) && !group.Members.Contains(sender))) return null;
             if (state.Messages.Any(x => x.ChatId == chat && x.MessageId == message)) return null;
-            var order = state.Orders.FirstOrDefault(x => !x.Quarantined && x.PayerChat == chat && x.PayerBinding == binding.Version && reply is not null && x.TelegramMessage == reply);
+            var order = state.Orders.FirstOrDefault(x => !x.Quarantined && x.PayerChat == chat && x.PayerBinding == binding.Version && reply is long replyId && x.MatchesInstructionReply(replyId));
             var question = state.Activity.LastOrDefault(x => x.Kind == "question" && x.Chat == chat && x.Message == reply);
             var questionSource = question?.RelatedSourceId is int sourceId
                 && state.Messages.Any(x => x.Id == sourceId && x.ChatId == chat && x.Binding == binding.Version)
@@ -781,7 +803,7 @@ sealed partial class Pilot : IDisposable
                 if (state.Orders[index] is { } order && order.SourceId == row.Id)
                     state.Orders[index] = order with { EvidenceChanged = true,
                         NotificationReviewPending = order.NotificationReviewPending ||
-                            order.PayerChat is not null && order.SendStatus is "sent" or "sending" or "unknown" };
+                            order.PayerChat is not null && order.MayHaveReachedPayer };
             for (var index = 0; index < state.Entries.Count; index++)
                 if (state.Entries[index].MessageId == row.Id)
                     state.Entries[index] = state.Entries[index] with { EvidenceChanged = true };
@@ -802,38 +824,25 @@ sealed partial class Pilot : IDisposable
         lock (gate) return JobPermitted(row) ? send() : Task.CompletedTask;
     }
 
-    internal bool StartOrderSend(int id, long chat)
-    {
-        lock (gate)
-        {
-            var index = state.Orders.FindIndex(x => x.Id == id && !x.Quarantined && x.SendStatus == "pending");
-            if (index < 0) return false;
-            var order = state.Orders[index];
-            if (order.AllocationAmountIrr is not null || OrderPolicyStopped(order) || order.EvidenceChanged || !ReceiveAllowsDispatch(order) || order.PayerChat != chat || !Bound(chat, order.Payer, order.PayerBinding) ||
-                order.ReceiverChat is not long receiver || !Bound(receiver, order.Receiver, order.ReceiverBinding)) return false;
-            state.Orders[index] = state.Orders[index] with { SendStatus = "sending" };
-            Save();
-            return true;
-        }
-    }
-
     internal void OrderSent(int id, long? message, string status)
     {
         lock (gate)
         {
-            var i = state.Orders.FindIndex(x => x.Id == id);
+            var i = state.Orders.FindIndex(x => x.Id == id && !x.Quarantined && x.SendStatus == "sending");
+            if (i < 0) throw new PilotException("تلاش ارسال فعال برای این دستور پیدا نشد.");
             var order = state.Orders[i];
-            if (order.Quarantined) throw new PilotException("سوابق قرنطینه قابل ارسال نیستند.");
-            state.Orders[i] = order with { TelegramMessage = message, SendStatus = status };
-            var requestIndex = state.ReceiveRequests.FindIndex(request => request.Id == order.ReceiveRequestId);
-            if (requestIndex >= 0)
+            SaveSecurity(() =>
             {
-                var request = state.ReceiveRequests[requestIndex];
-                state.ReceiveRequests[requestIndex] = request with { Notifications = request.Notifications
-                    .Select(notice => notice.OrderId == id ? notice with { TelegramMessage = message, Status = status } : notice).ToArray() };
-            }
-            Log("order_delivery", order.PayerChat, message, status);
-            Save();
+                state.Orders[i] = order with { TelegramMessage = message, SendStatus = status };
+                var requestIndex = state.ReceiveRequests.FindIndex(request => request.Id == order.ReceiveRequestId);
+                if (requestIndex >= 0)
+                {
+                    var request = state.ReceiveRequests[requestIndex];
+                    state.ReceiveRequests[requestIndex] = request with { Notifications = request.Notifications
+                        .Select(notice => notice.OrderId == id ? notice with { TelegramMessage = message, Status = status } : notice).ToArray() };
+                }
+                Log("order_delivery", order.PayerChat, message, status);
+            });
         }
     }
 

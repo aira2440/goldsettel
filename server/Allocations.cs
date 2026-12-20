@@ -68,7 +68,7 @@ sealed partial class Pilot
         if (snapshot.CashIrr is not long cash) return null;
         var remaining = Math.Max(0, cash);
         foreach (var reservation in state.Allocations.Where(item => item.Due == snapshot.Due.TehranDate))
-        foreach (var share in reservation.Shares.Where(item => item.Payer == snapshot.Customer))
+        foreach (var share in reservation.Shares.Where(item => item.Payer == snapshot.Customer && item.ReleasedIrr != item.AmountIrr))
         {
             if (share.SnapshotVersion > snapshot.Version) return null;
             var verified = share.Verified ?? [];
@@ -263,7 +263,7 @@ sealed partial class Pilot
                 foreach (var share in shares)
                     state.Orders.Add(new(share.OrderId, basis.Request.IntroducingCustomer, share.Payer,
                         basis.Due.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), share.AmountIrr / 10, 0, account.Mask,
-                        basis.Source.Id, basis.Source.ChatId, share.ChatId, ReceiverBinding: basis.Source.Binding,
+                        basis.Source.Id, basis.Source.ChatId, share.ChatId, SendStatus: "queued", QueuedBy: actor.TelegramId, ReceiverBinding: basis.Source.Binding,
                         PayerBinding: share.Binding, ReceiveRequestId: id, AccountVersion: account.Version,
                         AllocationAmountIrr: share.AmountIrr, AllocationPlanId: plan.Id));
                 Log("allocation_reserved", basis.Source.ChatId, null, plan.Id.ToString(), basis.Source.Id);

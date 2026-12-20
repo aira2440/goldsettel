@@ -258,7 +258,7 @@ sealed partial class Pilot
     private ReceiveRequest HoldReceiveRequest(ReceiveRequest request, string reason, string actor, DateTimeOffset now)
     {
         var notices = state.Orders.Where(order => order.ReceiveRequestId == request.Id && order.PayerChat is not null &&
-            order.SendStatus is "sent" or "sending" or "unknown" &&
+            order.MayHaveReachedPayer &&
             !request.Notifications.Any(notice => notice.OrderId == order.Id))
             .Select(order => new NotificationReview(order.Id, order.AccountVersion ?? 0, StoreUnits.Id(order.PayerChat!.Value),
                 order.TelegramMessage, order.SendStatus));

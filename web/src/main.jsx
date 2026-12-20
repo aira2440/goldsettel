@@ -9,6 +9,8 @@ const labels = {
   unclear:'نیاز به تفسیر', ordinary:'پیام عادی', received:'دریافت‌شده', ignored:'بدون اقدام مالی',
   booked:'دو سند ماک', review:'در صف بررسی', ordered:'دستور صادر شد', duplicate:'تکراری',
   extra:'اضافه‌واریزی', late:'دیرهنگام', pending:'در انتظار ارسال', sending:'در حال ارسال',
+  queued:'در صف دستور', confirmed:'تحویل تأیید شد', cancellationPending:'لغو در انتظار تطبیق', cancelled:'لغو شده',
+  instruction_cancellation:'لغو دستور', instruction_cancellation_notice:'اعلان لغو دستور',
   unknown:'ارسال نامعلوم', sent:'ارسال شد', live:'تلگرام', sample:'نمونه آفلاین',
   text:'متن', photo:'عکس', voice:'صوت', document:'فایل', manual:'ورود دستی',
   quarantined:'قرنطینه', failed:'ناموفق', retry:'در انتظار تلاش دوباره', stored:'اصل پیوست ذخیره شد',
@@ -25,8 +27,46 @@ function Button({children, onClick, primary, type='button', disabled}) {
   return <button type={type} className={primary ? 'primary' : ''} onClick={onClick} disabled={disabled}>{children}</button>;
 }
 function Tag({value}) {
-  return <span className={'tag ' + (['sent','booked','ordered'].includes(value) ? 'green' : ['extra','unknown','late'].includes(value) ? 'amber' : '')}>{label(value)}</span>;
+  return <span className={'tag ' + (['sent','confirmed','booked','ordered'].includes(value) ? 'green' : ['extra','unknown','late','cancellationPending'].includes(value) ? 'amber' : '')}>{label(value)}</span>;
 }
+function InstructionActions({order, canOwn, enabled, busy, blocked, post}) {
+  if (order.quarantined) return 'قرنطینه · غیرقابل ارسال';
+  if (!order.payerChat) return 'آفلاین';
+  const status = order.instructionStatus ?? (order.allocationToman ? 'queued' : order.sendStatus);
+  const cancellation = order.cancellation;
+  const cancel = (event, action) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const input = action==='request'
+      ? {action,reason:form.get('reason')}
+      : {action,evidence:form.get('evidence'),noPaymentInFlight:form.get('verified')==='on'};
+    post('order/'+order.id+'/cancellation', input, action==='request' ? 'درخواست لغو ثبت شد.' : 'لغو و آزادسازی رزرو ثبت شد.');
+  };
+  return <>
+    <Tag value={status}/>
+    {order.notificationReviewPending && <small>نیاز به پیگیری مخاطب قبلی</small>}
+    {order.evidenceChanged && <small>نیاز به بازبینی منبع</small>}
+    {blocked && ['queued','pending'].includes(status) && <small>ارسال متوقف</small>}
+    {cancellation && cancellation.noticeStatus!=='unneeded' && <small>اعلان لغو · {label(cancellation.noticeStatus)}</small>}
+    {canOwn && order.allocationPlanId && enabled && !blocked && !order.evidenceChanged && status==='pending' &&
+      <Button disabled={busy} onClick={()=>post('order/'+order.id+'/send', {}, 'وضعیت صف ارسال ثبت شد.')}>قرار دادن در صف</Button>}
+    {canOwn && order.allocationPlanId && !cancellation && <details><summary>درخواست لغو</summary>
+      <form onSubmit={event=>cancel(event,'request')}>
+        <label>دلیل لغو<input name="reason" maxLength={512} required/></label>
+        <Button type="submit" disabled={busy}>ثبت درخواست لغو</Button>
+      </form>
+    </details>}
+    {canOwn && status==='cancellationPending' && ['unneeded','confirmed'].includes(cancellation?.noticeStatus) && <details>
+      <summary>تأیید آزادسازی رزرو</summary>
+      <form onSubmit={event=>cancel(event,'confirm')}>
+        <label>ارجاع مدرک بررسی<input name="evidence" maxLength={512} required/></label>
+        <label><input type="checkbox" name="verified" required/> نبود پرداخت انجام‌شده یا در جریان را بررسی کردم</label>
+        <Button type="submit" disabled={busy}>تأیید لغو و آزادسازی</Button>
+      </form>
+    </details>}
+  </>;
+}
+
 function Table({head, children}) {
   return <div className="table"><table><thead><tr>{head.map(item => <th key={item}>{item}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 }
@@ -123,7 +163,7 @@ function App() {
   const requestDispatchBlocked = order => order.receiveRequestId!=null &&
     !state.receiveRequests?.some(request=>request.id===order.receiveRequestId && request.status==='approved' &&
       request.accounts.at(-1)?.version===order.accountVersion);
-  const orderTotal = state.orders.reduce((sum,item) => sum + Number(item.allocationToman ?? item.amount), 0);
+  const orderTotal = state.orders.reduce((sum,item) => sum + Number(item.instructionStatus==='cancelled' ? 0 : item.allocationToman ?? item.amount), 0);
   const customerCodes = data.customerCodes ?? ["12","21"];
   const paid = state.orders.reduce((sum,item) => sum + item.paid, 0);
   const actions = {inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
@@ -201,8 +241,10 @@ function App() {
       {tab==='orders' && <section className="panel"><div className="panel-head"><h2>دستورهای پرداخت</h2></div>
         {state.orders.length ? <Table head={['دستور','پرداخت‌کننده','معرفی‌کننده','سررسید','سهم رزرو','مانده','ارسال']}>
           {[...state.orders].reverse().map(item=><tr key={item.id}><td><bdi>GS-{item.id}</bdi></td><td>{item.payer}</td>
-          <td>{item.receiver}</td><td>{item.day}</td><td>{item.allocationToman ? item.allocationToman+' تومان' : money(item.amount)}</td><td>{item.allocationToman && !item.paid ? item.allocationToman+' تومان' : money(Number(item.allocationToman ?? item.amount)-item.paid)}</td>
-          <td>{item.notificationReviewPending ? 'نیاز به پیگیری مخاطب قبلی' : item.evidenceChanged ? 'نیاز به بازبینی منبع' : requestDispatchBlocked(item) ? 'ارسال متوقف' : item.quarantined ? 'قرنطینه · غیرقابل ارسال' : item.allocationToman ? 'در صف دستور' : item.payerChat ? <><Tag value={item.sendStatus}/>{canOwn && item.sendStatus==='pending' && <Button disabled={busy} onClick={()=>post('order/'+item.id+'/send',{},'دستور به تلگرام ارسال شد.')}>ارسال</Button>}</>:'آفلاین'}</td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
+          <td>{item.receiver}</td><td>{item.day}</td><td>{item.allocationToman ? item.allocationToman+' تومان' : money(item.amount)}</td>
+          <td>{item.instructionStatus==='cancelled' ? money(0) : item.allocationToman && !item.paid ? item.allocationToman+' تومان' : money(Number(item.allocationToman ?? item.amount)-item.paid)}</td>
+          <td><InstructionActions order={item} canOwn={canOwn} enabled={data.instructionDispatchEnabled} busy={busy}
+            blocked={requestDispatchBlocked(item)} post={post}/></td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
         {!!state.entries.length && <><div className="panel-head"><h2>اسناد ماک</h2></div>
           <Table head={['پیام','کاهش بدهی','کاهش طلب','مبلغ','برگشت نتیجه']}>
           {state.entries.map(item=><tr key={item.messageId}><td>#{item.messageId}</td><td><bdi>{item.debtDoc}</bdi> · {item.debtor}</td><td><bdi>{item.creditDoc}</bdi> · {item.creditor}</td>

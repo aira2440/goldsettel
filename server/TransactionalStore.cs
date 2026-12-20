@@ -210,6 +210,8 @@ internal static class LegacyStage
         db.Audit.AddRange(state.Activity.Select((x, i) => new StoreAudit { Id = i + 1, AtUtc = x.At.ToUniversalTime(), OffsetMinutes = (int)x.At.Offset.TotalMinutes, Evidence = Encode(x) }));
         db.Jobs.AddRange(state.PendingTelegram.Select(x => new StoreJob { InboxId = x.MessageId, Evidence = Encode(x) }));
         db.Outbox.AddRange(state.Orders.Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}", OrderId = x.Id, Quarantined = true, Status = "held" })
+            .Concat(state.Orders.Where(x => x.Cancellation is { NoticeStatus: not "unneeded" })
+                .Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}:cancel", OrderId = x.Id, Quarantined = true, Status = "held" }))
             .Concat(state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId, Quarantined = true, Status = "held" })));
         // The old cursor does not prove which update IDs were observed. Never fabricate them.
         if (state.TelegramEnvelopes.Count > 0)
@@ -220,7 +222,7 @@ internal static class LegacyStage
         }
         var counts = Encode(new { customers = db.Customers.Local.Count, channels = db.Channels.Local.Count,
             members = db.Members.Local.Count, inbox = state.Messages.Count, attachments = attachments.Count, orders = state.Orders.Count,
-            entries = state.Entries.Count, audit = state.Activity.Count, jobs = state.PendingTelegram.Count, outbox = state.Orders.Count + state.Entries.Count,
+            entries = state.Entries.Count, audit = state.Activity.Count, jobs = state.PendingTelegram.Count, outbox = db.Outbox.Local.Count,
             reservedIrr = state.Orders.Sum(x => x.StoredAmountIrr), paidIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Paid)) });
         db.Checkpoints.Add(new() { SchemaVersion = RuntimeStore.CurrentSchemaVersion, SourceSha256 = hash, AttachmentLinksSha256 = linksHash, Counts = counts,
             MediaProjection = Encode(state.MediaReferences),

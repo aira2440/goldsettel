@@ -8,7 +8,7 @@ using Npgsql;
 // DTO is a compatibility projection. All changes to a projection commit together.
 internal sealed class RuntimeStore : IDisposable
 {
-    internal const int CurrentSchemaVersion = 5;
+    internal const int CurrentSchemaVersion = 6;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly NpgsqlConnection session;
     private readonly string connection;
@@ -168,7 +168,15 @@ internal sealed class RuntimeStore : IDisposable
             Upsert(db, db.Entries, state.Entries.Select(x => new StoreEntry { InboxId = x.MessageId, OrderId = x.OrderId, AmountIrr = StoreUnits.ToIrr(x.Amount), Reference = x.Reference, Evidence = Encode(x with { Amount = 0 }), Quarantined = x.Quarantined }), x => x.InboxId);
             Upsert(db, db.Audit, state.Activity.Select((x, i) => new StoreAudit { Id = i + 1, AtUtc = x.At.ToUniversalTime(), OffsetMinutes = (int)x.At.Offset.TotalMinutes, Evidence = Encode(x) }), x => x.Id);
             Upsert(db, db.Jobs, state.PendingTelegram.Select(x => new StoreJob { InboxId = x.MessageId, Evidence = Encode(x) }), x => x.InboxId, true);
-            Upsert(db, db.Outbox, state.Orders.Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}", OrderId = x.Id, Quarantined = x.Quarantined, Status = x.Quarantined ? "held" : x.SendStatus }).Concat(state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId, Quarantined = x.Quarantined, Status = x.Quarantined ? "held" : x.Delivery })), x => x.BusinessKey);
+            // The order ID permanently identifies one recipient binding and destination version.
+            var instructions = state.Orders.Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}", OrderId = x.Id,
+                Quarantined = x.Quarantined, Status = x.Quarantined ? "held" : x.InstructionStatus });
+            var notices = state.Orders.Where(x => x.Cancellation is { NoticeStatus: not "unneeded" })
+                .Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}:cancel", OrderId = x.Id,
+                    Quarantined = x.Quarantined, Status = x.Quarantined ? "held" : x.Cancellation!.NoticeStatus });
+            var summaries = state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId,
+                Quarantined = x.Quarantined, Status = x.Quarantined ? "held" : x.Delivery });
+            Upsert(db, db.Outbox, instructions.Concat(notices).Concat(summaries), x => x.BusinessKey);
             Upsert(db, db.Revisions, state.Revisions.Select(x => new StoreRevision { InboxId = x.InboxId, Revision = x.Revision, UpdateId = x.UpdateId, Evidence = x.Evidence }), x => (x.InboxId, x.Revision));
             if (updateId is long update && state.Bot is long bot)
             {

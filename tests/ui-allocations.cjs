@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
     if (path === '/api/receive-requests/1/allocation-reservation') {
       if (posts.length === 2) return route.fulfill({status:503,json:{error:'پاسخ رزرو موقتاً نامعلوم است'}});
       orders.push({id:1,receiver:'0012',payer:'0021',payerChat:-2101,day:'2026-01-15',amount:123,
-        paid:0,allocationToman:share.amountToman,receiveRequestId:1,accountVersion:1,sendStatus:'pending'});
+        paid:0,allocationToman:share.amountToman,receiveRequestId:1,accountVersion:1,instructionStatus:'queued'});
       return route.fulfill({json:{planId,shares:[{...share,orderId:1}]}});
     }
     return route.fulfill({status:400,json:{error:'Unexpected browser action'}});
