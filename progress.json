@@ -23,7 +23,7 @@
   {"id": "S18B", "requires": ["S18", "S17-CM"], "status": "done"},
   {"id": "S19", "requires": ["S18B"], "status": "done"},
   {"id": "S11", "requires": ["S09", "S10"], "status": "done"},
-  {"id": "S04", "requires": ["S03"], "status": "todo"},
+  {"id": "S04", "requires": ["S03"], "status": "done"},
   {"id": "S20", "requires": ["S19"], "status": "todo"},
   {"id": "S21", "requires": ["S19"], "status": "todo"},
   {"id": "S22", "requires": ["S21"], "status": "todo"},
