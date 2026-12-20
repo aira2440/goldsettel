@@ -3,6 +3,18 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import Customers from './Customers.jsx';
 
+async function panelRequest(path,body,headers) {
+  const send=id=>fetch('/api/'+path,{method:body===undefined?'GET':'POST',body,cache:'no-store',
+    headers:{...headers,'Content-Type':'application/json',...(id?{'X-GoldSettle-Approval':id}:{})}});
+  const response=await send();
+  if(response.status!==403)return response;
+  const {approvalRequired,approval}=await response.clone().json().catch(()=>({}));
+  if(!approvalRequired||!approval)return response;
+  const promptText=approval.action+' — دستور زیر را کپی کنید و در گفت‌وگوی خصوصی ربات با همان حساب بفرستید. پس از تأیید ربات OK را بزنید.';
+  if(window.prompt(promptText,approval.command)===null)throw new Error('عملیات لغو شد.');
+  return send(approval.id);
+}
+
 const fa = new Intl.NumberFormat('fa-IR');
 const money = n => fa.format(n) + ' تومان';
 function tomanToIrr(toman) {
@@ -123,9 +135,7 @@ function App() {
   async function post(url, body, message, done) {
     setBusy(true);setError('');setNotice('');
     try {
-      const result = await fetch('/api/' + url, {
-        method:'POST', headers:{...headers,'Content-Type':'application/json'}, body:JSON.stringify(body)
-      });
+      const result = await panelRequest(url,JSON.stringify(body??{}),headers);
       const value = await result.json().catch(() => ({}));
       if (!result.ok) throw new Error(value.error || 'عملیات انجام نشد.');
       if (message) setNotice(message);
@@ -140,7 +150,7 @@ function App() {
   async function download(id) {
     setError('');
     try {
-      const response = await fetch('/api/file/'+id,{headers,cache:'no-store'});
+      const response = await panelRequest('file/'+id,undefined,headers);
       if (!response.ok) throw new Error('دریافت پیوست مجاز نیست یا فایل در دسترس نیست.');
       const url = URL.createObjectURL(await response.blob());
       const a = document.createElement('a');
@@ -233,7 +243,7 @@ function App() {
                 });
               } catch {setError('فایل قابل خواندن نیست.');return;}
             }
-            void post('intake/manual',{chatId:number(f.get('chatId')),customer:digit(f.get('customer')).trim(),
+            void post('intake/manual',{chatId:digit(f.get('chatId')).trim(),customer:digit(f.get('customer')).trim(),
               source:f.get('source'),sentAt:digit(f.get('sentAt')).trim(),text:f.get('text'),contentBase64,
               mime:file?.type||null},'مدرک برای بررسی ثبت شد.',result=>openRow(result.id));
           }}>
@@ -275,13 +285,13 @@ function App() {
             {state.groups.filter(group=>group.customer===customer && (!state.bindings || state.bindings.some(binding=>String(binding.chatIdText??binding.chatId)===String(group.chatIdText??group.chatId) && !binding.revokedAt))).map(group=><div key={group.chatIdText??group.chatId}>
               <p>{group.title || 'گروه متصل'} · <bdi>{group.chatIdText??group.chatId}</bdi></p>
               <p>اعضای ثبت‌شده: {(group.memberIds??group.members.map(String)).join('، ') || '—'}</p>
-              <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);void post('allow',{chatId:group.chatIdText??group.chatId,userId:String(f.get('userId')),role:f.get('role')===''?null:Number(f.get('role'))},'عضویت به‌روز شد.');}}>
+              <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);void post('allow',{chatId:group.chatIdText??group.chatId,userId:digit(f.get('userId')).trim(),role:f.get('role')===''?null:Number(f.get('role'))},'عضویت به‌روز شد.');}}>
                 <label>شناسه عددی تلگرام<input name="userId" inputMode="numeric" required/></label>
                 <label>نقش گروه<select name="role"><option value="1">اپراتور</option><option value="2">حسابدار</option><option value="3">مدیر</option><option value="4">پشتیبان</option><option value="">لغو عضویت</option></select></label>
                 <Button type="submit" disabled={busy}>ثبت عضویت</Button>
               </form>
               <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);
-                void post('customer-sender',{chatId:group.chatIdText??group.chatId,userId:String(f.get('customerSender')),enabled:f.get('senderAccess')==='grant'},'دسترسی فرستنده به‌روز شد.');
+                void post('customer-sender',{chatId:group.chatIdText??group.chatId,userId:digit(f.get('customerSender')).trim(),enabled:f.get('senderAccess')==='grant'},'دسترسی فرستنده به‌روز شد.');
               }}>
                 <label>شناسهٔ فرستندهٔ مشتری<input name="customerSender" inputMode="numeric" required/></label>
                 <label>دسترسی پیام مشتری<select name="senderAccess"><option value="grant">مجاز</option><option value="revoke">لغو</option></select></label>
@@ -874,12 +884,14 @@ function ReviewQueue({headers,state,initialMessage,download}) {
     const request = ++cropRequest.current;
     try {
       const regions = comparison?.cropAvailable ? [item,comparison] : [item];
-      const blobs=await Promise.all(regions.map(async region=>{
+      const blobs=[];
+      for(const region of regions){
+        if(request!==cropRequest.current)return;
         const args=new URLSearchParams({slipId:region.slipId,version:region.version});
-        const result=await fetch('/api/review/queue/'+region.messageId+'/crop?'+args,{headers,cache:'no-store'});
+        const result=await panelRequest('review/queue/'+region.messageId+'/crop?'+args,undefined,headers);
         if(!result.ok) throw new Error('برش این نسخه در دسترس نیست.');
-        return result.blob();
-      }));
+        blobs.push(await result.blob());
+      }
       if(request===cropRequest.current) setCrops(blobs.map(blob=>URL.createObjectURL(blob)));
     } catch(problem) {if(request===cropRequest.current) setError(problem.message);}
   }
@@ -894,8 +906,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
       orderId:values.orderId?Number(values.orderId):null,followUpAt:followUpAt||null};
     if (action==='save_field' && ['amount','date','time'].includes(values.field)) command.value=digit(values.value);
     try {
-      const result=await fetch('/api/review/queue/'+item.messageId,{method:'POST',
-        headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(command)});
+      const result=await panelRequest('review/queue/'+item.messageId,JSON.stringify(command),headers);
       const body=await result.json().catch(()=>({}));
       if(!result.ok) throw new Error(body.error || 'عملیات صف مجاز نیست یا انجام نشد.');
       setSelected(reviewKey(body));
@@ -912,16 +923,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
       paymentRetry.current={path,payload,key:crypto.randomUUID()};
     try {
       const body=JSON.stringify({...command,key:paymentRetry.current.key});
-      const send=id=>fetch('/api/'+path,{method:'POST',body,
-        headers:{...headers,'Content-Type':'application/json',...(id?{'X-GoldSettle-Approval':id}:{})}});
-      let result=await send();
-      if(result.status===403) {
-        const {approval}=await result.clone().json().catch(()=>({}));
-        if(approval) {
-          if(window.prompt('برای ثبت عدم واریز، دستور زیر را کپی کنید و در گفت‌وگوی خصوصی ربات با همان حساب بفرستید. پس از تأیید ربات OK را بزنید.',approval.command)===null)return;
-          result=await send(approval.id);
-        }
-      }
+      const result=await panelRequest(path,body,headers);
       if(!result.ok) {
         const problem = await result.json().catch(()=>({}));
         throw new Error(problem.error||errorMessage);

@@ -262,24 +262,24 @@ app.MapGet("/api/customers/{id:guid}/balances", (Guid id, DateOnly due, HttpCont
 app.MapPost("/api/link", (CustomerInput input, HttpContext context, Pilot pilot) =>
     new { code = pilot.LinkCode(Actor(context), input.Customer, CustomerIdentifiers.GroupId(input.ChatId)) }).WithMetadata(owner);
 app.MapPost("/api/allow", (MemberInput input, HttpContext context, Pilot pilot) =>
-    pilot.Allow(Actor(context), input.ChatId, input.UserId, input.Role)).WithMetadata(ownerSensitive);
+    pilot.WithPanelApproval(context, () => pilot.Allow(Actor(context), input.ChatId, input.UserId, input.Role))).WithMetadata(ownerSensitive, new PanelOperation("عضویت کارکنان"));
 app.MapPost("/api/customer-sender", (CustomerSenderInput input, HttpContext context, Pilot pilot) =>
 {
-    pilot.SetCustomerSender(Actor(context), input.ChatId, input.UserId, input.Enabled);
+    pilot.WithPanelApproval(context, () => pilot.SetCustomerSender(Actor(context), input.ChatId, input.UserId, input.Enabled));
     return Results.Ok();
-}).WithMetadata(ownerSensitive);
+}).WithMetadata(ownerSensitive, new PanelOperation("دسترسی فرستنده"));
 app.MapPost("/api/intake/manual", (ManualInput input, HttpContext context, Pilot pilot) =>
-    pilot.Import(Actor(context), input)).WithMetadata(reviewSensitive);
+    pilot.WithPanelApproval(context, () => pilot.Import(Actor(context), input))).WithMetadata(reviewSensitive, new PanelOperation("ورود دستی مدرک"));
 app.MapPost("/api/message/{id:int}/retry-original", (int id, HttpContext context, Pilot pilot) =>
 {
     pilot.RetryMedia(Actor(context), id);
     return Results.Ok();
-}).WithMetadata(reviewSensitive);
+}).WithMetadata(reviewSensitive, new PanelOperation("دریافت دوباره مدرک"));
 app.MapPost("/api/binding/revoke", (BindingInput input, HttpContext context, Pilot pilot) =>
 {
-    pilot.Revoke(Actor(context), input.ChatId);
+    pilot.WithPanelApproval(context, () => pilot.Revoke(Actor(context), input.ChatId));
     return Results.Ok();
-}).WithMetadata(ownerSensitive);
+}).WithMetadata(ownerSensitive, new PanelOperation("لغو اتصال گروه"));
 app.MapPost("/api/message/{id:int}/analyse", async (int id, HttpContext context, Pilot pilot, MessageReader reader, CancellationToken ct) =>
 {
     var (message, source) = pilot.WithMessage(Actor(context), id, _ =>
@@ -296,7 +296,7 @@ app.MapPost("/api/message/{id:int}/analyse-receipt", async (int id, HttpContext 
     var (row, bytes) = pilot.ReceiptForAnalysis(actor, id);
     var reading = await reader.Read(bytes, row.Mime, row.Digest!, row.Revision, ct, row.Id);
     return pilot.SaveReceiptAnalysis(actor, row, reading);
-}).WithMetadata(reviewSensitive);
+}).WithMetadata(reviewSensitive, new PanelOperation("خواندن فیش"));
 var receiveReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator);
 var receiveWriters = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator);
 app.MapPost("/api/order", (OrderInput input, HttpContext context, Pilot pilot) =>
@@ -305,19 +305,19 @@ app.MapGet("/api/receive-requests", (HttpContext context, Pilot pilot) =>
     new { requests = pilot.ReceiveRequestsFor(Actor(context)), approvalsEnabled = settings.ReceiveApprovalsEnabled })
     .WithMetadata(receiveReaders);
 app.MapPost("/api/receive-requests", (ReceiveDraft input, HttpContext context, Pilot pilot) =>
-    pilot.CreateReceiveRequest(Actor(context), input)).WithMetadata(receiveWriters);
+    pilot.CreateReceiveRequest(Actor(context), input)).WithMetadata(receiveWriters, new PanelOperation("ثبت درخواست"));
 app.MapPost("/api/receive-requests/{id:int}", (int id, ReceiveChange change, HttpContext context, Pilot pilot) =>
-    pilot.ChangeReceiveRequest(Actor(context), id, change)).WithMetadata(receiveWriters);
+    pilot.ChangeReceiveRequest(Actor(context), id, change)).WithMetadata(receiveWriters, new PanelOperation("تغییر درخواست"));
 app.MapPost("/api/receive-requests/{id:int}/allocation-proposal",
     (int id, AllocationProposalInput input, HttpContext context, Pilot pilot, CancellationToken ct) =>
         pilot.ProposeAllocations(Actor(context), id, input, ct)).WithMetadata(owner);
 app.MapPost("/api/receive-requests/{id:int}/allocation-reservation",
     (int id, AllocationReserveInput input, HttpContext context, Pilot pilot, CancellationToken ct) =>
-        pilot.ReserveAllocations(Actor(context), id, input, ct)).WithMetadata(ownerSensitive);
+        pilot.ReserveAllocations(Actor(context), id, input, ct)).WithMetadata(ownerSensitive, new PanelOperation("رزرو تخصیص"));
 app.MapPost("/api/order/{id:int}/send", (int id, HttpContext context, Pilot pilot) =>
-    pilot.QueueInstruction(Actor(context), id)).WithMetadata(ownerSensitive);
+    pilot.QueueInstruction(Actor(context), id)).WithMetadata(ownerSensitive, new PanelOperation("ارسال دستور"));
 app.MapPost("/api/order/{id:int}/cancellation", (int id, InstructionCancellationInput input, HttpContext context, Pilot pilot) =>
-    pilot.ChangeInstructionCancellation(Actor(context), id, input)).WithMetadata(ownerSensitive);
+    pilot.ChangeInstructionCancellation(Actor(context), id, input)).WithMetadata(ownerSensitive, new PanelOperation("لغو دستور"));
 var queueReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator);
 var queueSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator);
 app.MapGet("/api/settlement-day", (HttpContext context, Pilot pilot) =>
@@ -326,20 +326,20 @@ app.MapPost("/api/settlement-day/cases/{id}", (string id, TimingCaseCommand comm
 {
     pilot.ChangeTimingCase(Actor(context), id, command);
     return Results.NoContent();
-}).WithMetadata(new PanelAccess(true, StaffRole.Owner, StaffRole.Operator, StaffRole.Manager));
+}).WithMetadata(new PanelAccess(true, StaffRole.Owner, StaffRole.Operator, StaffRole.Manager), new PanelOperation("تعیین تکلیف زمانی"));
 app.MapPost("/api/settlement-day/close", (CloseDayInput input, HttpContext context, Pilot pilot) =>
 {
     var closure = pilot.CloseSettlementDay(Actor(context), input);
     return new { closure.Day, closure.ClosedAt };
-}).WithMetadata(ownerSensitive);
+}).WithMetadata(ownerSensitive, new PanelOperation("بستن روز"));
 app.MapGet("/api/review/queue", ([AsParameters] ReviewFilter filter, HttpContext context, Pilot pilot) =>
     pilot.Queue(Actor(context), filter)).WithMetadata(queueReaders);
 app.MapPost("/api/review/queue/{id:int}", (int id, ReviewCommand command, HttpContext context, Pilot pilot) =>
-    pilot.ChangeReview(Actor(context), id, command)).WithMetadata(queueSensitive);
+    pilot.ChangeReview(Actor(context), id, command)).WithMetadata(queueSensitive, new PanelOperation("بررسی فیش"));
 app.MapPost("/api/review/queue/{id:int}/split", (int id, SplitCommand command, HttpContext context, Pilot pilot) =>
-    pilot.ProposeSplit(Actor(context), id, command)).WithMetadata(queueSensitive);
+    pilot.ProposeSplit(Actor(context), id, command)).WithMetadata(queueSensitive, new PanelOperation("پیشنهاد تقسیم"));
 app.MapPost("/api/payment-splits/{paymentId:guid}", (Guid paymentId, SplitCommand command, HttpContext context, Pilot pilot) =>
-    pilot.WithCustomerApproval(context, paymentId, () => pilot.ChangeSplit(Actor(context), paymentId, command))).WithMetadata(queueSensitive, new CustomerApprovalScope(CustomerApprovalAction.SplitReport));
+    pilot.WithCustomerApproval(context, paymentId, () => pilot.ChangeSplit(Actor(context), paymentId, command))).WithMetadata(queueSensitive, new CustomerApprovalScope(CustomerApprovalAction.SplitReport), new PanelOperation("تأیید یا گزارش تقسیم"));
 app.MapGet("/api/payment-splits/{paymentId:guid}", (Guid paymentId, HttpContext context, Pilot pilot) =>
     pilot.ReadSplit(Actor(context), paymentId)).WithMetadata(queueReaders);
 app.MapGet("/api/review/queue/{id:int}/crop", async (int id, string slipId, long version, HttpContext context,
@@ -350,7 +350,7 @@ app.MapGet("/api/review/queue/{id:int}/crop", async (int id, string slipId, long
     var crop = await reader.Crop(original!, slip, ct);
     pilot.ReviewCrop(actor, id, slipId, version, readOriginal: false);
     return Results.File(crop, "image/bmp");
-}).WithMetadata(queueSensitive);
+}).WithMetadata(queueSensitive, new PanelOperation("مشاهده برش فیش"));
 app.MapPost("/api/review", (ReviewInput input, HttpContext context, Pilot pilot) =>
     pilot.ChangeReview(Actor(context), input.MessageId, new(input.SlipId, input.ExpectedVersion, "recheck",
         Reason: input.Reason, OrderId: input.OrderId))).WithMetadata(queueSensitive);
@@ -379,7 +379,7 @@ app.MapPost("/api/question", async (QuestionInput input, HttpContext context, Pi
         return Results.Ok();
     }
     catch (TelegramFailure problem) { throw new PilotException(problem.Message); }
-}).WithMetadata(reviewSensitive);
+}).WithMetadata(reviewSensitive, new PanelOperation("ارسال پرسش به گروه"));
 app.MapPost("/api/demo", (Pilot pilot) => pilot.AddOfflineSample()).WithMetadata(owner);
 app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
     pilot.WithMessage<IResult>(Actor(context), id, row =>
@@ -391,7 +391,7 @@ app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
         if (bytes is null) return Results.NotFound();
         var extension = Path.GetExtension(row.StorageDigest is null ? row.File : Path.GetFileNameWithoutExtension(row.File));
         return Results.File(bytes, "application/octet-stream", "receipt-" + id + extension);
-    })).WithMetadata(reviewSensitive);
+    })).WithMetadata(reviewSensitive, new PanelOperation("دریافت مدرک"));
 app.Run();
 
 record CustomerInput(string? Customer, JsonElement ChatId);

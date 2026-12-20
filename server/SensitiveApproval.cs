@@ -2,7 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-internal enum CustomerApprovalAction { Status, GroupRevoke, RepresentativeEdit, RepresentativeGrant, RepresentativeRevoke, NonPayment, SplitReport }
+internal enum CustomerApprovalAction { Status, GroupRevoke, RepresentativeEdit, RepresentativeGrant, RepresentativeRevoke, NonPayment, SplitReport, Panel }
+internal sealed record PanelOperation(string Label);
 internal sealed record CustomerApprovalScope(CustomerApprovalAction Action);
 internal sealed record CustomerApprovalIntent(Guid CustomerId, Guid? RepresentativeId, CustomerApprovalAction Action,
     string Method, string Path, string ContentType, byte[] BodyDigest, long ExpectedVersion, long? ChatId);
@@ -11,7 +12,7 @@ internal sealed record CustomerApprovalChallenge(Guid Id, long Actor, CustomerAp
 internal sealed record CustomerApprovalPrompt(Guid Id, string Command, DateTimeOffset Expires, string Action);
 internal sealed record CustomerApprovalReceipt(Guid CustomerId, string Stamp);
 
-// Only explicitly versioned CM and non-payment routes are enabled. All other sensitive routes retain their
+// Only explicitly scoped panel, CM and non-payment routes are enabled. All other sensitive routes retain their
 // existing default-deny behavior until their own version/intent contracts are reviewed.
 sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensitiveApproval
 {
@@ -22,15 +23,31 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
     public async Task<bool> AuthorizeAsync(HttpContext context, StaffAccount account)
     {
         var scope = context.GetEndpoint()?.Metadata.GetMetadata<CustomerApprovalScope>();
+        var panel = context.GetEndpoint()?.Metadata.GetMetadata<PanelOperation>();
+        if (panel is not null && !telegram.Enabled)
+        {
+            context.Response.StatusCode = 403;
+            await context.Response.WriteAsJsonAsync(new { error = "برای تأیید این عملیات، ربات تلگرام باید فعال باشد." });
+            return false;
+        }
         var report = scope?.Action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport;
-        if (scope is null || account.Role != (report ? StaffRole.Operator : StaffRole.Owner) || !telegram.Enabled ||
+        Guid id = Guid.Empty;
+        if (panel is null && (scope is null || account.Role != (report ? StaffRole.Operator : StaffRole.Owner) || !telegram.Enabled ||
             context.Request.QueryString.HasValue ||
-            !Guid.TryParse(context.Request.RouteValues[report ? "paymentId" : "id"]?.ToString(), out var id)) return false;
+            !Guid.TryParse(context.Request.RouteValues[report ? "paymentId" : "id"]?.ToString(), out id))) return false;
         var request = context.Request;
+        if (panel is not null && HttpMethods.IsGet(request.Method))
+        {
+            var read = new CustomerApprovalIntent(Guid.Empty, null, CustomerApprovalAction.Panel,
+                request.Method, request.Path.Value!, "", SHA256.HashData(Encoding.UTF8.GetBytes(request.QueryString.Value ?? "")), 0, null);
+            return await Challenge(context, account, read, panel);
+        }
+        if (panel is not null && (!HttpMethods.IsPost(request.Method) || request.QueryString.HasValue)) return false;
+        var limit = request.Path == "/api/intake/manual" ? 12 * 1024 * 1024 : BodyLimit;
         // Exact bytes are hashed and then replayed to ASP.NET model binding. No transformed payload.
-        if (request.ContentLength > BodyLimit || request.ContentType is not { } contentType ||
+        if (request.ContentLength > limit || request.ContentType is not { } contentType ||
             !contentType.Split(';')[0].Trim().Equals("application/json", StringComparison.OrdinalIgnoreCase)) return false;
-        request.EnableBuffering(bufferThreshold: BodyLimit, bufferLimit: BodyLimit + 1);
+        request.EnableBuffering(bufferThreshold: BodyLimit, bufferLimit: limit + 1);
         byte[] raw;
         try
         {
@@ -39,7 +56,7 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
             int count;
             while ((count = await request.Body.ReadAsync(buffer, context.RequestAborted)) != 0)
             {
-                if (output.Length + count > BodyLimit) return false;
+                if (output.Length + count > limit) return false;
                 output.Write(buffer, 0, count);
             }
             raw = output.ToArray();
@@ -55,18 +72,34 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
             using var doc = JsonDocument.Parse(raw);
             var body = doc.RootElement;
             if (body.ValueKind != JsonValueKind.Object ||
-                body.EnumerateObject().Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != body.EnumerateObject().Count() ||
-                !body.TryGetProperty("expectedVersion", out var version) || !version.TryGetInt64(out expectedVersion) || expectedVersion <= 0)
-                throw new PilotException("نسخه معتبر رکورد برای تأیید مستقل لازم است.");
-            if (scope.Action == CustomerApprovalAction.SplitReport && body.GetProperty("action").GetString() != "report_non_payment") return false;
-            if (scope.Action == CustomerApprovalAction.GroupRevoke)
-                chatId = CustomerIdentifiers.GroupId(body.GetProperty("chatId"));
+                body.EnumerateObject().Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != body.EnumerateObject().Count()) return false;
+            if (panel is not null && !(report && body.GetProperty("action").GetString() == "report_non_payment"))
+            {
+                if (report && body.GetProperty("action").GetString() != "approve") return false;
+                scope = new CustomerApprovalScope(CustomerApprovalAction.Panel);
+                expectedVersion = 0;
+            }
+            else
+            {
+                if (!body.TryGetProperty("expectedVersion", out var version) || !version.TryGetInt64(out expectedVersion) || expectedVersion <= 0)
+                    throw new PilotException("نسخه معتبر رکورد برای تأیید مستقل لازم است.");
+                if (scope!.Action == CustomerApprovalAction.SplitReport &&
+                    (account.Role != StaffRole.Operator || !Guid.TryParse(request.RouteValues["paymentId"]?.ToString(), out id))) return false;
+                if (scope.Action == CustomerApprovalAction.GroupRevoke)
+                    chatId = CustomerIdentifiers.GroupId(body.GetProperty("chatId"));
+            }
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException)
         { throw new PilotException("درخواست تأیید مستقل معتبر نیست."); }
         var intent = new CustomerApprovalIntent(id, repId, scope.Action, request.Method, request.Path.Value!, contentType,
             SHA256.HashData(raw), expectedVersion, chatId);
-        if (request.Headers.TryGetValue(Header, out var supplied))
+        return await Challenge(context, account, intent, panel);
+    }
+
+    private async Task<bool> Challenge(HttpContext context, StaffAccount account,
+        CustomerApprovalIntent intent, PanelOperation? panel)
+    {
+        if (context.Request.Headers.TryGetValue(Header, out var supplied))
         {
             if (supplied.Count != 1 || !Guid.TryParseExact(supplied[0], "D", out var approvalId)) return false;
             var receipt = pilot.ConsumeCustomerApproval(account, approvalId, intent);
@@ -80,7 +113,7 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
         {
             error = "تأیید مستقل در گفت‌وگوی خصوصی حساب مجاز با ربات لازم است.",
             approvalRequired = true,
-            approval = prompt
+            approval = panel is null ? prompt : prompt with { Action = panel.Label }
         }, context.RequestAborted);
         return false;
     }
@@ -111,6 +144,11 @@ sealed partial class Pilot
 
     private string ApprovalStamp(Guid id, CustomerApprovalAction? action = null)
     {
+        if (action == CustomerApprovalAction.Panel)
+            return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
+                state.Bindings, state.Groups, state.Representatives,
+                profiles = state.CustomerProfiles.Select(x => new { x.Id, x.Version, x.Status })
+            })));
         if (action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)
             return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
                 claim = state.PaymentClaims.SingleOrDefault(x => x.Id == id),
@@ -130,6 +168,8 @@ sealed partial class Pilot
 
     private void CheckIntent(StaffAccount actor, CustomerApprovalIntent intent)
     {
+        // Role is checked by PanelAccess before the challenge, and again on replay.
+        if (intent.Action == CustomerApprovalAction.Panel) return;
         if (intent.Action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)
         {
             var claim = state.PaymentClaims.SingleOrDefault(x => x.Id == intent.CustomerId);
@@ -169,7 +209,7 @@ sealed partial class Pilot
     };
     private void ApprovalAudit(CustomerApprovalChallenge challenge, string outcome) =>
         Log("sensitive_approval", null, null,
-            $"actor={challenge.Actor};id={challenge.Id};customer={challenge.Intent.CustomerId};action={challenge.Intent.Action};representative={challenge.Intent.RepresentativeId};group={challenge.Intent.ChatId};method={challenge.Intent.Method};version={challenge.Intent.ExpectedVersion};requestSha256={Convert.ToHexString(challenge.Intent.BodyDigest)};outcome={outcome}");
+            $"actor={challenge.Actor};id={challenge.Id};customer={challenge.Intent.CustomerId};action={challenge.Intent.Action};representative={challenge.Intent.RepresentativeId};group={challenge.Intent.ChatId};method={challenge.Intent.Method};path={challenge.Intent.Path};version={challenge.Intent.ExpectedVersion};requestSha256={Convert.ToHexString(challenge.Intent.BodyDigest)};outcome={outcome}");
 
     internal CustomerApprovalPrompt StartCustomerApproval(StaffAccount actor, CustomerApprovalIntent intent)
     {
@@ -201,7 +241,7 @@ sealed partial class Pilot
             var digest = SHA256.HashData(Encoding.UTF8.GetBytes(code.ToUpperInvariant()));
             var challenge = customerApprovals.Values.SingleOrDefault(x => x.Actor == actor &&
                 CryptographicOperations.FixedTimeEquals(x.CodeDigest, digest));
-            if (challenge is null || (!IsOwner(actor) && challenge.Intent.Action is not (CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)) || challenge.Confirmed || challenge.Expires <= clock.GetUtcNow() ||
+            if (challenge is null || (!IsOwner(actor) && challenge.Intent.Action is not (CustomerApprovalAction.Panel or CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)) || challenge.Confirmed || challenge.Expires <= clock.GetUtcNow() ||
                 challenge.Stamp != ApprovalStamp(challenge.Intent.CustomerId, challenge.Intent.Action)) return false;
             SaveSecurity(() => ApprovalAudit(challenge, "confirmed"));
             customerApprovals[challenge.Id] = challenge with { Confirmed = true };
@@ -242,6 +282,20 @@ sealed partial class Pilot
         }
     }
 
+    internal void WithPanelApproval(HttpContext context, Action mutate) =>
+        WithPanelApproval(context, () => { mutate(); return true; });
+
+    internal T WithPanelApproval<T>(HttpContext context, Func<T> mutate)
+    {
+        lock (gate)
+        {
+            if (context.Items.TryGetValue(typeof(CustomerApprovalReceipt), out var value) &&
+                (value is not CustomerApprovalReceipt receipt ||
+                 receipt.Stamp != ApprovalStamp(Guid.Empty, CustomerApprovalAction.Panel))) throw new CustomerConflict();
+            return mutate();
+        }
+    }
+
     internal T WithCustomerApproval<T>(HttpContext context, Guid id, Func<T> mutate)
     {
         lock (gate)
@@ -249,7 +303,9 @@ sealed partial class Pilot
             // The production adapter consumptively authorizes the exact body in middleware;
             // this second check closes the race between middleware and resource mutation.
             if (context.Items.TryGetValue(typeof(CustomerApprovalReceipt), out var value) &&
-                (value is not CustomerApprovalReceipt receipt || receipt.CustomerId != id || receipt.Stamp != ApprovalStamp(id, context.GetEndpoint()?.Metadata.GetMetadata<CustomerApprovalScope>()?.Action)))
+                (value is not CustomerApprovalReceipt receipt || (receipt.CustomerId == Guid.Empty
+                    ? receipt.Stamp != ApprovalStamp(Guid.Empty, CustomerApprovalAction.Panel)
+                    : receipt.CustomerId != id || receipt.Stamp != ApprovalStamp(id, context.GetEndpoint()?.Metadata.GetMetadata<CustomerApprovalScope>()?.Action))))
                 throw new CustomerConflict();
             return mutate();
         }
