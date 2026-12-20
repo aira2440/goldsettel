@@ -103,7 +103,15 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
         {
             if (supplied.Count != 1 || !Guid.TryParseExact(supplied[0], "D", out var approvalId)) return false;
             var receipt = pilot.ConsumeCustomerApproval(account, approvalId, intent);
-            if (receipt is null) return false;
+            if (receipt is null)
+            {
+                if (pilot.AwaitingConfirmation(account, approvalId, intent))
+                {
+                    context.Response.StatusCode = 403;
+                    await context.Response.WriteAsJsonAsync(new { approvalPending = true }, context.RequestAborted);
+                }
+                return false;
+            }
             context.Items[typeof(CustomerApprovalReceipt)] = receipt;
             return true;
         }
@@ -267,6 +275,28 @@ sealed partial class Pilot
             SaveSecurity(() => ApprovalAudit(challenge, "consumed"));
             customerApprovals.Remove(id);
             return new(intent.CustomerId, challenge.Stamp);
+        }
+    }
+
+    internal bool AwaitingConfirmation(StaffAccount actor, Guid id, CustomerApprovalIntent intent)
+    {
+        lock (gate)
+        {
+            return customerApprovals.TryGetValue(id, out var challenge) && !challenge.Confirmed &&
+                challenge.Actor == actor.TelegramId && challenge.Expires > clock.GetUtcNow() &&
+                challenge.Intent == (intent with { BodyDigest = challenge.Intent.BodyDigest }) &&
+                CryptographicOperations.FixedTimeEquals(challenge.Intent.BodyDigest, intent.BodyDigest);
+        }
+    }
+
+    internal void CancelPanelApproval(StaffAccount actor, Guid id)
+    {
+        lock (gate)
+        {
+            if (!customerApprovals.TryGetValue(id, out var challenge) || challenge.Actor != actor.TelegramId ||
+                challenge.Intent.Action is not (CustomerApprovalAction.Panel or CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)) return;
+            SaveSecurity(() => ApprovalAudit(challenge, "cancelled"));
+            customerApprovals.Remove(id);
         }
     }
 

@@ -169,6 +169,12 @@ var ownerSensitive = new PanelAccess(true, StaffRole.Owner);
 var review = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator, StaffRole.Accountant);
 var reviewSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator, StaffRole.Accountant);
 
+app.MapPost("/api/approvals/{approvalId:guid}/cancel", (Guid approvalId, HttpContext context, Pilot pilot) =>
+{
+    pilot.CancelPanelApproval(Actor(context), approvalId);
+    return Results.NoContent();
+}).WithMetadata(new PanelAccess(false));
+
 app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, MessageReader reader) =>
 {
     var actor = Actor(context);

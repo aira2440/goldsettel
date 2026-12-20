@@ -11,8 +11,17 @@ async function panelRequest(path,body,headers) {
   const {approvalRequired,approval}=await response.clone().json().catch(()=>({}));
   if(!approvalRequired||!approval)return response;
   const promptText=approval.action+' — دستور زیر را کپی کنید و در گفت‌وگوی خصوصی ربات با همان حساب بفرستید. پس از تأیید ربات OK را بزنید.';
-  if(window.prompt(promptText,approval.command)===null)throw new Error('عملیات لغو شد.');
-  return send(approval.id);
+  let hint='';
+  while(true){
+    if(window.prompt(hint+promptText,approval.command)===null){
+      const cancelled=await fetch('/api/approvals/'+approval.id+'/cancel',{method:'POST',headers,cache:'no-store'});
+      if(!cancelled.ok)throw new Error('لغو تأیید بررسی نشد. از فرمان قبلی استفاده نکنید.');
+      throw new Error('عملیات لغو شد.');
+    }
+    const result=await send(approval.id);
+    if(result.status!==403 || !(await result.clone().json().catch(()=>({}))).approvalPending)return result;
+    hint='تأیید هنوز دریافت نشده است. پس از پاسخ ربات دوباره تلاش کنید. ';
+  }
 }
 
 const fa = new Intl.NumberFormat('fa-IR');

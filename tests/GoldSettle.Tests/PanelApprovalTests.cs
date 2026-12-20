@@ -48,4 +48,55 @@ public sealed partial class BaselineTests
         await Approved("/api/allow",new {chatId="-1201",userId="102",role=(int?)null});
         await Approved("/api/binding/revoke",new {chatId="-1201"});
     }
+
+    [Theory]
+    [InlineData("allow")]
+    [InlineData("customer-sender")]
+    [InlineData("binding/revoke")]
+    [InlineData("intake/manual")]
+    [InlineData("question")]
+    [InlineData("message/1/retry-original")]
+    [InlineData("message/1/analyse-receipt")]
+    [InlineData("receive-requests")]
+    [InlineData("receive-requests/1")]
+    [InlineData("receive-requests/1/allocation-reservation")]
+    [InlineData("order/1/send")]
+    [InlineData("order/1/cancellation")]
+    [InlineData("settlement-day/cases/case1")]
+    [InlineData("settlement-day/close")]
+    [InlineData("review/queue/1")]
+    [InlineData("review/queue/1/split")]
+    [InlineData("payment-splits/00000000-0000-0000-0000-000000000001")]
+    [InlineData("file/1", true)]
+    [InlineData("review/queue/1/crop?slipId=a&version=1", true)]
+    public async Task PanelWaitCancelAndExpiry(string route, bool read = false)
+    {
+        using var sandbox = new Sandbox(additionalStaff: ReceiveOperators());
+        var telegram = new FakeTelegram();
+        var clock = new TestClock { Now = DateTimeOffset.FromUnixTimeSeconds(Sent) };
+        using var host = sandbox.Host(telegram, new FakeModel(), approve:false, clock:clock);
+        using var client = Client(host);
+        var path = "/api/" + route;
+        const string body = """{"action":"approve"}""";
+        var method = read ? HttpMethod.Get : HttpMethod.Post;
+        var first = await CMApprovalStart(client,path,body,method);
+        async Task<bool> Pending(Guid id)
+        {
+            using var response = await CMApprovalRequest(client,path,body,id,method);
+            Assert.Equal(HttpStatusCode.Forbidden,response.StatusCode);
+            return (await response.Content.ReadAsStringAsync()).Contains("approvalPending");
+        }
+        Assert.True(await Pending(first.Id));
+        var cancel = $"/api/approvals/{first.Id}/cancel";
+        using var other = Client(host);
+        other.DefaultRequestHeaders.Authorization = new("Bearer", new string('b',64));
+        Assert.Equal(HttpStatusCode.NoContent,(await other.PostAsync(cancel,null)).StatusCode);
+        Assert.True(await Pending(first.Id));
+        await CMApprovalConfirm(client,telegram,first,1);
+        Assert.Equal(HttpStatusCode.NoContent,(await client.PostAsync(cancel,null)).StatusCode);
+        Assert.False(await Pending(first.Id));
+        var second = await CMApprovalStart(client,path,body,method);
+        clock.Now = clock.Now.AddMinutes(4);
+        Assert.False(await Pending(second.Id));
+    }
 }
