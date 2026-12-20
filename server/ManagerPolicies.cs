@@ -351,16 +351,39 @@ sealed partial class Pilot
 }
 
 // Read the isolated fake on demand so a damaged or unavailable journal cannot stop inbox startup.
-sealed class PolicyFakeBalances(PilotSettings settings, TimeProvider clock) : IKimiaBalances
+sealed class PolicyFakeBalances(PilotSettings settings, TimeProvider clock) : IKimiaBalances, IKimiaLookup
 {
+    private const string JournalNamespace = "S13";
     private readonly object reads = new();
 
     public KimiaSnapshot? GetSnapshot(string customer, KimiaDue due)
     {
         lock (reads)
         {
-            using var fake = new FakeKimia(settings.DataPath, "S13", clock);
+            using var fake = new FakeKimia(settings.DataPath, JournalNamespace, clock);
             return fake.GetSnapshot(customer, due);
+        }
+    }
+
+    public KimiaResult Lookup(string operationKey) => ReadLookup(fake => fake.Lookup(operationKey));
+    public KimiaResult LookupReference(string reference) => ReadLookup(fake => fake.LookupReference(reference));
+
+    private KimiaResult ReadLookup(Func<FakeKimia, KimiaResult> query)
+    {
+        lock (reads)
+        {
+            try
+            {
+                using var fake = new FakeKimia(settings.DataPath, JournalNamespace, clock, requireExistingJournal: true);
+                return query(fake);
+            }
+            catch (Exception problem) when (problem is IOException or InvalidDataException or UnauthorizedAccessException or
+                JsonException or TimeoutException)
+            {
+                // Conflict is non-authoritative; only a successfully loaded journal
+                // can prove NotFound. A busy writer is never bypassed or retried here.
+                return new(KimiaOutcome.Conflict);
+            }
         }
     }
 }

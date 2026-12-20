@@ -58,7 +58,9 @@ Console.WriteLine(string.IsNullOrEmpty(settings.Telegram.Token) ? "Telegram: off
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PanelIdentity>();
 builder.Services.AddSingleton<ISensitiveApproval, NoSensitiveApproval>();
-builder.Services.AddSingleton<IKimiaBalances, PolicyFakeBalances>();
+builder.Services.AddSingleton<PolicyFakeBalances>();
+builder.Services.AddSingleton<IKimiaBalances>(provider => provider.GetRequiredService<PolicyFakeBalances>());
+builder.Services.AddSingleton<IKimiaLookup>(provider => provider.GetRequiredService<PolicyFakeBalances>());
 builder.Services.AddSingleton<Pilot>();
 builder.Services.AddSingleton<Telegram>();
 builder.Services.AddSingleton<MessageReader>();

@@ -14,23 +14,28 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
     private bool disposed;
     private FakeKimiaTimeout nextTimeout;
 
-    internal FakeKimia(string sandbox, string fixtureNamespace, TimeProvider clock)
+    internal FakeKimia(string sandbox, string fixtureNamespace, TimeProvider clock, bool requireExistingJournal = false)
     {
         if (string.IsNullOrEmpty(fixtureNamespace) || !fixtureNamespace.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
             throw new ArgumentException("Use an alphanumeric fake namespace.", nameof(fixtureNamespace));
         this.clock = clock;
         referencePrefix = $"KIMIA-FAKE-{fixtureNamespace.ToUpperInvariant()}";
         var directory = Path.Combine(sandbox, referencePrefix);
-        Directory.CreateDirectory(directory);
+        if (!requireExistingJournal) Directory.CreateDirectory(directory);
         journalPath = Path.Combine(directory, "journal.json");
         lease = new FileStream(Path.Combine(directory, "journal.writer"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         try
         {
-            journal = File.Exists(journalPath)
+            // Authoritative lookup must open the committed journal under the same
+            // exclusive lease; never substitute an empty list for missing evidence.
+            journal = requireExistingJournal || File.Exists(journalPath)
                 ? JsonSerializer.Deserialize<List<KimiaChange>>(File.ReadAllText(journalPath), Json)
                     ?? throw new InvalidDataException("Fake Kimia journal is empty.")
                 : [];
+            if (requireExistingJournal && journal.Count == 0)
+                throw new InvalidDataException("Fake Kimia has no committed journal changes.");
             ValidateJournal();
+            if (requireExistingJournal) ValidateAuthoritativeJournal();
         }
         catch
         {
@@ -179,6 +184,36 @@ sealed class FakeKimia : IKimiaBalances, IKimiaDocuments, IKimiaLookup, IKimiaCh
                 string.IsNullOrWhiteSpace(pair.RefA) || string.IsNullOrWhiteSpace(pair.RefB) ||
                 !operationKeys.Add(pair.OperationKey) || !references.Add(pair.RefA) || !references.Add(pair.RefB)))
                 throw new InvalidDataException("Invalid fake Kimia document pair.");
+        }
+    }
+
+    // A readable JSON array alone is not authoritative. Check the persisted
+    // synthetic contract, including namespace-bound opaque references and links.
+    private void ValidateAuthoritativeJournal()
+    {
+        var prior = new Dictionary<string, KimiaDocumentPair>(StringComparer.Ordinal);
+        var corrected = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var change in journal)
+        {
+            if (change.Snapshot is { } snapshot)
+            {
+                if (string.IsNullOrWhiteSpace(snapshot.Customer) || !Enum.IsDefined(snapshot.Due.Asset) ||
+                    (snapshot.Due.Asset == KimiaAsset.Cash && (snapshot.GoldQuantity is not null || snapshot.GoldUnit is not null)) ||
+                    (snapshot.Due.Asset == KimiaAsset.Gold && (snapshot.CashIrr is not null || string.IsNullOrWhiteSpace(snapshot.GoldUnit) ||
+                        snapshot.ReflectedOperationKeys is not null)) ||
+                    snapshot.ReflectedOperationKeys?.Any(key => string.IsNullOrWhiteSpace(key) ||
+                        !prior.TryGetValue(key, out var payment) || payment.OriginalKey is not null || payment.Payer != snapshot.Customer) == true)
+                    throw new InvalidDataException("Invalid authoritative fake Kimia snapshot.");
+                continue;
+            }
+            var pair = change.Pair!; // The structural check already validated presence and uniqueness.
+            var reference = FormattableString.Invariant($"{referencePrefix}-{pair.Version:D8}");
+            if (pair.RefA != reference + "-A" || pair.RefB != reference + "-B" ||
+                pair.OriginalKey is { } original && (!prior.TryGetValue(original, out var payment) ||
+                    payment.OriginalKey is not null || !corrected.Add(original) || payment.AmountIrr != pair.AmountIrr ||
+                    payment.Payer != pair.Payer || payment.Receiver != pair.Receiver))
+                throw new InvalidDataException("Invalid authoritative fake Kimia pair.");
+            prior.Add(pair.OperationKey, pair);
         }
     }
 
