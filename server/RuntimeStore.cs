@@ -223,7 +223,7 @@ internal sealed class RuntimeStore : IDisposable
             yield return new StoreOutbox
             {
                 BusinessKey = $"payment:{operation.Key}:verified", OrderId = operation.OrderId,
-                Quarantined = quarantine || order.Quarantined, Status = held ? "held" : "pending"
+                Quarantined = quarantine || order.Quarantined, Status = held ? "held" : operation.Delivery?.State ?? "held"
             };
         }
     }

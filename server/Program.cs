@@ -339,7 +339,7 @@ app.MapPost("/api/review/queue/{id:int}", (int id, ReviewCommand command, HttpCo
 app.MapPost("/api/review/queue/{id:int}/split", (int id, SplitCommand command, HttpContext context, Pilot pilot) =>
     pilot.ProposeSplit(Actor(context), id, command)).WithMetadata(queueSensitive);
 app.MapPost("/api/payment-splits/{paymentId:guid}", (Guid paymentId, SplitCommand command, HttpContext context, Pilot pilot) =>
-    pilot.ChangeSplit(Actor(context), paymentId, command)).WithMetadata(queueSensitive);
+    pilot.WithCustomerApproval(context, paymentId, () => pilot.ChangeSplit(Actor(context), paymentId, command))).WithMetadata(queueSensitive, new CustomerApprovalScope(CustomerApprovalAction.SplitReport));
 app.MapGet("/api/payment-splits/{paymentId:guid}", (Guid paymentId, HttpContext context, Pilot pilot) =>
     pilot.ReadSplit(Actor(context), paymentId)).WithMetadata(queueReaders);
 app.MapGet("/api/review/queue/{id:int}/crop", async (int id, string slipId, long version, HttpContext context,
@@ -354,12 +354,12 @@ app.MapGet("/api/review/queue/{id:int}/crop", async (int id, string slipId, long
 app.MapPost("/api/review", (ReviewInput input, HttpContext context, Pilot pilot) =>
     pilot.ChangeReview(Actor(context), input.MessageId, new(input.SlipId, input.ExpectedVersion, "recheck",
         Reason: input.Reason, OrderId: input.OrderId))).WithMetadata(queueSensitive);
-// Legacy entries are historical; S18B will consume the verified summary outbox.
+// Legacy entries are historical; S19 consumes the verified summary outbox.
 app.MapPost("/api/deliver", () => Results.Problem("سوابق قدیمی قابل ارسال نیستند.", statusCode: 409))
     .WithMetadata(ownerSensitive);
 app.MapPost("/api/payments/{paymentId:guid}/non-payment", (Guid paymentId, NonPaymentInput input, HttpContext context, Pilot pilot) =>
-    pilot.ReportNonPayment(Actor(context), paymentId, input))
-    .WithMetadata(new PanelAccess(true, StaffRole.Operator));
+    pilot.WithCustomerApproval(context, paymentId, () => pilot.ReportNonPayment(Actor(context), paymentId, input)))
+    .WithMetadata(new PanelAccess(true, StaffRole.Operator), new CustomerApprovalScope(CustomerApprovalAction.NonPayment));
 app.MapPost("/api/question", async (QuestionInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(input.Text) || input.Text.Length > 500)

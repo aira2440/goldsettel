@@ -2,6 +2,8 @@
 
 پایلوت محلی تسویه با .NET 10، React و کیمیای شبیه‌سازی‌شده.
 
+[Telegram Settlement MVP](docs/telegram-settlement-mvp.md) · معیارهای پذیرش و اجرای آزمایشی
+
 ## ادامه توسعه با Sol
 
 مخزن را در سشن جدید باز کنید و بنویسید

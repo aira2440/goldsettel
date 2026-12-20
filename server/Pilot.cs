@@ -105,6 +105,7 @@ sealed partial class Pilot : IDisposable
         this.balances = balances;
         this.posting = posting;
         mockPostingEnabled = settings.MockPostingEnabled;
+        summaryRecipients = [.. settings.SummaryRecipients ?? []];
         receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled;
         receiveBanks = settings.ReceiveBanks;
         reviewPolicy = settings.ReviewQueue;

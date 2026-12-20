@@ -30,7 +30,7 @@ public sealed partial class BaselineTests
         new("propose", Guid.NewGuid(), version, "synthetic proposal", review.SlipId, review.Version, ordinary, extra);
 
     private static SplitCommand DecideSplit(SplitView view, string action = "approve") =>
-        new(action, Guid.NewGuid(), view.Version, "synthetic decision");
+        new(action, Guid.NewGuid(), view.Version, "synthetic decision", Evidence: "bank case");
 
     [Fact]
     public async Task SplitOnlyApprovedOrdinarySupportsOneMockPairAndExactReplay()

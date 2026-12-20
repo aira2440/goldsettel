@@ -171,7 +171,7 @@ sealed partial class Pilot
             slip is null || slip.Uncertain.Length > 0 || string.IsNullOrWhiteSpace(slip.Fields.GetValueOrDefault("tracking")) ?
                 "unreadable" : "readable",
             TimingLabel(timing.Reason), postings.Any(item => item.State == "verified" && item.CorrectionState != "verified") ? "booked" : "not_booked",
-            CollectionUnknown, deadline, Field(item, slip, "bank"), Field(item, slip, "amount"),
+            postings.FirstOrDefault(p => p.CollectionStatus != CollectionUnknown)?.CollectionStatus ?? CollectionUnknown, deadline, Field(item, slip, "bank"), Field(item, slip, "amount"),
             day, slip?.Depositor, Field(item, slip, "depositor"), tracking,
             canEdit && (matching.Enabled ? item.Status is not ("matched" or "duplicate_payment") && splits.Length == 0 :
                 item.Status != "reviewed_pending_validation" && tracking is { Length: > 0 } &&

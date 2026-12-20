@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-internal enum CustomerApprovalAction { Status, GroupRevoke, RepresentativeEdit, RepresentativeGrant, RepresentativeRevoke }
+internal enum CustomerApprovalAction { Status, GroupRevoke, RepresentativeEdit, RepresentativeGrant, RepresentativeRevoke, NonPayment, SplitReport }
 internal sealed record CustomerApprovalScope(CustomerApprovalAction Action);
 internal sealed record CustomerApprovalIntent(Guid CustomerId, Guid? RepresentativeId, CustomerApprovalAction Action,
     string Method, string Path, string ContentType, byte[] BodyDigest, long ExpectedVersion, long? ChatId);
@@ -11,7 +11,7 @@ internal sealed record CustomerApprovalChallenge(Guid Id, long Actor, CustomerAp
 internal sealed record CustomerApprovalPrompt(Guid Id, string Command, DateTimeOffset Expires, string Action);
 internal sealed record CustomerApprovalReceipt(Guid CustomerId, string Stamp);
 
-// Only explicitly versioned CM routes are enabled. All other sensitive routes retain their
+// Only explicitly versioned CM and non-payment routes are enabled. All other sensitive routes retain their
 // existing default-deny behavior until their own version/intent contracts are reviewed.
 sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensitiveApproval
 {
@@ -22,9 +22,10 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
     public async Task<bool> AuthorizeAsync(HttpContext context, StaffAccount account)
     {
         var scope = context.GetEndpoint()?.Metadata.GetMetadata<CustomerApprovalScope>();
-        if (scope is null || account.Role != StaffRole.Owner || !telegram.Enabled ||
+        var report = scope?.Action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport;
+        if (scope is null || account.Role != (report ? StaffRole.Operator : StaffRole.Owner) || !telegram.Enabled ||
             context.Request.QueryString.HasValue ||
-            !Guid.TryParse(context.Request.RouteValues["id"]?.ToString(), out var id)) return false;
+            !Guid.TryParse(context.Request.RouteValues[report ? "paymentId" : "id"]?.ToString(), out var id)) return false;
         var request = context.Request;
         // Exact bytes are hashed and then replayed to ASP.NET model binding. No transformed payload.
         if (request.ContentLength > BodyLimit || request.ContentType is not { } contentType ||
@@ -57,6 +58,7 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
                 body.EnumerateObject().Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != body.EnumerateObject().Count() ||
                 !body.TryGetProperty("expectedVersion", out var version) || !version.TryGetInt64(out expectedVersion) || expectedVersion <= 0)
                 throw new PilotException("نسخه معتبر رکورد برای تأیید مستقل لازم است.");
+            if (scope.Action == CustomerApprovalAction.SplitReport && body.GetProperty("action").GetString() != "report_non_payment") return false;
             if (scope.Action == CustomerApprovalAction.GroupRevoke)
                 chatId = CustomerIdentifiers.GroupId(body.GetProperty("chatId"));
         }
@@ -76,7 +78,7 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
         context.Response.StatusCode = 403;
         await context.Response.WriteAsJsonAsync(new
         {
-            error = "تأیید مستقل در گفت‌وگوی خصوصی مالک با ربات لازم است.",
+            error = "تأیید مستقل در گفت‌وگوی خصوصی حساب مجاز با ربات لازم است.",
             approvalRequired = true,
             approval = prompt
         }, context.RequestAborted);
@@ -99,7 +101,7 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
 
 sealed partial class Pilot
 {
-    // One in-flight challenge per configured owner. Restart intentionally invalidates all grants.
+    // One in-flight challenge per actor. Restart intentionally invalidates all grants.
     private readonly Dictionary<Guid, CustomerApprovalChallenge> customerApprovals = [];
     private void RestoreCustomerApprovals(KeyValuePair<Guid, CustomerApprovalChallenge>[] before)
     {
@@ -107,8 +109,14 @@ sealed partial class Pilot
         foreach (var item in before) customerApprovals.Add(item.Key, item.Value);
     }
 
-    private string ApprovalStamp(Guid id)
+    private string ApprovalStamp(Guid id, CustomerApprovalAction? action = null)
     {
+        if (action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)
+            return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
+                claim = state.PaymentClaims.SingleOrDefault(x => x.Id == id),
+                postings = state.Postings.Where(x => x.PaymentId == id),
+                reports = state.NonPaymentReports.Where(x => x.PaymentId == id)
+            })));
         var profile = Customer(id);
         return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
         {
@@ -120,8 +128,18 @@ sealed partial class Pilot
         })));
     }
 
-    private void CheckIntent(CustomerApprovalIntent intent)
+    private void CheckIntent(StaffAccount actor, CustomerApprovalIntent intent)
     {
+        if (intent.Action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)
+        {
+            var claim = state.PaymentClaims.SingleOrDefault(x => x.Id == intent.CustomerId);
+            if (claim is null || state.Messages.SingleOrDefault(x => x.Id == claim.Evidence.MessageId) is not { } row ||
+                !CanReportNonPayment(actor, row, claim)) throw new ScopeDenied();
+            if ((intent.Action == CustomerApprovalAction.SplitReport) != (claim.Split is not null) ||
+                (claim.Split?.Proposals[^1].Version ?? claim.ReviewVersion) != intent.ExpectedVersion) throw new ReviewConflict();
+            return;
+        }
+        CustomerOwner(actor);
         var profile = Customer(intent.CustomerId);
         switch (intent.Action)
         {
@@ -146,6 +164,7 @@ sealed partial class Pilot
         CustomerApprovalAction.GroupRevoke => "لغو اتصال گروه",
         CustomerApprovalAction.RepresentativeEdit => "ویرایش نماینده",
         CustomerApprovalAction.RepresentativeGrant => "اعطای دسترسی نماینده",
+        CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport => "گزارش عدم واریز و اصلاح خودکار",
         _ => "لغو دسترسی نماینده"
     };
     private void ApprovalAudit(CustomerApprovalChallenge challenge, string outcome) =>
@@ -156,10 +175,9 @@ sealed partial class Pilot
     {
         lock (gate)
         {
-            CustomerOwner(actor);
-            CheckIntent(intent);
+            CheckIntent(actor, intent);
             var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-            var challenge = new CustomerApprovalChallenge(Guid.NewGuid(), actor.TelegramId, intent, ApprovalStamp(intent.CustomerId),
+            var challenge = new CustomerApprovalChallenge(Guid.NewGuid(), actor.TelegramId, intent, ApprovalStamp(intent.CustomerId, intent.Action),
                 SHA256.HashData(Encoding.UTF8.GetBytes(code)), clock.GetUtcNow().AddMinutes(3));
             SaveSecurity(() =>
             {
@@ -167,24 +185,24 @@ sealed partial class Pilot
                     ApprovalAudit(old, "superseded");
                 ApprovalAudit(challenge, "issued");
             });
-            customerApprovals.Clear();
+            foreach (var old in customerApprovals.Values.Where(x => x.Actor == actor.TelegramId).ToArray()) customerApprovals.Remove(old.Id);
             customerApprovals.Add(challenge.Id, challenge);
             return new(challenge.Id, "/approve " + code, challenge.Expires, ApprovalActionLabel(intent.Action));
         }
     }
 
-    // Called only inside the private, unedited owner update capture boundary. Save() is deferred
+    // Called only inside the private, unedited account update capture boundary. Save() is deferred
     // by CaptureTelegram so the audit, redacted envelope and offset commit together.
     internal bool ConfirmCustomerApproval(long actor, string code)
     {
         lock (gate)
         {
-            if (!capturing || !IsOwner(actor) || code.Length != 32 || !code.All(Uri.IsHexDigit)) return false;
+            if (!capturing || code.Length != 32 || !code.All(Uri.IsHexDigit)) return false;
             var digest = SHA256.HashData(Encoding.UTF8.GetBytes(code.ToUpperInvariant()));
             var challenge = customerApprovals.Values.SingleOrDefault(x => x.Actor == actor &&
                 CryptographicOperations.FixedTimeEquals(x.CodeDigest, digest));
-            if (challenge is null || challenge.Confirmed || challenge.Expires <= clock.GetUtcNow() ||
-                challenge.Stamp != ApprovalStamp(challenge.Intent.CustomerId)) return false;
+            if (challenge is null || (!IsOwner(actor) && challenge.Intent.Action is not (CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)) || challenge.Confirmed || challenge.Expires <= clock.GetUtcNow() ||
+                challenge.Stamp != ApprovalStamp(challenge.Intent.CustomerId, challenge.Intent.Action)) return false;
             SaveSecurity(() => ApprovalAudit(challenge, "confirmed"));
             customerApprovals[challenge.Id] = challenge with { Confirmed = true };
             return true;
@@ -195,7 +213,6 @@ sealed partial class Pilot
     {
         lock (gate)
         {
-            CustomerOwner(actor);
             if (!customerApprovals.TryGetValue(id, out var challenge) || challenge.Actor != actor.TelegramId ||
                 !challenge.Confirmed || challenge.Expires <= clock.GetUtcNow()) return null;
             var original = challenge.Intent;
@@ -203,8 +220,8 @@ sealed partial class Pilot
                 original.Action != intent.Action || original.Method != intent.Method || original.Path != intent.Path ||
                 original.ContentType != intent.ContentType || original.ExpectedVersion != intent.ExpectedVersion ||
                 original.ChatId != intent.ChatId || !CryptographicOperations.FixedTimeEquals(original.BodyDigest, intent.BodyDigest) ||
-                challenge.Stamp != ApprovalStamp(intent.CustomerId)) return null;
-            CheckIntent(intent);
+                challenge.Stamp != ApprovalStamp(intent.CustomerId, intent.Action)) return null;
+            CheckIntent(actor, intent);
             // Persist the consumed audit before permitting any mutation. A failed operation
             // never returns an approval to the caller; a new approval is mandatory.
             SaveSecurity(() => ApprovalAudit(challenge, "consumed"));
@@ -232,7 +249,7 @@ sealed partial class Pilot
             // The production adapter consumptively authorizes the exact body in middleware;
             // this second check closes the race between middleware and resource mutation.
             if (context.Items.TryGetValue(typeof(CustomerApprovalReceipt), out var value) &&
-                (value is not CustomerApprovalReceipt receipt || receipt.CustomerId != id || receipt.Stamp != ApprovalStamp(id)))
+                (value is not CustomerApprovalReceipt receipt || receipt.CustomerId != id || receipt.Stamp != ApprovalStamp(id, context.GetEndpoint()?.Metadata.GetMetadata<CustomerApprovalScope>()?.Action)))
                 throw new CustomerConflict();
             return mutate();
         }

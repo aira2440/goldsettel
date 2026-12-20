@@ -14,8 +14,11 @@ sealed record PaymentClaimInvalidation(string Reason, string Actor, DateTimeOffs
 sealed record PaymentClaim(Guid Id, int OrderId, Guid PlanId, long ReviewVersion, long PolicyVersion,
     string RuleVersion, string BankStatus, string IdentifierLabel, PaymentEvidence Evidence, PaymentIdentity Identity,
     DateTimeOffset At, string? TimingCaseId = null, string FinancialState = "unknown",
-    PaymentClaimInvalidation? Invalidation = null, PaymentSplit? Split = null)
+    PaymentClaimInvalidation? Invalidation = null, PaymentSplit? Split = null, bool LaterSuccess = false)
 {
+    internal bool BankConflict => LaterSuccess || BankStatus == "successful";
+    internal bool Reportable => (BankStatus is "pending_credited" or "successful") &&
+        Identity.Method is "PAYA" or "SATNA" or "پایا" or "ساتنا";
     internal string OperationKey => Id.ToString("N");
 }
 sealed record MatchComparison(int MessageId, string SlipId, long Version, string Reason,
@@ -354,6 +357,10 @@ sealed partial class Pilot
 
     private PaymentClaim? ClaimMatch(ReviewCase saved, PaymentMatchCheck check, DateTimeOffset now, string? caseId = null)
     {
+        if (check.Result.PaymentId is Guid linked && check.Result.BankStatus == "successful" &&
+            (check.Result.Reasons.Length == 0 || check.Result.Reasons is ["duplicate_payment"]) &&
+            state.PaymentClaims.FindIndex(c => c.Id == linked && c.BankStatus == "pending_credited") is var i && i >= 0)
+            state.PaymentClaims[i] = state.PaymentClaims[i] with { LaterSuccess = true };
         if (check.Result.Reasons.Length != 0 || check.Result.PaymentId is not null) return null;
         var claim = new PaymentClaim(Guid.NewGuid(), check.Result.AllocationId!.Value, check.PlanId!.Value, saved.Version,
             check.Result.PolicyVersion, check.Result.RuleVersion!, check.Result.BankStatus, check.Result.IdentifierLabel!,

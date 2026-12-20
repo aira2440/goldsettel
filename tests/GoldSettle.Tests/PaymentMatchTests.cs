@@ -425,7 +425,7 @@ public sealed partial class BaselineTests
         string method = "PAYA", string? tracking = "AB-0007", string status = "pending", bool app = false,
         string? depositor = "واریزکنندهٔ مصنوعی", string owner = SyntheticOwner, string? instruction = null,
         string form = "transfer", string? reference = null, string destination = IbanOne, string time = "17:15:12",
-        ReceiptRaster? image = null, string date = Day, long amount = 100, DateTimeOffset? sentAt = null)
+        ReceiptRaster? image = null, string date = Day, long amount = 100, DateTimeOffset? sentAt = null, long payerChat = Group21)
     {
         var original = Encoding.ASCII.GetBytes($"%PDF-S17-synthetic-{seed}");
         var sent = sentAt ?? AtSettlement("17:20:00");
@@ -448,7 +448,7 @@ public sealed partial class BaselineTests
         }
         else
         {
-            row = pilot.AddIncoming(Group21, message, CustomerSender, "document", "", sent, reply,
+            row = pilot.AddIncoming(payerChat, message, CustomerSender, "document", "", sent, reply,
                 "synthetic", ".pdf", null, mime: "application/pdf")!;
             var stored = pilot.Originals.Store(row.Id, ".pdf", original);
             var reading = await reader.Read(original, row.Mime, stored.Digest, row.Revision, default, row.Id);

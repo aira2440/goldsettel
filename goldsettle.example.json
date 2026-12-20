@@ -1,4 +1,5 @@
 {
+  "summaryRecipients": [],
   "telegram": {
     "token": "",
     "timeoutSeconds": 35

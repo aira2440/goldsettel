@@ -3,12 +3,12 @@ using System.Globalization;
 sealed record SplitBasis(int RequestVersion, long Remaining, int Pending, int Applied);
 sealed record SplitProposal(Guid Key, long Version, long Ordinary, long Extra, SplitBasis Basis,
     string Reason, string Actor, DateTimeOffset At);
-sealed record SplitAudit(Guid Key, string Reason, string Actor, DateTimeOffset At);
+sealed record SplitAudit(Guid Key, string Reason, string Actor, DateTimeOffset At, string? Evidence = null);
 sealed record SurplusCase(Guid Id, long AmountIrr);
 sealed record SplitApproval(SplitAudit Audit, Guid OrdinaryId, SurplusCase Surplus);
 sealed record PaymentSplit(SplitProposal[] Proposals, SplitApproval? Approval = null, SplitAudit? NonPayment = null);
 sealed record SplitCommand(string? Action, Guid Key, long ExpectedVersion, string? Reason,
-    string? SlipId = null, long ReviewVersion = 0, string? OrdinaryIrr = null, string? ExtraIrr = null);
+    string? SlipId = null, long ReviewVersion = 0, string? OrdinaryIrr = null, string? ExtraIrr = null, string? Evidence = null);
 sealed record SplitPortion(Guid Id, string AmountIrr, string Status);
 sealed record SplitView(Guid PaymentId, long Version, string GrossIrr, string OrdinaryIrr, string ExtraIrr,
     string Status, string Reason, SplitPortion? Ordinary, SplitPortion? Surplus, bool CanApprove, bool CanReport,
@@ -69,7 +69,7 @@ sealed partial class Pilot
     private bool CanApproveSplit(StaffAccount actor) => matching.SplitApprovers?.Contains(actor.TelegramId) == true;
     private static bool CanReportSplit(StaffAccount actor, PaymentClaim claim) =>
         actor.Role == StaffRole.Operator && claim.Split?.Approval is not null && claim.Split.NonPayment is null &&
-        claim.BankStatus == "pending_credited";
+        claim.Reportable;
 
     private static long? SplitReviewVersion(ReviewCase item) => item.History.LastOrDefault(action => action.Action == "recheck")?.Version;
 
@@ -215,6 +215,7 @@ sealed partial class Pilot
             var proposal = split.Proposals[^1];
             if (command.Key == Guid.Empty || command.ExpectedVersion != proposal.Version) throw new ReviewConflict();
             var audit = new SplitAudit(command.Key, Required(command.Reason, "دلیل"), StoreUnits.Id(actor.TelegramId), clock.GetUtcNow());
+            if (!approve) audit = audit with { Evidence = Required(command.Evidence, "مستند عدم واریز") };
             var current = CurrentSplitForRow(row, claim);
             var prior = approve ? split.Approval?.Audit : split.NonPayment;
             if (prior is not null)
@@ -249,7 +250,7 @@ sealed partial class Pilot
         lock (gate)
         {
             var claim = state.PaymentClaims.FirstOrDefault(item => item.Id == id);
-            if (claim is null || claim.Invalidation is not null) return null;
+            if (claim is null || claim.Invalidation is not null || state.NonPaymentReports.Any(x => x.PaymentId == id)) return null;
             var share = state.Allocations.FirstOrDefault(item => item.PlanId == claim.PlanId)?
                 .Shares.SingleOrDefault(item => item.OrderId == claim.OrderId);
             if (share is null || share.Verified?.Any(item => item.OperationKey == claim.OperationKey) == true) return null;

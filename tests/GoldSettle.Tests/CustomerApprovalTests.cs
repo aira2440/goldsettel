@@ -169,7 +169,7 @@ public sealed partial class BaselineTests
             await pilot.ProcessPosting(payment,default);
             await pilot.ProcessPosting(payment,default);
             Assert.Single(PostedPairs(fake));
-            pilot.ReportNonPayment(op,payment,new(Guid.NewGuid(),"synthetic report"));
+            pilot.ReportNonPayment(op,payment,new(Guid.NewGuid(),"synthetic report",pilot.Snapshot().PaymentClaims.Single().ReviewVersion,"bank case"));
             await pilot.ProcessPosting(payment,default);
             await pilot.ProcessPosting(payment,default);
             Assert.Equal(2,PostedPairs(fake).Length);

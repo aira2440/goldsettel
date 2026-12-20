@@ -336,7 +336,7 @@ public sealed partial class BaselineTests
                 Assert.Empty(verified.Entries);
             }
 
-            var report = new NonPaymentInput(Guid.NewGuid(), "synthetic non-payment");
+            var report = new NonPaymentInput(Guid.NewGuid(), "synthetic non-payment", pilot.Snapshot().PaymentClaims.Single().ReviewVersion, "bank case");
             Assert.Throws<ScopeDenied>(() => pilot.ReportNonPayment(OwnerAccount, id, report));
             Assert.Equal("ready", pilot.ReportNonPayment(op, id, report).CorrectionState);
             Assert.Equal("ready", pilot.ReportNonPayment(op, id, report).CorrectionState);
@@ -389,7 +389,7 @@ public sealed partial class BaselineTests
         var id = PostingId(MatchForPosting(pilot, await MatchReceipt(pilot, 971, 711, 1, amount: InstructionAmount)));
         await pilot.ProcessPosting(id, default);
         await pilot.ProcessPosting(id, default);
-        pilot.ReportNonPayment(op, id, new(Guid.NewGuid(), "synthetic"));
+        pilot.ReportNonPayment(op, id, new(Guid.NewGuid(), "synthetic", pilot.Snapshot().PaymentClaims.Single().ReviewVersion, "bank case"));
         fake.InjectTimeout(FakeKimiaTimeout.AfterCommit);
         await pilot.ProcessPosting(id, default);
         adapter.Read = _ => new(KimiaOutcome.Unknown);
@@ -475,7 +475,7 @@ public sealed partial class BaselineTests
         Assert.Equal("booked", item.Booking);
         using var delivery = await client.PostAsJsonAsync("/api/deliver", new { item.MessageId });
         Assert.Equal(HttpStatusCode.Conflict, delivery.StatusCode);
-        using var report = await client.PostAsJsonAsync($"/api/payments/{id}/non-payment", new NonPaymentInput(Guid.NewGuid(), "synthetic"));
+        using var report = await client.PostAsJsonAsync($"/api/payments/{id}/non-payment", new NonPaymentInput(Guid.NewGuid(), "synthetic", 1, "bank case"));
         Assert.Equal(HttpStatusCode.Forbidden, report.StatusCode);
         var state = (await State(client)).GetProperty("state");
         Assert.False(state.TryGetProperty("postings", out _));

@@ -49,6 +49,7 @@ const { chromium } = require('playwright');
     await page.getByRole('button',{name:'تأیید تقسیم',exact:true}).click();
     await page.getByText(ordinaryId,{exact:true}).waitFor();
     await page.getByText(extraId,{exact:true}).waitFor();
+    await page.getByLabel('مستند عدم واریز').fill('bank case');
     await page.getByLabel('دلیل گزارش عدم واریز').fill('synthetic');
     await page.getByRole('button',{name:'ثبت گزارش عدم واریز'}).click();
     await page.getByRole('heading',{name:'عدم واریز گزارش شده'}).waitFor();

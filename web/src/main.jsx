@@ -572,7 +572,7 @@ const matchFields = { status:'وضعیت بانک',reference:'شماره مرج�
   formKind:'نوع فرم',template:'نسخهٔ فرم',instruction:'شمارهٔ دستور',accountOwner:'نام صاحب حساب' };
 const reviewLabels = {
   matched:'تطبیق‌شده', duplicate_payment:'نسخهٔ تکراری پرداخت',
-  successful:'موفق', pending_credited:'پایا یا ساتنا در انتظار', pending:'در انتظار', failed:'ناموفق',
+  non_payment_reported:'عدم واریز گزارش شده', bank_confirmation_conflict:'تضاد با وضعیت بانک', reported_unpaid:'عدم واریز گزارش شده', corrected:'اصلاح تأیید شد', successful:'موفق', pending_credited:'پایا یا ساتنا در انتظار', pending:'در انتظار', failed:'ناموفق',
   matching_disabled:'تطبیق متوقف است', evidence_required:'خوانش اصل فیش لازم است',
   incomplete:'مدرک کامل نیست', invalid_payment_fields:'فیلدهای پرداخت معتبر نیستند',
   bank_status:'وضعیت بانک واجد شرایط نیست', allocation_required:'سهم معتبر پیدا نشد',
@@ -753,8 +753,14 @@ function PostingReview({item,submit,busy}) {
     {posting.reason && <p>{postingReasons[posting.reason]??reviewLabel(posting.reason)}</p>}
     <p>مبلغ {fa.format(BigInt(posting.amountIrr))} ریال{posting.openIrr!=null &&
       <> · ماندهٔ باز {fa.format(BigInt(posting.openIrr))} ریال</>}</p>
+    <p>درخواست {posting.requestId} · دستور <bdi>GS-{posting.orderId}</bdi></p>
+    {posting.delivery && <div>
+      <p>خلاصهٔ تلگرام · {{pending:'در صف',sending:'در حال ارسال یا نیازمند تطبیق',sent:'ارسال شد',retry:'در انتظار تلاش مجدد',unknown:'نامعلوم، بررسی دستی',held:'متوقف'}[posting.delivery.state]}</p>
+      <ol>{posting.delivery.attempts.map((a,i)=><li key={i}>{new Date(a.at).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})} · {{sent:'موفق',retry:'ناموفق',unknown:'نامعلوم',sending:'در حال ارسال'}[a.outcome]}</li>)}</ol>
+      {posting.delivery.followUp && <strong>پیگیری خلاصهٔ قبلی لازم است</strong>}
+    </div>}
     <p>مرجع اول <bdi>{posting.refA??'—'}</bdi> · مرجع دوم <bdi>{posting.refB??'—'}</bdi></p>
-    <p>وصول مستقل بانک {reviewLabel(posting.collectionStatus)}</p>
+    <p>وصول مستقل بانک {{reported_unpaid:"عدم واریز گزارش شده",corrected:"اصلاح تأیید شد"}[posting.collectionStatus]??reviewLabel(posting.collectionStatus)}{posting.reconcile && " · تضاد با وضعیت بانک، نیازمند تطبیق"}</p>
     {posting.correctionState && <div>
       <p>عدم واریز گزارش شده · اصلاح مالی {postingLabels[posting.correctionState]}</p>
       {posting.correctionReason && <p>{postingReasons[posting.correctionReason]??reviewLabel(posting.correctionReason)}</p>}
@@ -763,8 +769,9 @@ function PostingReview({item,submit,busy}) {
     {posting.canReport && <form onSubmit={event=>{
       event.preventDefault();
       const reason=new FormData(event.currentTarget).get('reason');
-      void submit('payments/'+posting.paymentId+'/non-payment',{reason},'گزارش عدم واریز ثبت نشد.');
+      void submit('payments/'+posting.paymentId+'/non-payment',{reason,expectedVersion:posting.version,evidence:new FormData(event.currentTarget).get('evidence')},'گزارش عدم واریز ثبت نشد.');
     }}>
+      <label>مستند عدم واریز<input name="evidence" required maxLength={500}/></label>
       <label>دلیل گزارش عدم واریز<input name="reason" required maxLength={500}/></label>
       <Button type="submit" disabled={busy}>ثبت گزارش عدم واریز</Button>
     </form>}
@@ -815,7 +822,8 @@ function SplitReview({item,submit,busy}) {
         <Button type="submit" disabled={busy}>تأیید تقسیم</Button>
       </form>}
       {split.canReport && <form onSubmit={event=>send(event,'payment-splits/'+split.paymentId,'report_non_payment',split.version)}>
-        <label>دلیل گزارش عدم واریز<input name="reason" maxLength={500} required/></label>
+        <label>مستند عدم واریز<input name="evidence" required maxLength={500}/></label>
+      <label>دلیل گزارش عدم واریز<input name="reason" maxLength={500} required/></label>
         <Button type="submit" disabled={busy}>ثبت گزارش عدم واریز</Button>
       </form>}
     </div>)}
@@ -903,9 +911,17 @@ function ReviewQueue({headers,state,initialMessage,download}) {
     if(paymentRetry.current?.path!==path || paymentRetry.current?.payload!==payload)
       paymentRetry.current={path,payload,key:crypto.randomUUID()};
     try {
-      const result = await fetch('/api/'+path,{method:'POST',
-        headers:{...headers,'Content-Type':'application/json'},
-        body:JSON.stringify({...command,key:paymentRetry.current.key})});
+      const body=JSON.stringify({...command,key:paymentRetry.current.key});
+      const send=id=>fetch('/api/'+path,{method:'POST',body,
+        headers:{...headers,'Content-Type':'application/json',...(id?{'X-GoldSettle-Approval':id}:{})}});
+      let result=await send();
+      if(result.status===403) {
+        const {approval}=await result.clone().json().catch(()=>({}));
+        if(approval) {
+          if(window.prompt('برای ثبت عدم واریز، دستور زیر را کپی کنید و در گفت‌وگوی خصوصی ربات با همان حساب بفرستید. پس از تأیید ربات OK را بزنید.',approval.command)===null)return;
+          result=await send(approval.id);
+        }
+      }
       if(!result.ok) {
         const problem = await result.json().catch(()=>({}));
         throw new Error(problem.error||errorMessage);

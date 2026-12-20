@@ -6,12 +6,12 @@ sealed record PostingOperation(Guid PaymentId, string Key, int OrderId, Guid Pla
     string Receiver, Guid? PortionId, string State = "ready", string? RefA = null, string? RefB = null,
     long? ExternalVersion = null, long? SnapshotVersion = null, DateTimeOffset? SnapshotAsOf = null,
     long? PolicyVersion = null, int? RequestVersion = null, string? OriginalKey = null,
-    string? Reason = null, PostingSummary? Summary = null);
+    string? Reason = null, PostingSummary? Summary = null, SummaryDelivery? Delivery = null);
 sealed record NonPaymentReport(Guid PaymentId, SplitAudit Audit);
-sealed record NonPaymentInput(Guid Key, string? Reason);
+sealed record NonPaymentInput(Guid Key, string? Reason, long ExpectedVersion, string? Evidence);
 sealed record PostingView(Guid PaymentId, string State, string? Reason, string AmountIrr, string? OpenIrr,
     string BankStatus, string CollectionStatus, string? RefA, string? RefB, string? CorrectionState,
-    string? CorrectionReason, string? CorrectionRefA, string? CorrectionRefB, bool CanReport);
+    string? CorrectionReason, string? CorrectionRefA, string? CorrectionRefB, bool CanReport, long Version, bool Reconcile, SummaryDelivery? Delivery, int RequestId, int OrderId);
 
 sealed partial class Pilot
 {
@@ -36,13 +36,13 @@ sealed partial class Pilot
         state.Postings.SingleOrDefault(operation => operation.PaymentId == id && operation.OriginalKey is not null);
 
     private bool CanReportNonPayment(StaffAccount actor, Incoming row, PaymentClaim claim) =>
-        actor.Role == StaffRole.Operator && CanReadSplit(actor, row, claim) && claim.BankStatus == "pending_credited";
+        actor.Role == StaffRole.Operator && CanReadSplit(actor, row, claim) && claim.Reportable;
 
     private void SaveNonPaymentReport(PaymentClaim claim, SplitAudit audit)
     {
         var original = state.Postings.SingleOrDefault(item => item.Key == claim.OperationKey && item.State == "verified");
         state.NonPaymentReports.Add(new(claim.Id, audit));
-        if (original is not null) QueueCorrection(original);
+        if (original is not null) { HoldSummary(original); QueueCorrection(original); }
     }
 
     private void QueueCorrection(PostingOperation original) =>
@@ -58,9 +58,9 @@ sealed partial class Pilot
             if (claim is null || row is null || !CanReportNonPayment(actor, row, claim)) throw new ScopeDenied();
             // The split route retains its S17A version and approval checks.
             if (claim.Split is not null || input.Key == Guid.Empty ||
-                !state.Postings.Any(item => item.Key == claim.OperationKey && item.State == "verified"))
+                input.ExpectedVersion != claim.ReviewVersion)
                 throw new ReviewConflict();
-            var audit = new SplitAudit(input.Key, Required(input.Reason, "دلیل عدم واریز"), StoreUnits.Id(actor.TelegramId), clock.GetUtcNow());
+            var audit = new SplitAudit(input.Key, Required(input.Reason, "دلیل عدم واریز"), StoreUnits.Id(actor.TelegramId), clock.GetUtcNow(), Required(input.Evidence, "مستند عدم واریز"));
             var existing = state.NonPaymentReports.SingleOrDefault(item => item.PaymentId == claim.Id);
             if (existing is null) SaveSecurity(() => SaveNonPaymentReport(claim, audit));
             else if (existing.Audit != (audit with { At = existing.Audit.At })) throw new ReviewConflict();
@@ -81,16 +81,17 @@ sealed partial class Pilot
         var correction = CorrectionFor(claim.Id);
         var allocation = PostingAllocation(claim);
         var reported = state.NonPaymentReports.Any(item => item.PaymentId == claim.Id);
+        var collection = reported ? correction?.State == "verified" ? "corrected" : "reported_unpaid" : CollectionUnknown;
         var amount = operation?.AmountIrr ?? claim.Split?.Proposals[^1].Ordinary ?? claim.Identity.AmountIrr;
         return new(claim.Id, operation?.State ?? (claim.Invalidation is null ? "ready" : "correctiveReview"),
             operation is { State: "verified" } && claim.Invalidation is not null ? "evidence_changed" : operation?.Reason,
             IrrText(amount), allocation is { } current ? IrrText(Outstanding(current.Order)) : null,
-            claim.BankStatus, CollectionUnknown, operation?.RefA, operation?.RefB, correction?.State, correction?.Reason,
-            correction?.RefA, correction?.RefB, operation?.State == "verified" && !reported && claim.Split is null &&
-                CanReportNonPayment(actor, row, claim));
+            claim.BankStatus, collection, operation?.RefA, operation?.RefB, correction?.State, correction?.Reason,
+            correction?.RefA, correction?.RefB, !reported && claim.Split is null &&
+                CanReportNonPayment(actor, row, claim), claim.ReviewVersion, reported && claim.BankConflict, operation?.Delivery, claim.Identity.RequestId, claim.OrderId);
     }
 
-    // S18B can read this allowlisted payload only for the originally authorized binding.
+    // S19 can read this allowlisted payload only for the originally authorized binding.
     internal PostingSummary? PostingSummaryFor(Guid id, long recipient)
     {
         lock (gate)
@@ -133,7 +134,11 @@ sealed partial class Pilot
             if (prior?.State == "verified")
             {
                 if (CorrectionFor(id) is { State: not "verified" } correction)
-                    AdvancePosting(claim, correction, null, ct);
+                {
+                    if (claim.BankConflict && correction.RequestVersion is null)
+                        MarkPosting(claim, correction, "correctiveReview", "bank_confirmation_conflict");
+                    else AdvancePosting(claim, correction, null, ct);
+                }
                 return;
             }
             if (prior is null && (claim.FinancialState != "unposted" || CurrentOrdinaryPayment(id, recheckPolicy: true) is null))
@@ -213,6 +218,11 @@ sealed partial class Pilot
         }
 
         if (operation.State == "correctiveReview" || order is not { } current) return;
+        if (operation.OriginalKey is null && state.NonPaymentReports.Any(r => r.PaymentId == claim.Id))
+        {
+            MarkPosting(claim, operation, "correctiveReview", "non_payment_reported");
+            return;
+        }
         var reason = PostingGuard(claim, operation, current, balance);
         if (reason is not null)
         {
@@ -275,7 +285,7 @@ sealed partial class Pilot
         var (policies, _) = EffectiveRequestPolicies(new(order.Receiver, revision.Due, request.Id), now);
         if (EmergencyStopped() || policies.Any(policy => policy.Rule.Action == PolicyAction.StopPosting))
             return "posting_stopped";
-        if (operation.OriginalKey is not null) return null;
+        if (operation.OriginalKey is not null) return claim.BankConflict ? "bank_confirmation_conflict" : null;
         if (CurrentOrdinaryPayment(claim.Id, recheckPolicy: true) is not { } ordinary || ordinary.AmountIrr != operation.AmountIrr ||
             ordinary.PortionId != operation.PortionId || order.Payer != operation.Payer || order.Receiver != operation.Receiver ||
             !CanApplyPayment(allocation, operation)) return "eligibility_changed";
@@ -356,7 +366,10 @@ sealed partial class Pilot
         var completed = operation with
         {
             State = "verified", RefA = pair.RefA, RefB = pair.RefB, ExternalVersion = pair.Version,
-            Reason = null, Summary = summary
+            Reason = null, Summary = summary,
+            Delivery = original is null && order.ReceiverChat is long recipient
+                ? new(recipient, order.ReceiverBinding, claim.ReviewVersion,
+                    !reportExists && summaryRecipients.Contains(recipient) ? "pending" : "held", []) : null
         };
         SaveSecurity(() =>
         {
