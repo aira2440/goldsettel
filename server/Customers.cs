@@ -11,7 +11,8 @@ internal sealed record CustomerDraft(string? KimiaCode, string? Type, string? Fi
     string? OrganizationName, string? DisplayName, string? Mobile, string? TelegramUserId, string? TelegramUsername,
     long? ExpectedVersion = null, Guid? Key = null);
 internal sealed record CustomerStatusInput(string? Status, long ExpectedVersion, string? Reason);
-internal sealed record CustomerListFilter(string? Search = null, string? Status = null, string? Type = null, int Page = 1, int PageSize = 25);
+internal sealed record CustomerListFilter(string? Search = null, string? Status = null, string? Type = null, int Page = 1, int PageSize = 25,
+    string? Group = null, string? Tracking = null);
 internal sealed class CustomerConflict : Exception;
 
 sealed partial class Pilot
@@ -128,11 +129,15 @@ sealed partial class Pilot
         {
             CustomerOwner(actor);
             if (filter.Page < 1 || filter.PageSize is < 1 or > 100 || filter.Search?.Length > 250 ||
+                filter.Group?.Length > 250 || filter.Tracking?.Length > 250 ||
                 filter.Status is not (null or "" or "ACTIVE" or "INACTIVE" or "BLOCKED") ||
                 filter.Type is not (null or "" or "Individual" or "Organization"))
                 throw new PilotException("فیلتر یا صفحه نامعتبر است.");
             var q = CustomerIdentifiers.Normalize(filter.Search);
+            var scoped = string.IsNullOrWhiteSpace(filter.Group) && string.IsNullOrWhiteSpace(filter.Tracking) ? null :
+                DossierSearchCodes(actor, CustomerIdentifiers.Normalize(filter.Group), CustomerIdentifiers.Normalize(filter.Tracking));
             var results = state.CustomerProfiles.Where(x =>
+                (scoped is null || scoped.Contains(x.KimiaCode)) &&
                 (string.IsNullOrEmpty(filter.Status) || x.Status == filter.Status) &&
                 (string.IsNullOrEmpty(filter.Type) || x.Type == filter.Type) &&
                 (q.Length == 0 || new[] { x.KimiaCode, x.FirstName, x.LastName, x.OrganizationName, x.DisplayName, x.Mobile,
@@ -141,6 +146,7 @@ sealed partial class Pilot
                         v is not null && CustomerIdentifiers.Normalize(v).Contains(q, StringComparison.OrdinalIgnoreCase))))
                 .OrderBy(x => x.KimiaCode, StringComparer.Ordinal).ToArray();
             var skip = (long)(filter.Page - 1) * filter.PageSize;
+            DossierAudit(actor, "dossier_search", null, $"count={results.Length}");
             return new { total = results.Length, filter.Page, filter.PageSize,
                 items = skip >= results.Length ? [] : results.Skip((int)skip).Take(filter.PageSize).Select(CustomerView).ToArray() };
         }
@@ -148,7 +154,13 @@ sealed partial class Pilot
 
     internal object GetCustomer(StaffAccount actor, Guid id)
     {
-        lock (gate) { CustomerOwner(actor); return CustomerView(Customer(id)); }
+        lock (gate)
+        {
+            CustomerOwner(actor);
+            var profile = CustomerView(Customer(id));
+            DossierAudit(actor, "dossier_profile", id, "accessed");
+            return profile;
+        }
     }
 
     internal object CreateCustomer(StaffAccount actor, CustomerDraft input)

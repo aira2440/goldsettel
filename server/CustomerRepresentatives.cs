@@ -71,6 +71,7 @@ sealed partial class Pilot
         {
             CustomerOwner(actor);
             var profile = Customer(id);
+            DossierAudit(actor, "dossier_representatives", id, "accessed");
             return state.Representatives.Where(x => x.CustomerId == id).Select(r => RepresentativeView(r, profile.KimiaCode)).ToArray();
         }
     }

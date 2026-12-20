@@ -8,9 +8,9 @@ internal sealed record CustomerHistoryRow(string Kind, string Id, string Label, 
 sealed partial class Pilot
 {
     internal async Task<object> CustomerBalances(StaffAccount actor, Guid id, DateOnly due, CancellationToken ct)
-        => await CustomerBalancesFor(id, due, ct, () => CustomerOwner(actor));
+        => await CustomerBalancesFor(id, due, ct, () => CustomerOwner(actor), actor);
 
-    private async Task<object> CustomerBalancesFor(Guid id, DateOnly due, CancellationToken ct, Action authorize)
+    private async Task<object> CustomerBalancesFor(Guid id, DateOnly due, CancellationToken ct, Action authorize, StaffAccount? staffActor = null)
     {
         string code;
         lock (gate) { authorize(); code = Customer(id).KimiaCode; }
@@ -20,6 +20,7 @@ sealed partial class Pilot
         {
             authorize();
             var profile = Customer(id);
+            if (staffActor is not null) DossierAudit(staffActor, "dossier_accounts", id, "accessed");
             if (snapshot is not null && (snapshot.Customer != code || snapshot.Due != new KimiaDue(due, KimiaAsset.Cash)))
             {
                 snapshot = null;
@@ -72,7 +73,7 @@ sealed partial class Pilot
         value.Status, value.Version, value.GrantedAt, grantedBy = value.GrantedBy?.ToString(), value.RevokedAt, revokedBy = value.RevokedBy?.ToString()
     };
 
-    internal object CustomerHistory(StaffAccount actor, Guid id, CustomerHistoryFilter filter)
+    internal object CustomerHistory(StaffAccount actor, Guid id, CustomerHistoryFilter filter, bool audit = false)
     {
         lock (gate)
         {
@@ -190,6 +191,7 @@ sealed partial class Pilot
                     (filter.To is null || DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, TehranClock.Zone).DateTime) <= filter.To)))
                 .OrderByDescending(r => r.At).ThenBy(r => r.Kind, StringComparer.Ordinal).ThenBy(r => r.Id, StringComparer.Ordinal).ToArray();
             var skip = (long)(filter.Page - 1) * filter.PageSize;
+            if (audit) DossierAudit(actor, "dossier_history", id, $"count={filtered.Length}");
             return new { total = filtered.Length, filter.Page, filter.PageSize,
                 items = skip >= filtered.Length ? [] : filtered.Skip((int)skip).Take(filter.PageSize).ToArray() };
         }

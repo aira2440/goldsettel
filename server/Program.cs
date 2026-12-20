@@ -49,6 +49,8 @@ if (args.Length > 0 && args[0] == "--rollback-relational")
 var panelUrl = $"http://127.0.0.1:{settings.Panel.Port}";
 var localhostOrigin = $"http://localhost:{settings.Panel.Port}";
 var builder = WebApplication.CreateBuilder(args);
+// Hosting's informational request log includes query values such as tracking and evidence tickets.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.WebHost.UseUrls(panelUrl);
 builder.Services.AddSingleton(settings);
 Console.WriteLine($"GoldSettle panel: {panelUrl}");
@@ -58,6 +60,7 @@ Console.WriteLine(string.IsNullOrEmpty(settings.Telegram.Token) ? "Telegram: off
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PanelIdentity>();
 builder.Services.AddSingleton<CustomerAppIdentity>();
+builder.Services.AddSingleton<DossierLinks>();
 builder.Services.AddSingleton<ISensitiveApproval, TelegramSensitiveApproval>();
 builder.Services.AddSingleton<PolicyFakeBalances>();
 builder.Services.AddSingleton<IKimiaBalances>(provider => provider.GetRequiredService<PolicyFakeBalances>());
@@ -297,7 +300,24 @@ app.MapPost("/api/customers/{id:guid}/representatives/{repId:guid}/revoke", (Gui
     pilot.WithCustomerApproval(context, id, () => pilot.ChangeRepresentativeAccess(Actor(context), id, repId, input, false)))
     .WithMetadata(ownerSensitive, new CustomerApprovalScope(CustomerApprovalAction.RepresentativeRevoke));
 app.MapGet("/api/customers/{id:guid}/history", (Guid id, [AsParameters] CustomerHistoryFilter filter, HttpContext context, Pilot pilot) =>
-    pilot.CustomerHistory(Actor(context), id, filter)).WithMetadata(owner);
+    pilot.CustomerHistory(Actor(context), id, filter, audit: true)).WithMetadata(owner);
+var dossier = app.MapGroup("/api/customers/{id:guid}/dossier").WithMetadata(owner);
+dossier.MapGet("", (Guid id, [AsParameters] DossierFilter filter, HttpContext context, Pilot pilot, DossierLinks links, PilotSettings settings) =>
+    pilot.ReadDossier(Actor(context), id, filter, links) with { ExportsEnabled = settings.DossierExportsEnabled });
+dossier.MapGet("/export", (Guid id, [AsParameters] DossierFilter filter, string format, HttpContext context, Pilot pilot, PilotSettings settings) =>
+{
+    var file = pilot.ExportDossier(Actor(context), id, filter, format, settings.DossierExportsEnabled);
+    return Results.File(file.Bytes, file.ContentType, file.Name);
+});
+dossier.MapGet("/evidence", async (Guid id, string ticket, HttpContext context, Pilot pilot, DossierLinks links, ISensitiveApproval approval) =>
+{
+    var actor = Actor(context);
+    var reference = links.Open(ticket);
+    pilot.ReadDossierEvidence(actor, id, reference, download: false);
+    if (!await approval.AuthorizeAsync(context, actor))
+        return context.Response.HasStarted ? Results.Empty : Results.StatusCode(403);
+    return pilot.WithPanelApproval(context, () => pilot.ReadDossierEvidence(actor, id, reference, download: true));
+}).WithMetadata(new PanelOperation("مشاهدهٔ اصل مدرک پرونده"));
 app.MapGet("/api/customers/{id:guid}/balances", (Guid id, DateOnly due, HttpContext context, Pilot pilot, CancellationToken ct) =>
     pilot.CustomerBalances(Actor(context), id, due, ct)).WithMetadata(owner);
 app.MapPost("/api/link", (CustomerInput input, HttpContext context, Pilot pilot) =>
@@ -423,16 +443,8 @@ app.MapPost("/api/question", async (QuestionInput input, HttpContext context, Pi
 }).WithMetadata(reviewSensitive, new PanelOperation("ارسال پرسش به گروه"));
 app.MapPost("/api/demo", (Pilot pilot) => pilot.AddOfflineSample()).WithMetadata(owner);
 app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
-    pilot.WithMessage<IResult>(Actor(context), id, row =>
-    {
-        byte[]? bytes;
-        try { bytes = pilot.Originals.Read(row); }
-        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
-        { throw new PilotException("اصل فایل قابل بازیابی نیست. مخزن و کلید را بررسی کنید."); }
-        if (bytes is null) return Results.NotFound();
-        var extension = Path.GetExtension(row.StorageDigest is null ? row.File : Path.GetFileNameWithoutExtension(row.File));
-        return Results.File(bytes, "application/octet-stream", "receipt-" + id + extension);
-    })).WithMetadata(reviewSensitive, new PanelOperation("دریافت مدرک"));
+    pilot.WithMessage<IResult>(Actor(context), id, pilot.OriginalFile))
+    .WithMetadata(reviewSensitive, new PanelOperation("دریافت مدرک"));
 app.Run();
 
 record CustomerInput(string? Customer, JsonElement ChatId);

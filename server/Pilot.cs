@@ -415,6 +415,7 @@ sealed partial class Pilot : IDisposable
                     copy.Orders[index] = order with { Destination = mask };
                 }
             }
+            copy.Activity.RemoveAll(item => item.Kind.StartsWith("dossier_", StringComparison.Ordinal));
             if (IsOwner(actor.TelegramId)) return copy;
             copy.ReceiveRequests.RemoveAll(request => !copy.Messages.Any(row => row.Id == request.MessageId && ReviewScope(actor, row)));
             copy.Orders.RemoveAll(order => !CanRead(actor, order));

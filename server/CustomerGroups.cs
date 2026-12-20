@@ -8,6 +8,7 @@ sealed partial class Pilot
         {
             CustomerOwner(actor);
             var profile = Customer(id);
+            DossierAudit(actor, "dossier_groups", id, "accessed");
             return state.Bindings.Where(x => x.Customer == profile.KimiaCode).Select(x => new
             {
                 chatId = StoreUnits.Id(x.ChatId), x.Version, x.ValidFrom, x.RevokedAt, actor = StoreUnits.Id(x.Actor),

@@ -292,7 +292,7 @@ function App() {
           {state.entries.map(item=><tr key={item.messageId}><td>#{item.messageId}</td><td><bdi>{item.debtDoc}</bdi> · {item.debtor}</td><td><bdi>{item.creditDoc}</bdi> · {item.creditor}</td>
             <td>{money(item.amount)}</td><td>{item.evidenceChanged ? 'نیاز به بازبینی فیش' : item.quarantined ? 'قرنطینه · غیرقابل ارسال' : 'سابقهٔ تاریخی'}</td></tr>)}</Table></>}
       </section>}
-      {tab==='customers' && canOwn && <Customers headers={headers} onChange={refresh} telegram={data.telegram}/>}
+      {tab==='customers' && canOwn && <Customers headers={headers} onChange={refresh} telegram={data.telegram} request={panelRequest}/>}
       {tab==='groups' && <section className="panel"><div className="panel-head"><div><h2>اتصال گروه‌ها</h2><p>اتصال بر پایه کد مشتری و شناسه ثابت گروه است.</p></div><span className="tag">{state.owner?'اپراتور ثبت شده':'اپراتور ثبت نشده'}</span></div>
         <div className="padded">{!state.owner && <p className="note">در حالت تلگرام، فرمان خصوصی اپراتور را از پنجره اجرا بگیرید.</p>}
           <div className="cards">{customerCodes.map(customer=><article key={customer}><h3>مشتری {customer}</h3>
