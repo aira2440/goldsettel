@@ -275,7 +275,7 @@ sealed partial class Pilot
                         {
                             if (command.OrderId is int candidate) WithOrder(actor, candidate, _ => true);
                             item = item with { OrderId = command.OrderId ?? item.OrderId ?? row.OrderId, FollowUpAt = null };
-                            match = CheckPaymentMatch(actor, row, item, selected.Slip);
+                            match = CheckPaymentMatch(actor, row, item, selected.Slip, revalidating: true);
                             item = item with { Status = match.Result.Reasons.FirstOrDefault() switch
                             {
                                 null => "matched",
@@ -322,6 +322,9 @@ sealed partial class Pilot
             var prior = row.Reviews ?? [];
             SaveSecurity(() =>
             {
+                if (action is "save_field" or "confirm_depositor" or "approve_substitute" or "reject")
+                    InvalidatePaymentClaims(row.Id, saved.SlipId, action + (field is null ? "" : ":" + field),
+                        audit.Actor, now, version);
                 if (match is not null && ClaimMatch(saved, match, now) is { } claim)
                     saved = saved with { PaymentId = claim.Id };
                 state.Messages[row.Id - 1] = row with { Reviews =

@@ -406,10 +406,10 @@ sealed partial class Pilot : IDisposable
         }
     }
 
-    private void SaveSecurity(Action mutation)
+    private void SaveSecurity(Action mutation, long? updateId = null)
     {
         var before = Clone(state);
-        try { mutation(); Save(); }
+        try { mutation(); Save(updateId); }
         catch { state = before; throw; }
     }
 
@@ -754,6 +754,8 @@ sealed partial class Pilot : IDisposable
             var versions = AppendReceipt(row, reading);
             SaveSecurity(() =>
             {
+                InvalidatePaymentClaims(row.Id, null, "receipt_reading_changed", StoreUnits.Id(actor.TelegramId),
+                    clock.GetUtcNow(), (long)versions[^1].Version << 32);
                 state.Messages[row.Id - 1] = row with { ReceiptReadings = versions };
                 RecordReceiptTiming(state.Messages[row.Id - 1]);
                 Log("receipt_analysis", row.ChatId, row.MessageId, reading.Outcome);
@@ -825,24 +827,28 @@ sealed partial class Pilot : IDisposable
                 (!IsOwner(sender) && !state.Groups.Any(group => group.ChatId == chat && group.Members.Contains(sender)))) return false;
             if (updateId is long edit && state.Revisions.Any(x => x.InboxId == row.Id && x.UpdateId == StoreUnits.Id(edit))) return false;
             var revision = updateId is null ? row.Revision : checked(row.Revision + 1);
-            state.Messages[i] = row with { Edited = true, Revision = revision };
-            if (updateId is long sourceUpdate) state.Revisions.Add(new(row.Id, revision, StoreUnits.Id(sourceUpdate), evidence ?? ""));
-            for (var index = 0; index < state.Orders.Count; index++)
-                if (state.Orders[index] is { } order && order.SourceId == row.Id)
-                    state.Orders[index] = order with { EvidenceChanged = true,
-                        NotificationReviewPending = order.NotificationReviewPending ||
-                            order.PayerChat is not null && order.MayHaveReachedPayer };
-            for (var index = 0; index < state.Entries.Count; index++)
-                if (state.Entries[index].MessageId == row.Id)
-                    state.Entries[index] = state.Entries[index] with { EvidenceChanged = true };
-            for (var index = 0; index < state.ReceiveRequests.Count; index++)
+            SaveSecurity(() =>
             {
-                var request = state.ReceiveRequests[index];
-                if (request.MessageId == row.Id && request.Status != "cancelled")
-                    state.ReceiveRequests[index] = HoldReceiveRequest(request, "source_changed", StoreUnits.Id(sender), clock.GetUtcNow());
-            }
-            Log("edited", chat, message, "ویرایش ثبت شد. داده قبلی حفظ شد.");
-            Save(updateId);
+                state.Messages[i] = row with { Edited = true, Revision = revision };
+                if (updateId is long sourceUpdate) state.Revisions.Add(new(row.Id, revision, StoreUnits.Id(sourceUpdate), evidence ?? ""));
+                for (var index = 0; index < state.Orders.Count; index++)
+                    if (state.Orders[index] is { } order && order.SourceId == row.Id)
+                        state.Orders[index] = order with { EvidenceChanged = true,
+                            NotificationReviewPending = order.NotificationReviewPending ||
+                                order.PayerChat is not null && order.MayHaveReachedPayer };
+                for (var index = 0; index < state.Entries.Count; index++)
+                    if (state.Entries[index].MessageId == row.Id)
+                        state.Entries[index] = state.Entries[index] with { EvidenceChanged = true };
+                for (var index = 0; index < state.ReceiveRequests.Count; index++)
+                {
+                    var request = state.ReceiveRequests[index];
+                    if (request.MessageId == row.Id && request.Status != "cancelled")
+                        state.ReceiveRequests[index] = HoldReceiveRequest(request, "source_changed", StoreUnits.Id(sender), clock.GetUtcNow());
+                }
+                Log("edited", chat, message, "ویرایش ثبت شد. داده قبلی حفظ شد.");
+                InvalidatePaymentClaims(row.Id, null, "source_edited", StoreUnits.Id(sender), clock.GetUtcNow(),
+                    row.Reviews?.Select(r => r.Version).DefaultIfEmpty().Max() ?? 0);
+            }, updateId);
             return true;
         }
     }

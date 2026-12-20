@@ -52,7 +52,7 @@ sealed partial class Pilot
             .Shares.SingleOrDefault(share => share.OrderId == order.Id) : null;
         var paid = share?.Verified is { Length: > 0 } applications
             ? applications.Sum(payment => payment.AmountIrr) : StoreUnits.ToIrr(order.Paid);
-        return Math.Max(0, order.StoredAmountIrr - paid - (share?.ReleasedIrr ?? 0));
+        return Math.Max(0, checked(order.StoredAmountIrr - paid - (share?.ReleasedIrr ?? 0)));
     }
 
     private void QueueDayNotices(DateOnly day, string kind, IEnumerable<int> orders)

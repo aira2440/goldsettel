@@ -9,9 +9,12 @@ sealed record PaymentEvidence(int MessageId, string SlipId, int Revision, int Re
     string Digest, string RegionDigest, ulong?[] Similarity);
 sealed record PaymentIdentity(string Bank, string Method, string Label, string Identifier, DateOnly Day, TimeOnly Time,
     long AmountIrr, int RequestId, int AccountVersion);
+sealed record PaymentClaimInvalidation(string Reason, string Actor, DateTimeOffset At, long ReviewVersion,
+    bool CapacityReleased);
 sealed record PaymentClaim(Guid Id, int OrderId, Guid PlanId, long ReviewVersion, long PolicyVersion,
     string RuleVersion, string BankStatus, string IdentifierLabel, PaymentEvidence Evidence, PaymentIdentity Identity,
-    DateTimeOffset At, string? TimingCaseId = null)
+    DateTimeOffset At, string? TimingCaseId = null, string FinancialState = "unknown",
+    PaymentClaimInvalidation? Invalidation = null)
 {
     internal string OperationKey => Id.ToString("N");
 }
@@ -205,7 +208,7 @@ sealed partial class Pilot
     }
 
     private PaymentMatchCheck CheckPaymentMatch(StaffAccount actor, Incoming row, ReviewCase item, Slip? slip,
-        TimingCreditProposal? timingCredit = null)
+        TimingCreditProposal? timingCredit = null, bool revalidating = false)
     {
         var bankStatus = slip is null ? ("unknown", false) : ReceiptBankStatus(item, slip);
         var effective = slip is null ? null : EffectiveIdentifier(item, slip);
@@ -242,7 +245,7 @@ sealed partial class Pilot
 
         var identity = new PaymentIdentity(RuleKey(Field(item, slip, "bank")), RuleKey(Field(item, slip, "method")),
             identifier.Field, identifier.Value, day, time, amount, reservation.RequestId, account.Version);
-        var priorOrigin = state.PaymentClaims.FirstOrDefault(c => c.Evidence.MessageId == row.Id &&
+        var priorOrigin = state.PaymentClaims.LastOrDefault(c => c.Invalidation is null && c.Evidence.MessageId == row.Id &&
             c.Evidence.SlipId == item.SlipId && c.Evidence.Revision == row.Revision && c.Evidence.Reading == item.ReadingVersion);
         if (priorOrigin is not null && (priorOrigin.Identity != identity || priorOrigin.OrderId != order.Id ||
             priorOrigin.RuleVersion != matching.Version || priorOrigin.PolicyVersion != PolicyVersion ||
@@ -252,6 +255,14 @@ sealed partial class Pilot
         foreach (var claim in state.PaymentClaims)
         {
             if (claim == priorOrigin) continue;
+            // Corrected evidence can be authorized again only after an explicit,
+            // durable release of its unposted predecessor. Other uploads still
+            // compare against every historical identity and image below.
+            if (claim.Evidence.MessageId == row.Id && claim.Evidence.SlipId == item.SlipId && claim.Invalidation is { } invalidation)
+            {
+                if (invalidation.CapacityReleased && (revalidating || priorOrigin is not null)) continue;
+                return Stop("claim_evidence_changed", order: order.Id, payment: claim.Id);
+            }
             var exact = ExactEvidence(claim.Evidence, pixels);
             var composite = claim.Identity == identity;
             var sameBankTransaction = claim.Identity with { RequestId = identity.RequestId, AccountVersion = identity.AccountVersion,
@@ -291,11 +302,14 @@ sealed partial class Pilot
             StoreUnits.ToIrr(entry.Amount) == amount)))
             return Stop("legacy_duplicate_review", order: order.Id);
 
-        if (timingCredit is null && timing.Due is { } due && Closed(due) && priorOrigin is null)
-            return Stop("day_closed", order: order.Id);
+        // ReviewTiming already checks bank time, customer submission and the
+        // immutable actual closure. Internal processing delay is not a new payment.
+        // Allocation creation/dispatch retain their independent closure guards.
         var pendingForOrder = state.PaymentClaims.Where(c => c.OrderId == order.Id && c != priorOrigin &&
-            !(share.Verified?.Any(p => p.OperationKey == c.OperationKey) ?? false)).Sum(c => c.Identity.AmountIrr);
-        var remaining = Math.Max(0, Math.Min(Outstanding(order), share.RemainingIrr) - pendingForOrder);
+            c.Invalidation?.CapacityReleased != true &&
+            !(share.Verified?.Any(p => p.OperationKey == c.OperationKey) ?? false))
+            .Aggregate(0L, (total, claim) => checked(total + claim.Identity.AmountIrr));
+        var remaining = Math.Max(0, checked(Math.Min(Outstanding(order), share.RemainingIrr) - pendingForOrder));
         if (timing.Reason == "OverShare" || amount > remaining)
         {
             var held = Stop("OverShare", order: order.Id);
@@ -307,12 +321,44 @@ sealed partial class Pilot
             identifier.Value, identifier.Label, candidates), pixels, identity, reservation.PlanId);
     }
 
+    // Called only inside the writer lock and the same SaveSecurity transaction as
+    // the evidence correction. Null from CurrentPaymentClaim is never a release.
+    private void InvalidatePaymentClaims(int messageId, string? slipId, string reason, string actor,
+        DateTimeOffset now, long reviewVersion)
+    {
+        for (var index = 0; index < state.PaymentClaims.Count; index++)
+        {
+            var claim = state.PaymentClaims[index];
+            if (claim.Evidence.MessageId != messageId || slipId is not null && claim.Evidence.SlipId != slipId ||
+                claim.Invalidation is not null) continue;
+            var share = state.Allocations.FirstOrDefault(a => a.PlanId == claim.PlanId)?
+                .Shares.SingleOrDefault(a => a.OrderId == claim.OrderId);
+            // Missing/old lifecycle evidence and any possible financial effect fail closed.
+            var unposted = claim.FinancialState == "unposted" && balances is IKimiaLookup && share is not null &&
+                !(share.Verified?.Any(a => a.OperationKey == claim.OperationKey) ?? false) &&
+                !state.Entries.Any(e => e.MessageId == messageId || e.OrderId == claim.OrderId) &&
+                state.Orders.Any(o => o.Id == claim.OrderId && o.Paid == 0);
+            if (unposted && balances is IKimiaLookup lookup)
+            {
+                try
+                {
+                    var found = lookup.Lookup(claim.OperationKey);
+                    unposted = found is { Outcome: KimiaOutcome.NotFound, Pair: null };
+                }
+                catch (Exception problem) when (problem is TimeoutException or IOException or HttpRequestException or
+                    OperationCanceledException or InvalidOperationException)
+                { unposted = false; }
+            }
+            state.PaymentClaims[index] = claim with { Invalidation = new(reason, actor, now, reviewVersion, unposted) };
+        }
+    }
+
     private PaymentClaim? ClaimMatch(ReviewCase saved, PaymentMatchCheck check, DateTimeOffset now, string? caseId = null)
     {
         if (check.Result.Reasons.Length != 0 || check.Result.PaymentId is not null) return null;
         var claim = new PaymentClaim(Guid.NewGuid(), check.Result.AllocationId!.Value, check.PlanId!.Value, saved.Version,
             check.Result.PolicyVersion, check.Result.RuleVersion!, check.Result.BankStatus, check.Result.IdentifierLabel!,
-            check.Evidence!, check.Identity!, now, caseId);
+            check.Evidence!, check.Identity!, now, caseId, FinancialState: "unposted");
         state.PaymentClaims.Add(claim);
         return claim;
     }
@@ -329,7 +375,7 @@ sealed partial class Pilot
             var (_, slip, item) = ReviewCases(row).Single(x => x.Case.SlipId == proposal.SlipId);
             var reviewer = MatchReviewer(row, item, proposal.ReviewVersion);
             if (reviewer is null) return null;
-            var check = CheckPaymentMatch(reviewer, row, item, slip, proposal);
+            var check = CheckPaymentMatch(reviewer, row, item, slip, proposal, revalidating: true);
             if (check.Result.Reasons.Length != 0 || check.Result.PaymentId is not null) return check.Result;
             PaymentClaim? claim = null;
             SaveSecurity(() => claim = ClaimMatch(item, check, clock.GetUtcNow(), caseId));
@@ -350,7 +396,7 @@ sealed partial class Pilot
         lock (gate)
         {
             var claim = state.PaymentClaims.FirstOrDefault(candidate => candidate.Id == id);
-            if (claim is null || state.Messages.FirstOrDefault(row => row.Id == claim.Evidence.MessageId) is not { } row) return null;
+            if (claim is null || claim.Invalidation is not null || state.Messages.FirstOrDefault(row => row.Id == claim.Evidence.MessageId) is not { } row) return null;
             var selected = ReviewCases(row).FirstOrDefault(x => x.Case.SlipId == claim.Evidence.SlipId);
             if (selected.Case is null) return null;
             var timingCredit = claim.TimingCaseId is { } caseId ? CurrentTimingCreditProposal(caseId) : null;
