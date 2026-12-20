@@ -58,6 +58,7 @@ Console.WriteLine(string.IsNullOrEmpty(settings.Telegram.Token) ? "Telegram: off
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PanelIdentity>();
 builder.Services.AddSingleton<ISensitiveApproval, NoSensitiveApproval>();
+builder.Services.AddSingleton<IKimiaBalances, PolicyFakeBalances>();
 builder.Services.AddSingleton<Pilot>();
 builder.Services.AddSingleton<Telegram>();
 builder.Services.AddSingleton<MessageReader>();
@@ -96,6 +97,12 @@ app.Use(async (context, next) =>
         if (context.Response.HasStarted) throw;
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = "نسخهٔ درخواست یا کلید افزایش با دادهٔ فعلی سازگار نیست." });
+    }
+    catch (PolicyConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "دامنه یا نسخهٔ سیاست تغییر کرده است. پیش‌نمایش را دوباره بگیرید." });
     }
     catch (ReviewConflict)
     {
@@ -166,6 +173,18 @@ app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, M
         } : null
     };
 }).WithMetadata(new PanelAccess(false));
+var policyReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager, StaffRole.Operator, StaffRole.Accountant);
+app.MapGet("/api/policies", (string customer, DateOnly due, HttpContext context, Pilot pilot) =>
+    pilot.PolicyStatus(Actor(context), customer, due)).WithMetadata(policyReaders);
+app.MapGet("/api/balances", (string customer, DateOnly due, KimiaAsset asset, HttpContext context, Pilot pilot, CancellationToken ct) =>
+{
+    if (!Enum.IsDefined(asset)) throw new PilotException("نوع دارایی معتبر نیست.");
+    return pilot.BalanceStatus(Actor(context), customer, new(due, asset), ct);
+}).WithMetadata(policyReaders);
+app.MapPost("/api/policies/preview", (PolicyDraft input, HttpContext context, Pilot pilot) =>
+    pilot.PreviewPolicy(Actor(context), input)).WithMetadata(new PanelAccess(false, StaffRole.Manager));
+app.MapPost("/api/policies/confirm", (PolicyConfirmation input, HttpContext context, Pilot pilot) =>
+    pilot.ConfirmPolicy(Actor(context), input.Preview)).WithMetadata(new PanelAccess(true, StaffRole.Manager));
 app.MapPost("/api/link", (CustomerInput input, HttpContext context, Pilot pilot) =>
     new { code = pilot.LinkCode(Actor(context), input.Customer, input.ChatId) }).WithMetadata(owner);
 app.MapPost("/api/allow", (MemberInput input, HttpContext context, Pilot pilot) =>

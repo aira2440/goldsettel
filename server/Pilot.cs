@@ -28,6 +28,7 @@ sealed record PilotState
     public List<Group> Groups { get; init; } = [];
     public List<Incoming> Messages { get; init; } = [];
     public List<ReceiveRequest> ReceiveRequests { get; init; } = [];
+    public List<ManagerPolicy> Policies { get; init; } = [];
     public List<Order> Orders { get; init; } = [];
     public List<Entry> Entries { get; init; } = [];
     public List<Activity> Activity { get; init; } = [];
@@ -59,9 +60,11 @@ sealed partial class Pilot : IDisposable
     internal string DataPath { get; }
     internal static string Today => DateTimeOffset.UtcNow.ToOffset(Tehran).ToString("yyyy-MM-dd");
 
-    public Pilot(PilotSettings settings, TimeProvider? clock = null)
+    public Pilot(PilotSettings settings, TimeProvider? clock = null, IKimiaBalances? balances = null)
     {
         settings.ValidateStaff();
+        managerSettings = settings.ManagerPolicy;
+        this.balances = balances;
         receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled;
         receiveBanks = settings.ReceiveBanks;
         reviewPolicy = settings.ReviewQueue;
@@ -797,7 +800,7 @@ sealed partial class Pilot : IDisposable
             var index = state.Orders.FindIndex(x => x.Id == id && !x.Quarantined && x.SendStatus == "pending");
             if (index < 0) return false;
             var order = state.Orders[index];
-            if (order.EvidenceChanged || !ReceiveAllowsDispatch(order) || order.PayerChat != chat || !Bound(chat, order.Payer, order.PayerBinding) ||
+            if (OrderPolicyStopped(order) || order.EvidenceChanged || !ReceiveAllowsDispatch(order) || order.PayerChat != chat || !Bound(chat, order.Payer, order.PayerBinding) ||
                 order.ReceiverChat is not long receiver || !Bound(receiver, order.Receiver, order.ReceiverBinding)) return false;
             state.Orders[index] = state.Orders[index] with { SendStatus = "sending" };
             Save();

@@ -12,6 +12,7 @@ internal sealed record PilotSettings
     public OllamaSettings Ollama { get; init; } = new();
     public bool ReceiveApprovalsEnabled { get; init; }
     public Dictionary<string, string> ReceiveBanks { get; init; } = new(StringComparer.Ordinal);
+    public ManagerPolicySettings ManagerPolicy { get; init; } = new();
     public ReviewPolicy ReviewQueue { get; init; } = new();
     public OcrSettings Ocr { get; init; } = new();
 
@@ -112,6 +113,13 @@ internal sealed record PilotSettings
             ReviewQueue.Capacity.Any(limit => limit.Value <= 0 ||
                 !Staff.Any(account => account.TelegramId == limit.Key && account.Role is StaffRole.Owner or StaffRole.Operator))))
             throw new PilotException("مدت واگذاری و ظرفیت کارکنان صف بررسی را در تنظیمات خصوصی وارد کنید.");
+        if (ManagerPolicy is null || ManagerPolicy.PreviewSeconds is <= 0 ||
+            ManagerPolicy.SnapshotMaxAgeSeconds is <= 0 ||
+            ManagerPolicy.SnapshotTimeoutSeconds is <= 0 or > 4_294_967 || // Maximum bounded .NET timer interval, in seconds.
+            ManagerPolicy.Scopes?.Any(scope => !Staff.Any(account => account.TelegramId == scope.Key && account.Role == StaffRole.Manager) ||
+                scope.Value is null || scope.Value.Customers is null || scope.Value.Customers.Any(string.IsNullOrWhiteSpace) ||
+                scope.Value.Customers.Distinct(StringComparer.Ordinal).Count() != scope.Value.Customers.Length) == true)
+            throw new PilotException("مدت‌ها یا دامنهٔ سیاست مدیر در تنظیمات خصوصی معتبر نیستند.");
 
     }
 

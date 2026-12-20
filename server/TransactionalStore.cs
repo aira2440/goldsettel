@@ -212,7 +212,7 @@ internal static class LegacyStage
             reservedIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Amount)), paidIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Paid)) });
         db.Checkpoints.Add(new() { SourceSha256 = hash, AttachmentLinksSha256 = linksHash, Counts = counts,
             MediaProjection = Encode(state.MediaReferences),
-            SecurityProjection = JsonSerializer.Serialize(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests), Json),
+            SecurityProjection = JsonSerializer.Serialize(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();
