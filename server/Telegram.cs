@@ -275,7 +275,9 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
                 {
                     var id = update.GetProperty("update_id").GetInt64();
                     long? replyChat = null;
-                    var reply = pilot.CaptureTelegram(id, update.GetRawText(), () => Handle(update, out replyChat));
+                    var raw = TelegramSensitiveApproval.IsApprovalMessage(update)
+                        ? JsonSerializer.Serialize(new { update_id = id, redacted = "sensitive_approval" }) : update.GetRawText();
+                    var reply = pilot.CaptureTelegram(id, raw, () => Handle(update, out replyChat));
                     if (reply is not null && replyChat is long chat)
                     {
                         try { await telegram.Say(chat, reply, ct); }
@@ -333,9 +335,20 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
         var type = String(group, "type");
         var text = String(message, "text");
         var command = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        if (TelegramSensitiveApproval.IsApprovalMessage(update) && (edited || type != "private" || chat != user || command.Length == 0 || command[0] != "/approve"))
+            return ("approval-denied", null);
         if (!edited && type == "private" && chat == user)
         {
             replyChat = chat;
+            if (command.Length > 0 && command[0] == "/approve")
+            {
+                if (command.Length == 2 && !message.TryGetProperty("forward_origin", out _) &&
+                    !message.TryGetProperty("forward_date", out _) && !message.TryGetProperty("via_bot", out _) &&
+                    pilot.ConfirmCustomerApproval(user, command[1].Trim()))
+                    return ("approval-confirmed", "تأیید مستقل ثبت شد. فقط همان عملیات را در پنل ادامه دهید.");
+                pilot.RejectCommand(chat, user, id);
+                return ("approval-denied", null);
+            }
             if (command.Length == 2 && command[0] == "/owner" && pilot.TryOwn(user, command[1].Trim()))
                 return ("command", "اپراتور ثبت شد. در پنل محلی برای هر مشتری کد اتصال بگیرید.");
             if (command.Length > 0 && command[0] == "/bind")

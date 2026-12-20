@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Numerics;
 
 internal sealed record CustomerHistoryFilter(string? Kind = null, string? Status = null, DateOnly? From = null,
-    DateOnly? To = null, int Page = 1, int PageSize = 25);
+    DateOnly? To = null, int Page = 1, int PageSize = 25, string? RecordId = null);
 internal sealed record CustomerHistoryRow(string Kind, string Id, string Label, string? Status, DateTimeOffset? At, object Detail);
 
 sealed partial class Pilot
@@ -51,6 +51,19 @@ sealed partial class Pilot
         }
     }
 
+    private static object? HistoryProfile(CustomerProfile? value) => value is null ? null : new
+    {
+        value.Id, value.KimiaCode, value.Type, value.FirstName, value.LastName, value.OrganizationName,
+        value.DisplayName, value.Mobile, telegramUserId = value.TelegramUserId?.ToString(), value.TelegramUsername,
+        value.Status, value.Version, value.KimiaVerification, value.RequiresCompletion
+    };
+    private static object? HistoryRepresentative(CustomerRepresentative? value) => value is null ? null : new
+    {
+        value.Id, value.FullName, value.Mobile, telegramUserId = StoreUnits.Id(value.TelegramUserId),
+        groups = value.Memberships.Select(m => new { chatId = StoreUnits.Id(m.ChatId), m.BindingVersion }),
+        value.Status, value.Version, value.GrantedAt, grantedBy = value.GrantedBy?.ToString(), value.RevokedAt, revokedBy = value.RevokedBy?.ToString()
+    };
+
     internal object CustomerHistory(StaffAccount actor, Guid id, CustomerHistoryFilter filter)
     {
         lock (gate)
@@ -59,7 +72,7 @@ sealed partial class Pilot
             var profile = Customer(id);
             var code = profile.KimiaCode;
             if (filter.Page < 1 || filter.PageSize is < 1 or > 100 || filter.From > filter.To ||
-                filter.Kind?.Length > 50 || filter.Status?.Length > 100)
+                filter.Kind?.Length > 50 || filter.Status?.Length > 100 || filter.RecordId?.Length > 250)
                 throw new PilotException("فیلتر یا صفحه تاریخچه نامعتبر است.");
             var rows = new List<CustomerHistoryRow>();
             void Add(string kind, object id, string label, string? status, DateTimeOffset? at, object detail) =>
@@ -67,17 +80,21 @@ sealed partial class Pilot
             foreach (var e in state.CustomerChanges.Where(x => x.CustomerId == id))
                 Add("audit", e.After.Version, "تغییر پرونده مشتری", e.Action, e.At, new
                 { e.Reason, actor = e.Actor?.ToString(), previousStatus = e.Before?.Status, newStatus = e.After.Status, version = e.After.Version,
-                    previousName = e.Before?.DisplayName, newName = e.After.DisplayName, previousMobile = e.Before?.Mobile, newMobile = e.After.Mobile });
+                    previousName = e.Before?.DisplayName, newName = e.After.DisplayName, previousMobile = e.Before?.Mobile, newMobile = e.After.Mobile, before = HistoryProfile(e.Before), after = HistoryProfile(e.After) });
             foreach (var b in state.Bindings.Where(x => x.Customer == code))
             {
-                Add("group", StoreUnits.Id(b.ChatId) + ":" + b.Version, "اتصال گروه", "linked", b.ValidFrom, new { chatId = StoreUnits.Id(b.ChatId), b.Version, actor = StoreUnits.Id(b.Actor) });
+                Add("group", StoreUnits.Id(b.ChatId) + ":" + b.Version + ":linked", "اتصال گروه", "linked", b.ValidFrom, new { chatId = StoreUnits.Id(b.ChatId), b.Version, actor = StoreUnits.Id(b.Actor) });
                 if (b.RevokedAt is { } revoked)
-                    Add("group", StoreUnits.Id(b.ChatId) + ":" + b.Version, "لغو اتصال گروه", "revoked", revoked, new { chatId = StoreUnits.Id(b.ChatId), b.Version });
+                    Add("group", StoreUnits.Id(b.ChatId) + ":" + b.Version + ":revoked", "لغو اتصال گروه", "revoked", revoked, new { chatId = StoreUnits.Id(b.ChatId), b.Version, audit = state.Activity.LastOrDefault(a => a.Kind == "group_revoke" && a.Chat == b.ChatId && a.Outcome.EndsWith($";version={b.Version}", StringComparison.Ordinal))?.Outcome });
             }
             foreach (var r in state.RepresentativeChanges.Where(x => x.CustomerId == id))
-                Add("representative", r.RepresentativeId, "دسترسی نماینده", r.Action, r.At, new { name = r.After.FullName,
+                Add("representative", r.RepresentativeId + ":" + r.After.Version, "دسترسی نماینده", r.Action, r.At, new { name = r.After.FullName,
                     telegramUserId = StoreUnits.Id(r.After.TelegramUserId), actor = r.Actor?.ToString(), previousStatus = r.Before?.Status,
-                    newStatus = r.After.Status, groups = r.After.Memberships.Select(m => StoreUnits.Id(m.ChatId)).ToArray(), r.After.Version });
+                    newStatus = r.After.Status, groups = r.After.Memberships.Select(m => StoreUnits.Id(m.ChatId)).ToArray(), r.After.Version, before = HistoryRepresentative(r.Before), after = HistoryRepresentative(r.After) });
+            foreach (var entry in state.Activity.Where(a => a.Kind == "sensitive_approval" &&
+                a.Outcome.Contains($";customer={id};", StringComparison.Ordinal)))
+                Add("approval", entry.Outcome.Split(';')[1][3..] + ":" + entry.Outcome.Split(';')[^1], "تأیید مستقل", entry.Outcome.Split(';')[^1][8..], entry.At,
+                    new { audit = entry.Outcome });
             var messages = state.Messages.Where(m => m.Customer == code).ToArray();
             var messageIds = messages.Select(m => m.Id).ToHashSet();
             var orders = state.Orders.Where(o => o.Payer == code || o.Receiver == code).ToArray();
@@ -115,14 +132,33 @@ sealed partial class Pilot
             foreach (var c in state.TimingCases.Where(c => messageIds.Contains(c.MessageId) || c.Payer == code || c.Receiver == code))
                 Add("timing", c.Id, "پرونده زمانی", c.Status, c.RecordedAt, new { c.MessageId, c.OrderId, c.Timing.Reason, c.Timing.Due, c.Timing.BankDay, c.Timing.BankTime });
             foreach (var e in state.Entries.Where(e => e.Debtor == code || e.Creditor == code))
-                Add("document", e.MessageId, "سند تاریخی", "historical", null,
+                Add("document", e.MessageId + ":" + e.OrderId + ":" + e.DebtDoc, "سند تاریخی", "historical", null,
                     new { e.OrderId, e.MessageId, e.DebtDoc, e.CreditDoc, amountIrr = IrrText(StoreUnits.ToIrr(e.Amount)), e.Reference, e.Quarantined });
             foreach (var p in state.Postings.Where(p => p.Payer == code || p.Receiver == code))
                 Add(p.OriginalKey is null ? "document" : "correction", p.Key, p.OriginalKey is null ? "ثبت سند" : "اصلاح مالی", p.State,
                     null, new { p.PaymentId, p.OrderId, p.OriginalKey, amountIrr = IrrText(p.AmountIrr), p.RefA, p.RefB, p.Reason });
             foreach (var n in state.NonPaymentReports.Where(n => claimIds.Contains(n.PaymentId)))
                 Add("correction", n.PaymentId, "گزارش عدم واریز", "reported", n.Audit.At, new { n.Audit.Actor, n.Audit.Reason });
-            var filtered = rows.Where(r => (string.IsNullOrEmpty(filter.Kind) || r.Kind == filter.Kind) &&
+            // Read-only owner review view: never release reservations or mutate accounting.
+            // A status hold is derived from the current authoritative customer/order state.
+            if (profile.Status != "ACTIVE")
+                foreach (var request in requests.Where(r => r.Status != "cancelled" && (r.Status != "approved" ||
+                    state.Orders.Where(o => o.ReceiveRequestId == r.Id && !o.Quarantined).Select(o => o.StoredPaidIrr)
+                        .Aggregate(BigInteger.Zero, (sum, paid) => sum + paid) < r.Revisions[^1].TotalIrr)))
+                    Add("hold", "receive:" + request.Id, "درخواست نیازمند بررسی وضعیت مشتری", "review_required", profile.UpdatedAt,
+                        new { requestId = request.Id, request.Status, reason = "customer_status", customerStatus = profile.Status });
+            foreach (var order in orders.Where(o => o.StoredPaidIrr < o.StoredAmountIrr && o.InstructionStatus != "cancelled" &&
+                         (!CustomerActive(o.Payer) || !CustomerActive(o.Receiver))))
+                Add("hold", "order:" + order.Id, "دستور یا رزرو نیازمند بررسی وضعیت مشتری", "review_required", null,
+                    new { orderId = order.Id, order.Payer, order.Receiver, order.InstructionStatus,
+                        remainingIrr = IrrText(order.StoredAmountIrr - order.StoredPaidIrr), reason = "customer_status" });
+            foreach (var claim in claims.Where(c => c.Invalidation is null && orders.Any(o => o.Id == c.OrderId &&
+                         (!CustomerActive(o.Payer) || !CustomerActive(o.Receiver))) &&
+                         !state.Postings.Any(p => p.PaymentId == c.Id && p.OriginalKey == null && p.State == "verified")))
+                Add("hold", "payment:" + claim.Id, "ثبت مالی نیازمند بررسی وضعیت مشتری", "review_required", claim.At,
+                    new { claim.OrderId, paymentId = claim.Id, amountIrr = IrrText(claim.Identity.AmountIrr), reason = "customer_status" });
+            var filtered = rows.Where(r => (string.IsNullOrEmpty(filter.RecordId) || r.Id == filter.RecordId) &&
+                (string.IsNullOrEmpty(filter.Kind) || r.Kind == filter.Kind) &&
                 (string.IsNullOrEmpty(filter.Status) || r.Status == filter.Status) &&
                 (filter.From is null && filter.To is null || r.At is { } at &&
                     (filter.From is null || DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, TehranClock.Zone).DateTime) >= filter.From) &&

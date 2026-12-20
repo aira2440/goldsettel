@@ -25,14 +25,16 @@ sealed partial class Pilot
         }
     }
 
-    internal void CustomerRevoke(StaffAccount actor, Guid id, JsonElement chat)
+    internal void CustomerRevoke(StaffAccount actor, Guid id, JsonElement chat, int? expectedVersion)
     {
         lock (gate)
         {
             CustomerOwner(actor);
             var profile = Customer(id);
             var group = CustomerIdentifiers.GroupId(chat);
-            if (ActiveBinding(group)?.Customer != profile.KimiaCode) throw new ScopeDenied();
+            var binding = ActiveBinding(group);
+            if (binding?.Customer != profile.KimiaCode) throw new ScopeDenied();
+            if (binding.Version != expectedVersion) throw new CustomerConflict();
             Revoke(actor, group);
         }
     }

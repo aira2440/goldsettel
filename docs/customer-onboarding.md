@@ -18,11 +18,17 @@
 
 ۶. تب مانده بر اساس سررسید و واحد IRR، منبع، freshness، زمان snapshot و مقدارهای پشتیبانی‌شده را نشان می‌دهد. ناموجود با صفر تفاوت دارد؛ طلب، بدهی و pending در نبود قرارداد معتبر null هستند. ماندهٔ محلی حساب قطعی کیمیا نیست. تاریخچه از منابع قبلی خوانده می‌شود و دفتر مالی مستقل نمی‌سازد.
 
-## عملیات حساس — تصمیم باز مالک محصول
+## عملیات حساس — تأیید مستقل مصوب مالک محصول (۲۰ دسامبر ۲۰۲۶)
 
-در production، ثبت فعلی `ISensitiveApproval = NoSensitiveApproval` عمداً fail-closed است. ثبت نمایندهٔ pending و شناسایی گروه مجوز مالی ایجاد نمی‌کنند. اعطا/لغو و ویرایش دسترسی نماینده، لغو اتصال گروه و تغییر وضعیت مشتری (همچنین سایر routeهای حساس قبلی) بدون تأیید مستقل 403 می‌دهند. fixture آزمایشی `ApproveFixture` فقط در تست میزبان ثبت می‌شود و برای production قابل استفاده نیست.
+مالک محصول روش فرمان خصوصی تلگرام را تأیید کرد. در runtime، `ISensitiveApproval` به `TelegramSensitiveApproval` متصل است. این adapter فقط پنج مسیر نسخه‌دار همین کارت را فعال می‌کند: تغییر وضعیت، لغو اتصال گروه، ویرایش نماینده، اعطا و لغو دسترسی. مسیرهای حساس قدیمی سایر کارت‌ها (`/api/allow`، `/api/customer-sender`، `/api/binding/revoke`، عملیات مالی و غیره) عمداً همچنان fail-closed هستند؛ برای مدیریت گروه و نماینده از صفحهٔ مشتری استفاده کنید. fixture آزمایشی `ApproveFixture` فقط در تست‌های قبلی است و هرگز در production ثبت نشده است.
 
-پیشنهاد نیازمند **تأیید صریح PO**: تأیید مستقل از شناسهٔ عددی staff تعریف‌شده، طی فرمان خصوصی تلگرام؛ challenge کوتاه‌عمر، یک‌بارمصرف، وابسته به actor، method، resource/path، digest بدنهٔ دقیق و نسخهٔ رکورد؛ کنترل expiry/replay، تطبیق ثابت‌زمان و ثبت audit، عدم ذخیرهٔ توکن خام، fail-closed در صورت عدم دسترسی. گزینهٔ دوم اتصال به MFA/SSO مستقل شرکت است. تا تأیید، هیچ مسیر دور زدن مجاز نیست. کلیک دکمه در همان نشست پنل به تنهایی تأیید مستقل نیست.
+۱. عملیات را در پنل آغاز کنید. API ابتدا 403 همراه `approvalRequired: true` و شناسه، فرمان خصوصی، زمان انقضا و عنوان اقدام می‌دهد؛ **هیچ عملیات اصلی اجرا نشده است**.
+۲. جزئیات را بررسی کنید. فقط اگر خودتان عملیات را آغاز کرده‌اید، فرمان `/approve <code>` را در گفت‌وگوی خصوصی مالک با همین ربات ارسال کنید. فرمان را به گروه، شخص دیگر یا اسکرین‌شات نفرستید. در حالت آفلاین، آغاز تأیید ممکن نیست.
+۳. پیام تأیید خصوصی از ربات یعنی challenge تأیید شده است، نه اجرای عملیات. در پنل «تأیید کردم؛ ادامه عملیات» را بزنید. پنل دقیقاً همان متد، مسیر، Content-Type، payload و نسخه را با header `X-GoldSettle-Approval: <approval-id>` تکرار می‌کند. در صورت تأیید نرسیده منتظر بمانید؛ اگر نسخه عوض یا مهلت تمام شده، درخواست تازه بسازید.
+۴. هر challenge با کد تصادفی ۱۲۸ بیتی، اعتبار ۳ دقیقه، مالک عددی پیکربندی‌شده، method/path/digest دقیق بدنه، نسخه و fingerprint منابع مرتبط محدود است. رد درخواست دیگر، replay، فرستنده/گروه اشتباه، پیام ویرایش یا forward، انقضا، لغو و restart الزامی است. هر درخواست تازه، challenge پیشین را supersede می‌کند. مصرف قبل از اعمال تغییر در audit ثبت می‌شود و مصرف هم‌زمان دوباره ممکن نیست؛ خطای اجرای عملیات نیازمند تأیید جدید است.
+۵. «انصراف» challenge را از runtime لغو می‌کند؛ در صورت قطع شبکه نهایتاً با انقضا یا restart باطل می‌شود. هیچ کد خامی در ذخیره دائمی یا لاگ ثبت نمی‌شود؛ envelope خصوصی/گروهی مرتبط redact می‌شود و cursor/audit اتمیک ثبت می‌گردد. audit شامل شناسه challenge، actor، هدف، نسخه، digest درخواست و مراحل issued/confirmed/consumed/cancelled/superseded است. وضعیت موقت در حافظه است، بنابراین restart محافظه‌کارانه همه تأییدهای قبلی را باطل می‌کند.
+
+**حدود ایمنی:** دریافت و اعمال واقعی در محیط production آزمایش نشده؛ شواهد تست از میزبان واقعی .NET و provider واقعی با شبکه Telegram و کیمیا ساختگی به دست آمده‌اند. تأیید مستقل به‌تنهایی مجوز مالی، دسترسی staff جدید یا بایپس کنترل business نیست؛ تمام guardها حفظ شده‌اند. تغییر وضعیت، رزروها و اسناد قبلی را دستکاری نمی‌کند. تب تاریخچه فیلتر «نیازمند بررسی وضعیت مشتری» را برای ردیف‌های unresolved/held در اختیار مالک می‌گذارد و به دفتر جداگانه تبدیل نمی‌شود.
 
 ## API (همهٔ مسیرهای جدید محرمانه و فقط مالک)
 
@@ -37,7 +43,7 @@
 | POST /{id}/status | status, expectedVersion, reason؛ حساس |
 | GET /{id}/groups | اتصال‌ها و نسخه‌های موجود |
 | POST /{id}/groups/link | chatId (string)؛ code, expiresIn |
-| POST /{id}/groups/revoke | chatId؛ حساس |
+| POST /{id}/groups/revoke | chatId, expectedVersion (نسخه binding)؛ حساس |
 | POST /{id}/groups/discovery | شروع مشاهده مالک |
 | GET /{id}/groups/discovery/{discoveryId} | وضعیت و مشخصات مشاهده‌شده |
 | POST /{id}/groups/discovery/{discoveryId}/confirm | اتصال بر اساس مشاهده تأییدشده |
@@ -45,7 +51,8 @@
 | POST /{id}/representatives | fullName, mobile, telegramUserId, groups؛ pending |
 | PUT /{id}/representatives/{repId} | فیلدها + expectedVersion؛ حساس |
 | POST /{id}/representatives/{repId}/grant یا /revoke | expectedVersion؛ حساس |
-| GET /{id}/history | kind, status, from, to, page, pageSize؛ ردیف‌های دارای source IDs، تاریخ نامعلوم null |
+| POST /{id}/approval/{approvalId}/cancel | لغو idempotent challenge مالک، بدون اجرای عملیات |
+| GET /{id}/history | kind, status, from, to, page, pageSize, recordId؛ ردیف‌های مرجع؛ recordId + kind خواندن همان سابقه از منابع اصلی، تاریخ نامعلوم null |
 | GET /{id}/balances | due (ISO YYYY-MM-DD)؛ مقادیر ریالی رشته‌ای، null در عدم دسترسی |
 
 مسیرهای قدیمی `/api/link` و `/api/customer-sender` حفظ شده‌اند. پارامترهای واقعی DTO در `server/Customers.cs`، `server/CustomerRepresentatives.cs` و `server/CustomerHistory.cs` مرجع‌اند.
@@ -54,7 +61,7 @@
 
 در schema v13، CustomerProfile، CustomerChange، CustomerRepresentative، RepresentativeChange و GroupDiscovery در security projection تراکنشی و snapshot JSON نگهداری می‌شوند. هویت گروه و منابع مالی از BindingVersion، Group و ردیف‌های authoritative قبلی است. هنگام startup، کد دقیق 12، 21، allocationCustomers و مراجع موجود از گروه، پیام، درخواست، allocation، order، سند و posting به registry افزوده می‌شوند؛ تکرار migration UUID موجود را عوض نمی‌کند. شماره و نام نامعلوم خالی می‌ماند. دسترسی‌های legacy با binding version موجود bootstrap می‌شوند؛ مجوز staff به مشتری تبدیل نمی‌شود.
 
-**تمرین صرفاً روی کپی:** همهٔ نویسنده‌ها را متوقف کنید، JSON/پیوست‌ها یا DB/پوشهٔ وابسته را backup خصوصی بگیرید. recertify تعداد/هش/مانده‌ها و bindingها. با تنظیمات کپی و DB خالی جداگانه طبق [راهنمای S05](../tests/README.md) stage و activate کنید. بعد از شروع، مشتریان ناقص و UUID، گروه، نسخه، نماینده، رزرو و سوابق را تطبیق دهید. restart دوم نباید duplicate بسازد. همهٔ عملیات حساس همچنان بسته‌اند. هیچ مهاجرت production در این کارت انجام نشده است.
+**تمرین صرفاً روی کپی:** همهٔ نویسنده‌ها را متوقف کنید، JSON/پیوست‌ها یا DB/پوشهٔ وابسته را backup خصوصی بگیرید. recertify تعداد/هش/مانده‌ها و bindingها. با تنظیمات کپی و DB خالی جداگانه طبق [راهنمای S05](../tests/README.md) stage و activate کنید. بعد از شروع، مشتریان ناقص و UUID، گروه، نسخه، نماینده، رزرو و سوابق را تطبیق دهید. restart دوم نباید duplicate بسازد. عملیات حساس بدون تأیید مستقل بسته‌اند؛ سایر مسیرهای حساس مالی پیشین تغییری نکرده‌اند. هیچ مهاجرت production در این کارت انجام نشده است.
 
 **Rollback:** قبل از write، دادهٔ backup را با توقف همهٔ نویسنده‌ها بازگردانید. پس از write، DB را بازنشسته و با `--rollback-relational /private/new-empty-directory` snapshot بازیابی کنید، نه downgrade روی DB v13 و نه حذف marker. نسخهٔ قبلی با projection تازه نباید به‌عنوان writer اجرا شود. برای جلوگیری از از دست رفتن پروفایل، audit و نماینده‌های جدید، از runtime سازگار با v13 استفاده کنید؛ downgrade واقعی نیازمند برنامهٔ back-conversion و reconciliation جداگانه است. مسیر، شمارش و هش و ردیف‌های pending/unknown را بررسی کنید و فقط پس از تطبیق، config را به مسیر recovery تغییر دهید.
 
@@ -64,8 +71,8 @@
 - [مانده ناموجود](screenshots/S17-CM/03-balances.png)
 - [نمای موبایل](screenshots/S17-CM/05-mobile.png)
 
-تصویر حاوی کد اتصال عمداً از Git حذف شده است. تصاویر از Chromium و میزبان .NET ایزوله گرفته شده‌اند.
+تصویر حاوی کد اتصال عمداً از Git حذف شده است. تصاویر از Chromium و میزبان .NET ایزوله گرفته شده‌اند. پروتکل UI تأیید مستقل در Playwright با پاسخ challenge مصنوعی آزمایش شد و E2E خود provider با fake Telegram در آزمون backend اثبات شد.
 
 ## باقی‌ماندهٔ کارت‌های بعدی
 
-S20: ورود اپ مشتری و deduplication یک پرداخت میان کانال اپ و تلگرام. S21: پیگیری/گزارش جامع مجاز، export و جزئیات کامل عملیات بر اساس ردیف‌های مرجع. S22: داشبورد و گزارش اعتباری/حسابداری طبق تصمیم‌های مصوب PO؛ فرمول اعتباری یا منابع مالی تاییدنشده نسازید. هیچ‌یک به واسطهٔ این کارت تکمیل نشده‌اند.
+S20: ورود اپ مشتری و deduplication یک پرداخت میان کانال اپ و تلگرام. S21: پیگیری/گزارش جامع مجاز و export در سطح اپ و کل عملیات. تاریخچه مشتری S17-CM منبع قابل خواندن دارد، دفتر مستقل نیست. S22: داشبورد و گزارش اعتباری/حسابداری طبق تصمیم‌های مصوب PO؛ فرمول اعتباری یا منابع مالی تاییدنشده نسازید. هیچ‌یک به واسطهٔ این کارت تکمیل نشده‌اند.

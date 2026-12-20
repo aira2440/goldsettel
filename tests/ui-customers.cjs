@@ -27,6 +27,40 @@ const { chromium }=require('playwright');
     await page.getByRole('button',{name:'مرحله بعد',exact:true}).click();
     await page.getByRole('button',{name:'ذخیره پروفایل بدون تلگرام',exact:true}).click();
     await page.getByText('پروفایل محلی ثبت شده',{exact:true}).waitFor();
+    // Browser protocol mock only: actual-host backend challenge tests separately exercise Telegram.
+    const approvalId='11111111-2222-4333-8444-555555555555';
+    const attempts=[];
+    await page.route('**/api/customers/*/status',async route=>{
+      const request=route.request();
+      attempts.push({body:request.postData(),header:request.headers()['x-goldsettle-approval']});
+      if(attempts.length===1||attempts.length===4)
+        return route.fulfill({status:403,json:{approvalRequired:true,approval:{id:approvalId,command:'/approve SYNTHETIC_TEST_ONLY',expires:new Date(Date.now()+180000).toISOString(),action:'تغییر وضعیت مشتری'}}});
+      if(attempts.length===2)return route.fulfill({status:403,json:{error:'در انتظار تأیید'}});
+      const profile=await (await page.request.get(request.url().replace(/\/status$/,''),{headers:{Authorization:'Bearer '+'a'.repeat(64)}})).json();
+      return route.fulfill({status:200,json:{...profile,status:'BLOCKED',version:profile.version+1}});
+    });
+    let cancelled=0;
+    await page.route('**/api/customers/*/approval/*/cancel',route=>{cancelled++;return route.fulfill({status:204});});
+    await page.locator('select[name=status]').selectOption('BLOCKED');
+    await page.locator('input[name=reason]').fill('دلیل آزمایشی');
+    await page.getByRole('button',{name:'ثبت تغییر وضعیت',exact:true}).click();
+    await page.getByRole('dialog',{name:'تأیید مستقل عملیات'}).waitFor();
+    await screenshot('06-approval-synthetic.png');
+    await page.getByRole('button',{name:'تأیید کردم؛ ادامه عملیات'}).click();
+    await page.getByText('تأیید هنوز دریافت نشده یا درخواست تغییر کرده است.',{exact:false}).waitFor();
+    await page.getByRole('button',{name:'تأیید کردم؛ ادامه عملیات'}).click();
+    await page.getByText('وضعیت به‌روز شد.',{exact:true}).waitFor();
+    assert.equal(attempts.length,3);
+    assert.deepEqual(attempts.map(x=>x.body),[attempts[0].body,attempts[0].body,attempts[0].body]);
+    assert.deepEqual(attempts.map(x=>x.header),[undefined,approvalId,approvalId]);
+    await page.locator('select[name=status]').selectOption('INACTIVE');
+    await page.getByRole('button',{name:'ثبت تغییر وضعیت',exact:true}).click();
+    await page.getByRole('dialog',{name:'تأیید مستقل عملیات'}).waitFor();
+    await page.getByRole('button',{name:'انصراف',exact:true}).click();
+    await page.getByText('درخواست لغو شد.',{exact:true}).waitFor();
+    assert.equal(cancelled,1);assert.equal(attempts.length,4);
+    await page.unroute('**/api/customers/*/status');
+    await page.unroute('**/api/customers/*/approval/*/cancel');
     await page.getByRole('tab',{name:'گروه‌های تلگرام',exact:true}).click();
     await page.getByText('گروهی متصل نشده است.',{exact:true}).waitFor();
     await page.getByRole('button',{name:'ساخت کد اتصال',exact:true}).click();
@@ -54,6 +88,6 @@ const { chromium }=require('playwright');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     await screenshot('05-mobile.png');
     assert.deepEqual(errors,[]);
-    console.log('CM desktop/mobile real API: PASS, exact string transport; synthetic evidence only');
+    console.log('CM desktop/mobile real API: PASS, exact string transport; mocked approval retry/cancel exact bytes: PASS; synthetic evidence only');
   }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

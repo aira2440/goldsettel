@@ -36,6 +36,7 @@ sealed class PanelIdentity(PilotSettings settings)
 interface ISensitiveApproval
 {
     bool IsApproved(HttpContext context, StaffAccount account);
+    Task<bool> AuthorizeAsync(HttpContext context, StaffAccount account) => Task.FromResult(IsApproved(context, account));
 }
 sealed class NoSensitiveApproval : ISensitiveApproval
 {

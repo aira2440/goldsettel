@@ -57,7 +57,7 @@ if (!string.IsNullOrWhiteSpace(settings.Ollama.Model))
 Console.WriteLine(string.IsNullOrEmpty(settings.Telegram.Token) ? "Telegram: offline" : "Telegram: configured");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PanelIdentity>();
-builder.Services.AddSingleton<ISensitiveApproval, NoSensitiveApproval>();
+builder.Services.AddSingleton<ISensitiveApproval, TelegramSensitiveApproval>();
 builder.Services.AddSingleton<PolicyFakeBalances>();
 builder.Services.AddSingleton<IKimiaBalances>(provider => provider.GetRequiredService<PolicyFakeBalances>());
 builder.Services.AddSingleton<IKimiaLookup>(provider => provider.GetRequiredService<PolicyFakeBalances>());
@@ -151,7 +151,11 @@ app.Use(async (context, next) =>
     if (actor.Role == StaffRole.Owner &&
         !context.RequestServices.GetRequiredService<Pilot>().IsOwner(actor.TelegramId)) throw new ScopeDenied();
     if (access.Sensitive &&
-        !context.RequestServices.GetRequiredService<ISensitiveApproval>().IsApproved(context, actor)) throw new ScopeDenied();
+        !await context.RequestServices.GetRequiredService<ISensitiveApproval>().AuthorizeAsync(context, actor))
+    {
+        if (context.Response.HasStarted) return;
+        throw new ScopeDenied();
+    }
     context.Items[typeof(StaffAccount)] = actor;
     await next();
 });
@@ -213,16 +217,25 @@ app.MapPost("/api/customers", (CustomerDraft input, HttpContext context, Pilot p
 app.MapPut("/api/customers/{id:guid}", (Guid id, CustomerDraft input, HttpContext context, Pilot pilot) =>
     pilot.EditCustomer(Actor(context), id, input)).WithMetadata(owner);
 app.MapPost("/api/customers/{id:guid}/status", (Guid id, CustomerStatusInput input, HttpContext context, Pilot pilot) =>
-    pilot.ChangeCustomerStatus(Actor(context), id, input)).WithMetadata(ownerSensitive);
+    pilot.WithCustomerApproval(context, id, () => pilot.ChangeCustomerStatus(Actor(context), id, input)))
+    .WithMetadata(ownerSensitive, new CustomerApprovalScope(CustomerApprovalAction.Status));
+app.MapPost("/api/customers/{id:guid}/approval/{approvalId:guid}/cancel", (Guid id, Guid approvalId, HttpContext context, Pilot pilot) =>
+{
+    pilot.CancelCustomerApproval(Actor(context), id, approvalId);
+    return Results.NoContent();
+}).WithMetadata(owner);
 app.MapGet("/api/customers/{id:guid}/groups", (Guid id, HttpContext context, Pilot pilot) =>
     pilot.CustomerGroups(Actor(context), id)).WithMetadata(owner);
 app.MapPost("/api/customers/{id:guid}/groups/link", (Guid id, GroupInput input, HttpContext context, Pilot pilot) =>
     new { code = pilot.CustomerLink(Actor(context), id, input.ChatId), expiresIn = 300 }).WithMetadata(owner);
 app.MapPost("/api/customers/{id:guid}/groups/revoke", (Guid id, GroupInput input, HttpContext context, Pilot pilot) =>
 {
-    pilot.CustomerRevoke(Actor(context), id, input.ChatId);
-    return Results.NoContent();
-}).WithMetadata(ownerSensitive);
+    return pilot.WithCustomerApproval(context, id, () =>
+    {
+        pilot.CustomerRevoke(Actor(context), id, input.ChatId, input.ExpectedVersion);
+        return Results.NoContent();
+    });
+}).WithMetadata(ownerSensitive, new CustomerApprovalScope(CustomerApprovalAction.GroupRevoke));
 app.MapPost("/api/customers/{id:guid}/groups/discovery", (Guid id, HttpContext context, Pilot pilot, Telegram telegram) =>
     telegram.Enabled ? pilot.StartDiscovery(Actor(context), id) : throw new PilotException("تلگرام آفلاین است؛ اتصال ربات را بررسی کنید.")).WithMetadata(owner);
 app.MapGet("/api/customers/{id:guid}/groups/discovery/{discoveryId:guid}", (Guid id, Guid discoveryId, HttpContext context, Pilot pilot) =>
@@ -234,11 +247,14 @@ app.MapGet("/api/customers/{id:guid}/representatives", (Guid id, HttpContext con
 app.MapPost("/api/customers/{id:guid}/representatives", (Guid id, RepresentativeDraft input, HttpContext context, Pilot pilot) =>
     pilot.CreateRepresentative(Actor(context), id, input)).WithMetadata(owner);
 app.MapPut("/api/customers/{id:guid}/representatives/{repId:guid}", (Guid id, Guid repId, RepresentativeDraft input, HttpContext context, Pilot pilot) =>
-    pilot.EditRepresentative(Actor(context), id, repId, input)).WithMetadata(ownerSensitive);
+    pilot.WithCustomerApproval(context, id, () => pilot.EditRepresentative(Actor(context), id, repId, input)))
+    .WithMetadata(ownerSensitive, new CustomerApprovalScope(CustomerApprovalAction.RepresentativeEdit));
 app.MapPost("/api/customers/{id:guid}/representatives/{repId:guid}/grant", (Guid id, Guid repId, RepresentativeCommand input, HttpContext context, Pilot pilot) =>
-    pilot.ChangeRepresentativeAccess(Actor(context), id, repId, input, true)).WithMetadata(ownerSensitive);
+    pilot.WithCustomerApproval(context, id, () => pilot.ChangeRepresentativeAccess(Actor(context), id, repId, input, true)))
+    .WithMetadata(ownerSensitive, new CustomerApprovalScope(CustomerApprovalAction.RepresentativeGrant));
 app.MapPost("/api/customers/{id:guid}/representatives/{repId:guid}/revoke", (Guid id, Guid repId, RepresentativeCommand input, HttpContext context, Pilot pilot) =>
-    pilot.ChangeRepresentativeAccess(Actor(context), id, repId, input, false)).WithMetadata(ownerSensitive);
+    pilot.WithCustomerApproval(context, id, () => pilot.ChangeRepresentativeAccess(Actor(context), id, repId, input, false)))
+    .WithMetadata(ownerSensitive, new CustomerApprovalScope(CustomerApprovalAction.RepresentativeRevoke));
 app.MapGet("/api/customers/{id:guid}/history", (Guid id, [AsParameters] CustomerHistoryFilter filter, HttpContext context, Pilot pilot) =>
     pilot.CustomerHistory(Actor(context), id, filter)).WithMetadata(owner);
 app.MapGet("/api/customers/{id:guid}/balances", (Guid id, DateOnly due, HttpContext context, Pilot pilot, CancellationToken ct) =>
@@ -379,7 +395,7 @@ app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
 app.Run();
 
 record CustomerInput(string? Customer, JsonElement ChatId);
-record GroupInput(JsonElement ChatId);
+record GroupInput(JsonElement ChatId, int? ExpectedVersion = null);
 record MemberInput(long ChatId, long UserId, StaffRole? Role);
 record CustomerSenderInput(long ChatId, long UserId, bool Enabled);
 record ManualInput(long ChatId, string Customer, string Source, string? Text, DateTimeOffset SentAt, string? ContentBase64 = null, string? Mime = null);

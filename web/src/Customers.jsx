@@ -22,12 +22,45 @@ export default function Customers({headers,onChange,telegram}) {
   const [groups,setGroups]=useState(null), [link,setLink]=useState(null), [remaining,setRemaining]=useState(0);
   const [reps,setReps]=useState(null), [history,setHistory]=useState(null), [balances,setBalances]=useState(null);
   const [due,setDue]=useState(localDay), [historyPage,setHistoryPage]=useState(1), [kind,setKind]=useState(''), [from,setFrom]=useState(''), [to,setTo]=useState(''), [historyStatus,setHistoryStatus]=useState('');
-  const [discovery,setDiscovery]=useState(null);
-  const creationKey=useRef(null);
+  const [discovery,setDiscovery]=useState(null), [sourceRecord,setSourceRecord]=useState(null);
+  const creationKey=useRef(null), approvalWait=useRef(null);
+  const [approval,setApproval]=useState(null);
+  useEffect(()=>()=>{approvalWait.current?.(false);approvalWait.current=null;},[]);
   const path=selected?'customers/'+selected.id:'customers';
   async function api(url, method='GET', body) {
-    const response=await fetch('/api/'+url,{method,headers:{...headers,...(body===undefined?{}:{'Content-Type':'application/json'})},cache:'no-store',...(body===undefined?{}:{body:JSON.stringify(body)})});
-    const result=await response.json().catch(()=>({}));
+    // Capture the serialized payload exactly once. Confirmation can never submit edited fields.
+    const raw=body===undefined?undefined:JSON.stringify(body);
+    const send=(approvalId)=>fetch('/api/'+url,{method,headers:{...headers,...(raw===undefined?{}:{'Content-Type':'application/json'}),...(approvalId?{'X-GoldSettle-Approval':approvalId}:{})},cache:'no-store',...(raw===undefined?{}:{body:raw})});
+    let response=await send();
+    let result=await response.json().catch(()=>({}));
+    if(response.status===403&&result.approvalRequired&&result.approval){
+      const prompt=result.approval, subject=selected?.displayName??selected?.kimiaCode;
+      const rep=reps?.find(r=>url.includes('/representatives/'+r.id));
+      const cancelPath='customers/'+selected.id+'/approval/'+prompt.id+'/cancel';
+      let hint='';
+      try{
+        while(Date.now()<Date.parse(prompt.expires)){
+          const proceed=await new Promise(resolve=>{
+            approvalWait.current=resolve;
+            setApproval({...prompt,subject,representative:rep?.fullName,group:body?.chatId,status:body?.status,version:body?.expectedVersion,hint});
+          });
+          approvalWait.current=null;
+          if(!proceed){
+            // Cancellation is idempotent and revokes even an already confirmed pending challenge.
+            const cancelled=await fetch('/api/'+cancelPath,{method:'POST',headers,cache:'no-store'});
+            if(!cancelled.ok)throw new Error('لغو تأیید قابل بررسی نبود؛ تا انقضا دوباره از فرمان استفاده نکنید.');
+            throw new Error('درخواست لغو شد.');
+          }
+          if(Date.now()>=Date.parse(prompt.expires))break;
+          response=await send(prompt.id);
+          result=await response.json().catch(()=>({}));
+          if(response.ok)return result;
+          if(response.status!==403)break;
+          hint='تأیید هنوز دریافت نشده یا درخواست تغییر کرده است. پس از تأیید در تلگرام دوباره تلاش کنید یا درخواست تازه بسازید.';
+        }
+        if(Date.now()>=Date.parse(prompt.expires))throw new Error('زمان تأیید تمام شد؛ عملیات را دوباره آغاز کنید.');
+      }finally{setApproval(null);}
+    }
     if(!response.ok) throw new Error(result.error??(response.status===403?'عملیات به تأیید مستقل و دسترسی مجاز نیاز دارد.':'عملیات انجام نشد.'));
     return result;
   }
@@ -72,8 +105,16 @@ export default function Customers({headers,onChange,telegram}) {
     const timer=setInterval(()=>api(path+'/groups/discovery/'+discovery.id).then(value=>{if(alive)setDiscovery(old=>({...old,...value,command:old?.command}));}).catch(e=>alive&&setError(e.message)),2500);
     return()=>{alive=false;clearInterval(timer);};
   },[discovery?.id,discovery?.state,path]);
+  const readSource=async row=>{
+    try {
+      const query=new URLSearchParams({kind:row.kind,recordId:row.id,pageSize:1});
+      const data=await api(path+'/history?'+query);
+      if(!data.items?.length)throw new Error('سابقه دیگر در دسترس نیست یا وضعیت آن تغییر کرده است.');
+      setSourceRecord(data.items[0]);
+    }catch(e){setError(e.message);}
+  };
   const change=(name,value)=>setDraft(old=>({...old,[name]:value}));
-  const choose=(customer,nextTab=0)=>{setSelected(customer);setMode('details');setTab(nextTab);setError('');setNotice('');setGroups(null);setReps(null);setHistory(null);setBalances(null);setLink(null);setDiscovery(null);setHistoryPage(1);};
+  const choose=(customer,nextTab=0)=>{setSelected(customer);setMode('details');setTab(nextTab);setError('');setNotice('');setGroups(null);setReps(null);setHistory(null);setBalances(null);setLink(null);setDiscovery(null);setHistoryPage(1);setSourceRecord(null);};
   const reload=()=>{setRefresh(x=>x+1);onChange?.();};
   function begin(customer=null){setDraft(customer?{...empty,...customer,type:customer.type??"Individual"}:empty);setMode(customer?'edit':'create');setStep(0);setError('');setNotice('');creationKey.current=crypto.randomUUID();}
   function validate(stage){
@@ -100,6 +141,16 @@ export default function Customers({headers,onChange,telegram}) {
     <div className="panel-head"><div><h2>{mode==='list'?'مدیریت مشتریان':mode==='create'?'ثبت مشتری جدید':mode==='edit'?'ویرایش مشتری':selected?.displayName??'مشتری '+selected?.kimiaCode}</h2><p>{mode==='list'?'پرونده محرمانه و اتصال مشتریان کیمیا':'اطلاعات محلی؛ تأیید کیمیا فقط با شواهد معتبر'}</p></div>
       {mode==='list'?<button className="primary" onClick={()=>begin()}>ثبت مشتری جدید</button>:<button onClick={()=>{setMode('list');setSelected(null);setError('');setNotice('');}}>بازگشت به فهرست</button>}</div>
     <div className="padded">
+      {approval&&<div className="cm-approval-backdrop"><section className="panel cm-approval" role="dialog" aria-modal="true" aria-label="تأیید مستقل عملیات">
+        <h3>تأیید مستقل عملیات</h3><p><strong>{approval.action}</strong> · {approval.subject}</p>
+        {approval.representative&&<p>نماینده: {approval.representative}</p>}{approval.group&&<p>گروه: <bdi>{approval.group}</bdi></p>}{approval.status&&<p>وضعیت جدید: {statuses[approval.status]}</p>}
+        <p>نسخه: {approval.version} · اعتبار تا {time(approval.expires)}</p>
+        <p>فقط اگر این عملیات را خودتان آغاز کرده‌اید، فرمان زیر را در گفت‌وگوی خصوصی مالک با ربات بفرستید. آن را در گروه یا برای فرد دیگری نفرستید.</p>
+        <code dir="ltr">{approval.command}</code><button onClick={()=>copy(approval.command)}>کپی فرمان تأیید</button>
+        {approval.hint&&<p role="alert" className="error">{approval.hint}</p>}
+        <div className="cm-actions"><button className="primary" onClick={()=>{const cb=approvalWait.current;approvalWait.current=null;setApproval(null);cb?.(true);}}>تأیید کردم؛ ادامه عملیات</button><button onClick={()=>{const cb=approvalWait.current;approvalWait.current=null;setApproval(null);cb?.(false);}}>انصراف</button></div>
+      </section></div>}
+      {sourceRecord&&<div className="cm-approval-backdrop"><section className="panel cm-approval" role="dialog" aria-modal="true" aria-label="سابقه منبع"><h3>{sourceRecord.label}</h3><p><bdi>{sourceRecord.id}</bdi> · {time(sourceRecord.at)}</p><dl className="cm-record">{Object.entries(sourceRecord.detail??{}).map(([k,v])=><div key={k}><dt>{k}</dt><dd dir="auto">{v==null?"—":typeof v==="object"?JSON.stringify(v,null,2):String(v)}</dd></div>)}</dl><button onClick={()=>setSourceRecord(null)}>بستن</button></section></div>}
       {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="note" role="status">{notice}</p>}
       {mode==='list'&&<>
         <div className="cm-filters"><label>جستجو<input value={search} placeholder="کد، نام، موبایل، شناسه تلگرام" onChange={e=>{setSearch(e.target.value);setPage(1);}}/></label><label>وضعیت<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">همه</option>{Object.entries(statuses).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label><label>نوع مشتری<select value={type} onChange={e=>{setType(e.target.value);setPage(1);}}><option value="">همه</option>{Object.entries(types).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label></div>
@@ -119,13 +170,14 @@ export default function Customers({headers,onChange,telegram}) {
       </>}
       {mode==='details'&&selected&&<>
         <div className="cm-profile-summary"><Badge status={selected.status}/><span>کد کیمیا: <bdi>{selected.kimiaCode}</bdi></span><span>{selected.requiresCompletion?'پروفایل نیازمند تکمیل':'پروفایل محلی ثبت شده'}</span><span>تأیید کیمیا: {selected.kimiaVerification==='verified'?'تأیید شده':selected.kimiaVerification==='failed'?'ناموفق':'در دسترس نیست'}</span></div>
+        {selected.status!=='ACTIVE'&&<p className="note">فعالیت جدید متوقف است؛ سوابق و رزروها محفوظ‌اند. <button onClick={()=>{setKind('hold');setHistoryPage(1);setTab(4);}}>مشاهده موارد نیازمند بررسی</button></p>}
         <Tabs items={tabs} selected={tab} change={i=>{setTab(i);setHistoryPage(1);setError('');}}/>
         {tab===0&&<><dl className="cm-profile">{Object.keys(fieldDefs).map(k=><div key={k}><dt>{fieldDefs[k]}</dt><dd dir={ltr.has(k)?'ltr':undefined}>{selected[k]??'ثبت نشده'}</dd></div>)}</dl><button onClick={()=>begin(selected)}>ویرایش اطلاعات</button><form className="entryform" noValidate onSubmit={changeStatus}><h3>تغییر وضعیت</h3><div className="form-grid"><label>وضعیت جدید<select name="status" defaultValue={selected.status} key={selected.status}>{Object.entries(statuses).map(([v,n])=><option value={v} key={v}>{n}</option>)}</select></label><label>دلیل<input name="reason" placeholder="برای مسدودی یا رفع مسدودی الزامی"/></label></div><button disabled={busy}>ثبت تغییر وضعیت</button><small>اقدام حساس؛ تأیید مستقل لازم است.</small></form></>}
         {tab===1&&<><div className="two"><div><h3>اتصال با شناسه گروه</h3><form noValidate onSubmit={manual}><label>شناسه عددی گروه<input name="chatId" dir="ltr" placeholder="-..."/></label><button className="primary" disabled={busy||selected.status!=='ACTIVE'}>ساخت کد اتصال</button></form>{link&&<div className="note"><p>فرمان را فقط در گفت‌وگوی خصوصی ربات با حساب مالک بفرستید.</p><code dir="ltr">/bind {link.code}</code><p>اعتبار: {remaining} ثانیه</p><button disabled={!remaining} onClick={()=>copy('/bind '+link.code)}>کپی فرمان</button></div>}</div><div><h3>شناسایی گروه با تلگرام</h3><p>مالک فرمان شناسایی را در گروه مقصد ارسال و سپس در پنل تأیید می‌کند.</p>{telegram==='offline'&&<p className="note">تلگرام آفلاین است؛ اتصال ربات و مجوز دریافت پیام‌ها را بررسی کنید.</p>}<button disabled={busy||selected.status!=='ACTIVE'||telegram==='offline'} onClick={beginDiscovery}>اتصال گروه جدید</button>{discovery&&<div className="note"><code dir="ltr">{discovery.command}</code><p>انقضا: {time(discovery.expires)}</p><button onClick={()=>copy(discovery.command)}>کپی فرمان شناسایی</button>{discovery.state==='observed'&&<><p>{discovery.title} · <bdi>{discovery.maskedChatId}</bdi></p><button className="primary" onClick={confirmDiscovery}>تأیید اتصال گروه</button></>}{discovery.state==='expired'&&<p>کد منقضی شد؛ دوباره شروع کنید.</p>}</div>}</div></div>
-          <h3 className="cm-section-title">سوابق اتصال گروه</h3>{groups===null?<p className="empty">در حال خواندن…</p>:groups.length===0?<p className="empty">گروهی متصل نشده است.</p>:<DataTable heads={['گروه','شناسه','نسخه','اتصال','لغو','عملیات']}>{groups.map(g=><tr key={g.chatId+':'+g.version}><td>{g.title||'گروه تلگرام'}</td><td><bdi>{g.chatId}</bdi></td><td>{g.version}</td><td>{time(g.validFrom)}</td><td>{time(g.revokedAt)}</td><td>{!g.revokedAt&&<button disabled={busy} onClick={()=>action(async()=>{await api(path+'/groups/revoke','POST',{chatId:g.chatId});reload();},'اتصال لغو شد.')}>لغو اتصال</button>}</td></tr>)}</DataTable>}</>}
+          <h3 className="cm-section-title">سوابق اتصال گروه</h3>{groups===null?<p className="empty">در حال خواندن…</p>:groups.length===0?<p className="empty">گروهی متصل نشده است.</p>:<DataTable heads={['گروه','شناسه','نسخه','اتصال','لغو','عملیات']}>{groups.map(g=><tr key={g.chatId+':'+g.version}><td>{g.title||'گروه تلگرام'}</td><td><bdi>{g.chatId}</bdi></td><td>{g.version}</td><td>{time(g.validFrom)}</td><td>{time(g.revokedAt)}</td><td>{!g.revokedAt&&<button disabled={busy} onClick={()=>action(async()=>{await api(path+'/groups/revoke','POST',{chatId:g.chatId,expectedVersion:g.version});reload();},'اتصال لغو شد.')}>لغو اتصال</button>}</td></tr>)}</DataTable>}</>}
         {tab===2&&<><form className="entryform" noValidate onSubmit={registerRep}><h3>ثبت نماینده جدید</h3><div className="form-grid"><label>نام کامل<input name="fullName"/></label><label>موبایل<input name="mobile" dir="ltr"/></label><label>شناسه عددی تلگرام<input name="telegramUserId" dir="ltr"/></label></div><label>گروه‌های مجاز<select name="groups" multiple size="3">{(groups??[]).filter(g=>!g.revokedAt).map(g=><option key={g.chatId} value={g.chatId}>{g.title||g.chatId}</option>)}</select></label><button disabled={busy}>ثبت نماینده</button></form>{reps===null?<p className="empty">در حال خواندن…</p>:reps.length===0?<p className="empty">نماینده‌ای ثبت نشده است.</p>:<DataTable heads={['نام','موبایل','شناسه','وضعیت','گروه‌ها','عملیات']}>{reps.map(r=><tr key={r.id}><td>{r.fullName??'نیازمند تکمیل'}</td><td><bdi>{r.mobile??'—'}</bdi></td><td><bdi>{r.telegramUserId}</bdi></td><td>{({PENDING:'در انتظار دسترسی',GRANTED:'مجاز',REVOKED:'لغو شده'})[r.status]}</td><td><bdi>{r.groups.join('، ')}</bdi></td><td>{r.status!=='REVOKED'&&<button disabled={busy} onClick={()=>repAction(r,r.status==='PENDING')}>{r.status==='PENDING'?'تأیید دسترسی':'لغو دسترسی'}</button>}</td></tr>)}</DataTable>}</>}
         {tab===3&&<><label>تاریخ سررسید<input type="date" dir="ltr" value={due} onChange={e=>{setDue(e.target.value);setBalances(null);}}/></label>{balances?<><p className="note">{balances.source} · {balances.status==='fresh'?'به‌روز':balances.status==='stale'?'کهنه':'داده در دسترس نیست'}</p><dl className="cm-profile">{Object.entries({cashIrr:'مانده نقدی کیمیا',reservedIrr:'رزرو ثبت‌شده',availableIrr:'مبلغ قابل تخصیص',receivableIrr:'طلب',payableIrr:'بدهی',pendingIrr:'پرداخت در انتظار',verifiedIrr:'پرداخت ثبت‌شده (ناخالص)',correctedIrr:'اصلاح تأییدشده',extraIrr:'اضافه پرداخت'}).map(([key,title])=><div key={key}><dt>{title}</dt><dd>{balances[key]==null?'در دسترس نیست':<bdi>{balances[key]} IRR</bdi>}</dd></div>)}</dl><p>آخرین همگام‌سازی: {time(balances.asOf)}</p><small>{balances.localAmountsSource}</small></>:<p className="empty">در حال استعلام مانده…</p>}</>}
-        {(tab===4||tab===5)&&<><div className="cm-filters"><label>از تاریخ<input type="date" value={from} onChange={e=>{setFrom(e.target.value);setHistoryPage(1);}}/></label><label>تا تاریخ<input type="date" value={to} onChange={e=>{setTo(e.target.value);setHistoryPage(1);}}/></label>{tab===4&&<><label>نوع عملیات<select value={kind} onChange={e=>{setKind(e.target.value);setHistoryPage(1);}}><option value="">همه</option>{['audit','group','representative','message','receive','allocation','instruction','review','payment','timing','document','correction'].map(k=><option key={k}>{k}</option>)}</select></label><label>وضعیت<input value={historyStatus} onChange={e=>{setHistoryStatus(e.target.value);setHistoryPage(1);}}/></label></>}</div>{history===null?<p className="empty">در حال خواندن…</p>:!history.items.length?<p className="empty">سابقه‌ای یافت نشد.</p>:<DataTable heads={['زمان','نوع','وضعیت','مرجع','جزئیات']}>{history.items.map((row,i)=><tr key={row.kind+':'+row.id+':'+i}><td>{time(row.at)}</td><td>{row.label}</td><td>{row.status??'—'}</td><td><bdi>{row.id}</bdi></td><td><details><summary>مشاهده سابقه</summary><dl className="cm-record">{Object.entries(row.detail??{}).map(([k,v])=><div key={k}><dt>{k}</dt><dd dir="auto">{v==null?"—":Array.isArray(v)?v.join("، "):String(v)}</dd></div>)}</dl></details></td></tr>)}</DataTable>}{history&&<div className="cm-actions"><button disabled={historyPage<=1} onClick={()=>setHistoryPage(x=>x-1)}>قبلی</button><span>{history.total} سابقه</span><button disabled={historyPage*history.pageSize>=history.total} onClick={()=>setHistoryPage(x=>x+1)}>بعدی</button></div>}</>}
+        {(tab===4||tab===5)&&<><div className="cm-filters"><label>از تاریخ<input type="date" value={from} onChange={e=>{setFrom(e.target.value);setHistoryPage(1);}}/></label><label>تا تاریخ<input type="date" value={to} onChange={e=>{setTo(e.target.value);setHistoryPage(1);}}/></label>{tab===4&&<><label>نوع عملیات<select value={kind} onChange={e=>{setKind(e.target.value);setHistoryPage(1);}}><option value="">همه</option>{Object.entries({audit:'تغییر پرونده',group:'گروه تلگرام',representative:'نماینده',approval:'تأیید مستقل',message:'پیام و مدرک',receive:'درخواست دریافت',allocation:'رزرو تخصیص',instruction:'دستور پرداخت',review:'بررسی',payment:'تطبیق',timing:'پرونده زمانی',document:'سند',correction:'اصلاح',hold:'نیازمند بررسی وضعیت مشتری'}).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label><label>وضعیت<input value={historyStatus} onChange={e=>{setHistoryStatus(e.target.value);setHistoryPage(1);}}/></label></>}</div>{history===null?<p className="empty">در حال خواندن…</p>:!history.items.length?<p className="empty">سابقه‌ای یافت نشد.</p>:<DataTable heads={['زمان','نوع','وضعیت','مرجع','جزئیات']}>{history.items.map((row,i)=><tr key={row.kind+':'+row.id+':'+i}><td>{time(row.at)}</td><td>{row.label}</td><td>{row.status??'—'}</td><td><bdi>{row.id}</bdi></td><td><details><summary>مشاهده سابقه</summary><dl className="cm-record">{Object.entries(row.detail??{}).map(([k,v])=><div key={k}><dt>{k}</dt><dd dir="auto">{v==null?"—":typeof v==="object"?JSON.stringify(v,null,2):String(v)}</dd></div>)}</dl><button onClick={()=>readSource(row)}>خواندن مجدد سابقه منبع</button></details></td></tr>)}</DataTable>}{history&&<div className="cm-actions"><button disabled={historyPage<=1} onClick={()=>setHistoryPage(x=>x-1)}>قبلی</button><span>{history.total} سابقه</span><button disabled={historyPage*history.pageSize>=history.total} onClick={()=>setHistoryPage(x=>x+1)}>بعدی</button></div>}</>}
       </>}
     </div>
   </section>;

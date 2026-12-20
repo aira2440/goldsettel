@@ -246,6 +246,7 @@ sealed partial class Pilot : IDisposable
             if (next <= state.Offset || state.TelegramEnvelopes.Any(x => x.UpdateId == StoreUnits.Id(update))) return null;
             var before = Clone(state);
             var priorLinks = links.ToArray();
+            var priorApprovals = customerApprovals.ToArray();
             var priorCode = OwnerCode;
             try
             {
@@ -257,6 +258,7 @@ sealed partial class Pilot : IDisposable
                     state = Clone(before);
                     links.Clear();
                     foreach (var link in priorLinks) links.Add(link.Key, link.Value);
+                    RestoreCustomerApprovals(priorApprovals);
                     OwnerCode = priorCode;
                     result = ("invalid", null);
                 }
@@ -272,6 +274,7 @@ sealed partial class Pilot : IDisposable
                 state = before;
                 links.Clear();
                 foreach (var link in priorLinks) links.Add(link.Key, link.Value);
+                RestoreCustomerApprovals(priorApprovals);
                 OwnerCode = priorCode;
                 throw;
             }

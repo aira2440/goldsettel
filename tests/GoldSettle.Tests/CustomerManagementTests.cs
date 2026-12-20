@@ -117,8 +117,8 @@ public sealed partial class BaselineTests
     {
         using var sandbox = new Sandbox();
         var telegram = new FakeTelegram();
-        // Test-only approval adapter, never a production registration.
-        using var host = sandbox.Host(telegram, new FakeModel(), approve: true);
+        // Production approval provider, fake external Telegram and Kimia only.
+        using var host = sandbox.Host(telegram, new FakeModel(), approve: false);
         using var client = Client(host);
         var created = await CMRead(await client.PostAsJsonAsync("/api/customers", CMDraft("0031")));
         var id = created.GetProperty("id").GetGuid();
@@ -150,17 +150,24 @@ public sealed partial class BaselineTests
         telegram.Enqueue(Update(4, chat, 8004, "قبل از مجوز", sender: 9009));
         await Until(client, s => s.GetProperty("state").GetProperty("activity").EnumerateArray().Any(a => a.GetProperty("kind").GetString()=="intake_quarantine" && a.GetProperty("message").GetInt64()==8004));
         Assert.Empty(Rows(await State(client)));
-        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(path + "/representatives/" + repId + "/grant", new { expectedVersion=1 })).StatusCode);
-        telegram.Enqueue(Update(5, chat, 8005, "پیام آزمایشی نماینده", sender: 9009));
+        Assert.Equal(HttpStatusCode.OK, (await CMApproveAndSend(client,telegram,path + "/representatives/" + repId + "/grant", new { expectedVersion=1 },5)).StatusCode);
+        telegram.Enqueue(Update(6, chat, 8005, "پیام آزمایشی نماینده", sender: 9009));
         var received = await Until(client, s => Rows(s).Any(m => m.GetProperty("messageId").GetInt64()==8005));
         Assert.Equal("0031", Row(received,8005).GetProperty("customer").GetString());
         var history = await client.GetFromJsonAsync<JsonElement>(path + "/history?pageSize=100");
         Assert.Contains(history.GetProperty("items").EnumerateArray(), h=> h.GetProperty("kind").GetString()=="message");
         Assert.Contains(history.GetProperty("items").EnumerateArray(), h=> h.GetProperty("kind").GetString()=="representative" && h.GetProperty("status").GetString()=="grant");
-        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(path + "/representatives/" + repId + "/revoke", new { expectedVersion=2 })).StatusCode);
-        telegram.Enqueue(Update(6, chat, 8006, "بعد از لغو", sender: 9009));
+        Assert.Equal(HttpStatusCode.OK, (await CMApproveAndSend(client,telegram,path + "/representatives/" + repId + "/revoke", new { expectedVersion=2 },7)).StatusCode);
+        telegram.Enqueue(Update(8, chat, 8006, "بعد از لغو", sender: 9009));
         await Until(client, s => s.GetProperty("state").GetProperty("activity").EnumerateArray().Any(a => a.GetProperty("kind").GetString()=="intake_quarantine" && a.GetProperty("message").GetInt64()==8006));
         Assert.Single(Rows(await State(client)));
+        var secondId=second.GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK,(await CMApproveAndSend(client,telegram,path+"/representatives/"+secondId,
+            repDraft with {TelegramUserId="9010",FullName="ویرایش نماینده",ExpectedVersion=1},9,HttpMethod.Put)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,(await CMApproveAndSend(client,telegram,path+"/groups/revoke",new { chatId=chat.ToString(),expectedVersion=1 },10)).StatusCode);
+        var groupHistory=await client.GetFromJsonAsync<JsonElement>(path+"/history?kind=group");
+        Assert.Contains(groupHistory.GetProperty("items").EnumerateArray(),h=>h.GetProperty("status").GetString()=="revoked");
+        Assert.All(telegram.Sent, message=>Assert.Equal(Owner,message.GetProperty("chat_id").GetInt64()));
         var balances = await client.GetFromJsonAsync<JsonElement>(path + "/balances?due=2026-01-15");
         Assert.Equal(JsonValueKind.Null, balances.GetProperty("cashIrr").ValueKind);
         Assert.Equal(JsonValueKind.Null, balances.GetProperty("receivableIrr").ValueKind);
@@ -283,5 +290,11 @@ public sealed partial class BaselineTests
         Assert.Null(Assert.Single(after.PaymentClaims).Invalidation);
         Assert.Equal(Assert.Single(before.Allocations).Shares.Single().RemainingIrr,Assert.Single(after.Allocations).Shares.Single().RemainingIrr);
         Assert.Equal(order.StoredPaidIrr,Assert.Single(after.Orders).StoredPaidIrr);
+        var held=JsonSerializer.SerializeToElement(pilot.CustomerHistory(OwnerAccount,payer.Id,new(Kind:"hold")),
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)).GetProperty("items").EnumerateArray().ToArray();
+        Assert.Contains(held,h=>h.GetProperty("id").GetString()=="order:"+order.Id);
+        Assert.Contains(held,h=>h.GetProperty("id").GetString()=="payment:"+id);
+        Assert.All(held,h=>Assert.Equal("review_required",h.GetProperty("status").GetString()));
+
     }
 }

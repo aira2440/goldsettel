@@ -1,0 +1,240 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+internal enum CustomerApprovalAction { Status, GroupRevoke, RepresentativeEdit, RepresentativeGrant, RepresentativeRevoke }
+internal sealed record CustomerApprovalScope(CustomerApprovalAction Action);
+internal sealed record CustomerApprovalIntent(Guid CustomerId, Guid? RepresentativeId, CustomerApprovalAction Action,
+    string Method, string Path, string ContentType, byte[] BodyDigest, long ExpectedVersion, long? ChatId);
+internal sealed record CustomerApprovalChallenge(Guid Id, long Actor, CustomerApprovalIntent Intent, string Stamp,
+    byte[] CodeDigest, DateTimeOffset Expires, bool Confirmed = false);
+internal sealed record CustomerApprovalPrompt(Guid Id, string Command, DateTimeOffset Expires, string Action);
+internal sealed record CustomerApprovalReceipt(Guid CustomerId, string Stamp);
+
+// Only explicitly versioned CM routes are enabled. All other sensitive routes retain their
+// existing default-deny behavior until their own version/intent contracts are reviewed.
+sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensitiveApproval
+{
+    internal const string Header = "X-GoldSettle-Approval";
+    private const int BodyLimit = 16 * 1024;
+    public bool IsApproved(HttpContext context, StaffAccount account) => false;
+
+    public async Task<bool> AuthorizeAsync(HttpContext context, StaffAccount account)
+    {
+        var scope = context.GetEndpoint()?.Metadata.GetMetadata<CustomerApprovalScope>();
+        if (scope is null || account.Role != StaffRole.Owner || !telegram.Enabled ||
+            context.Request.QueryString.HasValue ||
+            !Guid.TryParse(context.Request.RouteValues["id"]?.ToString(), out var id)) return false;
+        var request = context.Request;
+        // Exact bytes are hashed and then replayed to ASP.NET model binding. No transformed payload.
+        if (request.ContentLength > BodyLimit || request.ContentType is not { } contentType ||
+            !contentType.Split(';')[0].Trim().Equals("application/json", StringComparison.OrdinalIgnoreCase)) return false;
+        request.EnableBuffering(bufferThreshold: BodyLimit, bufferLimit: BodyLimit + 1);
+        byte[] raw;
+        try
+        {
+            using var output = new MemoryStream();
+            var buffer = new byte[4096];
+            int count;
+            while ((count = await request.Body.ReadAsync(buffer, context.RequestAborted)) != 0)
+            {
+                if (output.Length + count > BodyLimit) return false;
+                output.Write(buffer, 0, count);
+            }
+            raw = output.ToArray();
+        }
+        catch (IOException) { return false; }
+        finally { request.Body.Position = 0; }
+
+        Guid? repId = Guid.TryParse(request.RouteValues["repId"]?.ToString(), out var rep) ? rep : null;
+        long expectedVersion;
+        long? chatId = null;
+        try
+        {
+            using var doc = JsonDocument.Parse(raw);
+            var body = doc.RootElement;
+            if (body.ValueKind != JsonValueKind.Object ||
+                body.EnumerateObject().Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != body.EnumerateObject().Count() ||
+                !body.TryGetProperty("expectedVersion", out var version) || !version.TryGetInt64(out expectedVersion) || expectedVersion <= 0)
+                throw new PilotException("نسخه معتبر رکورد برای تأیید مستقل لازم است.");
+            if (scope.Action == CustomerApprovalAction.GroupRevoke)
+                chatId = CustomerIdentifiers.GroupId(body.GetProperty("chatId"));
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException)
+        { throw new PilotException("درخواست تأیید مستقل معتبر نیست."); }
+        var intent = new CustomerApprovalIntent(id, repId, scope.Action, request.Method, request.Path.Value!, contentType,
+            SHA256.HashData(raw), expectedVersion, chatId);
+        if (request.Headers.TryGetValue(Header, out var supplied))
+        {
+            if (supplied.Count != 1 || !Guid.TryParseExact(supplied[0], "D", out var approvalId)) return false;
+            var receipt = pilot.ConsumeCustomerApproval(account, approvalId, intent);
+            if (receipt is null) return false;
+            context.Items[typeof(CustomerApprovalReceipt)] = receipt;
+            return true;
+        }
+        var prompt = pilot.StartCustomerApproval(account, intent);
+        context.Response.StatusCode = 403;
+        await context.Response.WriteAsJsonAsync(new
+        {
+            error = "تأیید مستقل در گفت‌وگوی خصوصی مالک با ربات لازم است.",
+            approvalRequired = true,
+            approval = prompt
+        }, context.RequestAborted);
+        return false;
+    }
+
+    // Private approval text is a credential, even when sent to the wrong chat or edited.
+    // Preserve the durable envelope/cursor but never persist its raw value.
+    internal static bool IsApprovalMessage(JsonElement update)
+    {
+        foreach (var name in new[] { "message", "edited_message" })
+            if (update.TryGetProperty(name, out var message))
+                foreach (var field in new[] { "text", "caption" })
+                    if (message.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String &&
+                        value.GetString()!.TrimStart().StartsWith("/approve", StringComparison.OrdinalIgnoreCase))
+                        return true;
+        return false;
+    }
+}
+
+sealed partial class Pilot
+{
+    // One in-flight challenge per configured owner. Restart intentionally invalidates all grants.
+    private readonly Dictionary<Guid, CustomerApprovalChallenge> customerApprovals = [];
+    private void RestoreCustomerApprovals(KeyValuePair<Guid, CustomerApprovalChallenge>[] before)
+    {
+        customerApprovals.Clear();
+        foreach (var item in before) customerApprovals.Add(item.Key, item.Value);
+    }
+
+    private string ApprovalStamp(Guid id)
+    {
+        var profile = Customer(id);
+        return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            profile.Id, profile.Version,
+            bindings = state.Bindings.Where(x => x.Customer == profile.KimiaCode)
+                .Select(x => new { x.ChatId, x.Version, x.RevokedAt }),
+            reps = state.Representatives.Where(x => x.CustomerId == id)
+                .Select(x => new { x.Id, x.Version })
+        })));
+    }
+
+    private void CheckIntent(CustomerApprovalIntent intent)
+    {
+        var profile = Customer(intent.CustomerId);
+        switch (intent.Action)
+        {
+            case CustomerApprovalAction.Status:
+                if (profile.Version != intent.ExpectedVersion) throw new CustomerConflict();
+                break;
+            case CustomerApprovalAction.GroupRevoke:
+                if (intent.ChatId is not long chat || ActiveBinding(chat) is not { } binding ||
+                    binding.Customer != profile.KimiaCode) throw new ScopeDenied();
+                if (binding.Version != intent.ExpectedVersion) throw new CustomerConflict();
+                break;
+            default:
+                if (intent.RepresentativeId is not Guid rep) throw new ScopeDenied();
+                if (Representative(intent.CustomerId, rep).Version != intent.ExpectedVersion) throw new CustomerConflict();
+                break;
+        }
+    }
+
+    private static string ApprovalActionLabel(CustomerApprovalAction action) => action switch
+    {
+        CustomerApprovalAction.Status => "تغییر وضعیت مشتری",
+        CustomerApprovalAction.GroupRevoke => "لغو اتصال گروه",
+        CustomerApprovalAction.RepresentativeEdit => "ویرایش نماینده",
+        CustomerApprovalAction.RepresentativeGrant => "اعطای دسترسی نماینده",
+        _ => "لغو دسترسی نماینده"
+    };
+    private void ApprovalAudit(CustomerApprovalChallenge challenge, string outcome) =>
+        Log("sensitive_approval", null, null,
+            $"actor={challenge.Actor};id={challenge.Id};customer={challenge.Intent.CustomerId};action={challenge.Intent.Action};representative={challenge.Intent.RepresentativeId};group={challenge.Intent.ChatId};method={challenge.Intent.Method};version={challenge.Intent.ExpectedVersion};requestSha256={Convert.ToHexString(challenge.Intent.BodyDigest)};outcome={outcome}");
+
+    internal CustomerApprovalPrompt StartCustomerApproval(StaffAccount actor, CustomerApprovalIntent intent)
+    {
+        lock (gate)
+        {
+            CustomerOwner(actor);
+            CheckIntent(intent);
+            var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            var challenge = new CustomerApprovalChallenge(Guid.NewGuid(), actor.TelegramId, intent, ApprovalStamp(intent.CustomerId),
+                SHA256.HashData(Encoding.UTF8.GetBytes(code)), clock.GetUtcNow().AddMinutes(3));
+            SaveSecurity(() =>
+            {
+                foreach (var old in customerApprovals.Values.Where(x => x.Actor == actor.TelegramId))
+                    ApprovalAudit(old, "superseded");
+                ApprovalAudit(challenge, "issued");
+            });
+            customerApprovals.Clear();
+            customerApprovals.Add(challenge.Id, challenge);
+            return new(challenge.Id, "/approve " + code, challenge.Expires, ApprovalActionLabel(intent.Action));
+        }
+    }
+
+    // Called only inside the private, unedited owner update capture boundary. Save() is deferred
+    // by CaptureTelegram so the audit, redacted envelope and offset commit together.
+    internal bool ConfirmCustomerApproval(long actor, string code)
+    {
+        lock (gate)
+        {
+            if (!capturing || !IsOwner(actor) || code.Length != 32 || !code.All(Uri.IsHexDigit)) return false;
+            var digest = SHA256.HashData(Encoding.UTF8.GetBytes(code.ToUpperInvariant()));
+            var challenge = customerApprovals.Values.SingleOrDefault(x => x.Actor == actor &&
+                CryptographicOperations.FixedTimeEquals(x.CodeDigest, digest));
+            if (challenge is null || challenge.Confirmed || challenge.Expires <= clock.GetUtcNow() ||
+                challenge.Stamp != ApprovalStamp(challenge.Intent.CustomerId)) return false;
+            SaveSecurity(() => ApprovalAudit(challenge, "confirmed"));
+            customerApprovals[challenge.Id] = challenge with { Confirmed = true };
+            return true;
+        }
+    }
+
+    internal CustomerApprovalReceipt? ConsumeCustomerApproval(StaffAccount actor, Guid id, CustomerApprovalIntent intent)
+    {
+        lock (gate)
+        {
+            CustomerOwner(actor);
+            if (!customerApprovals.TryGetValue(id, out var challenge) || challenge.Actor != actor.TelegramId ||
+                !challenge.Confirmed || challenge.Expires <= clock.GetUtcNow()) return null;
+            var original = challenge.Intent;
+            if (original.CustomerId != intent.CustomerId || original.RepresentativeId != intent.RepresentativeId ||
+                original.Action != intent.Action || original.Method != intent.Method || original.Path != intent.Path ||
+                original.ContentType != intent.ContentType || original.ExpectedVersion != intent.ExpectedVersion ||
+                original.ChatId != intent.ChatId || !CryptographicOperations.FixedTimeEquals(original.BodyDigest, intent.BodyDigest) ||
+                challenge.Stamp != ApprovalStamp(intent.CustomerId)) return null;
+            CheckIntent(intent);
+            // Persist the consumed audit before permitting any mutation. A failed operation
+            // never returns an approval to the caller; a new approval is mandatory.
+            SaveSecurity(() => ApprovalAudit(challenge, "consumed"));
+            customerApprovals.Remove(id);
+            return new(intent.CustomerId, challenge.Stamp);
+        }
+    }
+
+    internal void CancelCustomerApproval(StaffAccount actor, Guid customerId, Guid approvalId)
+    {
+        lock (gate)
+        {
+            CustomerOwner(actor);
+            if (!customerApprovals.TryGetValue(approvalId, out var challenge) ||
+                challenge.Actor != actor.TelegramId || challenge.Intent.CustomerId != customerId) return;
+            SaveSecurity(() => ApprovalAudit(challenge, "cancelled"));
+            customerApprovals.Remove(approvalId);
+        }
+    }
+
+    internal T WithCustomerApproval<T>(HttpContext context, Guid id, Func<T> mutate)
+    {
+        lock (gate)
+        {
+            // The production adapter consumptively authorizes the exact body in middleware;
+            // this second check closes the race between middleware and resource mutation.
+            if (context.Items.TryGetValue(typeof(CustomerApprovalReceipt), out var value) &&
+                (value is not CustomerApprovalReceipt receipt || receipt.CustomerId != id || receipt.Stamp != ApprovalStamp(id)))
+                throw new CustomerConflict();
+            return mutate();
+        }
+    }
+}
