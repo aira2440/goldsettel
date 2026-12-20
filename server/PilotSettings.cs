@@ -17,6 +17,7 @@ internal sealed record PilotSettings
     public Dictionary<string, string> ReceiveBanks { get; init; } = new(StringComparer.Ordinal);
     public ManagerPolicySettings ManagerPolicy { get; init; } = new();
     public SettlementDaySettings SettlementDays { get; init; } = new();
+    public PaymentMatchingSettings PaymentMatching { get; init; } = new();
     public ReviewPolicy ReviewQueue { get; init; } = new();
     public OcrSettings Ocr { get; init; } = new();
 

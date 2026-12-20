@@ -1,15 +1,15 @@
 using System.Globalization;
 
 sealed record ReviewPolicy(bool Enabled = false, int LeaseSeconds = 0, Dictionary<long, int>? Capacity = null);
-sealed record ReviewField(string Value, string Source);
+sealed record ReviewField(string Value, string Source, string? Label = null);
 sealed record ReviewAudit(string Action, string? Field, string? Before, string? After, string Source, string Reason,
     string Actor, DateTimeOffset At, long Version);
 sealed record ReviewApproval(string Value, string Source, string Reason, string Actor, DateTimeOffset At, long Version);
-sealed record SubstituteApproval(string Label, ReviewApproval Evidence);
+sealed record SubstituteApproval(string Label, ReviewApproval Evidence, string? Field = null, string? RawLabel = null);
 sealed record ReviewCase(string SlipId, int SourceRevision, int ReadingVersion, long Version,
     IReadOnlyDictionary<string, ReviewField> Fields, ReviewAudit[] History, string Status = "open",
     long? Owner = null, DateTimeOffset? Expires = null, ReviewApproval? Depositor = null,
-    SubstituteApproval? Substitute = null, int? OrderId = null, DateTimeOffset? FollowUpAt = null);
+    SubstituteApproval? Substitute = null, int? OrderId = null, DateTimeOffset? FollowUpAt = null, Guid? PaymentId = null);
 sealed record ReviewFilter(string? Group, string? Bank, long? AmountIrr, DateOnly? Day, string? Cause, string? Owner);
 sealed record ReviewCommand(string? SlipId, long ExpectedVersion, string? Action, string? Field = null,
     string? Value = null, string? Source = null, string? Reason = null, string? Target = null,
@@ -20,7 +20,7 @@ sealed record ReviewItem(int MessageId, string Group, string Customer, string Sl
     string? Bank, string? AmountIrr, DateOnly? Day, string? OriginalDepositor, string? Depositor, string? Tracking,
     bool CanSubmit, IReadOnlyDictionary<string, ReviewField> Fields, ReviewApproval? DepositorApproval,
     SubstituteApproval? Substitute, ReviewAudit[] History, string[] TransferTargets, int? OrderId, DateTimeOffset? FollowUpAt,
-    TimingAssessment? TimingEvidence = null);
+    TimingAssessment? TimingEvidence = null, MatchResult? Match = null, int[]? MatchInstructions = null);
 sealed class ReviewConflict : Exception;
 
 sealed partial class Pilot
@@ -30,8 +30,8 @@ sealed partial class Pilot
     private static readonly HashSet<string> ReviewFields =
         ["bank", "method", "amount", "destination", "date", "time", "tracking", "depositor"];
 
-    private static bool Reviewable(Incoming row) =>
-        !row.Edited && !row.Quarantined && row.Status is "review" or "late" or "extra"
+    private bool Reviewable(Incoming row) =>
+        !row.Edited && !row.Quarantined && (row.Status is "review" or "late" or "extra" || matching.Enabled && row.Status == "duplicate")
         && row.Kind != "voice" && (row.Intent == "receipt" ||
             row.Intent is null or "unclear" && (row.Kind is "photo" or "document" || row.ReceiptReadings?.Length > 0));
 
@@ -107,6 +107,8 @@ sealed partial class Pilot
     {
         if (item.Fields.TryGetValue(field, out var manual)) return manual.Value;
         if (field == "bank") return slip?.Bank;
+        if (field == "template") return slip?.TemplateVersion;
+        if (field == "status") return slip?.Status;
         if (field == "depositor") return slip?.Depositor;
         return slip?.Fields.GetValueOrDefault(field);
     }
@@ -156,7 +158,8 @@ sealed partial class Pilot
         var active = ActiveClaim(item, now);
         var mine = active && item.Owner == actor.TelegramId;
         var canEdit = reviewPolicy.Enabled && mine;
-        var tracking = Tracking(item, slip);
+        var check = matching.Enabled ? CheckPaymentMatch(actor, row, item, slip).Result : null;
+        var tracking = matching.Enabled ? check?.Identifier : Tracking(item, slip);
         var targets = canEdit ? reviewStaff.Where(target => target.TelegramId != actor.TelegramId &&
             ReviewScope(target, row) && HasReviewCapacity(target, now)).Select(target => StoreUnits.Id(target.TelegramId)).ToArray() : [];
         return new(row.Id, StoreUnits.Id(row.ChatId), row.Customer, item.SlipId, item.SourceRevision, item.ReadingVersion,
@@ -166,10 +169,14 @@ sealed partial class Pilot
                 "unreadable" : "readable",
             TimingLabel(timing.Reason), "not_booked", "unknown", deadline, Field(item, slip, "bank"), Field(item, slip, "amount"),
             day, slip?.Depositor, Field(item, slip, "depositor"), tracking,
-            canEdit && item.Status != "reviewed_pending_validation" && tracking is { Length: > 0 } &&
-            DepositorConfirmed(item, slip) && SubmittedFieldsPresent(item, slip) && day is not null && BankTime(item, slip) is not null,
+            canEdit && (matching.Enabled ? item.Status is not ("matched" or "duplicate_payment") :
+                item.Status != "reviewed_pending_validation" && tracking is { Length: > 0 } &&
+                DepositorConfirmed(item, slip) && SubmittedFieldsPresent(item, slip) && day is not null && BankTime(item, slip) is not null),
             item.Fields, item.Depositor,
-            item.Substitute, item.History, targets, item.OrderId ?? row.OrderId, item.FollowUpAt, timing);
+            item.Substitute, item.History, targets, item.OrderId ?? row.OrderId, item.FollowUpAt, timing, check,
+            matching.Enabled && slip is not null && InstructionReplies(row).Length == 0 && Field(item, slip, "instruction") is null ?
+                state.Orders.Where(order => CanRead(actor, order) && EligibleAllocation(row, item, slip, order) is not null)
+                    .Select(order => order.Id).ToArray() : null);
     }
 
     private static string Required(string? text, string label, int limit = 500) =>
@@ -198,6 +205,7 @@ sealed partial class Pilot
             var reason = action == "claim" ? "برداشت از صف" : Required(command.Reason, "دلیل");
             var source = "operator";
             string? before = item.Status, after = null, field = null;
+            PaymentMatchCheck? match = null;
             if (action == "claim")
             {
                 if (active || !HasReviewCapacity(actor, now)) throw new ReviewConflict();
@@ -220,20 +228,23 @@ sealed partial class Pilot
                         break;
                     case "save_field":
                         field = Required(command.Field, "فیلد", 32);
-                        if (!ReviewFields.Contains(field)) throw new PilotException("فیلد قابل ویرایش نیست.");
+                        if (!ReviewFields.Contains(field) && !(matching.Enabled && field is
+                            "reference" or "transaction" or "formKind" or "template" or "status" or "instruction" or "accountOwner")) throw new PilotException("فیلد قابل ویرایش نیست.");
                         source = Required(command.Source, "منبع مدرک");
                         before = Field(item, selected.Slip, field);
                         after = Required(command.Value, "مقدار");
-                        if (field == "tracking") CheckReference(after);
+                        var label = matching.Enabled && field is ("tracking" or "reference" or "transaction") ?
+                            Required(command.Label, "برچسب اصل", 100) : null;
+                        if (field is "tracking" or "reference" or "transaction") CheckReference(after);
                         if (field == "amount" && (!long.TryParse(after, NumberStyles.None, CultureInfo.InvariantCulture, out var amount) || amount <= 0))
                             throw new PilotException("مبلغ باید عدد صحیح مثبت به ریال باشد.");
                         if (field == "date" && !DateOnly.TryParseExact(after, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _) ||
                             field == "time" && !TimeOnly.TryParseExact(after, ["HH:mm", "HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
                             throw new PilotException("تاریخ یا ساعت تهران معتبر نیست.");
                         item = item with {
-                            Fields = new Dictionary<string, ReviewField>(item.Fields) { [field] = new(after, source) },
+                            Fields = new Dictionary<string, ReviewField>(item.Fields) { [field] = new(after, source, label) },
                             Status = "open", Depositor = field == "depositor" ? null : item.Depositor,
-                            Substitute = field is "tracking" or "bank" or "method" ? null : item.Substitute
+                            Substitute = null
                         };
                         break;
                     case "confirm_depositor":
@@ -247,16 +258,32 @@ sealed partial class Pilot
                         break;
                     case "approve_substitute":
                         if (!command.CompleteUnmappedReference || command.Label is not ("bank_reference" or "transaction_id") ||
-                            !string.IsNullOrWhiteSpace(Field(item, selected.Slip, "tracking")))
+                            !matching.Enabled && !string.IsNullOrWhiteSpace(Field(item, selected.Slip, "tracking")))
                             throw new PilotException("جایگزین فقط برای مرجع کامل بانک یا شناسهٔ تراکنش در فرم بدون نگاشت قابل بررسی است.");
                         source = Required(command.Source, "مدرک مرجع کامل");
                         after = Required(command.Value, "مرجع کامل");
                         CheckReference(after);
                         field = command.Label;
                         before = item.Substitute?.Evidence.Value;
-                        item = item with { Substitute = new(field, new(after, source, reason, StoreUnits.Id(actor.TelegramId), now, version)), Status = "open" };
+                        string? evidenceField = null, rawLabel = null;
+                        if (matching.Enabled) ValidateSubstitute(item, selected.Slip, command, after, out evidenceField, out rawLabel);
+                        item = item with { Substitute = new(field, new(after, source, reason, StoreUnits.Id(actor.TelegramId), now, version),
+                            evidenceField, rawLabel), Status = "open" };
                         break;
                     case "recheck":
+                        if (matching.Enabled)
+                        {
+                            if (command.OrderId is int candidate) WithOrder(actor, candidate, _ => true);
+                            item = item with { OrderId = command.OrderId ?? item.OrderId ?? row.OrderId, FollowUpAt = null };
+                            match = CheckPaymentMatch(actor, row, item, selected.Slip);
+                            item = item with { Status = match.Result.Reasons.FirstOrDefault() switch
+                            {
+                                null => "matched",
+                                "duplicate_payment" => "duplicate_payment",
+                                _ => "reviewed_pending_validation"
+                            }, OrderId = match.Result.AllocationId ?? item.OrderId, PaymentId = match.Result.PaymentId };
+                            break;
+                        }
                         if (Tracking(item, selected.Slip) is null)
                             throw new PilotException("شمارهٔ پیگیری یا مرجع جایگزین تأییدشده الزامی است.");
                         if (!DepositorConfirmed(item, selected.Slip))
@@ -295,6 +322,8 @@ sealed partial class Pilot
             var prior = row.Reviews ?? [];
             SaveSecurity(() =>
             {
+                if (match is not null && ClaimMatch(saved, match, now) is { } claim)
+                    saved = saved with { PaymentId = claim.Id };
                 state.Messages[row.Id - 1] = row with { Reviews =
                     [..prior.Where(x => x.SlipId != saved.SlipId || x.SourceRevision != saved.SourceRevision ||
                         x.ReadingVersion != saved.ReadingVersion), saved] };

@@ -10,11 +10,11 @@ sealed record ReceiptBox(int X, int Y, int Width, int Height)
 }
 sealed record ReceiptPoint(int X, int Y);
 sealed record FieldEvidence(string Label, string Raw, string? Normalized, ReceiptBox Bounds,
-    string Method, double? Confidence, int Version, string Source);
+    string Method, double? Confidence, int Version, string Source, string? RawLabel = null);
 sealed record Slip(string Id, int Page, ReceiptBox Region, ReceiptPoint[] OriginalCorners,
     int Rotation, int CropWidth, int CropHeight, FieldEvidence[] Evidence,
     Dictionary<string, string?> Fields, string[] Uncertain, string? Bank, string? TemplateVersion,
-    string? Status, long? AmountIrr, long? FeeIrr, string? Depositor);
+    string? Status, long? AmountIrr, long? FeeIrr, string? Depositor, string? RegionDigest = null, ulong?[]? Similarity = null);
 sealed record ReceiptPage(int Number, int Width, int Height, Slip[] Slips);
 sealed record ReceiptReading(int AttachmentId, string OriginalDigest, int SourceRevision, int Version, string ReaderVersion,
     string Outcome, ReceiptPage[] Pages, string[] Unavailable);
@@ -133,6 +133,8 @@ static partial class ReceiptFields
         ["کارمزد"] = "fee", ["fee"] = "fee", ["نام واریز کننده"] = "depositor", ["نام واریزکننده"] = "depositor",
         ["depositor"] = "depositor", ["صاحب حساب"] = "accountOwner", ["account owner"] = "accountOwner",
         ["متصدی"] = "clerk", ["clerk"] = "clerk", ["بانک"] = "bank", ["bank"] = "bank",
+        ["نوع فرم"] = "formKind", ["form type"] = "formKind",
+        ["شماره دستور"] = "instruction", ["instruction id"] = "instruction",
         ["قالب"] = "template", ["template"] = "template", ["وضعیت"] = "status", ["status"] = "status",
         ["ساعت"] = "time", ["time"] = "time", ["تاریخ"] = "date", ["date"] = "date",
         ["مقصد"] = "destination", ["destination"] = "destination", ["شماره پیگیری"] = "tracking", ["پیگیری"] = "tracking",
@@ -140,6 +142,8 @@ static partial class ReceiptFields
         ["شماره تراکنش"] = "transaction", ["transaction id"] = "transaction", ["شماره فرم"] = "form", ["form"] = "form",
         ["شماره درخواست"] = "request", ["request id"] = "request", ["روش"] = "method", ["method"] = "method"
     };
+    internal static string? CanonicalLabel(string label) => Labels.GetValueOrDefault(label);
+
     private static readonly string[] OrderedLabels = Labels.Keys.OrderByDescending(x => x.Length).ToArray();
     private static readonly Dictionary<string, int> PersianCardinals = new(StringComparer.Ordinal)
     {
@@ -159,14 +163,14 @@ static partial class ReceiptFields
     [GeneratedRegex(@"^[0-9]+$")]
     private static partial Regex Digits();
 
-    private static (string Label, string Raw)? LabelOf(string line)
+    private static (string Label, string Raw, string? RawLabel)? LabelOf(string line)
     {
         var trimmed = line.Trim().Trim('\u200e', '\u200f');
         foreach (var label in OrderedLabels)
         {
             if (!trimmed.StartsWith(label, StringComparison.OrdinalIgnoreCase) || trimmed.Length == label.Length ||
                 trimmed[label.Length] is not (' ' or ':' or '：' or '\t')) continue;
-            return (Labels[label], trimmed[label.Length..].TrimStart(' ', ':', '：', '\t'));
+            return (Labels[label], trimmed[label.Length..].TrimStart(' ', ':', '：', '\t'), trimmed[..label.Length]);
         }
         return null;
     }
@@ -186,7 +190,7 @@ static partial class ReceiptFields
             var parsed = LabelOf(line.Text);
             if (parsed is not null && line.Source == "qr" && (line.Text.Contains("://") || line.Text.Contains('\n')))
                 parsed = null;
-            var (label, raw) = parsed ?? (line.Source == "printed" ? "unlabelled" : line.Source, line.Text);
+            var (label, raw, rawLabel) = parsed ?? (line.Source == "printed" ? "unlabelled" : line.Source, line.Text, null);
             var obscured = line.Obscured || line.Source == "printed" && crop.HasColoredInk(line.Bounds);
             var normalized = obscured || line.Confidence is < 75 ? null : Normalize(label, raw);
 
@@ -195,7 +199,7 @@ static partial class ReceiptFields
                 foreach (var other in printed.Where(x => x.Bounds.Overlaps(line.Bounds)))
                     if (LabelOf(other.Text) is { } overlap) uncertain.Add(overlap.Label);
             if (obscured || (parsed is not null && normalized is null)) uncertain.Add(label);
-            evidence.Add(new(label, raw, normalized, line.Bounds, line.Method, line.Confidence, 1, line.Source));
+            evidence.Add(new(label, raw, normalized, line.Bounds, line.Method, line.Confidence, 1, line.Source, rawLabel));
         }
 
         foreach (var group in evidence.Where(x => fields.ContainsKey(x.Label)).GroupBy(x => x.Label))
@@ -218,7 +222,7 @@ static partial class ReceiptFields
         fields["unit"] = amountField is null ? null : Unit(Money().Match(Ascii(amountField.Raw)).Groups["u"].Value);
         return new(id, page, region, corners, rotation, crop.Width, crop.Height, evidence.ToArray(), fields,
             uncertain.Order().ToArray(), fields["bank"], fields["template"], fields["status"],
-            ToLong(fields["amount"]), ToLong(fields["fee"]), fields["depositor"]);
+            ToLong(fields["amount"]), ToLong(fields["fee"]), fields["depositor"], crop.RegionDigest(), crop.Similarity());
     }
 
     private static string? Normalize(string label, string raw)
@@ -235,8 +239,10 @@ static partial class ReceiptFields
             return ToLong(amount) is long value && value <= long.MaxValue / factor ?
                 (value * factor).ToString(CultureInfo.InvariantCulture) : null;
         }
-        if (label is "tracking" or "reference" or "transaction" or "form" or "request")
-            return Digits().IsMatch(ascii) ? ascii : null;
+        // Preserve the observed identifier for S17. Only an approved mapping can accept it.
+        if (label is "tracking" or "reference" or "transaction")
+            return ascii.Contains('…') || ascii.Contains("...", StringComparison.Ordinal) ? null : ascii;
+        if (label is "form" or "request") return Digits().IsMatch(ascii) ? ascii : null;
         if (label == "time")
             return TimeOnly.TryParseExact(ascii, ["HH:mm", "HH:mm:ss"], CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out _) ? ascii : null;

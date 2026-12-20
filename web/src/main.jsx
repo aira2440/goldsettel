@@ -557,7 +557,18 @@ function AllocationProposal({requestId,method,busy,post}) {
 }
 const reviewFields = {bank:'بانک',method:'روش انتقال',amount:'مبلغ (ریال)',destination:'مقصد',
   date:'تاریخ بانک (میلادی)',time:'ساعت بانک (تهران)',tracking:'شماره پیگیری',depositor:'نام واریزکننده'};
+const matchFields = { status:'وضعیت بانک',reference:'شماره مرجع بانک',transaction:'شناسهٔ تراکنش',
+  formKind:'نوع فرم',template:'نسخهٔ فرم',instruction:'شمارهٔ دستور',accountOwner:'نام صاحب حساب' };
 const reviewLabels = {
+  matched:'تطبیق‌شده', duplicate_payment:'نسخهٔ تکراری پرداخت',
+  successful:'موفق', pending_credited:'پایا یا ساتنا در انتظار', pending:'در انتظار', failed:'ناموفق',
+  matching_disabled:'تطبیق متوقف است', evidence_required:'خوانش اصل فیش لازم است',
+  incomplete:'مدرک کامل نیست', invalid_payment_fields:'فیلدهای پرداخت معتبر نیستند',
+  bank_status:'وضعیت بانک واجد شرایط نیست', allocation_required:'سهم معتبر پیدا نشد',
+  ambiguous_allocation:'بیش از یک سهم پیدا شد', claim_evidence_changed:'مدرک پرداخت ثبت‌شده تغییر کرده است',
+  possible_duplicate:'احتمال تکرار؛ نیازمند بررسی', legacy_duplicate_review:'احتمال تکرار با سابقهٔ قبلی',
+  day_closed:'روز تسویه بسته است', identifier:'شناسهٔ معتبر',
+
   open:'در صف', unreadable:'ناخوانا یا ناقص', readable:'خوانا', late:'ارسال دیرهنگام',
   cross_day_hold:'توقف در مرز ۱۸:۰۰', after_cutoff_review:'پرداخت بعد از مرز زمانی',
   post_close_extra:'مازاد پس از بستن روز', over_share:'بیش از سهم دستور', bank_date_conflict:'تاریخ بانک نیازمند بررسی',
@@ -721,10 +732,11 @@ function ReviewQueue({headers,state,initialMessage,download}) {
   const [busy,setBusy] = useState(false);
   const loaded = useRef(0);
   const cropRequest = useRef(0);
-  const [crop,setCrop] = useState(null);
+  const [crops,setCrops] = useState([]);
   const item = items.find(row=>reviewKey(row)===selected) ??
     (!selected && initialMessage ? items.find(row=>row.messageId===initialMessage) : null);
   const source = state.messages.find(row=>row.id===item?.messageId);
+  const comparison = item?.match?.comparison;
 
   async function load(query, signal) {
     const id = ++loaded.current;
@@ -747,19 +759,22 @@ function ReviewQueue({headers,state,initialMessage,download}) {
   },[filter]);
 
   useEffect(()=>{
-    setCrop(null);
+    setCrops([]);
     return ()=>{++cropRequest.current;};
-  },[item?.messageId,item?.slipId,item?.version]);
-  useEffect(()=>()=>{if(crop) URL.revokeObjectURL(crop);},[crop]);
+  },[item?.messageId,item?.slipId,item?.version,comparison?.messageId,comparison?.slipId,comparison?.version]);
+  useEffect(()=>()=>{crops.forEach(crop=>URL.revokeObjectURL(crop));},[crops]);
 
   async function preview() {
     const request = ++cropRequest.current;
     try {
-      const args=new URLSearchParams({slipId:item.slipId,version:item.version});
-      const result=await fetch('/api/review/queue/'+item.messageId+'/crop?'+args,{headers,cache:'no-store'});
-      if(!result.ok) throw new Error('برش این نسخه در دسترس نیست.');
-      const blob=await result.blob();
-      if(request===cropRequest.current) setCrop(URL.createObjectURL(blob));
+      const regions = comparison?.cropAvailable ? [item,comparison] : [item];
+      const blobs=await Promise.all(regions.map(async region=>{
+        const args=new URLSearchParams({slipId:region.slipId,version:region.version});
+        const result=await fetch('/api/review/queue/'+region.messageId+'/crop?'+args,{headers,cache:'no-store'});
+        if(!result.ok) throw new Error('برش این نسخه در دسترس نیست.');
+        return result.blob();
+      }));
+      if(request===cropRequest.current) setCrops(blobs.map(blob=>URL.createObjectURL(blob)));
     } catch(problem) {if(request===cropRequest.current) setError(problem.message);}
   }
 
@@ -826,14 +841,28 @@ function ReviewQueue({headers,state,initialMessage,download}) {
         {source?.text && <pre dir="auto">{source.text}</pre>}
         {source?.raw && <pre dir="auto">{source.raw}</pre>}
         {source?.file && <Button onClick={()=>download(item.messageId)}>دریافت اصل پیوست</Button>}
-        {item.slipId!=='original' && <Button onClick={preview}>نمایش تصویر برش</Button>}
-        {crop && <img src={crop} alt="تصویر ناحیهٔ فیش" style={{maxWidth:'100%'}}/>}
+        {item.slipId!=='original' && <Button onClick={preview}>{comparison?.cropAvailable ? 'مقایسهٔ تصویر فیش‌ها' : 'نمایش تصویر برش'}</Button>}
+        {crops.length > 0 && <div className="form-grid">{crops.map((crop,index)=>
+          <img key={crop} src={crop} alt={index===0 ? 'تصویر ناحیهٔ فیش' : 'تصویر ناحیهٔ فیش مقایسه'} style={{maxWidth:'100%'}}/>)}</div>}
+        {item.match && <div>
+          <p>وضعیت بانک {reviewLabel(item.match.bankStatus)} · وصول مستقل بانک {reviewLabel(item.match.collectionStatus)}</p>
+          {item.match.paymentId && <p>شناسهٔ پرداخت <bdi>{item.match.paymentId}</bdi></p>}
+          {item.match.reasons.length > 0 && <ul>{item.match.reasons.map(reason=>
+            <li key={reason}>{timingReasons[reason]??reviewLabel(reason)}</li>)}</ul>}
+          {item.match.missing.length > 0 && <p>مدرک لازم برای {item.match.missing.map(field=>reviewFields[field]??matchFields[field]??reviewLabel(field)).join('، ')}</p>}
+          {comparison && <Table head={['مدرک','بانک','مبلغ (ریال)','روز بانک','شناسه']}>
+            {[[item.messageId,item.bank,item.amountIrr,item.day,item.match.identifier],
+              [comparison.messageId,comparison.bank,comparison.amountIrr,comparison.day,comparison.tracking]]
+              .map(([id,bank,amount,day,identifier],index)=><tr key={index}><td>فیش {fa.format(id)}</td>
+                <td>{bank??'—'}</td><td><bdi>{amount??'—'}</bdi></td><td><bdi>{day??'—'}</bdi></td><td><bdi>{identifier??'—'}</bdi></td></tr>)}
+          </Table>}
+        </div>}
         {source?.receiptReadings?.length>0 && <ReceiptDetails readings={source.receiptReadings}/>}
         <p>نام در اصل <bdi>{item.originalDepositor??'نامشخص'}</bdi> · نام فعلی <bdi>{item.depositor??'نامشخص'}</bdi></p>
         <p>تأیید انسانی {item.depositorApproval ? <><bdi>{item.depositorApproval.actor}</bdi> · {currentTime(item.depositorApproval.at)} · {item.depositorApproval.source}</> : 'ثبت نشده'}</p>
-        <p>{reviewLabel(item.substitute?.label ?? null)==='—' ? 'پیگیری' : reviewLabel(item.substitute.label)} <bdi>{item.tracking??'نامشخص'}</bdi></p>
+        <p>{item.match?.identifierLabel ?? (item.substitute ? reviewLabel(item.substitute.label) : 'پیگیری')} <bdi>{item.tracking??'نامشخص'}</bdi></p>
         {Object.keys(item.fields).length>0 && <Table head={['فیلد','مقدار دستی','منبع']}>{Object.entries(item.fields).map(([field,entry])=>
-          <tr key={field}><td>{reviewFields[field]}</td><td><bdi>{entry.value}</bdi></td><td>{entry.source}</td></tr>)}</Table>}
+          <tr key={field}><td>{reviewFields[field]??matchFields[field]}</td><td><bdi>{entry.value}</bdi></td><td>{entry.source}</td></tr>)}</Table>}
         {item.history.length>0 && <details><summary>سابقهٔ بررسی و واگذاری</summary>
           <Table head={['عملیات','پیش از تغییر','پس از تغییر','منبع','دلیل','عامل','زمان']}>
             {item.history.map(event=><tr key={event.version}><td>{reviewLabel(event.action)} {reviewFields[event.field]}</td>
@@ -846,8 +875,9 @@ function ReviewQueue({headers,state,initialMessage,download}) {
           <form className="entryform" onSubmit={submit('save_field')}>
             <h4>اصلاح یک فیلد</h4>
             <div className="form-grid">
-              <label>فیلد<select name="field">{Object.entries(reviewFields).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+              <label>فیلد<select name="field">{Object.entries(item.match ? {...reviewFields,...matchFields} : reviewFields).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
               <label>مقدار<input name="value" required maxLength={500}/></label>
+              {item.match && <label>برچسب اصل شناسه<input name="label" maxLength={100}/></label>}
               <label>منبع مدرک<input name="source" required maxLength={500}/></label>
               <label>دلیل اصلاح<input name="reason" required maxLength={500}/></label>
             </div><Button type="submit" disabled={busy}>ذخیره اصلاح</Button>
@@ -858,7 +888,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
             <label>دلیل تأیید نام<input name="reason" required maxLength={500}/></label>
             <Button type="submit" disabled={busy}>تأیید صریح نام واریزکننده</Button>
           </form>}
-          {(!item.tracking || item.substitute) && <details><summary>مرجع جایگزین برای همین فیش</summary>
+          {(item.match || !item.tracking || item.substitute) && <details><summary>مرجع جایگزین برای همین فیش</summary>
             <form onSubmit={submit('approve_substitute')}>
               <label>برچسب اصل<select name="label"><option value="bank_reference">شماره مرجع بانک</option><option value="transaction_id">شناسه تراکنش</option></select></label>
               <label>مقدار کامل<input name="value" required maxLength={500}/></label>
@@ -870,9 +900,10 @@ function ReviewQueue({headers,state,initialMessage,download}) {
           <form className="entryform" onSubmit={submit('recheck')}>
             <label>دستور مرتبط<select name="orderId" defaultValue={item.orderId??''}>
               <option value="">هنوز پیوند ندارد</option>
-              {state.orders.filter(order=>!order.quarantined && !order.evidenceChanged && order.payer===item.customer && (
-                item.group==='0' ? order.payerChat==null : String(order.payerChat)===item.group))
-                .map(order=><option key={order.id} value={order.id}>GS-{order.id}</option>)}
+              {(item.match ? [...new Set([...(item.matchInstructions??item.match.candidates),item.orderId].filter(Boolean))] :
+                state.orders.filter(order=>!order.quarantined && !order.evidenceChanged && order.payer===item.customer && (
+                  item.group==='0' ? order.payerChat==null : String(order.payerChat)===item.group)).map(order=>order.id))
+                .map(id=><option key={id} value={id}>GS-{id}</option>)}
             </select></label>
             <label>دلیل اجرای دوباره کنترل‌ها<input name="reason" required maxLength={500}/></label>
             <Button primary type="submit" disabled={busy||!item.canSubmit}>ثبت بررسی و اجرای مجدد کنترل‌ها</Button>

@@ -50,6 +50,53 @@ sealed class ReceiptRaster(int width, int height, byte[] rgb)
         return result;
     }
 
+    internal string RegionDigest() => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encode()));
+
+    internal ulong?[] Similarity()
+    {
+        // Compare both the whole slip and overlapping windows. A cropped re-upload can
+        // resemble a window even when its whole-image shape is different.
+        ReceiptBox[] windows = [Bounds,
+            new(0, 0, Width * 3 / 4, Height * 3 / 4),
+            new(Width / 4, 0, Width - Width / 4, Height * 3 / 4),
+            new(0, Height / 4, Width * 3 / 4, Height - Height / 4),
+            new(Width / 4, Height / 4, Width - Width / 4, Height - Height / 4)];
+        return windows.Select(Fingerprint).ToArray();
+    }
+
+    private ulong? Fingerprint(ReceiptBox area)
+    {
+        if (area.Width < 18 || area.Height < 16) return null;
+        var hash = 0UL;
+        var strong = 0;
+        for (var y = 0; y < 8; y++)
+        {
+            var previous = Average(0, y);
+            for (var x = 1; x < 9; x++)
+            {
+                var current = Average(x, y);
+                if (Math.Abs(previous - current) >= 8) strong++;
+                hash = (hash << 1) | (previous > current ? 1UL : 0UL);
+                previous = current;
+            }
+        }
+        var bits = System.Numerics.BitOperations.PopCount(hash);
+        return strong >= 8 && bits is >= 8 and <= 56 ? hash : null;
+
+        int Average(int x, int y)
+        {
+            var beginX = area.X + x * area.Width / 9;
+            var endX = area.X + (x + 1) * area.Width / 9;
+            var beginY = area.Y + y * area.Height / 8;
+            var endY = area.Y + (y + 1) * area.Height / 8;
+            var sum = 0;
+            for (var row = beginY; row < endY; row++)
+                for (var col = beginX; col < endX; col++)
+                    sum += Luma((row * Width + col) * 3);
+            return sum / ((endY - beginY) * (endX - beginX));
+        }
+    }
+
     internal byte[] Bitmap()
     {
         const int offset = 54;

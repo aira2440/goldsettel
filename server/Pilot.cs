@@ -44,6 +44,7 @@ sealed record PilotState
     public List<DayNotice> DayNotices { get; init; } = [];
     public List<DateOnly> ReminderDays { get; init; } = [];
     public List<TimingCase> TimingCases { get; init; } = [];
+    public List<PaymentClaim> PaymentClaims { get; init; } = [];
     public List<ExtraLedgerItem> ExtraLedger { get; init; } = [];
     public List<Order> Orders { get; init; } = [];
     public List<Entry> Entries { get; init; } = [];
@@ -77,6 +78,8 @@ sealed partial class Pilot : IDisposable
     public Pilot(PilotSettings settings, TimeProvider? clock = null, IKimiaBalances? balances = null)
     {
         settings.ValidateStaff();
+        matching = settings.PaymentMatching;
+        trackingPatterns = CompileTrackingRules(matching);
         settlementDays = settings.SettlementDays;
         managerSettings = settings.ManagerPolicy;
         allocationEnabled = settings.AllocationEnabled;
@@ -343,6 +346,7 @@ sealed partial class Pilot : IDisposable
         lock (gate)
         {
             var copy = Clone(state);
+            copy.PaymentClaims.Clear();
             for (var index = 0; index < copy.Orders.Count; index++)
             {
                 var order = copy.Orders[index];

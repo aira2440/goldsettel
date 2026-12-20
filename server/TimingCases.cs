@@ -108,7 +108,7 @@ sealed partial class Pilot
         if (!DepositorConfirmed(review, slip))
             throw new PilotException("نام واریزکننده باید با مدرک و تأیید صریح بررسی شود.");
         if (review.Status != "reviewed_pending_validation" || !SubmittedFieldsPresent(review, slip) ||
-            Tracking(review, slip) is null || BankDay(review, slip) is null || BankTime(review, slip) is null ||
+            (matching.Enabled ? slip is null || EffectiveIdentifier(review, slip) is null : Tracking(review, slip) is null) || BankDay(review, slip) is null || BankTime(review, slip) is null ||
             item.HeldIrr is not long amount || ReceiptAmount(review, slip) != amount ||
             (review.OrderId ?? row.OrderId) != item.OrderId)
             throw new PilotException("بازبینی کامل فیش و دستور مرتبط برای پیشنهاد اعتبار الزامی است.");

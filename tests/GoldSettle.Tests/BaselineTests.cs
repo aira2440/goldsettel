@@ -490,7 +490,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         private PilotSettings settings;
         public string DataPath => settings.DataPath;
-        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false, SettlementDaySettings? settlementDays = null)
+        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false, SettlementDaySettings? settlementDays = null, PaymentMatchingSettings? paymentMatching = null)
         {
             Directory.CreateDirectory(root);
             settings = new PilotSettings
@@ -498,6 +498,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                 DataPath = Path.Combine(root, "store"),
                 Staff = [OwnerAccount, .. additionalStaff ?? []],
                 ReviewQueue = reviewPolicy ?? new(),
+                PaymentMatching = paymentMatching ?? new(),
                 ReceiveApprovalsEnabled = receiveApprovals,
                 AllocationEnabled = allocationEnabled,
                 InstructionDispatchEnabled = instructionDispatchEnabled,
