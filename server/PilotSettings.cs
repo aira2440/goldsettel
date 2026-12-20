@@ -16,6 +16,7 @@ internal sealed record PilotSettings
     public bool ReceiveApprovalsEnabled { get; init; }
     public Dictionary<string, string> ReceiveBanks { get; init; } = new(StringComparer.Ordinal);
     public ManagerPolicySettings ManagerPolicy { get; init; } = new();
+    public SettlementDaySettings SettlementDays { get; init; } = new();
     public ReviewPolicy ReviewQueue { get; init; } = new();
     public OcrSettings Ocr { get; init; } = new();
 
@@ -111,6 +112,9 @@ internal sealed record PilotSettings
             Staff.Select(account => account.TelegramId).Distinct().Count() != Staff.Length ||
             Staff.Count(account => account.Role == StaffRole.Owner) > 1)
             throw new PilotException("پیکربندی هویت کارکنان معتبر نیست.");
+        if (SettlementDays is null || SettlementDays.ReminderAt >= TehranClock.Cutoff ||
+            SettlementDays.AutomaticCloseDays?.Contains(default) == true)
+            throw new PilotException("زمان یادآوری باید پیش از ۱۸ تهران باشد و روزهای بستن باید تاریخ معتبر صریح داشته باشند.");
         if (ReviewQueue is null || ReviewQueue.Enabled && (ReviewQueue.LeaseSeconds <= 0 ||
             ReviewQueue.Capacity is null || ReviewQueue.Capacity.Count == 0 ||
             ReviewQueue.Capacity.Any(limit => limit.Value <= 0 ||

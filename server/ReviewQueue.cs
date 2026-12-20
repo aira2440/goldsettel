@@ -19,7 +19,8 @@ sealed record ReviewItem(int MessageId, string Group, string Customer, string Sl
     bool CanEdit, string Status, string Readability, string Timing, string Booking, string Collection, DateTimeOffset? Deadline,
     string? Bank, string? AmountIrr, DateOnly? Day, string? OriginalDepositor, string? Depositor, string? Tracking,
     bool CanSubmit, IReadOnlyDictionary<string, ReviewField> Fields, ReviewApproval? DepositorApproval,
-    SubstituteApproval? Substitute, ReviewAudit[] History, string[] TransferTargets, int? OrderId, DateTimeOffset? FollowUpAt);
+    SubstituteApproval? Substitute, ReviewAudit[] History, string[] TransferTargets, int? OrderId, DateTimeOffset? FollowUpAt,
+    TimingAssessment? TimingEvidence = null);
 sealed class ReviewConflict : Exception;
 
 sealed partial class Pilot
@@ -134,22 +135,24 @@ sealed partial class Pilot
         TimeOnly.TryParseExact(Field(item, slip, "time"), ["HH:mm", "HH:mm:ss"], CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var time) ? time : null;
 
-    private static readonly TimeZoneInfo ReviewZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tehran");
-
-    private static string Timing(Incoming row, ReviewCase item, Slip? slip, DateTimeOffset? deadline)
+    private static string TimingLabel(string reason) => reason switch
     {
-        if (BankTime(item, slip) is not { } time || deadline is null) return "unknown";
-        if (time == new TimeOnly(18, 0)) return "cross_day_hold";
-        if (time > new TimeOnly(18, 0)) return "after_cutoff_review";
-        if (row.Mode != "sample" && row.SentAt >= deadline) return "late";
-        return "before_cutoff";
-    }
+        "OrdinaryEligible" => "before_cutoff",
+        "BoundaryPending" or "BoundaryPrecision" => "cross_day_hold",
+        "LateSubmission" => "late",
+        "AfterCutoffReview" => "after_cutoff_review",
+        "PostCloseExtra" => "post_close_extra",
+        "OverShare" => "over_share",
+        "BankDateConflict" => "bank_date_conflict",
+        "LegacyExtra" => "legacy_extra",
+        _ => "unknown"
+    };
 
     private ReviewItem ReviewView(StaffAccount actor, Incoming row, Slip? slip, ReviewCase item, DateTimeOffset now, bool capacity)
     {
         var day = BankDay(item, slip);
-        var cutoff = day?.ToDateTime(new(18, 0));
-        DateTimeOffset? deadline = cutoff is { } due ? new(due, ReviewZone.GetUtcOffset(due)) : null;
+        var timing = ReviewTiming(row, item, slip);
+        DateTimeOffset? deadline = timing.Due is { } due ? TehranClock.At(due, TehranClock.Cutoff) : null;
         var active = ActiveClaim(item, now);
         var mine = active && item.Owner == actor.TelegramId;
         var canEdit = reviewPolicy.Enabled && mine;
@@ -161,12 +164,12 @@ sealed partial class Pilot
             reviewPolicy.Enabled && !active && capacity && item.Status != "rejected", canEdit, item.Status,
             slip is null || slip.Uncertain.Length > 0 || string.IsNullOrWhiteSpace(slip.Fields.GetValueOrDefault("tracking")) ?
                 "unreadable" : "readable",
-            Timing(row, item, slip, deadline), "not_booked", "unknown", deadline, Field(item, slip, "bank"), Field(item, slip, "amount"),
+            TimingLabel(timing.Reason), "not_booked", "unknown", deadline, Field(item, slip, "bank"), Field(item, slip, "amount"),
             day, slip?.Depositor, Field(item, slip, "depositor"), tracking,
             canEdit && item.Status != "reviewed_pending_validation" && tracking is { Length: > 0 } &&
             DepositorConfirmed(item, slip) && SubmittedFieldsPresent(item, slip) && day is not null && BankTime(item, slip) is not null,
             item.Fields, item.Depositor,
-            item.Substitute, item.History, targets, item.OrderId ?? row.OrderId, item.FollowUpAt);
+            item.Substitute, item.History, targets, item.OrderId ?? row.OrderId, item.FollowUpAt, timing);
     }
 
     private static string Required(string? text, string label, int limit = 500) =>
@@ -290,9 +293,13 @@ sealed partial class Pilot
                 StoreUnits.Id(actor.TelegramId), now, version);
             var saved = item with { Version = version, History = [..item.History, audit] };
             var prior = row.Reviews ?? [];
-            SaveSecurity(() => state.Messages[row.Id - 1] = row with { Reviews =
-                [..prior.Where(x => x.SlipId != saved.SlipId || x.SourceRevision != saved.SourceRevision ||
-                    x.ReadingVersion != saved.ReadingVersion), saved] });
+            SaveSecurity(() =>
+            {
+                state.Messages[row.Id - 1] = row with { Reviews =
+                    [..prior.Where(x => x.SlipId != saved.SlipId || x.SourceRevision != saved.SourceRevision ||
+                        x.ReadingVersion != saved.ReadingVersion), saved] };
+                if (action is "save_field" or "recheck") RecordTiming(row, saved, selected.Slip);
+            });
             return ReviewView(actor, row, selected.Slip, saved, now, HasReviewCapacity(actor, now));
         }
     }

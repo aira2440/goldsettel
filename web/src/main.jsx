@@ -166,8 +166,8 @@ function App() {
   const orderTotal = state.orders.reduce((sum,item) => sum + Number(item.instructionStatus==='cancelled' ? 0 : item.allocationToman ?? item.amount), 0);
   const customerCodes = data.customerCodes ?? ["12","21"];
   const paid = state.orders.reduce((sum,item) => sum + item.paid, 0);
-  const actions = {inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
-  if (data.role==='accountant') {delete actions.reviews;delete actions.requests;}
+  const actions = {inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
+  if (data.role==='accountant') {delete actions.reviews;delete actions.requests;delete actions.settlement;}
   if (data.role && data.role!=='owner') {delete actions.groups;delete actions.activity;}
   const openRow = id => {setTab('inbox');setSelected(id);setError('');setNotice('');};
   const canOwn = !data.role || data.role==='owner';
@@ -277,6 +277,7 @@ function App() {
             </form></article>)}</div>
           {link && <p className="note">برای مشتری {link.customer}، با حساب مالک این فرمان را در گفت‌وگوی خصوصی با ربات بفرستید. کد پنج دقیقه اعتبار دارد.<br/><bdi><code>/bind {link.code}</code></bdi></p>}
         </div></section>}
+      {tab==='settlement' && <SettlementDay headers={headers} post={post} busy={busy} openRow={openRow}/>}
       {tab==='reviews' && <ReviewQueue headers={headers} state={state} initialMessage={selected} download={download}/>}
       {tab==='activity' && <section className="panel"><div className="panel-head"><h2>سابقه ارسال و دریافت</h2></div>
         {state.activity.length ? <Table head={['زمان تهران','عملیات','شناسه گروه','شناسه پیام','نتیجه']}>
@@ -552,7 +553,8 @@ const reviewFields = {bank:'بانک',method:'روش انتقال',amount:'مب�
 const reviewLabels = {
   open:'در صف', unreadable:'ناخوانا یا ناقص', readable:'خوانا', late:'ارسال دیرهنگام',
   cross_day_hold:'توقف در مرز ۱۸:۰۰', after_cutoff_review:'پرداخت بعد از مرز زمانی',
-  before_cutoff:'پرداخت قبل از مرز زمانی', unknown:'نامشخص', not_booked:'ثبت مالی نشده',
+  post_close_extra:'مازاد پس از بستن روز', over_share:'بیش از سهم دستور', bank_date_conflict:'تاریخ بانک نیازمند بررسی',
+  legacy_extra:'سابقهٔ اضافه‌واریزی', before_cutoff:'پرداخت قبل از مرز زمانی', unknown:'نامشخص', not_booked:'ثبت مالی نشده',
   rejected:'رد شد', reviewed_pending_validation:'بررسی‌شده، در انتظار اعتبارسنجی',
   evidence_requested:'مدرک درخواست شده', escalated:'ارجاع شده', follow_up:'نیازمند پیگیری',
   bank_reference:'شماره مرجع بانک', transaction_id:'شناسه تراکنش', claim:'برداشت از صف',
@@ -562,6 +564,78 @@ const reviewLabels = {
 };
 const reviewLabel = key => reviewLabels[key] ?? key ?? '—';
 const reviewKey = item => JSON.stringify([item.messageId,item.slipId]);
+
+const timingReasons = {
+  BoundaryPending:'پرداخت در ۱۸:۰۰:۰۰', BoundaryPrecision:'دقت زمان بانک برای تعیین مرز کافی نیست',
+  UnknownTime:'زمان بانک نامشخص', PostCloseExtra:'مازاد پس از بستن روز', AfterCutoffReview:'پرداخت پس از مرز زمانی',
+  LateSubmission:'ارسال دیرهنگام', OverShare:'بیش از سهم دستور', BankDateConflict:'تاریخ بانک نیازمند بررسی'
+};
+function SettlementDay({headers,post,busy,openRow}) {
+  const [view,setView] = useState(null);
+  const [error,setError] = useState('');
+  const [refresh,setRefresh] = useState(0);
+  useEffect(()=>{
+    const request = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch('/api/settlement-day',{headers,cache:'no-store',signal:request.signal});
+        if (!response.ok) throw new Error('خواندن وضعیت بستن روز ممکن نیست.');
+        const value = await response.json();
+        if (!request.signal.aborted) {setView(value);setError('');}
+      } catch (problem) {
+        if (!request.signal.aborted) setError(problem.message);
+      }
+    }
+    void load();
+    const timer = setInterval(load,5000);
+    return ()=>{clearInterval(timer);request.abort();};
+  },[headers.Authorization,refresh]);
+
+  return <section className="panel">
+    <div className="panel-head"><h2>بستن روز و موارد زمانی</h2></div>
+    <div className="padded">
+      {error && <p className="error" role="alert">{error}</p>}
+      {view?.canClose && <>
+        <p>برای تعطیلات، روز تسویه را با مسئول عملیات بررسی کنید.</p>
+        <form className="entryform" onSubmit={event=>{
+          event.preventDefault();
+          const fields = Object.fromEntries(new FormData(event.currentTarget));
+          void post('settlement-day/close',fields,'بستن روز ثبت شد.',()=>setRefresh(value=>value+1));
+        }}>
+          <div className="form-grid">
+            <label>روز تسویهٔ تهران (میلادی)<input name="day" type="date" defaultValue={view.today} max={view.today} required/></label>
+            <label>ارجاع یا دلیل بستن<input name="evidence" required maxLength={500}/></label>
+          </div>
+          <Button type="submit" disabled={busy}>بستن روز</Button>
+        </form>
+        {view.closedDays.map(day=><details key={day.day}>
+          <summary><bdi>{day.day}</bdi> · بسته‌شده در {currentTime(day.closedAt)} · {fa.format(day.outstanding.length)} دستور دارای مانده</summary>
+          <p>{day.evidence}</p>
+          <ul>{day.outstanding.map(order=><li key={order.orderId}><bdi>GS-{order.orderId}</bdi> · {fa.format(BigInt(order.outstandingIrr))} ریال</li>)}</ul>
+          <ul>{view.notices.filter(notice=>notice.day===day.day).map((notice,index)=>
+            <li key={index}>{notice.kind==='close'?'اعلان بستن':'یادآوری'} · {label(notice.status)}</li>)}</ul>
+        </details>)}
+      </>}
+      {view && (view.cases.length>0 ? <Table head={['مدرک','علت توقف','روز اصلی','زمان بانک','زمان ارسال','زمان دریافت','زمان بستن','مبلغ نگه‌داشته']}>
+        {view.cases.map(item=><tr key={item.id}>
+          <td><Button onClick={()=>openRow(item.messageId)}>فیش {fa.format(item.messageId)}</Button></td>
+          <td>{timingReasons[item.timing.reason] ?? 'نیازمند بررسی'}</td>
+          <td><bdi>{item.timing.due??'—'}</bdi></td>
+          <td><bdi>{[item.timing.bankDay,item.timing.bankTime?.slice(0,item.timing.precision==='minute'?5:8)].filter(Boolean).join(' ') || '—'}</bdi></td>
+          <td>{currentTime(item.timing.sentAt)}</td><td>{currentTime(item.timing.ingestedAt)}</td><td>{currentTime(item.timing.closedAt)}</td>
+          <td>{item.heldIrr ? fa.format(BigInt(item.heldIrr))+' ریال' : 'نامشخص'}</td>
+        </tr>)}
+      </Table> : <p className="empty">مورد زمانی ثبت نشده است.</p>)}
+      {view?.extraLedger.length>0 && <details>
+        <summary>دفتر مازاد پس از بستن روز</summary>
+        <Table head={['پرونده','مبلغ ریالی']}>
+          {view.extraLedger.map(entry=><tr key={entry.caseId}><td><bdi>{entry.caseId}</bdi></td>
+            <td>{entry.amountIrr ? fa.format(BigInt(entry.amountIrr)) : 'نامشخص'}</td></tr>)}
+        </Table>
+      </details>}
+    </div>
+  </section>;
+}
 
 function ReviewQueue({headers,state,initialMessage,download}) {
   const [items,setItems] = useState([]);
@@ -651,7 +725,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
           <label>مبلغ، ریال<input name="amountIrr" inputMode="numeric"/></label>
           <label>تاریخ بانک<input name="day" type="date"/></label>
           <label>علت یا وضعیت<select name="cause"><option value="">همه</option>
-            {['unreadable','late','cross_day_hold','after_cutoff_review','evidence_requested','escalated','follow_up','reviewed_pending_validation','rejected']
+            {['unreadable','late','cross_day_hold','after_cutoff_review','post_close_extra','over_share','bank_date_conflict','evidence_requested','escalated','follow_up','reviewed_pending_validation','rejected']
               .map(value=><option key={value} value={value}>{reviewLabel(value)}</option>)}
           </select></label>
           <label>شناسهٔ مسئول یا بدون مسئول<input name="owner" placeholder="unassigned"/></label>

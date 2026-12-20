@@ -8,7 +8,7 @@ using Npgsql;
 // DTO is a compatibility projection. All changes to a projection commit together.
 internal sealed class RuntimeStore : IDisposable
 {
-    internal const int CurrentSchemaVersion = 6;
+    internal const int CurrentSchemaVersion = 7;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly NpgsqlConnection session;
     private readonly string connection;
@@ -122,6 +122,11 @@ internal sealed class RuntimeStore : IDisposable
             ReceiveRequests = projection?.ReceiveRequests ?? [],
             Policies = projection?.Policies ?? [],
             Allocations = projection?.Allocations ?? [],
+            DayClosures = projection?.DayClosures ?? [],
+            DayNotices = projection?.DayNotices ?? [],
+            ReminderDays = projection?.ReminderDays ?? [],
+            TimingCases = projection?.TimingCases ?? [],
+            ExtraLedger = projection?.ExtraLedger ?? [],
             Groups = projection?.Groups ?? db.Channels.AsNoTracking().ToList().Select(x => new Group(x.CustomerId, Number(x.Id), x.Title, members.Where(m => m.ChannelId == x.Id).Select(m => Number(m.UserId)).ToList())).OrderBy(x => x.Customer).ToList(),
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => StoreUnits.ReadOrder(x, Decode<Order>(x.Evidence))).ToList(),
@@ -176,7 +181,8 @@ internal sealed class RuntimeStore : IDisposable
                     Quarantined = x.Quarantined, Status = x.Quarantined ? "held" : x.Cancellation!.NoticeStatus });
             var summaries = state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId,
                 Quarantined = x.Quarantined, Status = x.Quarantined ? "held" : x.Delivery });
-            Upsert(db, db.Outbox, instructions.Concat(notices).Concat(summaries), x => x.BusinessKey);
+            var dayNotices = state.DayNotices.Select(x => new StoreOutbox { BusinessKey = x.Key, Status = x.Status });
+            Upsert(db, db.Outbox, instructions.Concat(notices).Concat(summaries).Concat(dayNotices), x => x.BusinessKey);
             Upsert(db, db.Revisions, state.Revisions.Select(x => new StoreRevision { InboxId = x.InboxId, Revision = x.Revision, UpdateId = x.UpdateId, Evidence = x.Evidence }), x => (x.InboxId, x.Revision));
             if (updateId is long update && state.Bot is long bot)
             {
@@ -188,7 +194,8 @@ internal sealed class RuntimeStore : IDisposable
             }
             checkpoint.BotId = state.Bot is long b ? Id(b) : null;
             checkpoint.MediaProjection = Encode(state.MediaReferences);
-            checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations));
+            checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations,
+                state.DayClosures, state.DayNotices, state.ReminderDays, state.TimingCases, state.ExtraLedger));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();

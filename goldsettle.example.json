@@ -17,6 +17,11 @@
   "allocationCustomers": [],
   "receiveApprovalsEnabled": false,
   "receiveBanks": {},
+  "settlementDays": {
+    "reminderAt": null,
+    "automaticCloseDays": [],
+    "notify": false
+  },
   "reviewQueue": {
     "enabled": false,
     "leaseSeconds": 0,

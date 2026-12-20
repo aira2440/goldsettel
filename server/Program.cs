@@ -69,6 +69,7 @@ builder.Services.AddSingleton(provider =>
     return new ReceiptReader(ocr, tools, tools);
 });
 builder.Services.AddHostedService<Worker>();
+builder.Services.AddHostedService<SettlementScheduleWorker>();
 var app = builder.Build();
 app.Use(async (context, next) =>
 {
@@ -254,6 +255,13 @@ app.MapPost("/api/order/{id:int}/cancellation", (int id, InstructionCancellation
     pilot.ChangeInstructionCancellation(Actor(context), id, input)).WithMetadata(ownerSensitive);
 var queueReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator);
 var queueSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator);
+app.MapGet("/api/settlement-day", (HttpContext context, Pilot pilot) =>
+    pilot.SettlementDayView(Actor(context))).WithMetadata(queueReaders);
+app.MapPost("/api/settlement-day/close", (CloseDayInput input, HttpContext context, Pilot pilot) =>
+{
+    var closure = pilot.CloseSettlementDay(Actor(context), input);
+    return new { closure.Day, closure.ClosedAt };
+}).WithMetadata(ownerSensitive);
 app.MapGet("/api/review/queue", ([AsParameters] ReviewFilter filter, HttpContext context, Pilot pilot) =>
     pilot.Queue(Actor(context), filter)).WithMetadata(queueReaders);
 app.MapPost("/api/review/queue/{id:int}", (int id, ReviewCommand command, HttpContext context, Pilot pilot) =>

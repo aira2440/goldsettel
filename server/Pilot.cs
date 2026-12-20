@@ -40,6 +40,11 @@ sealed record PilotState
     public List<ReceiveRequest> ReceiveRequests { get; init; } = [];
     public List<ManagerPolicy> Policies { get; init; } = [];
     public List<AllocationReservation> Allocations { get; init; } = [];
+    public List<DayClosure> DayClosures { get; init; } = [];
+    public List<DayNotice> DayNotices { get; init; } = [];
+    public List<DateOnly> ReminderDays { get; init; } = [];
+    public List<TimingCase> TimingCases { get; init; } = [];
+    public List<ExtraLedgerItem> ExtraLedger { get; init; } = [];
     public List<Order> Orders { get; init; } = [];
     public List<Entry> Entries { get; init; } = [];
     public List<Activity> Activity { get; init; } = [];
@@ -54,7 +59,6 @@ sealed partial class Pilot : IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly string[] Customers = ["12", "21"];
-    private static readonly TimeSpan Tehran = TimeSpan.FromMinutes(210);
     private readonly object gate = new();
     private readonly Dictionary<string, LinkChallenge> links = new(StringComparer.Ordinal);
     private readonly long? configuredOwner;
@@ -69,11 +73,11 @@ sealed partial class Pilot : IDisposable
     private readonly FileStream writerLease;
     internal string? OwnerCode { get; private set; }
     internal string DataPath { get; }
-    internal static string Today => DateTimeOffset.UtcNow.ToOffset(Tehran).ToString("yyyy-MM-dd");
 
     public Pilot(PilotSettings settings, TimeProvider? clock = null, IKimiaBalances? balances = null)
     {
         settings.ValidateStaff();
+        settlementDays = settings.SettlementDays;
         managerSettings = settings.ManagerPolicy;
         allocationEnabled = settings.AllocationEnabled;
         instructionDispatchEnabled = settings.InstructionDispatchEnabled;
@@ -126,6 +130,9 @@ sealed partial class Pilot : IDisposable
             }
             if (state.Owner is null && configuredOwner is not null) OwnerCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
             // A restart cannot prove an operation in flight was delivered.
+            for (var index = 0; index < state.DayNotices.Count; index++)
+                if (state.DayNotices[index].Status == "sending")
+                    state.DayNotices[index] = state.DayNotices[index] with { Status = "unknown" };
             for (int i = 0; i < state.Orders.Count; i++)
             {
                 var order = state.Orders[i];
@@ -362,6 +369,12 @@ sealed partial class Pilot : IDisposable
             var orders = copy.Orders.Select(order => order.Id).ToHashSet();
             copy.Entries.RemoveAll(entry => !evidence.Contains(entry.MessageId) || !orders.Contains(entry.OrderId));
             copy.Messages.RemoveAll(row => !CanRead(actor, row));
+            copy.DayClosures.Clear();
+            copy.DayNotices.Clear();
+            copy.ReminderDays.Clear();
+            copy.TimingCases.RemoveAll(item => !evidence.Contains(item.MessageId));
+            var caseIds = copy.TimingCases.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+            copy.ExtraLedger.RemoveAll(item => !caseIds.Contains(item.CaseId));
             copy.Groups.Clear();
             copy.Activity.Clear();
             copy.Owner = null;
@@ -666,7 +679,7 @@ sealed partial class Pilot : IDisposable
             var index = state.Messages.FindIndex(x => x.Id == id);
             var item = state.Messages[index];
             var duplicate = digest is not null && state.Messages.Any(x => x.Id != id && x.Digest == digest);
-            var status = duplicate ? "duplicate" : intent == "ordinary" &&
+            var status = item.Status == "extra" ? "extra" : duplicate ? "duplicate" : intent == "ordinary" &&
                 (item.Status == "ignored" || item.Status == "received" && item.Hint is null) ? "ignored" : "review";
             var proposals = item.Proposals ?? [];
             state.Messages[index] = item with { Intent = intent, Hint = item.Status == "received" && item.Hint is not null && item.Failure is null ? item.Hint + " " + hint : hint,
@@ -680,10 +693,20 @@ sealed partial class Pilot : IDisposable
             var pending = pendingIndex >= 0 ? state.PendingTelegram[pendingIndex] : null;
             if (pendingIndex >= 0) state.PendingTelegram.RemoveAt(pendingIndex);
             Log("analysis", item.ChatId, item.MessageId, status);
-            try { Save(); }
+            var timingCases = state.TimingCases.ToArray();
+            var extra = state.ExtraLedger.ToArray();
+            try
+            {
+                RecordReceiptTiming(state.Messages[index]);
+                Save();
+            }
             catch
             {
                 if (relational is not null) throw;
+                state.TimingCases.Clear();
+                state.TimingCases.AddRange(timingCases);
+                state.ExtraLedger.Clear();
+                state.ExtraLedger.AddRange(extra);
                 state.Messages[index] = item;
                 if (pending is not null) state.PendingTelegram.Insert(pendingIndex, pending);
                 state.Activity.RemoveAt(state.Activity.Count - 1);
@@ -728,6 +751,7 @@ sealed partial class Pilot : IDisposable
             SaveSecurity(() =>
             {
                 state.Messages[row.Id - 1] = row with { ReceiptReadings = versions };
+                RecordReceiptTiming(state.Messages[row.Id - 1]);
                 Log("receipt_analysis", row.ChatId, row.MessageId, reading.Outcome);
             });
             return versions[^1];

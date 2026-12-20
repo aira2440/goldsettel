@@ -212,7 +212,8 @@ internal static class LegacyStage
         db.Outbox.AddRange(state.Orders.Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}", OrderId = x.Id, Quarantined = true, Status = "held" })
             .Concat(state.Orders.Where(x => x.Cancellation is { NoticeStatus: not "unneeded" })
                 .Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}:cancel", OrderId = x.Id, Quarantined = true, Status = "held" }))
-            .Concat(state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId, Quarantined = true, Status = "held" })));
+            .Concat(state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId, Quarantined = true, Status = "held" }))
+            .Concat(state.DayNotices.Select(x => new StoreOutbox { BusinessKey = x.Key, Quarantined = true, Status = "held" })));
         // The old cursor does not prove which update IDs were observed. Never fabricate them.
         if (state.TelegramEnvelopes.Count > 0)
         {
@@ -226,7 +227,10 @@ internal static class LegacyStage
             reservedIrr = state.Orders.Sum(x => x.StoredAmountIrr), paidIrr = state.Orders.Sum(x => StoreUnits.ToIrr(x.Paid)) });
         db.Checkpoints.Add(new() { SchemaVersion = RuntimeStore.CurrentSchemaVersion, SourceSha256 = hash, AttachmentLinksSha256 = linksHash, Counts = counts,
             MediaProjection = Encode(state.MediaReferences),
-            SecurityProjection = JsonSerializer.Serialize(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations), Json),
+            SecurityProjection = JsonSerializer.Serialize(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations,
+                state.DayClosures, state.DayNotices.Select(x =>
+                    x.Status is "queued" or "sending" ? x with { Status = "held" } : x).ToList(),
+                state.ReminderDays, state.TimingCases, state.ExtraLedger), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();

@@ -61,7 +61,7 @@ sealed partial class Pilot
 
         var now = clock.GetUtcNow();
         var (_, due) = EffectiveRequestPolicies(new(order.Receiver, request.Revisions[^1].Due, request.Id), now);
-        return due == reservation.Due && TimeZoneInfo.ConvertTime(now, AllocationZone).DateTime < due.ToDateTime(AllocationCutoff) &&
+        return due == reservation.Due && !Closed(due) && now < TehranClock.At(due, TehranClock.Cutoff) &&
             request.Accounts[^1] is { Complete: true, Bank: not null, ActualOwner: not null };
     }
 

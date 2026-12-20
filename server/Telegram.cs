@@ -261,7 +261,9 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
         {
             try
             {
-                if (!await pilot.DispatchNextInstruction(telegram.SendInstruction, ct)) await Task.Delay(300, ct);
+                var instruction = await pilot.DispatchNextInstruction(telegram.SendInstruction, ct);
+                var dayNotice = await pilot.DispatchDayNotice(telegram.SendInstruction, ct);
+                if (!instruction && !dayNotice) await Task.Delay(300, ct);
             }
             catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or JsonException or
                 FormatException or System.Security.Cryptography.CryptographicException)

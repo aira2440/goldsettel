@@ -358,7 +358,7 @@ public sealed partial class BaselineTests
             Assert.Equal(InstructionAmount, InstructionShare(restarted).ReleasedIrr);
             Assert.Single(restarted.Snapshot().Activity, row => row.Kind == "instruction_cancellation" && row.Outcome == "cancelled");
             using var db = new StoreDb(store.Connection);
-            Assert.Equal(6, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(RuntimeStore.CurrentSchemaVersion, db.Checkpoints.Single().SchemaVersion);
             Assert.Equal(InstructionAmount, Assert.Single(db.Orders).AmountIrr);
             Assert.Equal(new[] { "cancelled", "confirmed" }, db.Outbox.OrderBy(item => item.BusinessKey).Select(item => item.Status));
             Assert.Equal(0, db.Entries.Count());

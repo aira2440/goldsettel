@@ -16,8 +16,6 @@ sealed record AllocationReservation(Guid PlanId, Guid Key, long Actor, int Reque
 
 sealed partial class Pilot
 {
-    private static readonly TimeZoneInfo AllocationZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tehran");
-    private static readonly TimeOnly AllocationCutoff = new(18, 0);
     private readonly Dictionary<int, AllocationPlan> allocationPlans = [];
     private readonly bool allocationEnabled;
     private readonly HashSet<string> configuredCustomers;
@@ -93,8 +91,7 @@ sealed partial class Pilot
         if (hold is not null) return Unavailable(hold.Reason);
         if (basis.Payers.Count(binding => binding.Customer == payer.Customer) != 1)
             return Unavailable("ambiguous_destination");
-        var localNow = TimeZoneInfo.ConvertTime(now, AllocationZone).DateTime;
-        if (localNow >= due.ToDateTime(AllocationCutoff)) return Unavailable("deadline");
+        if (Closed(due) || now >= TehranClock.At(due, TehranClock.Cutoff)) return Unavailable("deadline");
         if (snapshot is null || snapshot.Due.TehranDate != due) return Unavailable("snapshot_" + reading.Status);
         if (!SnapshotFresh(snapshot, now)) return Unavailable("snapshot_stale");
         if (snapshot.CashIrr is null) return Unavailable("balance_unknown");
