@@ -8,7 +8,7 @@ using Npgsql;
 // DTO is a compatibility projection. All changes to a projection commit together.
 internal sealed class RuntimeStore : IDisposable
 {
-    internal const int CurrentSchemaVersion = 12;
+    internal const int CurrentSchemaVersion = 13;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly NpgsqlConnection session;
     private readonly string connection;
@@ -119,6 +119,11 @@ internal sealed class RuntimeStore : IDisposable
         {
             Owner = check.OwnerId is null ? null : Number(check.OwnerId), Bot = check.BotId is null ? null : Number(check.BotId), Offset = Number(check.Cursor),
             Bindings = projection?.Bindings ?? [],
+            CustomerProfiles = projection?.CustomerProfiles ?? [],
+            CustomerChanges = projection?.CustomerChanges ?? [],
+            Representatives = projection?.Representatives ?? [],
+            Discoveries = projection?.Discoveries ?? [],
+            RepresentativeChanges = projection?.RepresentativeChanges ?? [],
             ReceiveRequests = projection?.ReceiveRequests ?? [],
             Policies = projection?.Policies ?? [],
             Allocations = projection?.Allocations ?? [],
@@ -161,7 +166,7 @@ internal sealed class RuntimeStore : IDisposable
             using var db = Db(); using var tx = db.Database.BeginTransaction();
             var checkpoint = db.Checkpoints.Single();
             if (checkpoint.Stage != "active") throw new InvalidOperationException("Not active.");
-            var customers = state.Groups.Select(x => x.Customer).Concat(state.Messages.Select(x => x.Customer)).Concat(state.Orders.SelectMany(x => new[] { x.Payer, x.Receiver })).Distinct(StringComparer.Ordinal);
+            var customers = state.CustomerProfiles.Select(x => x.KimiaCode).Concat(state.Groups.Select(x => x.Customer)).Concat(state.Messages.Select(x => x.Customer)).Concat(state.Orders.SelectMany(x => new[] { x.Payer, x.Receiver })).Distinct(StringComparer.Ordinal);
             Upsert(db, db.Customers, customers.Select(x => new StoreCustomer { Id = x }), x => x.Id);
             Upsert(db, db.Channels, state.Groups.Select(x => new StoreChannel { Id = Id(x.ChatId), CustomerId = x.Customer, Title = x.Title }), x => x.Id);
             Upsert(db, db.Members, state.Groups.SelectMany(x => x.Members.Select(m => new StoreMember { ChannelId = Id(x.ChatId), UserId = Id(m) })), x => (x.ChannelId, x.UserId, x.Version), removeMissing: true);
@@ -199,7 +204,7 @@ internal sealed class RuntimeStore : IDisposable
             checkpoint.BotId = state.Bot is long b ? Id(b) : null;
             checkpoint.MediaProjection = Encode(state.MediaReferences);
             checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations,
-                state.DayClosures, state.DayNotices, state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports));
+                state.DayClosures, state.DayNotices, state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports, state.CustomerProfiles, state.CustomerChanges, state.Representatives, state.Discoveries, state.RepresentativeChanges));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();

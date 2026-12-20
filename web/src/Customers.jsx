@@ -1,0 +1,132 @@
+import React, {useEffect, useRef, useState} from 'react';
+
+const statuses={ACTIVE:'فعال',INACTIVE:'غیرفعال',BLOCKED:'مسدود'};
+const types={Individual:'حقیقی',Organization:'حقوقی'};
+const empty={kimiaCode:'',type:'Individual',firstName:'',lastName:'',organizationName:'',displayName:'',mobile:'',telegramUserId:'',telegramUsername:''};
+const time=value=>value?new Date(value).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'}):'—';
+const localDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran',dateStyle:'short'}).format(new Date());
+const tabs=['اطلاعات مشتری','گروه‌های تلگرام','نمایندگان مجاز','مانده حساب','تاریخچه عملیات','سوابق تغییرات'];
+const steps=['اطلاعات پایه','اطلاعات ارتباطی','اتصال گروه تلگرام','نمایندگان مجاز','بررسی و تأیید'];
+const fieldDefs={kimiaCode:'کد کیمیا',firstName:'نام',lastName:'نام خانوادگی',organizationName:'نام سازمان',displayName:'نام نمایشی',mobile:'موبایل اصلی',telegramUserId:'شناسه عددی تلگرام مشتری',telegramUsername:'نام کاربری تلگرام (اختیاری)'};
+const ltr=new Set(['kimiaCode','mobile','telegramUserId','telegramUsername']);
+function Field({name,value,onChange,disabled=false}) {
+  return <label>{fieldDefs[name]}<input name={name} dir={ltr.has(name)?'ltr':undefined} value={value??''} onChange={e=>onChange(name,e.target.value)} disabled={disabled}/></label>
+}
+function DataTable({heads,children}) {return <div className="table"><table><thead><tr>{heads.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>}
+function Badge({status}) {return <span className={'tag '+(status==='ACTIVE'?'green':status==='BLOCKED'?'amber':'')}>{statuses[status]??status}</span>}
+function Tabs({items,selected,change}) {return <div className="cm-tabs" role="tablist">{items.map((item,i)=><button role="tab" aria-selected={selected===i} key={item} onClick={()=>change(i)}>{item}</button>)}</div>}
+export default function Customers({headers,onChange,telegram}) {
+  const [list,setList]=useState(null), [search,setSearch]=useState(''), [status,setStatus]=useState(''), [type,setType]=useState(''), [page,setPage]=useState(1);
+  const [selected,setSelected]=useState(null), [tab,setTab]=useState(0), [mode,setMode]=useState('list'), [draft,setDraft]=useState(empty), [step,setStep]=useState(0);
+  const [error,setError]=useState(''), [notice,setNotice]=useState(''), [busy,setBusy]=useState(false), [refresh,setRefresh]=useState(0);
+  const [groups,setGroups]=useState(null), [link,setLink]=useState(null), [remaining,setRemaining]=useState(0);
+  const [reps,setReps]=useState(null), [history,setHistory]=useState(null), [balances,setBalances]=useState(null);
+  const [due,setDue]=useState(localDay), [historyPage,setHistoryPage]=useState(1), [kind,setKind]=useState(''), [from,setFrom]=useState(''), [to,setTo]=useState(''), [historyStatus,setHistoryStatus]=useState('');
+  const [discovery,setDiscovery]=useState(null);
+  const creationKey=useRef(null);
+  const path=selected?'customers/'+selected.id:'customers';
+  async function api(url, method='GET', body) {
+    const response=await fetch('/api/'+url,{method,headers:{...headers,...(body===undefined?{}:{'Content-Type':'application/json'})},cache:'no-store',...(body===undefined?{}:{body:JSON.stringify(body)})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(result.error??(response.status===403?'عملیات به تأیید مستقل و دسترسی مجاز نیاز دارد.':'عملیات انجام نشد.'));
+    return result;
+  }
+  async function action(fn,success) {
+    setBusy(true);setError('');setNotice('');
+    try {await fn();if(success)setNotice(success);}
+    catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
+  useEffect(()=>{
+    let alive=true;setList(null);
+    const query=new URLSearchParams({search,status,type,page,pageSize:15});
+    const timer=setTimeout(()=>api('customers?'+query).then(v=>alive&&setList(v)).catch(e=>alive&&setError(e.message)),180);
+    return()=>{alive=false;clearTimeout(timer);};
+  },[search,status,type,page,refresh]);
+  useEffect(()=>{
+    if(!selected)return;
+    let alive=true;
+    const fetchData=async()=>{
+      try{
+        const profile=await api(path);
+        if(!alive)return;
+        setSelected(profile);
+        if(tab===1){const data=await api(path+'/groups');if(alive)setGroups(data);}
+        if(tab===2){const [data,groupData]=await Promise.all([api(path+'/representatives'),api(path+'/groups')]);if(alive){setReps(data);setGroups(groupData);}}
+        if(tab===3){const data=await api(path+'/balances?due='+due);if(alive)setBalances(data);}
+        if(tab===4||tab===5){const query=new URLSearchParams({page:historyPage,pageSize:20,kind:tab===5?'audit':kind,status:historyStatus});if(from)query.set('from',from);if(to)query.set('to',to);const data=await api(path+'/history?'+query);if(alive)setHistory(data);}
+      }catch(e){if(alive)setError(e.message);}
+    };
+    void fetchData();
+    const timer=tab===1?setInterval(fetchData,3500):null;
+    return()=>{alive=false;if(timer)clearInterval(timer);};
+  },[selected?.id,tab,refresh,due,historyPage,kind,from,to,historyStatus]);
+  useEffect(()=>{
+    if(!link)return;
+    const tick=()=>setRemaining(Math.max(0,Math.ceil((link.expires-Date.now())/1000)));
+    tick();const timer=setInterval(tick,1000);return()=>clearInterval(timer);
+  },[link]);
+  useEffect(()=>{
+    if(!discovery||discovery.state==='confirmed')return;
+    let alive=true;
+    const timer=setInterval(()=>api(path+'/groups/discovery/'+discovery.id).then(value=>{if(alive)setDiscovery(old=>({...old,...value,command:old?.command}));}).catch(e=>alive&&setError(e.message)),2500);
+    return()=>{alive=false;clearInterval(timer);};
+  },[discovery?.id,discovery?.state,path]);
+  const change=(name,value)=>setDraft(old=>({...old,[name]:value}));
+  const choose=(customer,nextTab=0)=>{setSelected(customer);setMode('details');setTab(nextTab);setError('');setNotice('');setGroups(null);setReps(null);setHistory(null);setBalances(null);setLink(null);setDiscovery(null);setHistoryPage(1);};
+  const reload=()=>{setRefresh(x=>x+1);onChange?.();};
+  function begin(customer=null){setDraft(customer?{...empty,...customer,type:customer.type??"Individual"}:empty);setMode(customer?'edit':'create');setStep(0);setError('');setNotice('');creationKey.current=crypto.randomUUID();}
+  function validate(stage){
+    if(stage===0&&(!draft.kimiaCode.trim()||(draft.type==='Individual'?!(draft.firstName?.trim()&&draft.lastName?.trim()):!draft.organizationName?.trim())))throw new Error('کد کیمیا و نام کامل مشتری یا سازمان را وارد کنید.');
+    if(stage===1&&!draft.mobile?.trim())throw new Error('شماره موبایل را وارد کنید.');
+  }
+  function save(){return action(async()=>{
+    validate(0);validate(1);
+    const body=Object.fromEntries(Object.keys(empty).map(k=>[k,draft[k]]));
+    const data=await api(mode==='edit'?path:'customers',mode==='edit'?'PUT':'POST',{...body,expectedVersion:mode==='edit'?draft.version:null,key:mode==='create'?creationKey.current:null});
+    choose(data);reload();
+  },'پروفایل مشتری ذخیره شد. اتصال گروه و نمایندگان اختیاری هستند.');}
+  const manual=e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action(async()=>{
+    const result=await api(path+'/groups/link','POST',{chatId:String(f.get('chatId')??'')});
+    setLink({code:result.code,expires:Date.now()+1000*(result.expiresIn??300)});
+  },'کد اتصال در گفت‌وگوی خصوصی مالک قابل استفاده است.');}
+  function beginDiscovery(){void action(async()=>{setDiscovery(await api(path+'/groups/discovery','POST',{}));},'فرمان شناسایی گروه آماده شد.')}
+  const confirmDiscovery=()=>action(async()=>{await api(path+'/groups/discovery/'+discovery.id+'/confirm','POST',{});setDiscovery(null);reload();},'گروه تأیید و متصل شد.');
+  const copy=async value=>{try{await navigator.clipboard.writeText(value);setNotice('فرمان کپی شد.');}catch{setError('کپی خودکار ممکن نیست؛ فرمان را انتخاب و کپی کنید.');}};
+  const changeStatus=e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action(async()=>{const result=await api(path+'/status','POST',{status:f.get('status'),reason:f.get('reason'),expectedVersion:selected.version});setSelected(result);reload();},'وضعیت به‌روز شد.');};
+  const registerRep=e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action(async()=>{await api(path+'/representatives','POST',{fullName:f.get('fullName'),mobile:f.get('mobile'),telegramUserId:f.get('telegramUserId'),groups:f.getAll('groups')});reload();},'نماینده ثبت شد؛ دسترسی نیازمند تأیید مستقل است.');};
+  const repAction=(r,grant)=>action(async()=>{await api(path+'/representatives/'+r.id+(grant?'/grant':'/revoke'),'POST',{expectedVersion:r.version});reload();},grant?'دسترسی نماینده تأیید شد.':'دسترسی نماینده لغو شد.');
+  return <section className="panel cm" aria-label="مدیریت مشتریان">
+    <div className="panel-head"><div><h2>{mode==='list'?'مدیریت مشتریان':mode==='create'?'ثبت مشتری جدید':mode==='edit'?'ویرایش مشتری':selected?.displayName??'مشتری '+selected?.kimiaCode}</h2><p>{mode==='list'?'پرونده محرمانه و اتصال مشتریان کیمیا':'اطلاعات محلی؛ تأیید کیمیا فقط با شواهد معتبر'}</p></div>
+      {mode==='list'?<button className="primary" onClick={()=>begin()}>ثبت مشتری جدید</button>:<button onClick={()=>{setMode('list');setSelected(null);setError('');setNotice('');}}>بازگشت به فهرست</button>}</div>
+    <div className="padded">
+      {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="note" role="status">{notice}</p>}
+      {mode==='list'&&<>
+        <div className="cm-filters"><label>جستجو<input value={search} placeholder="کد، نام، موبایل، شناسه تلگرام" onChange={e=>{setSearch(e.target.value);setPage(1);}}/></label><label>وضعیت<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">همه</option>{Object.entries(statuses).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label><label>نوع مشتری<select value={type} onChange={e=>{setType(e.target.value);setPage(1);}}><option value="">همه</option>{Object.entries(types).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label></div>
+        {!list?<p className="empty" role="status">در حال خواندن مشتریان…</p>:list.items.length===0?<p className="empty">مشتری یافت نشد.</p>:<DataTable heads={['کد کیمیا','نام مشتری','موبایل','نوع','وضعیت','گروه‌ها','نمایندگان','مانده','آخرین فعالیت','عملیات']}>{list.items.map(c=><tr key={c.id}><td><bdi>{c.kimiaCode}</bdi></td><td className="cm-name">{c.displayName??'نیازمند تکمیل'}{c.requiresCompletion&&<small>پروفایل ناقص</small>}</td><td><bdi>{c.mobile??'—'}</bdi></td><td>{types[c.type]??'ثبت نشده'}</td><td><Badge status={c.status}/></td><td>{c.groupCount}</td><td>{c.representativeCount}</td><td>استعلام لازم است</td><td>{time(c.lastActivity)}</td><td><div className="cm-actions"><button onClick={()=>choose(c)}>مشاهده جزئیات</button><button onClick={()=>{choose(c);begin(c);}}>ویرایش</button><button onClick={()=>choose(c,1)}>اتصال گروه تلگرام</button><button onClick={()=>choose(c)}>تغییر وضعیت</button></div></td></tr>)}</DataTable>}
+        {list&&<div className="cm-actions"><button disabled={page<=1} onClick={()=>setPage(page-1)}>قبلی</button><span>صفحه {page} · {list.total} مشتری</span><button disabled={page*list.pageSize>=list.total} onClick={()=>setPage(page+1)}>بعدی</button></div>}
+      </>}
+      {(mode==='create'||mode==='edit')&&<>
+        {mode==='create'&&<Tabs items={steps} selected={step} change={i=>{if(i<=step)setStep(i);}}/>}
+        <form noValidate onSubmit={e=>{e.preventDefault();if(mode==='edit'||step===4)void save();else try{validate(step);setStep(x=>x+1);setError('');}catch(e){setError(e.message);}}}>
+          {(mode==='edit'||step===0)&&<div className="form-grid">{['kimiaCode'].map(name=><Field key={name} name={name} value={draft[name]} onChange={change} disabled={mode==='edit'}/>)}<label>نوع مشتری<select value={draft.type??'Individual'} onChange={e=>change('type',e.target.value)}>{Object.entries(types).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>{(draft.type==='Organization'?['organizationName','firstName','lastName','displayName']:['firstName','lastName','displayName']).map(name=><Field key={name} name={name} value={draft[name]} onChange={change}/>)}</div>}
+          {(mode==='edit'||step===1)&&<div className="form-grid">{['mobile','telegramUserId','telegramUsername'].map(name=><Field key={name} name={name} value={draft[name]} onChange={change}/>)}</div>}
+          {mode==='create'&&step===2&&<p className="note">اختیاری — پس از ثبت پروفایل از جزئیات مشتری گروه تلگرام را متصل کنید.</p>}
+          {mode==='create'&&step===3&&<p className="note">اختیاری — پس از ثبت پروفایل، نمایندگان را ثبت و دسترسی آنها را جداگانه تأیید کنید.</p>}
+          {mode==='create'&&step===4&&<div className="two"><div><h3>اطلاعات پایه</h3><p><bdi>{draft.kimiaCode}</bdi> · {types[draft.type]}</p><p>{draft.displayName||draft.organizationName||draft.firstName+' '+draft.lastName}</p></div><div><h3>اطلاعات ارتباطی</h3><p><bdi>{draft.mobile}</bdi></p><p>اتصال گروه و نمایندگان: تکمیل نشده</p></div></div>}
+          <div className="cm-actions">{mode==='create'&&step>0&&<button type="button" onClick={()=>setStep(x=>x-1)}>مرحله قبل</button>}<button className="primary" disabled={busy} type="submit">{mode==='edit'||step===4?'ذخیره پروفایل':'مرحله بعد'}</button>{mode==='create'&&step>1&&step<4&&<button type="button" disabled={busy} onClick={save}>ذخیره پروفایل بدون تلگرام</button>}</div>
+        </form>
+      </>}
+      {mode==='details'&&selected&&<>
+        <div className="cm-profile-summary"><Badge status={selected.status}/><span>کد کیمیا: <bdi>{selected.kimiaCode}</bdi></span><span>{selected.requiresCompletion?'پروفایل نیازمند تکمیل':'پروفایل محلی ثبت شده'}</span><span>تأیید کیمیا: {selected.kimiaVerification==='verified'?'تأیید شده':selected.kimiaVerification==='failed'?'ناموفق':'در دسترس نیست'}</span></div>
+        <Tabs items={tabs} selected={tab} change={i=>{setTab(i);setHistoryPage(1);setError('');}}/>
+        {tab===0&&<><dl className="cm-profile">{Object.keys(fieldDefs).map(k=><div key={k}><dt>{fieldDefs[k]}</dt><dd dir={ltr.has(k)?'ltr':undefined}>{selected[k]??'ثبت نشده'}</dd></div>)}</dl><button onClick={()=>begin(selected)}>ویرایش اطلاعات</button><form className="entryform" noValidate onSubmit={changeStatus}><h3>تغییر وضعیت</h3><div className="form-grid"><label>وضعیت جدید<select name="status" defaultValue={selected.status} key={selected.status}>{Object.entries(statuses).map(([v,n])=><option value={v} key={v}>{n}</option>)}</select></label><label>دلیل<input name="reason" placeholder="برای مسدودی یا رفع مسدودی الزامی"/></label></div><button disabled={busy}>ثبت تغییر وضعیت</button><small>اقدام حساس؛ تأیید مستقل لازم است.</small></form></>}
+        {tab===1&&<><div className="two"><div><h3>اتصال با شناسه گروه</h3><form noValidate onSubmit={manual}><label>شناسه عددی گروه<input name="chatId" dir="ltr" placeholder="-..."/></label><button className="primary" disabled={busy||selected.status!=='ACTIVE'}>ساخت کد اتصال</button></form>{link&&<div className="note"><p>فرمان را فقط در گفت‌وگوی خصوصی ربات با حساب مالک بفرستید.</p><code dir="ltr">/bind {link.code}</code><p>اعتبار: {remaining} ثانیه</p><button disabled={!remaining} onClick={()=>copy('/bind '+link.code)}>کپی فرمان</button></div>}</div><div><h3>شناسایی گروه با تلگرام</h3><p>مالک فرمان شناسایی را در گروه مقصد ارسال و سپس در پنل تأیید می‌کند.</p>{telegram==='offline'&&<p className="note">تلگرام آفلاین است؛ اتصال ربات و مجوز دریافت پیام‌ها را بررسی کنید.</p>}<button disabled={busy||selected.status!=='ACTIVE'||telegram==='offline'} onClick={beginDiscovery}>اتصال گروه جدید</button>{discovery&&<div className="note"><code dir="ltr">{discovery.command}</code><p>انقضا: {time(discovery.expires)}</p><button onClick={()=>copy(discovery.command)}>کپی فرمان شناسایی</button>{discovery.state==='observed'&&<><p>{discovery.title} · <bdi>{discovery.maskedChatId}</bdi></p><button className="primary" onClick={confirmDiscovery}>تأیید اتصال گروه</button></>}{discovery.state==='expired'&&<p>کد منقضی شد؛ دوباره شروع کنید.</p>}</div>}</div></div>
+          <h3 className="cm-section-title">سوابق اتصال گروه</h3>{groups===null?<p className="empty">در حال خواندن…</p>:groups.length===0?<p className="empty">گروهی متصل نشده است.</p>:<DataTable heads={['گروه','شناسه','نسخه','اتصال','لغو','عملیات']}>{groups.map(g=><tr key={g.chatId+':'+g.version}><td>{g.title||'گروه تلگرام'}</td><td><bdi>{g.chatId}</bdi></td><td>{g.version}</td><td>{time(g.validFrom)}</td><td>{time(g.revokedAt)}</td><td>{!g.revokedAt&&<button disabled={busy} onClick={()=>action(async()=>{await api(path+'/groups/revoke','POST',{chatId:g.chatId});reload();},'اتصال لغو شد.')}>لغو اتصال</button>}</td></tr>)}</DataTable>}</>}
+        {tab===2&&<><form className="entryform" noValidate onSubmit={registerRep}><h3>ثبت نماینده جدید</h3><div className="form-grid"><label>نام کامل<input name="fullName"/></label><label>موبایل<input name="mobile" dir="ltr"/></label><label>شناسه عددی تلگرام<input name="telegramUserId" dir="ltr"/></label></div><label>گروه‌های مجاز<select name="groups" multiple size="3">{(groups??[]).filter(g=>!g.revokedAt).map(g=><option key={g.chatId} value={g.chatId}>{g.title||g.chatId}</option>)}</select></label><button disabled={busy}>ثبت نماینده</button></form>{reps===null?<p className="empty">در حال خواندن…</p>:reps.length===0?<p className="empty">نماینده‌ای ثبت نشده است.</p>:<DataTable heads={['نام','موبایل','شناسه','وضعیت','گروه‌ها','عملیات']}>{reps.map(r=><tr key={r.id}><td>{r.fullName??'نیازمند تکمیل'}</td><td><bdi>{r.mobile??'—'}</bdi></td><td><bdi>{r.telegramUserId}</bdi></td><td>{({PENDING:'در انتظار دسترسی',GRANTED:'مجاز',REVOKED:'لغو شده'})[r.status]}</td><td><bdi>{r.groups.join('، ')}</bdi></td><td>{r.status!=='REVOKED'&&<button disabled={busy} onClick={()=>repAction(r,r.status==='PENDING')}>{r.status==='PENDING'?'تأیید دسترسی':'لغو دسترسی'}</button>}</td></tr>)}</DataTable>}</>}
+        {tab===3&&<><label>تاریخ سررسید<input type="date" dir="ltr" value={due} onChange={e=>{setDue(e.target.value);setBalances(null);}}/></label>{balances?<><p className="note">{balances.source} · {balances.status==='fresh'?'به‌روز':balances.status==='stale'?'کهنه':'داده در دسترس نیست'}</p><dl className="cm-profile">{Object.entries({cashIrr:'مانده نقدی کیمیا',reservedIrr:'رزرو ثبت‌شده',availableIrr:'مبلغ قابل تخصیص',receivableIrr:'طلب',payableIrr:'بدهی',pendingIrr:'پرداخت در انتظار',verifiedIrr:'پرداخت ثبت‌شده (ناخالص)',correctedIrr:'اصلاح تأییدشده',extraIrr:'اضافه پرداخت'}).map(([key,title])=><div key={key}><dt>{title}</dt><dd>{balances[key]==null?'در دسترس نیست':<bdi>{balances[key]} IRR</bdi>}</dd></div>)}</dl><p>آخرین همگام‌سازی: {time(balances.asOf)}</p><small>{balances.localAmountsSource}</small></>:<p className="empty">در حال استعلام مانده…</p>}</>}
+        {(tab===4||tab===5)&&<><div className="cm-filters"><label>از تاریخ<input type="date" value={from} onChange={e=>{setFrom(e.target.value);setHistoryPage(1);}}/></label><label>تا تاریخ<input type="date" value={to} onChange={e=>{setTo(e.target.value);setHistoryPage(1);}}/></label>{tab===4&&<><label>نوع عملیات<select value={kind} onChange={e=>{setKind(e.target.value);setHistoryPage(1);}}><option value="">همه</option>{['audit','group','representative','message','receive','allocation','instruction','review','payment','timing','document','correction'].map(k=><option key={k}>{k}</option>)}</select></label><label>وضعیت<input value={historyStatus} onChange={e=>{setHistoryStatus(e.target.value);setHistoryPage(1);}}/></label></>}</div>{history===null?<p className="empty">در حال خواندن…</p>:!history.items.length?<p className="empty">سابقه‌ای یافت نشد.</p>:<DataTable heads={['زمان','نوع','وضعیت','مرجع','جزئیات']}>{history.items.map((row,i)=><tr key={row.kind+':'+row.id+':'+i}><td>{time(row.at)}</td><td>{row.label}</td><td>{row.status??'—'}</td><td><bdi>{row.id}</bdi></td><td><details><summary>مشاهده سابقه</summary><dl className="cm-record">{Object.entries(row.detail??{}).map(([k,v])=><div key={k}><dt>{k}</dt><dd dir="auto">{v==null?"—":Array.isArray(v)?v.join("، "):String(v)}</dd></div>)}</dl></details></td></tr>)}</DataTable>}{history&&<div className="cm-actions"><button disabled={historyPage<=1} onClick={()=>setHistoryPage(x=>x-1)}>قبلی</button><span>{history.total} سابقه</span><button disabled={historyPage*history.pageSize>=history.total} onClick={()=>setHistoryPage(x=>x+1)}>بعدی</button></div>}</>}
+      </>}
+    </div>
+  </section>;
+}

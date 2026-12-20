@@ -18,7 +18,6 @@ sealed partial class Pilot
 {
     private readonly Dictionary<int, AllocationPlan> allocationPlans = [];
     private readonly bool allocationEnabled;
-    private readonly HashSet<string> configuredCustomers;
     private sealed record AllocationBasis(ReceiveRequest Request, Incoming Source, long Policy, DateOnly Due, string? Method, BindingVersion[] Payers);
     private sealed record AllocationQuote(BindingVersion Binding, KimiaSnapshot? Snapshot, long Free, long Capacity, bool Priority, string Reason);
     private sealed record AllocationPlan(Guid Id, AllocationBasis Basis, AllocationVersions Versions, AllocationShare[] Shares);
@@ -29,6 +28,7 @@ sealed partial class Pilot
         var request = state.ReceiveRequests.FirstOrDefault(row => row.Id == id) ?? throw new ScopeDenied();
         var source = ReceiveSource(actor, request.MessageId);
         if (!allocationEnabled) throw new PilotException("تخصیص متوقف است.");
+        RequireActive(request.IntroducingCustomer);
         var revision = request.Revisions[^1];
         var account = request.Accounts[^1];
         if (request.Status != "approved" || revision.SourceRevision != source.Revision ||
@@ -40,7 +40,7 @@ sealed partial class Pilot
             throw new PilotException("روش پرداخت با محدودیت درخواست سازگار نیست.");
         var (_, due) = EffectiveRequestPolicies(new(request.IntroducingCustomer, revision.Due, id), clock.GetUtcNow());
         var payers = state.Bindings
-            .Where(binding => binding.Customer != request.IntroducingCustomer && Bound(binding.ChatId, binding.Customer, binding.Version))
+            .Where(binding => binding.Customer != request.IntroducingCustomer && CustomerActive(binding.Customer) && Bound(binding.ChatId, binding.Customer, binding.Version))
             .OrderBy(binding => binding.Customer, StringComparer.Ordinal).ToArray();
         return new(request, source, PolicyVersion, due, method, payers);
     }

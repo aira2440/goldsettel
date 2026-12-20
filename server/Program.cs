@@ -83,7 +83,7 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 403;
         return;
     }
-    if (HttpMethods.IsPost(context.Request.Method) &&
+    if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method) &&
         context.Request.Headers.TryGetValue("Origin", out var origin) &&
         origin != panelUrl && origin != localhostOrigin)
     {
@@ -95,7 +95,13 @@ app.Use(async (context, next) =>
     {
         if (context.Response.HasStarted) throw;
         context.Response.StatusCode = 403;
-        await context.Response.WriteAsJsonAsync(new { error = "دسترسی مجاز نیست." });
+        await context.Response.WriteAsJsonAsync(new { error = (context.Request.Path == "/api/link" || context.Request.Path.Value?.EndsWith("/groups/link", StringComparison.Ordinal) == true) ? "دسترسی لازم برای اتصال گروه را ندارید." : "دسترسی مجاز نیست." });
+    }
+    catch (CustomerConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "کد مشتری تکراری است یا نسخه یا کلید درخواست تغییر کرده است. اطلاعات را دوباره بخوانید." });
     }
     catch (ReceiveConflict)
     {
@@ -198,8 +204,47 @@ app.MapPost("/api/policies/preview", (PolicyDraft input, HttpContext context, Pi
     pilot.PreviewPolicy(Actor(context), input)).WithMetadata(new PanelAccess(false, StaffRole.Manager));
 app.MapPost("/api/policies/confirm", (PolicyConfirmation input, HttpContext context, Pilot pilot) =>
     pilot.ConfirmPolicy(Actor(context), input.Preview)).WithMetadata(new PanelAccess(true, StaffRole.Manager));
+app.MapGet("/api/customers", ([AsParameters] CustomerListFilter filter, HttpContext context, Pilot pilot) =>
+    pilot.ListCustomers(Actor(context), filter)).WithMetadata(owner);
+app.MapGet("/api/customers/{id:guid}", (Guid id, HttpContext context, Pilot pilot) =>
+    pilot.GetCustomer(Actor(context), id)).WithMetadata(owner);
+app.MapPost("/api/customers", (CustomerDraft input, HttpContext context, Pilot pilot) =>
+    pilot.CreateCustomer(Actor(context), input)).WithMetadata(owner);
+app.MapPut("/api/customers/{id:guid}", (Guid id, CustomerDraft input, HttpContext context, Pilot pilot) =>
+    pilot.EditCustomer(Actor(context), id, input)).WithMetadata(owner);
+app.MapPost("/api/customers/{id:guid}/status", (Guid id, CustomerStatusInput input, HttpContext context, Pilot pilot) =>
+    pilot.ChangeCustomerStatus(Actor(context), id, input)).WithMetadata(ownerSensitive);
+app.MapGet("/api/customers/{id:guid}/groups", (Guid id, HttpContext context, Pilot pilot) =>
+    pilot.CustomerGroups(Actor(context), id)).WithMetadata(owner);
+app.MapPost("/api/customers/{id:guid}/groups/link", (Guid id, GroupInput input, HttpContext context, Pilot pilot) =>
+    new { code = pilot.CustomerLink(Actor(context), id, input.ChatId), expiresIn = 300 }).WithMetadata(owner);
+app.MapPost("/api/customers/{id:guid}/groups/revoke", (Guid id, GroupInput input, HttpContext context, Pilot pilot) =>
+{
+    pilot.CustomerRevoke(Actor(context), id, input.ChatId);
+    return Results.NoContent();
+}).WithMetadata(ownerSensitive);
+app.MapPost("/api/customers/{id:guid}/groups/discovery", (Guid id, HttpContext context, Pilot pilot, Telegram telegram) =>
+    telegram.Enabled ? pilot.StartDiscovery(Actor(context), id) : throw new PilotException("تلگرام آفلاین است؛ اتصال ربات را بررسی کنید.")).WithMetadata(owner);
+app.MapGet("/api/customers/{id:guid}/groups/discovery/{discoveryId:guid}", (Guid id, Guid discoveryId, HttpContext context, Pilot pilot) =>
+    pilot.ReadDiscovery(Actor(context), id, discoveryId)).WithMetadata(owner);
+app.MapPost("/api/customers/{id:guid}/groups/discovery/{discoveryId:guid}/confirm", (Guid id, Guid discoveryId, HttpContext context, Pilot pilot) =>
+    pilot.ConfirmDiscovery(Actor(context), id, discoveryId)).WithMetadata(owner);
+app.MapGet("/api/customers/{id:guid}/representatives", (Guid id, HttpContext context, Pilot pilot) =>
+    pilot.RepresentativesFor(Actor(context), id)).WithMetadata(owner);
+app.MapPost("/api/customers/{id:guid}/representatives", (Guid id, RepresentativeDraft input, HttpContext context, Pilot pilot) =>
+    pilot.CreateRepresentative(Actor(context), id, input)).WithMetadata(owner);
+app.MapPut("/api/customers/{id:guid}/representatives/{repId:guid}", (Guid id, Guid repId, RepresentativeDraft input, HttpContext context, Pilot pilot) =>
+    pilot.EditRepresentative(Actor(context), id, repId, input)).WithMetadata(ownerSensitive);
+app.MapPost("/api/customers/{id:guid}/representatives/{repId:guid}/grant", (Guid id, Guid repId, RepresentativeCommand input, HttpContext context, Pilot pilot) =>
+    pilot.ChangeRepresentativeAccess(Actor(context), id, repId, input, true)).WithMetadata(ownerSensitive);
+app.MapPost("/api/customers/{id:guid}/representatives/{repId:guid}/revoke", (Guid id, Guid repId, RepresentativeCommand input, HttpContext context, Pilot pilot) =>
+    pilot.ChangeRepresentativeAccess(Actor(context), id, repId, input, false)).WithMetadata(ownerSensitive);
+app.MapGet("/api/customers/{id:guid}/history", (Guid id, [AsParameters] CustomerHistoryFilter filter, HttpContext context, Pilot pilot) =>
+    pilot.CustomerHistory(Actor(context), id, filter)).WithMetadata(owner);
+app.MapGet("/api/customers/{id:guid}/balances", (Guid id, DateOnly due, HttpContext context, Pilot pilot, CancellationToken ct) =>
+    pilot.CustomerBalances(Actor(context), id, due, ct)).WithMetadata(owner);
 app.MapPost("/api/link", (CustomerInput input, HttpContext context, Pilot pilot) =>
-    new { code = pilot.LinkCode(Actor(context), input.Customer, input.ChatId) }).WithMetadata(owner);
+    new { code = pilot.LinkCode(Actor(context), input.Customer, CustomerIdentifiers.GroupId(input.ChatId)) }).WithMetadata(owner);
 app.MapPost("/api/allow", (MemberInput input, HttpContext context, Pilot pilot) =>
     pilot.Allow(Actor(context), input.ChatId, input.UserId, input.Role)).WithMetadata(ownerSensitive);
 app.MapPost("/api/customer-sender", (CustomerSenderInput input, HttpContext context, Pilot pilot) =>
@@ -333,7 +378,8 @@ app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
     })).WithMetadata(reviewSensitive);
 app.Run();
 
-record CustomerInput(string Customer, long ChatId);
+record CustomerInput(string? Customer, JsonElement ChatId);
+record GroupInput(JsonElement ChatId);
 record MemberInput(long ChatId, long UserId, StaffRole? Role);
 record CustomerSenderInput(long ChatId, long UserId, bool Enabled);
 record ManualInput(long ChatId, string Customer, string Source, string? Text, DateTimeOffset SentAt, string? ContentBase64 = null, string? Mime = null);

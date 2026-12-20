@@ -3,7 +3,11 @@ using System.Text.Json;
 
 sealed class PilotException(string message) : Exception(message);
 
-sealed record Group(string Customer, long ChatId, string Title, List<long> Members, Dictionary<long, StaffRole>? Roles = null);
+sealed record Group(string Customer, long ChatId, string Title, List<long> Members, Dictionary<long, StaffRole>? Roles = null)
+{
+    public string ChatIdText => StoreUnits.Id(ChatId);
+    public string[] MemberIds => Members.Select(StoreUnits.Id).ToArray();
+}
 sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string Customer, string Kind,
     string Text, DateTimeOffset SentAt, string Mode, string Status, string? File = null, string? Digest = null,
     int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false, bool Quarantined = false, int Revision = 0, int Binding = 1,
@@ -39,6 +43,11 @@ sealed record PilotState
     public long Offset { get; set; }
     public long? Bot { get; set; }
     public List<BindingVersion> Bindings { get; init; } = [];
+    public List<CustomerProfile> CustomerProfiles { get; init; } = [];
+    public List<CustomerChange> CustomerChanges { get; init; } = [];
+    public List<CustomerRepresentative> Representatives { get; init; } = [];
+    public List<RepresentativeChange> RepresentativeChanges { get; init; } = [];
+    public List<GroupDiscovery> Discoveries { get; init; } = [];
     public List<Group> Groups { get; init; } = [];
     public List<Incoming> Messages { get; init; } = [];
     public List<ReceiveRequest> ReceiveRequests { get; init; } = [];
@@ -93,7 +102,6 @@ sealed partial class Pilot : IDisposable
         managerSettings = settings.ManagerPolicy;
         allocationEnabled = settings.AllocationEnabled;
         instructionDispatchEnabled = settings.InstructionDispatchEnabled;
-        configuredCustomers = Customers.Concat(settings.AllocationCustomers).ToHashSet(StringComparer.Ordinal);
         this.balances = balances;
         this.posting = posting;
         mockPostingEnabled = settings.MockPostingEnabled;
@@ -142,6 +150,8 @@ sealed partial class Pilot : IDisposable
                     Log("group_migrate", group.ChatId, null, $"actor={legacyOwner};version=1");
                 }
             }
+            BootstrapCustomers(Customers.Concat(settings.AllocationCustomers));
+            BootstrapRepresentatives();
             if (state.Owner is null && configuredOwner is not null) OwnerCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
             // A restart cannot prove an operation in flight was delivered.
             for (var index = 0; index < state.DayNotices.Count; index++)
@@ -270,10 +280,16 @@ sealed partial class Pilot : IDisposable
 
     internal string SenderDisposition(long chat, long user)
     {
-        var group = state.Groups.FirstOrDefault(x => x.ChatId == chat);
-        if (staff.Contains(user) || group?.Roles?.ContainsKey(user) == true) return "staff";
-        if (ActiveBinding(chat) is null || group?.Members.Contains(user) != true) return "quarantined";
-        return "received";
+        lock (gate)
+        {
+            var group = state.Groups.FirstOrDefault(x => x.ChatId == chat);
+            if (staff.Contains(user) || group?.Roles?.ContainsKey(user) == true) return "staff";
+            if (ActiveBinding(chat) is not { } binding || !CustomerActive(binding.Customer) || group?.Members.Contains(user) != true)
+                return "quarantined";
+            var profile = state.CustomerProfiles.Single(x => x.KimiaCode == binding.Customer);
+            return state.Representatives.Any(r => r.CustomerId == profile.Id && r.TelegramUserId == user &&
+                r.Status == "GRANTED" && r.Memberships.Contains(new RepresentativeMembership(chat, binding.Version))) ? "received" : "quarantined";
+        }
     }
 
     internal void SetCustomerSender(StaffAccount actor, long chat, long user, bool enabled)
@@ -286,11 +302,20 @@ sealed partial class Pilot : IDisposable
             var group = state.Groups[index];
             if (user <= 0 || staff.Contains(user) || group.Roles?.ContainsKey(user) == true)
                 throw new PilotException("فرستندهٔ مشتری باید شناسهٔ مستقل از کارکنان داشته باشد.");
+            var binding = ActiveBinding(chat)!;
+            var profile = state.CustomerProfiles.Single(x => x.KimiaCode == binding.Customer);
+            if (enabled)
+            {
+                RequireActive(profile.KimiaCode);
+                if (state.Representatives.Any(x => x.CustomerId == profile.Id && x.TelegramUserId == user && x.Status == "PENDING"))
+                    throw new PilotException("نماینده ثبت‌شده را از پرونده مشتری تأیید کنید.");
+            }
             var members = group.Members.Where(x => x != user).ToList();
             if (enabled) members.Add(user);
             SaveSecurity(() =>
             {
                 state.Groups[index] = group with { Members = members };
+                RecordLegacyRepresentative(profile, binding, user, enabled, actor.TelegramId);
                 Log("customer_sender", chat, null, $"actor={actor.TelegramId};sender={user};enabled={enabled}");
             });
         }
@@ -322,7 +347,7 @@ sealed partial class Pilot : IDisposable
         }
     }
 
-    internal string[] CustomerCodes => configuredCustomers.Order(StringComparer.Ordinal).ToArray();
+    internal string[] CustomerCodes { get { lock (gate) return state.CustomerProfiles.Select(x => x.KimiaCode).Order(StringComparer.Ordinal).ToArray(); } }
 
     internal bool IsOwner(long actor)
     {
@@ -426,13 +451,14 @@ sealed partial class Pilot : IDisposable
         catch { state = before; throw; }
     }
 
-    internal string LinkCode(StaffAccount actor, string customer, long chat)
+    internal string LinkCode(StaffAccount actor, string? customer, long chat)
     {
         lock (gate)
         {
             if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
-            if (!configuredCustomers.Contains(customer) || chat >= 0 || ActiveBinding(chat) is not null)
-                throw new PilotException("شناسهٔ گروه و مشتری معتبر و آزاد را وارد کنید.");
+            customer = (CustomerByCode(customer) ?? throw new PilotException("مشتری موردنظر یافت نشد.")).KimiaCode;
+            RequireActive(customer);
+            EnsureFreeGroup(customer, chat);
             var now = clock.GetUtcNow();
             foreach (var key in links.Where(x => x.Value.Expires <= now || x.Value.ChatId == chat).Select(x => x.Key).ToList())
                 links.Remove(key);
@@ -447,17 +473,10 @@ sealed partial class Pilot : IDisposable
         lock (gate)
         {
             if (!IsOwner(sender) || !links.TryGetValue(code, out var challenge) ||
-                challenge.Actor != sender || challenge.Expires <= clock.GetUtcNow() || ActiveBinding(challenge.ChatId) is not null)
+                challenge.Actor != sender || challenge.Expires <= clock.GetUtcNow() || ActiveBinding(challenge.ChatId) is not null || !CustomerActive(challenge.Customer))
                 return null;
-            var group = new Group(challenge.Customer, challenge.ChatId, "", [], []);
-            var version = state.Bindings.Where(x => x.ChatId == group.ChatId).Select(x => x.Version).DefaultIfEmpty().Max() + 1;
-            SaveSecurity(() =>
-            {
-                state.Bindings.Add(new(group.ChatId, group.Customer, version, sender, clock.GetUtcNow()));
-                state.Groups.RemoveAll(x => x.ChatId == group.ChatId);
-                state.Groups.Add(group);
-                Log("group_link", group.ChatId, null, $"actor={sender};version={version}");
-            });
+            Group? group = null;
+            SaveSecurity(() => group = AddBinding(challenge.Customer, challenge.ChatId, "", sender));
             links.Remove(code);
             return group;
         }
@@ -496,6 +515,10 @@ sealed partial class Pilot : IDisposable
                 throw new PilotException("گروه، شناسه یا نقش معتبر نیست.");
             var index = state.Groups.FindIndex(x => x.ChatId == chat);
             var group = state.Groups[index];
+            var binding = ActiveBinding(chat)!;
+            var profile = state.CustomerProfiles.Single(x => x.KimiaCode == binding.Customer);
+            if (role is not null && state.Representatives.Any(r => r.TelegramUserId == user && r.Status != "REVOKED"))
+                throw new PilotException("نماینده مشتری نمی‌تواند نقش کارمند داشته باشد.");
             var roles = group.Roles is null ? [] : new Dictionary<long, StaffRole>(group.Roles);
             var members = group.Members.ToList();
             if (role is { } grant) { roles[user] = grant; if (!members.Contains(user)) members.Add(user); }
@@ -504,6 +527,8 @@ sealed partial class Pilot : IDisposable
             SaveSecurity(() =>
             {
                 state.Groups[index] = updated;
+                if (role is null && group.Roles?.ContainsKey(user) != true)
+                    RecordLegacyRepresentative(profile, binding, user, false, actor.TelegramId);
                 Log("membership_change", chat, null, $"actor={actor.TelegramId};member={user};role={role}");
             });
             return updated;
@@ -517,8 +542,8 @@ sealed partial class Pilot : IDisposable
         {
             var group = state.Groups.FirstOrDefault(x => x.ChatId == chat);
             var binding = ActiveBinding(chat);
-            if (group is null || binding is null || configuredOwner is null || state.Owner != configuredOwner ||
-                (!IsOwner(sender) && !group.Members.Contains(sender))) return null;
+            if (group is null || binding is null || !CustomerActive(binding.Customer) || configuredOwner is null || state.Owner != configuredOwner ||
+                (!IsOwner(sender) && SenderDisposition(chat, sender) != "received")) return null;
             if (state.Messages.Any(x => x.ChatId == chat && x.MessageId == message)) return null;
             var order = state.Orders.FirstOrDefault(x => !x.Quarantined && x.PayerChat == chat && x.PayerBinding == binding.Version && reply is long replyId && x.MatchesInstructionReply(replyId));
             var question = state.Activity.LastOrDefault(x => x.Kind == "question" && x.Chat == chat && x.Message == reply);
@@ -641,6 +666,7 @@ sealed partial class Pilot : IDisposable
         {
             if (!Bound(input.ChatId, input.Customer, ActiveBinding(input.ChatId)?.Version ?? 0) || !HasRole(actor, input.ChatId, StaffRole.Operator))
                 throw new ScopeDenied();
+            RequireActive(input.Customer);
             if (string.IsNullOrWhiteSpace(input.Source) || input.Source.Length > 250 ||
                 input.Text?.Length > 16000 || input.SentAt == default ||
                 (string.IsNullOrWhiteSpace(input.Text) && input.ContentBase64 is null))

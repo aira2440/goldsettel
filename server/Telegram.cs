@@ -363,6 +363,9 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
             var parts = command[0].Split('@', 2);
             if (parts.Length == 2 && !string.Equals(parts[1], telegram.Username, StringComparison.OrdinalIgnoreCase))
                 return ("suppressed", null);
+            if (parts[0] == "/discover" && command.Length == 2 &&
+                pilot.ObserveDiscovery(user, chat, String(group, "title"), command[1].Trim()))
+                return ("group-discovered", null);
             pilot.RejectCommand(chat, user, id);
             return ("denied-command", null);
         }

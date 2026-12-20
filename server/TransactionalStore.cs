@@ -187,7 +187,7 @@ internal static class LegacyStage
             tx.Commit();
             return new(hash, linksHash, prior.Counts, true);
         }
-        var customerIds = state.Groups.Select(x => x.Customer).Concat(state.Messages.Select(x => x.Customer))
+        var customerIds = state.CustomerProfiles.Select(x => x.KimiaCode).Concat(state.Groups.Select(x => x.Customer)).Concat(state.Messages.Select(x => x.Customer))
             .Concat(state.Orders.SelectMany(x => new[] { x.Payer, x.Receiver })).Distinct(StringComparer.Ordinal);
         db.Customers.AddRange(customerIds.Select(x => new StoreCustomer { Id = x }));
         db.Channels.AddRange(state.Groups.Select(x => new StoreChannel { Id = Id(x.ChatId), CustomerId = x.Customer, Title = x.Title }));
@@ -232,7 +232,7 @@ internal static class LegacyStage
             SecurityProjection = JsonSerializer.Serialize(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations,
                 state.DayClosures, state.DayNotices.Select(x =>
                     x.Status is "queued" or "sending" ? x with { Status = "held" } : x).ToList(),
-                state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports), Json),
+                state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports, state.CustomerProfiles, state.CustomerChanges, state.Representatives, state.Discoveries, state.RepresentativeChanges), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();

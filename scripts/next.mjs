@@ -7,7 +7,7 @@ const tasks = JSON.parse(readFileSync(resolve(root,'progress.json'),'utf8'));
 const done = new Set(), seen = new Set();
 const open = [];
 for (const t of tasks) {
-  assert(/^S\d\d[A-Z]?(?:-FIX(?:-\d{2})?)?$/.test(t.id) && !seen.has(t.id), 'Invalid or duplicate ID: '+t.id);
+  assert(/^S\d\d[A-Z]?(?:-FIX(?:-\d{2})?|-CM)?$/.test(t.id) && !seen.has(t.id), 'Invalid or duplicate ID: '+t.id);
   assert(existsSync(resolve(root,'tasks',t.id+'.md')), 'Missing card '+t.id);
   assert(t.requires.every(x=>seen.has(x)), 'Missing or out-of-order prerequisite '+t.id);
   assert(['todo','active','blocked','done'].includes(t.status), 'Invalid status '+t.id);

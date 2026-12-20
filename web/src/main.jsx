@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import Customers from './Customers.jsx';
 
 const fa = new Intl.NumberFormat('fa-IR');
 const money = n => fa.format(n) + ' تومان';
@@ -183,9 +184,9 @@ function App() {
     tomanToIrr(item.allocationToman ?? item.amount)), 0n);
   const customerCodes = data.customerCodes ?? ["12","21"];
   const paid = state.orders.reduce((sum,item) => sum + tomanToIrr(item.paidToman ?? item.paid), 0n);
-  const actions = {inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',activity:'سابقه ارسال و دریافت'};
+  const actions = {inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',customers:'مدیریت مشتریان',activity:'سابقه ارسال و دریافت'};
   if (data.role==='accountant') {delete actions.reviews;delete actions.requests;delete actions.settlement;}
-  if (data.role && data.role!=='owner') {delete actions.groups;delete actions.activity;}
+  if (data.role && data.role!=='owner') {delete actions.groups;delete actions.customers;delete actions.activity;}
   const openRow = id => {setTab('inbox');setSelected(id);setError('');setNotice('');};
   const canOwn = !data.role || data.role==='owner';
   const offline = () => post('demo', {}, 'پیام‌های نمونه آفلاین آماده‌اند.', value => openRow(value.id));
@@ -201,7 +202,7 @@ function App() {
     <main>
       <section className="hero"><div><h1>مرکز عملیات GoldSettle</h1><p>پیام تلگرام، دستور پرداخت و دو سند ماک در یک پرونده</p></div>{canOwn && <Button primary onClick={offline} disabled={busy}>بارگذاری نمونه آفلاین</Button>}</section>
       <div className="metrics">
-        <article><span>گروه‌های متصل</span><strong>{fa.format(state.groups.length)} از {fa.format(customerCodes.length)}</strong></article>
+        <article><span>گروه‌های متصل</span><strong>{fa.format(state.groups.length)} · {fa.format(customerCodes.length)} مشتری</strong></article>
         <article><span>پیام‌های نیازمند رسیدگی</span><strong>{fa.format(state.messages.filter(x=>['received','review','late','extra'].includes(x.status)).length)}</strong></article>
         <article><span>{state.orders.some(x=>x.quarantined)?'مانده ماک به همراه سوابق قرنطینه':'مانده دستورها'}</span><strong>{displayIrrInToman(orderTotal-paid)}</strong></article>
         <article><span>{state.entries.some(x=>x.quarantined)?'تسویه ماک به همراه سوابق قرنطینه':'تسویه ماک'}</span><strong>{displayIrrInToman(paid)}</strong></article>
@@ -267,28 +268,29 @@ function App() {
           {state.entries.map(item=><tr key={item.messageId}><td>#{item.messageId}</td><td><bdi>{item.debtDoc}</bdi> · {item.debtor}</td><td><bdi>{item.creditDoc}</bdi> · {item.creditor}</td>
             <td>{money(item.amount)}</td><td>{item.evidenceChanged ? 'نیاز به بازبینی فیش' : item.quarantined ? 'قرنطینه · غیرقابل ارسال' : 'سابقهٔ تاریخی'}</td></tr>)}</Table></>}
       </section>}
+      {tab==='customers' && canOwn && <Customers headers={headers} onChange={refresh} telegram={data.telegram}/>}
       {tab==='groups' && <section className="panel"><div className="panel-head"><div><h2>اتصال گروه‌ها</h2><p>اتصال بر پایه کد مشتری و شناسه ثابت گروه است.</p></div><span className="tag">{state.owner?'اپراتور ثبت شده':'اپراتور ثبت نشده'}</span></div>
         <div className="padded">{!state.owner && <p className="note">در حالت تلگرام، فرمان خصوصی اپراتور را از پنجره اجرا بگیرید.</p>}
           <div className="cards">{customerCodes.map(customer=><article key={customer}><h3>مشتری {customer}</h3>
-            {state.groups.filter(group=>group.customer===customer && (!state.bindings || state.bindings.some(binding=>binding.chatId===group.chatId && !binding.revokedAt))).map(group=><div key={group.chatId}>
-              <p>{group.title || 'گروه متصل'} · <bdi>{group.chatId}</bdi></p>
-              <p>اعضای ثبت‌شده: {group.members.map(String).join('، ') || '—'}</p>
-              <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);void post('allow',{chatId:group.chatId,userId:number(f.get('userId')),role:f.get('role')===''?null:Number(f.get('role'))},'عضویت به‌روز شد.');}}>
+            {state.groups.filter(group=>group.customer===customer && (!state.bindings || state.bindings.some(binding=>String(binding.chatIdText??binding.chatId)===String(group.chatIdText??group.chatId) && !binding.revokedAt))).map(group=><div key={group.chatIdText??group.chatId}>
+              <p>{group.title || 'گروه متصل'} · <bdi>{group.chatIdText??group.chatId}</bdi></p>
+              <p>اعضای ثبت‌شده: {(group.memberIds??group.members.map(String)).join('، ') || '—'}</p>
+              <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);void post('allow',{chatId:group.chatIdText??group.chatId,userId:String(f.get('userId')),role:f.get('role')===''?null:Number(f.get('role'))},'عضویت به‌روز شد.');}}>
                 <label>شناسه عددی تلگرام<input name="userId" inputMode="numeric" required/></label>
                 <label>نقش گروه<select name="role"><option value="1">اپراتور</option><option value="2">حسابدار</option><option value="3">مدیر</option><option value="4">پشتیبان</option><option value="">لغو عضویت</option></select></label>
                 <Button type="submit" disabled={busy}>ثبت عضویت</Button>
               </form>
               <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);
-                void post('customer-sender',{chatId:group.chatId,userId:number(f.get('customerSender')),enabled:f.get('senderAccess')==='grant'},'دسترسی فرستنده به‌روز شد.');
+                void post('customer-sender',{chatId:group.chatIdText??group.chatId,userId:String(f.get('customerSender')),enabled:f.get('senderAccess')==='grant'},'دسترسی فرستنده به‌روز شد.');
               }}>
                 <label>شناسهٔ فرستندهٔ مشتری<input name="customerSender" inputMode="numeric" required/></label>
                 <label>دسترسی پیام مشتری<select name="senderAccess"><option value="grant">مجاز</option><option value="revoke">لغو</option></select></label>
                 <Button type="submit" disabled={busy}>ثبت دسترسی فرستنده</Button>
               </form>
-              <Button disabled={busy} onClick={()=>post('binding/revoke',{chatId:group.chatId},'اتصال لغو شد.')}>لغو اتصال</Button>
+              <Button disabled={busy} onClick={()=>post('binding/revoke',{chatId:group.chatIdText??group.chatId},'اتصال لغو شد.')}>لغو اتصال</Button>
             </div>)}
-            <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);const chatId=number(f.get('chatId'));void post('link',{customer,chatId},'',result=>setLink({customer,code:result.code}));}}>
-              <label>شناسه عددی گروه<input name="chatId" inputMode="text" required/></label>
+            <form noValidate onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);const chatId=String(f.get('chatId') ?? '');void post('link',{customer,chatId},'',result=>setLink({customer,code:result.code}));}}>
+              <label>شناسه عددی گروه<input name="chatId" inputMode="text" dir="ltr"/></label>
               <Button primary type="submit" disabled={!state.owner||busy}>ساخت کد اتصال</Button>
             </form></article>)}</div>
           {link && <p className="note">برای مشتری {link.customer}، با حساب مالک این فرمان را در گفت‌وگوی خصوصی با ربات بفرستید. کد پنج دقیقه اعتبار دارد.<br/><bdi><code>/bind {link.code}</code></bdi></p>}

@@ -118,6 +118,7 @@ sealed partial class Pilot
         lock (gate)
         {
             var source = ReceiveSource(actor, input.MessageId);
+            RequireActive(source.Customer);
             if (source.Revision != input.SourceRevision) throw new ReceiveConflict();
             if (source.Edited || !EligibleReceiveSource(source) || state.Orders.Any(x => x.SourceId == source.Id))
                 throw new PilotException("پیام برای ساخت پیش‌نویس درخواست حساب آماده نیست.");
@@ -187,6 +188,7 @@ sealed partial class Pilot
             var request = state.ReceiveRequests[index];
             var source = ReceiveSource(actor, request.MessageId);
             if (source.Quarantined) throw new ScopeDenied();
+            if (change.Action != "freeze") RequireActive(source.Customer);
             var current = request.Revisions[^1];
             var account = request.Accounts[^1];
             var actorId = StoreUnits.Id(actor.TelegramId);

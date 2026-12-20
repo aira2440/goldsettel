@@ -257,7 +257,7 @@ sealed partial class Pilot
 
     private bool OrderPolicyStopped(Order order)
     {
-        if (EmergencyStopped()) return true;
+        if (EmergencyStopped() || !CustomerActive(order.Payer) || !CustomerActive(order.Receiver)) return true;
         return DateOnly.TryParseExact(order.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var due) &&
             AllocationStoppedFor(order, due);
     }
@@ -329,6 +329,7 @@ sealed partial class Pilot
         if (EmergencyStopped()) return Hold("emergency_stop", PolicyDisposition.Stopped);
         var request = state.ReceiveRequests.FirstOrDefault(row => row.Id == candidate.RequestId);
         if (request is null || request.Status != "approved") return Hold("request_unavailable");
+        if (!CustomerActive(request.IntroducingCustomer) || !CustomerActive(candidate.Payer)) return Hold("customer_status", PolicyDisposition.Stopped);
         var revision = request.Revisions[^1];
         var (policies, due) = EffectiveRequestPolicies(new(request.IntroducingCustomer, revision.Due, request.Id), now);
         var stop = candidate.Stage == PolicyStage.Posting ? PolicyAction.StopPosting : PolicyAction.StopAllocation;

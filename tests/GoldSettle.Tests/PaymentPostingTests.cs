@@ -315,7 +315,7 @@ public sealed partial class BaselineTests
             await pilot.ProcessPosting(id, default);
             using (var before = new StoreDb(postgres.Connection))
             {
-                Assert.Equal(12, before.Checkpoints.Single().SchemaVersion);
+                Assert.Equal(RuntimeStore.CurrentSchemaVersion, before.Checkpoints.Single().SchemaVersion);
                 Assert.Equal(2, before.Inbox.Count());
                 Assert.Equal(0, before.Orders.Single().PaidIrr);
                 Assert.DoesNotContain(before.Outbox, item => item.BusinessKey.StartsWith("payment:"));
