@@ -17,6 +17,14 @@ sealed record OrdinaryPayment(Guid PaymentId, string OperationKey, int OrderId, 
 
 sealed partial class Pilot
 {
+    private static long PendingOrdinary(PaymentClaim claim, AllocationShare share)
+    {
+        if (claim.Invalidation?.CapacityReleased == true ||
+            share.Verified?.Any(item => item.OperationKey == claim.OperationKey) == true) return 0;
+        return claim.Split is null ? claim.Identity.AmountIrr :
+            claim.Split.Approval is null ? 0 : claim.Split.Proposals[^1].Ordinary;
+    }
+
     private SplitBasis SplitCapacity(Order order, AllocationReservation reservation, AllocationShare share,
         PaymentClaim? origin, bool postClose)
     {
@@ -36,10 +44,7 @@ sealed partial class Pilot
         var pending = 0;
         foreach (var claim in state.PaymentClaims.Where(item => item != origin && shares.ContainsKey(item.OrderId)))
         {
-            if (claim.Invalidation?.CapacityReleased == true ||
-                shares[claim.OrderId].Verified?.Any(item => item.OperationKey == claim.OperationKey) == true) continue;
-            var amount = claim.Split is null ? claim.Identity.AmountIrr :
-                claim.Split.Approval is null ? 0 : claim.Split.Proposals[^1].Ordinary;
+            var amount = PendingOrdinary(claim, shares[claim.OrderId]);
             if (amount <= 0) continue;
             pending++;
             requestRoom -= Math.Min(requestRoom, amount);

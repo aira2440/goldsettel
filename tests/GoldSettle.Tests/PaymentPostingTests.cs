@@ -50,6 +50,14 @@ public sealed partial class BaselineTests
         var pair = Assert.Single(PostedPairs(fake));
         Assert.Equal(1, adapter.Submissions);
         Assert.Equal(id.ToString("N"), pair.OperationKey);
+        foreach (var profile in state.CustomerProfiles.Where(x=>x.KimiaCode is "12" or "21"))
+        {
+            var totals=JsonSerializer.SerializeToElement(await pilot.CustomerBalances(OwnerAccount,profile.Id,PolicyDay,default));
+            Assert.Equal("0",totals.GetProperty("pendingIrr").GetString());
+            Assert.Equal("100",totals.GetProperty("verifiedIrr").GetString());
+            var history=JsonSerializer.SerializeToElement(pilot.CustomerHistory(OwnerAccount,profile.Id,new()));
+            Assert.Contains(history.GetProperty("items").EnumerateArray(),r=>r.GetProperty("Kind").GetString()=="document");
+        }
         Assert.Equal(100, state.Orders.Single().StoredPaidIrr);
         Assert.Equal(100, state.Allocations.Single().Shares.Single().Verified!.Single().AmountIrr);
         Assert.Equal("pending_credited", state.PaymentClaims.Single().BankStatus);

@@ -282,6 +282,11 @@ public sealed partial class BaselineTests
         var before=pilot.Snapshot();
         var order=Assert.Single(before.Orders);
         var payer=before.CustomerProfiles.Single(c=>c.KimiaCode==order.Payer);
+        var amounts=JsonSerializer.SerializeToElement(await pilot.CustomerBalances(OwnerAccount,payer.Id,PolicyDay,default));
+        Assert.Equal("100",amounts.GetProperty("pendingIrr").GetString());
+        var history=JsonSerializer.SerializeToElement(pilot.CustomerHistory(OwnerAccount,payer.Id,new()));
+        foreach (var kind in new[]{"allocation","instruction","message","review","payment"})
+            Assert.Contains(history.GetProperty("items").EnumerateArray(),r=>r.GetProperty("Kind").GetString()==kind);
         pilot.ChangeCustomerStatus(OwnerAccount,payer.Id,new("BLOCKED",payer.Version,"synthetic hold"));
         await pilot.ProcessPosting(id,default);
         var after=pilot.Snapshot();

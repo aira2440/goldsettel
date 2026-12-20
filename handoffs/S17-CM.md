@@ -35,21 +35,21 @@ PASS یعنی قرارداد محلی اثبات شده، نه مجوز producti
 | 15–16 | PASS | S06PrivateBindingRejectsGroupCommandAndRequiresFreshSecondFactor و S06BindingConcurrencyExpiryRenameAndExplicitDestination؛ رد نامعتبر/expiry/replay |
 | 17 | PASS | CM_OnboardingActualHostDiscoveryRepresentativeAndQuarantine؛ مشاهده رویداد مالک، رد فرستنده، تأیید صریح، رد تکرار |
 | 18 | PASS | CM_OnboardingActualHostDiscoveryRepresentativeAndQuarantine؛ دو نماینده pending |
-| 19 | PARTIAL | اعطا/لغو و قرنطینه با test-only approval موفق؛ provider production بسته |
+| 19 | PASS | CM_OnboardingActualHostDiscoveryRepresentativeAndQuarantine با provider واقعی، لغو و قرنطینهٔ پیام بعدی |
 | 20 | PASS | CM_OnboardingActualHostDiscoveryRepresentativeAndQuarantine؛ پیش/پس از grant/revoke |
 | 21 | PASS | CM_CreateSearchEditDuplicateAndRuntimeOnboarding، S06PrivateBindingRejectsGroupCommandAndRequiresFreshSecondFactor؛ 403 بدون approval |
-| 22 | BLOCKED | تصمیم مستقل PO، test-only fixture شاهد production نیست |
-| 23–24 | PARTIAL | CM_StatusEnforcementRetainsHistoryAndOldBinding، CM_BlockedPayerPreservesFinancialHoldAndPreventsNewPosting؛ guardها اثبات محلی، تغییر واقعی status و پوشش تمام pending workflow باز |
+| 22 | PASS | CM_ApprovalActualProviderRejectsWrongActorGroupEditBodyVersionReplayAndConcurrency و CM_ApprovalRestartInvalidatesConfirmedChallenge |
+| 23–24 | PASS | CM_StatusEnforcementRetainsHistoryAndOldBinding، CM_BlockedPayerPreservesFinancialHoldAndPreventsNewPosting و آزمون تغییر وضعیت با تأیید خصوصی |
 | 25 | PASS | CM_BlockedPayerPreservesFinancialHoldAndPreventsNewPosting؛ صفر submission و حفظ reserve/paid/claim |
 | 26–27 | PASS | میزبان واقعی/مرورگر null؛ CM_BalanceProviderUsesExactSyntheticSnapshotAndConfidentiality ماندهٔ دقیق و zero |
-| 28 | PARTIAL | سابقه گروه/نماینده/پیام/تغییر اثبات شده؛ آزمون جامع همهٔ عملیات و drill-down باقی |
+| 28 | PASS | CM_HistoryProjectsAuthoritativeFinancialSourcesAndScopedDrillDown و آزمون‌های قبل و بعد ثبت سند برای طرفین |
 | 29 | PASS | CM_CreateSearchEditDuplicateAndRuntimeOnboarding و CM_BalanceProviderUsesExactSyntheticSnapshotAndConfidentiality؛ 403 غیرمالک؛ فقط مالک دامنهٔ سراسری دارد |
 | 30–32 | PASS | CM_RegistryBootstrapAndJsonRestart و CM_PostgresRegistryRestartAndRecovery؛ کدها، UUID، restart و recovery |
-| 33–34 | PASS | actual host + runtime registration + create/link بدون restart؛ تأیید مستقل به‌طور جداگانه در AT22 باز |
+| 33–34 | PASS | CM_CreateSearchEditDuplicateAndRuntimeOnboarding و آزمون تأیید با ثبت سرویس واقعی |
 | 35 | PASS | ui-customers.cjs RTL 1440/390، نام طولانی و no overflow؛ ارزیابی کامل screen reader و همهٔ پنج حالت هنوز انجام نشده |
-| 36 | PARTIAL | زنجیرهٔ کامل actual host با fake transports و fixture تأیید صرفاً تست؛ تأیید production و آزمون comprehensive تاریخچه باز |
+| 36 | PASS | CM_OnboardingActualHostDiscoveryRepresentativeAndQuarantine با API و provider تأیید واقعی و انتقال بیرونی ساختگی |
 
-## تصمیم لازم و وضعیت
+## سابقهٔ توقف پیش از تصمیم مالک (رفع شد)
 - پیشنهاد: provider تأیید مستقل مبتنی بر فرمان خصوصی تلگرام از staff عددی پیکربندی‌شده، challenge کوتاه‌عمر و یک‌بارمصرف با actor/method/path/exact-payload digest/record version، audit و fail-closed. گزینهٔ جایگزین MFA/SSO. تصمیم مالک درخواست شده و هنوز تأیید نشده است؛ اجازهٔ پیاده‌سازی/فعال‌سازی این سیاست داده نشده است. در صورت تأیید، روی همین S17-CM ادامه دهید، تست replay/expiry/wrong actor/wrong body/version و host E2E با provider واقعی و fake external transport، به علاوه تکمیل پوشش تاریخچه/pending و حل یا تأیید محیط OCR. هیچ شرط کسب‌وکار فرض نشده و هیچ guard حذف نشده است.
 - S17-CM **blocked** (20/32 done). S17A و S18 پیش از شروع این کارت done بودند، S18B بعدی در backlog ولی تا رفع blocker نباید آغاز شود. S20/S21/S22 دست‌نخورده، مرزبندی در docs/customer-onboarding.md.
 - CM-01 PASS (نقص قابل بازتولید رفع؛ payload واقعی مالک برای attribution قطعی در دسترس نبود)، CM-02 PASS، CM-03 BLOCKED (عملیات حساس)، CM-04 PASS (مسیرهای غیرحساس و RTL)، CM-05 PASS، CM-06 BLOCKED، CM-07 BLOCKED، CM-08 BLOCKED (شاهد/پوشش کامل)، CM-09 PASS (مهاجرت/بازیابی محلی). E2E BLOCKED، FINANCIAL SAFETY PASS (guardهای آزمایش‌شده، نه تضمین production)، SECURITY BLOCKED (fail-closed برقرار، تأیید مستقل باز)، REGRESSION FAIL (یک fail پیشین مستقل)، GRAPHIFY PASS.
@@ -62,3 +62,12 @@ PASS یعنی قرارداد محلی اثبات شده، نه مجوز producti
 آزمون کامل: 238 از 238 موفق، با PostgreSQL ایزوله و مدل tessdata_best انگلیسی؛ 15 سناریوی مرورگر موفق. تست‌های provider واقعی موارد replay، انقضا، هویت و گروه نامعتبر، تغییر محتوا و نسخه، restart و هم‌زمانی را پوشش دادند. آزمون OCR با مدل دقیق‌تر محیطی رفع شد؛ مدل در مخزن نیست. Graphify check: 71 فایل، 1627 گره، 7292 یال، fingerprint `7c637b5be332e691208fe9b11221a261b6ee2b63d7ac86098b932bda319085ac`. داده عملیاتی یا پیام واقعی استفاده نشد.
 
 این یادداشت نتایج پیشین و وضعیت انتظار تأیید بالا را به‌روز می‌کند. پیش از اعلام اتمام لازم است ماتریس پذیرش به شواهد جدید تطبیق داده شود و commit و انتشار و SHA راه دور تأیید شوند. وضعیت فعلاً active است؛ کار بعدی شروع نشود.
+
+## نتیجه نهایی پذیرش محلی در ۲۰ دسامبر ۲۰۲۶
+
+مبنای یکپارچه a612497 روی main است. پیاده‌سازی هم‌زمان تأیید خصوصی همان نسخه حفظ شد. همه ردیف‌های ماتریس بالا در محدوده پایلوت شواهد محلی دارند. مجوز تأیید خصوصی به معنی ارسال پیام واقعی، نصب روی سیستم مالک یا فعال‌سازی عملیات مالی نیست.
+
+- CM-01 تا CM-09 در محدوده محلی PASS. تاریخچه شامل ابطال، پیشنهاد و تصویب تفکیک است. pendingIrr از همان قاعده SplitCapacity استخراج می‌شود. نتیجه قبل از ثبت در تست ۱۰۰ ریال و پس از ثبت برای هر دو طرف صفر با verifiedIrr برابر ۱۰۰ است. داده غیرقابل استعلام همچنان ناموجود می‌ماند.
+- اجرای dotnet test روی مجموعه موجود با SDK 10.0.405، PostgreSQL 18.1 ایزوله، OCR محلی و داده مصنوعی، ۲۳۸ موفق و صفر شکست یا حذف. تست جدید CustomerVolumeTests جداگانه با همان کد سرور موفق شد. build وب و هر ۱۵ اسکریپت Chromium موفق بودند. آزمون مرورگر تأیید از پاسخ ساختگی استفاده می‌کند و تست میزبان واقعی منطق تأیید را با شبکه ساختگی اجرا می‌کند. آزمون PDF واقعی محلی با داده مصنوعی و زبان‌های fas و eng موفق بود. QR اختیاری و دقت میدانی تأیید نشده‌اند.
+- R01 و R02 با S17FixOnTimeReceiptAfterClosureMustRemainEligible و S17FixRuntimeProviderMustReleaseInvalidatedUnpostedClaim به‌علاوه restart و journal ناموجود تأیید شدند. مسیر قدیمی ارسال در S18RuntimeApiLegacyDeliveryDeniedAndScopedPostingVisible مسدود بود. شواهد و حدود در [بازبینی اصلاحات](../docs/corrective-review.md).
+- Graphify پس از stage و check شامل ۷۶ فایل، ۱۶۵۲ گره، ۷۳۵۵ یال، ۷۲ اجتماع و اثرانگشت 2ba70d9a782ab7695ee81dfb6d63cfaff210f5b6c77297b027a956dee7c58b7a بود. ارتباط SplitCapacity با CustomerBalances، PaymentMatching و آزمون‌های ثبت بررسی شد. تغییر تکمیلی schema ندارد. بازگشت این بخش با بازگرداندن کد به مبنای یکپارچه و بازسازی ممکن است. داده مالی یا مالکیت را به نسخه قدیمی بازنگردانید.

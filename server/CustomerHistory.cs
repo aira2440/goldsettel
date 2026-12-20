@@ -27,10 +27,14 @@ sealed partial class Pilot
             string Sum(IEnumerable<long> amounts) => amounts.Aggregate(BigInteger.Zero, (a, v) => a + v).ToString(CultureInfo.InvariantCulture);
             var orders = state.Orders.Where(o => (o.Payer == code || o.Receiver == code) && o.Day == due.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToArray();
             var orderIds = orders.Select(o => o.Id).ToHashSet();
+            var holds = state.Allocations.Where(a => a.Due == due).SelectMany(a => a.Shares)
+                .Where(s => orderIds.Contains(s.OrderId)).ToDictionary(s => s.OrderId);
+            var pending = state.PaymentClaims.Where(c => orderIds.Contains(c.OrderId)).ToArray();
             var postings = state.Postings.Where(p => orderIds.Contains(p.OrderId) && p.State == "verified" && p.OriginalKey is null).ToArray();
             var corrections = state.Postings.Where(p => orderIds.Contains(p.OrderId) && p.State == "verified" && p.OriginalKey is not null).ToArray();
-            var cases = state.TimingCases.Where(c => (c.Payer == code || c.Receiver == code ||
-                state.Messages.Any(m => m.Id == c.MessageId && m.Customer == code)) && c.Timing.Due == due).Select(c => c.Id).ToHashSet();
+            var relatedMessages = state.Messages.Where(m => m.Customer == code).Select(m => m.Id).ToHashSet();
+            var cases = state.TimingCases.Where(c => c.Timing.Due == due &&
+                (c.Payer == code || c.Receiver == code || relatedMessages.Contains(c.MessageId))).Select(c => c.Id).ToHashSet();
             var extra = state.ExtraLedger.Where(e => cases.Contains(e.CaseId)).ToArray();
             return new
             {
@@ -41,7 +45,8 @@ sealed partial class Pilot
                 reservedIrr = Sum(shares.Select(s => s.RemainingIrr)),
                 availableIrr = status == "fresh" && snapshot is not null && profile.Status == "ACTIVE"
                     ? PayerCapacity(snapshot)?.ToString(CultureInfo.InvariantCulture) : null,
-                receivableIrr = (string?)null, payableIrr = (string?)null, pendingIrr = (string?)null,
+                receivableIrr = (string?)null, payableIrr = (string?)null, pendingIrr = pending.All(c => holds.ContainsKey(c.OrderId))
+                    ? Sum(pending.Select(c => PendingOrdinary(c, holds[c.OrderId]))) : null,
                 verifiedIrr = Sum(postings.Select(p => p.AmountIrr)),
                 correctedIrr = Sum(corrections.Select(p => p.AmountIrr)),
                 extraIrr = extra.Length != 0 && extra.All(x => x.AmountIrr.HasValue) ? Sum(extra.Select(x => x.AmountIrr!.Value)) : null,
@@ -118,9 +123,10 @@ sealed partial class Pilot
             foreach (var s in a.Shares.Where(s => s.Payer == code || requestIds.Contains(a.RequestId)))
                 Add("allocation", a.PlanId + ":" + s.OrderId, "رزرو تخصیص", s.RemainingIrr == 0 ? "closed" : "held", a.At,
                     new { a.RequestId, s.OrderId, a.Due, amountIrr = IrrText(s.AmountIrr), remainingIrr = IrrText(s.RemainingIrr), s.Payer });
+            var planTimes = state.Allocations.ToDictionary(a => a.PlanId, a => a.At);
             foreach (var order in orders)
                 Add("instruction", order.Id, "دستور پرداخت", order.InstructionStatus,
-                    state.Allocations.FirstOrDefault(a => a.PlanId == order.AllocationPlanId)?.At,
+                    order.AllocationPlanId is Guid plan && planTimes.TryGetValue(plan, out var at) ? at : null,
                     new { orderId = order.Id, order.Payer, order.Receiver, order.Day, amountIrr = IrrText(order.StoredAmountIrr), paidIrr = IrrText(order.StoredPaidIrr),
                         statusHold = !CustomerActive(order.Payer) || !CustomerActive(order.Receiver) });
             var claims = state.PaymentClaims.Where(c => orderIds.Contains(c.OrderId) || messageIds.Contains(c.Evidence.MessageId)).ToArray();
@@ -129,6 +135,19 @@ sealed partial class Pilot
                 Add("payment", c.Id, "تطبیق پرداخت", c.Invalidation is null ? c.FinancialState : "invalidated", c.At,
                     new { c.OrderId, c.Evidence.MessageId, amountIrr = IrrText(c.Identity.AmountIrr), c.BankStatus, c.Identity.Bank,
                         c.Identity.Identifier, c.Identity.Day, c.Identity.Time, split = c.Split is not null, invalidationReason = c.Invalidation?.Reason });
+            foreach (var c in claims)
+            {
+                if (c.Invalidation is { } invalid)
+                    Add("payment", "invalidated:" + c.Id, "ابطال تطبیق", "invalidated", invalid.At,
+                        new { invalid.Actor, invalid.Reason, invalid.CapacityReleased, invalid.ReviewVersion });
+                if (c.Split is not { } split) continue;
+                foreach (var proposal in split.Proposals)
+                    Add("payment", proposal.Key, "پیشنهاد تفکیک", "proposed", proposal.At,
+                        new { paymentId = c.Id, ordinaryIrr = IrrText(proposal.Ordinary), extraIrr = IrrText(proposal.Extra), proposal.Actor });
+                if (split.Approval is { } approval)
+                    Add("payment", approval.OrdinaryId, "تأیید تفکیک", "approved", approval.Audit.At,
+                        new { paymentId = c.Id, approval.Audit.Actor, extraIrr = IrrText(approval.Surplus.AmountIrr) });
+            }
             foreach (var c in state.TimingCases.Where(c => messageIds.Contains(c.MessageId) || c.Payer == code || c.Receiver == code))
                 Add("timing", c.Id, "پرونده زمانی", c.Status, c.RecordedAt, new { c.MessageId, c.OrderId, c.Timing.Reason, c.Timing.Due, c.Timing.BankDay, c.Timing.BankTime });
             foreach (var e in state.Entries.Where(e => e.Debtor == code || e.Creditor == code))
@@ -152,9 +171,12 @@ sealed partial class Pilot
                 Add("hold", "order:" + order.Id, "دستور یا رزرو نیازمند بررسی وضعیت مشتری", "review_required", null,
                     new { orderId = order.Id, order.Payer, order.Receiver, order.InstructionStatus,
                         remainingIrr = IrrText(order.StoredAmountIrr - order.StoredPaidIrr), reason = "customer_status" });
-            foreach (var claim in claims.Where(c => c.Invalidation is null && orders.Any(o => o.Id == c.OrderId &&
-                         (!CustomerActive(o.Payer) || !CustomerActive(o.Receiver))) &&
-                         !state.Postings.Any(p => p.PaymentId == c.Id && p.OriginalKey == null && p.State == "verified")))
+            var blockedOrders = orders.Where(o => !CustomerActive(o.Payer) || !CustomerActive(o.Receiver))
+                .Select(o => o.Id).ToHashSet();
+            var verified = state.Postings.Where(p => p.OriginalKey == null && p.State == "verified")
+                .Select(p => p.PaymentId).ToHashSet();
+            foreach (var claim in claims.Where(c => c.Invalidation is null && blockedOrders.Contains(c.OrderId) &&
+                         !verified.Contains(c.Id)))
                 Add("hold", "payment:" + claim.Id, "ثبت مالی نیازمند بررسی وضعیت مشتری", "review_required", claim.At,
                     new { claim.OrderId, paymentId = claim.Id, amountIrr = IrrText(claim.Identity.AmountIrr), reason = "customer_status" });
             var filtered = rows.Where(r => (string.IsNullOrEmpty(filter.RecordId) || r.Id == filter.RecordId) &&

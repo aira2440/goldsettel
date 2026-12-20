@@ -909,4 +909,6 @@ Start now.
 
 ## Implementation checkpoint — 2026-12-20
 
-See [handoff](../handoffs/S17-CM.md) for all 36 acceptance criteria, verified tests, limits, and Graphify fingerprint. See [operator/API/migration guide](../docs/customer-onboarding.md) for the actual implementation and screenshots. The observed remote baseline already had S17A and S18 done; both were preserved. S17-CM is blocked, not done: explicit decision on independent sensitive approval, remaining history/pending coverage, and baseline OCR failure. No subsequent card may start while this card is open.
+See [handoff](../handoffs/S17-CM.md) for all 36 acceptance criteria, verified tests, limits, and Graphify fingerprint. See [operator/API/migration guide](../docs/customer-onboarding.md) for the actual implementation and screenshots. The observed remote baseline already had S17A and S18 done; both were preserved.
+
+Owner approved independent Telegram confirmation. See the closing review in the handoff for actual-host evidence, pending ordinary amounts, isolated OCR, recovery and browser tests. Local pilot acceptance only.
