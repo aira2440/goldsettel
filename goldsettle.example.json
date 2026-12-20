@@ -20,7 +20,8 @@
   "settlementDays": {
     "reminderAt": null,
     "automaticCloseDays": [],
-    "notify": false
+    "notify": false,
+    "caseDecisionsEnabled": false
   },
   "reviewQueue": {
     "enabled": false,

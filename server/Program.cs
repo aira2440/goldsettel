@@ -160,7 +160,7 @@ app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, M
     var actor = Actor(context);
     var health = telegram.ReceiveHealth;
     if (actor.Role is StaffRole.Support or StaffRole.Manager)
-        return (object)new { receive = new { readerState = telegram.ReaderState(health) } };
+        return (object)new { role = actor.Role.ToString().ToLowerInvariant(), receive = new { readerState = telegram.ReaderState(health) } };
     var snapshot = pilot.ScopedSnapshot(actor);
     var isOwner = actor.Role == StaffRole.Owner;
     return (object)new
@@ -256,7 +256,12 @@ app.MapPost("/api/order/{id:int}/cancellation", (int id, InstructionCancellation
 var queueReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator);
 var queueSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator);
 app.MapGet("/api/settlement-day", (HttpContext context, Pilot pilot) =>
-    pilot.SettlementDayView(Actor(context))).WithMetadata(queueReaders);
+    pilot.SettlementDayView(Actor(context))).WithMetadata(new PanelAccess(false, StaffRole.Owner, StaffRole.Operator, StaffRole.Manager));
+app.MapPost("/api/settlement-day/cases/{id}", (string id, TimingCaseCommand command, HttpContext context, Pilot pilot) =>
+{
+    pilot.ChangeTimingCase(Actor(context), id, command);
+    return Results.NoContent();
+}).WithMetadata(new PanelAccess(true, StaffRole.Owner, StaffRole.Operator, StaffRole.Manager));
 app.MapPost("/api/settlement-day/close", (CloseDayInput input, HttpContext context, Pilot pilot) =>
 {
     var closure = pilot.CloseSettlementDay(Actor(context), input);

@@ -247,7 +247,7 @@ public sealed partial class BaselineTests
             Assert.Empty(state.Entries);
             Assert.Equal(0, Assert.Single(state.Orders).Paid);
             using var db = new StoreDb(store.Connection);
-            Assert.Equal(7, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(RuntimeStore.CurrentSchemaVersion, db.Checkpoints.Single().SchemaVersion);
             Assert.Equal(5, db.Outbox.Count());
             Assert.Equal(4, db.Outbox.Count(row => row.BusinessKey.StartsWith("day:") && row.Status == "confirmed"));
             Assert.Equal(InstructionAmount, db.Orders.Single().AmountIrr);
@@ -297,12 +297,19 @@ public sealed partial class BaselineTests
         return Assert.IsType<Incoming>(source);
     }
 
-    private static void FinishSettlementReceipt(Pilot pilot, Incoming row, string? bank, long? amount = InstructionAmount)
+    private static void FinishSettlementReceipt(Pilot pilot, Incoming row, string? bank, long? amount = InstructionAmount,
+        bool fullFields = false, string? depositor = "واریزکنندهٔ مصنوعی")
     {
         var original = pilot.Originals.Store(row.Id, ".pdf", Encoding.ASCII.GetBytes($"%PDF-S16-{row.MessageId}"));
+        var fields = new Dictionary<string, string?> { ["date"] = Day, ["time"] = bank, ["amount"] = amount?.ToString(CultureInfo.InvariantCulture) };
+        if (fullFields)
+        {
+            fields["method"] = "PAYA";
+            fields["destination"] = "000123";
+            fields["tracking"] = "00123456";
+        }
         var slip = new Slip($"slip-{row.Id}", 1, new(0, 0, 30, 30), [], 0, 30, 30, [],
-            new() { ["date"] = Day, ["time"] = bank, ["amount"] = amount?.ToString(CultureInfo.InvariantCulture) },
-            [], "TESTBANK", null, null, amount, null, "واریزکنندهٔ مصنوعی");
+            fields, [], "TESTBANK", null, null, amount, null, depositor);
         var reading = new ReceiptReading(row.Id, original.Digest, row.Revision, 1, "fixture", "review",
             [new(1, 30, 30, [slip])], []);
         var job = pilot.NextTelegramJob(true);

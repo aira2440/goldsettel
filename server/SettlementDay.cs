@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 
 sealed record SettlementDaySettings(TimeOnly? ReminderAt = null, DateOnly[]? AutomaticCloseDays = null,
-    bool Notify = false);
+    bool Notify = false, bool CaseDecisionsEnabled = false);
 sealed record DayOutstanding(int OrderId, long OutstandingIrr);
 sealed record DayClosure(DateOnly Day, DateTimeOffset ClosedAt, long Actor, StaffRole Role, string Evidence, DayOutstanding[] Outstanding)
 {
@@ -18,7 +18,9 @@ sealed record TimingObservation(int ReadingVersion, TimingAssessment Timing, lon
 sealed record TimingCase(string Id, int MessageId, string SlipId, int Revision, int ReadingVersion, TimingAssessment Timing,
     long? HeldIrr, int? OrderId, string Evidence, DateTimeOffset RecordedAt, StaffRole ResponsibleRole = StaffRole.Operator,
     Guid? AllocationPlanId = null, string? Payer = null, string? Receiver = null, string? OriginalDigest = null,
-    long Version = 1, string Status = "pending", ReviewApproval? Disposition = null, string? FinalReference = null, TimingObservation[]? History = null);
+    long Version = 1, string Status = "pending", ReviewApproval? Disposition = null, string? FinalReference = null, TimingObservation[]? History = null,
+    long? Owner = null, TimingCaseEvent[]? Actions = null, TimingCreditProposal? CreditProposal = null,
+    TimingCreditProposal? DecisionBasis = null, TimingDecisionSource? DecisionSource = null);
 sealed record ExtraLedgerItem(string CaseId, long? AmountIrr);
 
 internal static class TehranClock
@@ -83,7 +85,7 @@ sealed partial class Pilot
             for (var index = 0; index < state.TimingCases.Count; index++)
             {
                 var item = state.TimingCases[index];
-                if (item.Timing.Due == day && item.Timing.ClosedAt is null)
+                if (item.Timing.Due == day && item.Timing.ClosedAt is null && item.Status != "closed")
                     state.TimingCases[index] = item with { Timing = item.Timing with { ClosedAt = now },
                         Version = checked(item.Version + 1) };
             }
@@ -212,18 +214,24 @@ sealed partial class Pilot
         if (index >= 0)
         {
             var current = state.TimingCases[index];
-            if (current.Disposition is not null) return;
+            if (current.Status == "closed") return;
             var observations = current.History ?? [];
             var observed = new TimingObservation(item.ReadingVersion, timing, amount, orderId, evidence, now);
             if (observations.LastOrDefault() is { } previous && (observed with { RecordedAt = previous.RecordedAt }) == previous)
                 return;
             // A confirmed exact-boundary reading requires authorized disposition in S16A.
             var boundary = current.Timing.Reason == "BoundaryPending";
-            var assessment = boundary ? current.Timing with { Due = timing.Due,
-                ClosedAt = timing.ClosedAt } : timing;
+            var clarifiedUnknown = current.Timing.Reason == "UnknownTime" && current.Status == "pending" &&
+                timing.Reason == "OrdinaryEligible";
+            var retainHold = boundary || current.Disposition is not null || !clarifiedUnknown &&
+                ManagedTimingReason(current.Timing.Reason) && !ManagedTimingReason(timing.Reason);
+            var assessment = retainHold ? current.Timing with { Due = current.Timing.Due ?? timing.Due,
+                ClosedAt = current.Timing.ClosedAt ?? timing.ClosedAt } : timing;
+            var status = current.Status is "claimed" or "awaitingEvidence" or "decided" ? current.Status :
+                assessment.Reason == "OrdinaryEligible" ? "clarified" : "pending";
             state.TimingCases[index] = current with { Timing = assessment, HeldIrr = amount ?? current.HeldIrr,
                 OrderId = orderId ?? current.OrderId, AllocationPlanId = order?.AllocationPlanId ?? current.AllocationPlanId,
-                Receiver = order?.Receiver ?? current.Receiver, Status = assessment.Reason == "OrdinaryEligible" ? "clarified" : "pending",
+                Receiver = order?.Receiver ?? current.Receiver, Status = status, ReadingVersion = item.ReadingVersion,
                 Version = checked(current.Version + 1), History = [..observations, observed] };
         }
         else
@@ -258,10 +266,10 @@ sealed partial class Pilot
     private TimingAssessment ReviewTiming(Incoming row, ReviewCase item, Slip? slip)
     {
         var timing = AssessTiming(row, item, slip);
-        var boundary = state.TimingCases.FirstOrDefault(current => current.MessageId == row.Id &&
-            current.Revision == row.Revision && current.Status == "pending" && current.Timing.Reason == "BoundaryPending" &&
+        var held = state.TimingCases.FirstOrDefault(current => current.MessageId == row.Id &&
+            current.Revision == row.Revision && current.Status is not ("superseded" or "clarified") && ManagedTimingReason(current.Timing.Reason) &&
             (current.SlipId == item.SlipId || current.SlipId == "original" || slip is null));
-        return boundary?.Timing ?? timing;
+        return held?.Timing ?? timing;
     }
 
     internal object SettlementDayView(StaffAccount actor)
@@ -269,14 +277,48 @@ sealed partial class Pilot
         lock (gate)
         {
             var owner = actor.Role == StaffRole.Owner && IsOwner(actor.TelegramId);
-            var cases = state.TimingCases.Where(item =>
-                item.Status == "pending" && state.Messages.FirstOrDefault(row => row.Id == item.MessageId) is { } row && ReviewScope(actor, row)).ToArray();
-            var extraCases = cases.Where(item => item.Timing.Reason == "PostCloseExtra").Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+            var now = clock.GetUtcNow();
+            var today = TehranClock.Day(now);
+            var cases = from item in state.TimingCases
+                        where item.Status is not ("superseded" or "clarified")
+                        join row in state.Messages on item.MessageId equals row.Id
+                        where TimingCaseScope(actor, row, item)
+                        select (Item: item, Row: row);
+            var visible = cases.ToArray();
+            var extraCases = visible.Where(entry => entry.Item.Timing.Reason == "PostCloseExtra")
+                .Select(entry => entry.Item.Id).ToHashSet(StringComparer.Ordinal);
             return new
             {
-                today = TehranClock.Day(clock.GetUtcNow()), canClose = owner, holidayRules = "operator_review",
-                cases = cases.Select(item => new { item.Id, item.MessageId, item.SlipId, item.Timing,
-                    heldIrr = item.HeldIrr?.ToString(CultureInfo.InvariantCulture), item.OrderId, responsibleRole = item.ResponsibleRole.ToString().ToLowerInvariant(), item.Status, item.Version }),
+                today, canClose = owner, holidayRules = "operator_review",
+                cases = visible.Select(entry =>
+                {
+                    var (item, row) = entry;
+                    var managed = ManagedTimingReason(item.Timing.Reason);
+                    var manager = actor.Role == StaffRole.Manager;
+                    var active = item.Status is "pending" or "claimed" or "awaitingEvidence";
+                    var creditIsCurrent = item.CreditProposal is { } proposal && CreditProposalIsCurrent(row, item, proposal);
+                    return new
+                    {
+                        item.Id, item.MessageId, item.SlipId, item.Timing, item.Evidence, item.History,
+                        originalDay = item.History?.FirstOrDefault()?.Timing.Due ?? item.Timing.Due,
+                        currentDay = today, ageDays = Math.Max(0, today.DayNumber - TehranClock.Day(item.RecordedAt).DayNumber),
+                        heldIrr = item.HeldIrr?.ToString(CultureInfo.InvariantCulture), item.OrderId,
+                        receiveRequestId = state.Orders.FirstOrDefault(order => order.Id == item.OrderId)?.ReceiveRequestId,
+                        responsibleRole = item.ResponsibleRole.ToString().ToLowerInvariant(), item.Status, item.Version,
+                        owner = item.Owner is long assignee ? StoreUnits.Id(assignee) : null,
+                        canOpenEvidence = !manager, item.Disposition, item.FinalReference, actions = item.Actions ?? [],
+                        creditProposal = creditIsCurrent,
+                        creditProposalStale = item.CreditProposal is not null && !creditIsCurrent,
+                        assignmentTargets = managed && active && !manager && (owner || item.Owner is null || item.Owner == actor.TelegramId)
+                            ? reviewStaff.Where(target => (owner || target == actor) && ReviewScope(target, row))
+                                .Select(target => StoreUnits.Id(target.TelegramId)).ToArray() : [],
+                        canRequestEvidence = managed && !manager && (item.Status is "claimed" or "awaitingEvidence") &&
+                            (owner || item.Owner == actor.TelegramId),
+                        canDecide = managed && manager && TimingDecisionsEnabled() && (item.Status is "claimed" or "awaitingEvidence"),
+                        canFinalize = managed && manager && TimingDecisionsEnabled() && item.Status == "decided",
+                        canReturnToEvidence = managed && manager && TimingDecisionsEnabled() && item.Status == "decided"
+                    };
+                }).ToArray(),
                 extraLedger = state.ExtraLedger.Where(item => extraCases.Contains(item.CaseId))
                     .Select(item => new { item.CaseId, amountIrr = item.AmountIrr?.ToString(CultureInfo.InvariantCulture) }),
                 closedDays = owner ? state.DayClosures.Select(item => new { item.Key, item.Day, item.ClosedAt, item.Evidence, outstanding = item.Outstanding

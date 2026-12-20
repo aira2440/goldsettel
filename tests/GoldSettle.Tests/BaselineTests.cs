@@ -490,7 +490,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         private PilotSettings settings;
         public string DataPath => settings.DataPath;
-        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false)
+        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false, SettlementDaySettings? settlementDays = null)
         {
             Directory.CreateDirectory(root);
             settings = new PilotSettings
@@ -502,6 +502,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                 AllocationEnabled = allocationEnabled,
                 InstructionDispatchEnabled = instructionDispatchEnabled,
                 ManagerPolicy = managerPolicy ?? new(),
+                SettlementDays = settlementDays ?? new(),
                 ReceiveBanks = ReceiveBankFixture,
                 Telegram = new("12345:" + new string('x', 30)),
                 Ollama = new("synthetic-model", 12434, 180)

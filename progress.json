@@ -13,7 +13,7 @@
   {"id": "S14", "requires": ["S12", "S13"], "status": "done"},
   {"id": "S15", "requires": ["S14"], "status": "done"},
   {"id": "S16", "requires": ["S15"], "status": "done"},
-  {"id": "S16A", "requires": ["S16"], "status": "todo"},
+  {"id": "S16A", "requires": ["S16"], "status": "done"},
   {"id": "S17", "requires": ["S09", "S10", "S16A"], "status": "todo"},
   {"id": "S17A", "requires": ["S17", "S16A"], "status": "todo"},
   {"id": "S18", "requires": ["S12", "S13", "S17A", "S03"], "status": "todo"},

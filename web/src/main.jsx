@@ -154,7 +154,14 @@ function App() {
   const backlog = health.backlogCount ?? health.pending;
   const readerLabels = {healthy:'دریافت تلگرام سالم', error:'خطای دریافت تلگرام', stalled:'دریافت تلگرام متوقف یا کند شده است', starting:'در انتظار اولین بررسی تلگرام', offline:'دریافت تلگرام آفلاین'};
   const readerLabel = readerLabels[health.readerState] ?? (health.error ? readerLabels.error : 'وضعیت دریافت نامشخص');
-  if (!state) return <main className="loading"><p role="status">{readerLabel}</p></main>;
+  if (!state) {
+    if (data.role==='manager') return <main dir="rtl">
+      {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p className="note" role="status">{notice}</p>}
+      <SettlementDay headers={headers} post={post} busy={busy}/>
+    </main>;
+    return <main className="loading"><p role="status">{readerLabel}</p></main>;
+  }
   const row = state.messages.find(item => item.id === selected);
   const proposal = row?.proposals?.at(-1);
   const multipleSlipRegions = row?.receiptReadings?.some(reading=>reading.pages.reduce((count,page)=>count+page.slips.length,0)>1);
@@ -570,6 +577,59 @@ const timingReasons = {
   UnknownTime:'زمان بانک نامشخص', PostCloseExtra:'مازاد پس از بستن روز', AfterCutoffReview:'پرداخت پس از مرز زمانی',
   LateSubmission:'ارسال دیرهنگام', OverShare:'بیش از سهم دستور', BankDateConflict:'تاریخ بانک نیازمند بررسی'
 };
+const timingStatuses = {pending:'در انتظار واگذاری',claimed:'واگذارشده',awaitingEvidence:'در انتظار مدرک',
+  decided:'تصمیم ثبت شده، در انتظار اثبات اقدام',closed:'بسته‌شده'};
+
+function TimingCaseActions({item,post,busy,refresh}) {
+  const targets = item.assignmentTargets ?? [];
+  const submit = (event,action) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    void post('settlement-day/cases/'+encodeURIComponent(item.id),
+      {...values,action,expectedVersion:item.version},'گردش پرونده ثبت شد.',refresh);
+  };
+  return <details>
+    <summary>گردش پرونده</summary>
+    {item.disposition && <p>{item.disposition.value==='credit'?'پیشنهاد اعتبار':'ثبت تعیین تکلیف'} · {item.disposition.reason}</p>}
+    {item.creditProposal && <p>پیشنهاد اعتبار در انتظار اعتبارسنجی</p>}
+    {item.creditProposalStale && <p>مدرک پیشنهاد اعتبار تغییر کرده و به بررسی نیاز دارد.</p>}
+    {item.finalReference && <p>مرجع نهایی اقدام <bdi>{item.finalReference}</bdi></p>}
+    {item.actions?.length>0 && <ul>{item.actions.map(action=><li key={action.version}>
+      <bdi>{action.actor}</bdi> · {currentTime(action.at)} · {action.reason}{action.proof && <> · {action.proof}</>}
+    </li>)}</ul>}
+    {targets.length>0 && <form onSubmit={event=>submit(event,'assign')}>
+      <label>مسئول پرونده<select name="target" defaultValue={targets.includes(item.owner)?item.owner:targets[0]}>
+        {targets.map(target=><option key={target} value={target}>{target}</option>)}
+      </select></label>
+      <label>دلیل واگذاری<input name="reason" maxLength={500} required/></label>
+      <Button type="submit" disabled={busy}>واگذاری پرونده</Button>
+    </form>}
+    {item.canRequestEvidence && <form onSubmit={event=>submit(event,'request_evidence')}>
+      <label>مدرک درخواستی و دلیل<input name="reason" maxLength={500} required/></label>
+      <Button type="submit" disabled={busy}>ثبت درخواست مدرک</Button>
+    </form>}
+    {item.canDecide && <form onSubmit={event=>submit(event,'decide')}>
+      <label>نوع تصمیم<select name="outcome" required defaultValue="">
+        <option value="" disabled>انتخاب کنید</option>
+        <option value="record">ثبت تعیین تکلیف</option>
+        <option value="credit">پیشنهاد اعتبار برای اعتبارسنجی</option>
+      </select></label>
+      <label>دلیل تصمیم مدیر<input name="reason" maxLength={500} required/></label>
+      <Button type="submit" disabled={busy}>ثبت تصمیم مدیر</Button>
+    </form>}
+    {item.canReturnToEvidence && <form onSubmit={event=>submit(event,'return_to_evidence')}>
+      <label>دلیل بازگشت برای بررسی مدرک<input name="reason" maxLength={500} required/></label>
+      <Button type="submit" disabled={busy}>بازگشت برای بررسی مدرک</Button>
+    </form>}
+    {item.canFinalize && <form onSubmit={event=>submit(event,'close')}>
+      <label>مدرک اقدام<input name="proof" maxLength={500} required/></label>
+      <label>مرجع نهایی اقدام<input name="finalReference" maxLength={500} required/></label>
+      <label>دلیل بستن پرونده<input name="reason" maxLength={500} required/></label>
+      <Button type="submit" disabled={busy}>بستن پرونده</Button>
+    </form>}
+  </details>;
+}
+
 function SettlementDay({headers,post,busy,openRow}) {
   const [view,setView] = useState(null);
   const [error,setError] = useState('');
@@ -591,6 +651,7 @@ function SettlementDay({headers,post,busy,openRow}) {
     return ()=>{clearInterval(timer);request.abort();};
   },[headers.Authorization,refresh]);
 
+  const refreshView = () => setRefresh(value=>value+1);
   return <section className="panel">
     <div className="panel-head"><h2>بستن روز و موارد زمانی</h2></div>
     <div className="padded">
@@ -616,14 +677,29 @@ function SettlementDay({headers,post,busy,openRow}) {
             <li key={index}>{notice.kind==='close'?'اعلان بستن':'یادآوری'} · {label(notice.status)}</li>)}</ul>
         </details>)}
       </>}
-      {view && (view.cases.length>0 ? <Table head={['مدرک','علت توقف','روز اصلی','زمان بانک','زمان ارسال','زمان دریافت','زمان بستن','مبلغ نگه‌داشته']}>
+      {view && (view.cases.length>0 ? <Table head={['مدرک','علت توقف','روز اصلی','زمان بانک','زمان ارسال','زمان دریافت','زمان بستن','مبلغ نگه‌داشته','روز جاری و سن','دستور مرتبط','مسئول و وضعیت']}>
         {view.cases.map(item=><tr key={item.id}>
-          <td><Button onClick={()=>openRow(item.messageId)}>فیش {fa.format(item.messageId)}</Button></td>
+          <td>{openRow && item.canOpenEvidence !== false
+            ? <Button onClick={()=>openRow(item.messageId)}>فیش {fa.format(item.messageId)}</Button>
+            : <>فیش {fa.format(item.messageId)}</>}
+            {item.evidence && <details><summary>{item.evidence}</summary><ul>
+              {item.history?.map((observation,index)=><li key={index}>{currentTime(observation.recordedAt)} · {observation.evidence}
+                {' · '}{timingReasons[observation.timing.reason] ?? observation.timing.reason}
+                {' · '}<bdi>{observation.timing.bankTime ?? '—'}</bdi></li>)}
+            </ul></details>}
+          </td>
           <td>{timingReasons[item.timing.reason] ?? 'نیازمند بررسی'}</td>
-          <td><bdi>{item.timing.due??'—'}</bdi></td>
+          <td><bdi>{item.originalDay??item.timing.due??'—'}</bdi></td>
           <td><bdi>{[item.timing.bankDay,item.timing.bankTime?.slice(0,item.timing.precision==='minute'?5:8)].filter(Boolean).join(' ') || '—'}</bdi></td>
           <td>{currentTime(item.timing.sentAt)}</td><td>{currentTime(item.timing.ingestedAt)}</td><td>{currentTime(item.timing.closedAt)}</td>
           <td>{item.heldIrr ? fa.format(BigInt(item.heldIrr))+' ریال' : 'نامشخص'}</td>
+          <td><bdi>{item.currentDay ?? view.today}</bdi>{item.ageDays != null && <> · {fa.format(item.ageDays)} روز</>}</td>
+          <td>{item.orderId == null ? '—' : <bdi>GS-{item.orderId}</bdi>}
+            {item.receiveRequestId != null && <> · درخواست {fa.format(item.receiveRequestId)}</>}</td>
+          <td>{timingStatuses[item.status] ?? item.status} · <bdi>{item.owner ?? 'بدون مسئول'}</bdi>
+            {(item.assignmentTargets?.length>0 || item.canRequestEvidence || item.canDecide || item.canFinalize || item.actions?.length>0) &&
+              <TimingCaseActions key={item.version} item={item} post={post} busy={busy} refresh={refreshView}/>}
+          </td>
         </tr>)}
       </Table> : <p className="empty">مورد زمانی ثبت نشده است.</p>)}
       {view?.extraLedger.length>0 && <details>
