@@ -39,9 +39,14 @@ sealed partial class Pilot
         if (method?.Length > 512 || revision.Limits.Method is { Length: > 0 } required && required != method)
             throw new PilotException("روش پرداخت با محدودیت درخواست سازگار نیست.");
         var (_, due) = EffectiveRequestPolicies(new(request.IntroducingCustomer, revision.Due, id), clock.GetUtcNow());
-        var payers = state.Bindings
+        var telegram = state.Bindings
             .Where(binding => binding.Customer != request.IntroducingCustomer && CustomerActive(binding.Customer) && Bound(binding.ChatId, binding.Customer, binding.Version))
-            .OrderBy(binding => binding.Customer, StringComparer.Ordinal).ToArray();
+            .ToArray();
+        // Keep the existing Telegram selection for linked customers. Offer the app channel
+        // only for a customer without a current Telegram route, once per Kimia code.
+        var app = appSimulationEnabled ? appAccounts.Where(a => a.KimiaCode != request.IntroducingCustomer &&
+            AppAccountCurrent(a) && !telegram.Any(b => b.Customer == a.KimiaCode)).Select(AppBinding) : [];
+        var payers = telegram.Concat(app).OrderBy(binding => binding.Customer, StringComparer.Ordinal).ToArray();
         return new(request, source, PolicyVersion, due, method, payers);
     }
 

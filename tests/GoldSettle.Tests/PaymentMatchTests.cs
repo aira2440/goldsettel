@@ -425,7 +425,7 @@ public sealed partial class BaselineTests
         string method = "PAYA", string? tracking = "AB-0007", string status = "pending", bool app = false,
         string? depositor = "واریزکنندهٔ مصنوعی", string owner = SyntheticOwner, string? instruction = null,
         string form = "transfer", string? reference = null, string destination = IbanOne, string time = "17:15:12",
-        ReceiptRaster? image = null, string date = Day, long amount = 100, DateTimeOffset? sentAt = null, long payerChat = Group21)
+        ReceiptRaster? image = null, string date = Day, long amount = 100, DateTimeOffset? sentAt = null, long payerChat = Group21, AppAccount? appAccount = null)
     {
         var original = Encoding.ASCII.GetBytes($"%PDF-S17-synthetic-{seed}");
         var sent = sentAt ?? AtSettlement("17:20:00");
@@ -439,9 +439,15 @@ public sealed partial class BaselineTests
         var reader = new ReceiptReader(new(), new FixtureDocument(image ?? MatchImage(seed)),
             new FixtureVision(fields.Select((line, i) => new ReceiptObservation(line, new(5, 5 + i * 7, 100, 6), "fixture", 99)).ToArray()));
         Incoming row;
-        if (app)
+        if (app || appAccount is not null)
         {
-            row = pilot.Import(OwnerAccount, new(Group21, "21", "synthetic app", null, sent, Convert.ToBase64String(original), "application/pdf"));
+            if (appAccount is null)
+                row = pilot.Import(OwnerAccount, new(Group21, "21", "synthetic app", null, sent, Convert.ToBase64String(original), "application/pdf"));
+            else
+            {
+                var response = AllocationView(pilot.AppAttach(appAccount, 1, new(Guid.NewGuid(), "application/pdf", Convert.ToBase64String(original))));
+                row = pilot.Snapshot().Messages.Single(m => m.Id == response.GetProperty("id").GetInt32());
+            }
             var analysis = pilot.ReceiptForAnalysis(OwnerAccount, row.Id);
             var reading = await reader.Read(analysis.Bytes, row.Mime, row.Digest!, row.Revision, default, row.Id);
             pilot.SaveReceiptAnalysis(OwnerAccount, analysis.Row, reading);

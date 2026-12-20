@@ -44,7 +44,8 @@ sealed partial class Pilot
     }
 
     private bool IsManagedCustomer(string customer) =>
-        state.Bindings.Any(binding => binding.Customer == customer && binding.RevokedAt is null);
+        state.Bindings.Any(binding => binding.Customer == customer && binding.RevokedAt is null) ||
+        appAccounts.Any(a => a.KimiaCode == customer && AppAccountCurrent(a));
 
     private bool CanReadPolicy(StaffAccount actor, string customer) =>
         actor.Role == StaffRole.Manager ? CanManage(actor, new(customer, default)) :
@@ -129,7 +130,7 @@ sealed partial class Pilot
         var orders = state.Orders.Where(order => !order.Quarantined && order.InstructionStatus is "pending" or "queued" &&
             (scope is null || order.Receiver == scope.Customer && order.Day == scope.Due.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) &&
                 (scope.RequestId is null || scope.RequestId == order.ReceiveRequestId))).ToArray();
-        var groups = state.Bindings.Where(binding => binding.RevokedAt is null &&
+        var groups = state.Bindings.Concat(appAccounts.Where(AppAccountCurrent).Select(AppBinding)).Where(binding => binding.RevokedAt is null &&
             (scope is null || binding.Customer == scope.Customer || binding.Customer == rule.Payer))
             .OrderBy(binding => binding.ChatId).ToArray();
         return new(groups.Select(binding => StoreUnits.Id(binding.ChatId)).ToArray(),

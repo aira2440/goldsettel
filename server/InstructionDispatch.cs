@@ -34,10 +34,15 @@ sealed partial class Pilot
         lock (gate)
         {
             var (index, order) = InstructionForOwner(actor, id);
-            if (order.InstructionStatus != "pending") return InstructionView(order);
-            if (!instructionDispatchEnabled || !CanDispatchInstruction(order, actor.TelegramId))
+            var app = AppAccount.IsChannel(order.PayerChat!.Value);
+            if (order.InstructionStatus != "pending" && !(app && order.InstructionStatus == "queued"))
+                return InstructionView(order);
+            if (!instructionDispatchEnabled || !CanDispatchInstruction(order, actor.TelegramId) ||
+                app && !appSimulationEnabled)
                 throw new PilotException("ارسال دستور با وضعیت فعلی مجاز نیست.");
-            var queued = order with { SendStatus = "queued", QueuedBy = actor.TelegramId };
+            // App publication is the durable instruction itself. There is no external send or Telegram message ID.
+            var queued = order with { SendStatus = app ? "confirmed" : "queued",
+                QueuedBy = actor.TelegramId };
             SaveSecurity(() => state.Orders[index] = queued);
             return InstructionView(queued);
         }
@@ -63,6 +68,20 @@ sealed partial class Pilot
         var (_, due) = EffectiveRequestPolicies(new(order.Receiver, request.Revisions[^1].Due, request.Id), now);
         return due == reservation.Due && !Closed(due) && now < TehranClock.At(due, TehranClock.Cutoff) &&
             request.Accounts[^1] is { Complete: true, Bank: not null, ActualOwner: not null };
+    }
+
+    private string InstructionText(Order order)
+    {
+        var request = state.ReceiveRequests.First(row => row.Id == order.ReceiveRequestId);
+        var account = request.Accounts[^1];
+        var destination = JsonSerializer.Deserialize<AccountIdentifierEvidence>(
+            Originals.Open(Convert.FromBase64String(account.IdentifierEvidence))) ?? throw new JsonException();
+        var unit = account.Kind == "iban" ? "شبا" : "شماره کارت";
+        var amount = (order.StoredAmountIrr / 10m).ToString("0.#", CultureInfo.InvariantCulture);
+        return $"دستور آزمایشی GS-{order.Id}\nمبلغ: {amount} تومان\n" +
+            $"{unit}: {destination.Normalized}\nبانک: {account.Bank}\nصاحب حساب: {account.ActualOwner}\n" +
+            $"نسخه مقصد: {account.Version}\nسررسید: {order.Day} ساعت ۱۸ تهران\n" +
+            "فیش ساختگی را در پاسخ به همین پیام بفرستید. پرداخت واقعی انجام ندهید.";
     }
 
     internal object ChangeInstructionCancellation(StaffAccount actor, int id, InstructionCancellationInput input)
@@ -133,7 +152,7 @@ sealed partial class Pilot
             {
                 var order = state.Orders[index];
                 var notice = order.Cancellation;
-                if (order.PayerChat is not long chat) continue;
+                if (order.PayerChat is not long chat || AppAccount.IsChannel(chat)) continue;
                 if (notice is { NoticeStatus: "queued", VerifiedAt: null } && order.SendStatus != "sending" &&
                     !order.Quarantined && !EmergencyStopped() && notice.RequestedBy == configuredOwner &&
                     IsOwner(notice.RequestedBy) && Bound(chat, order.Payer, order.PayerBinding))
@@ -147,16 +166,7 @@ sealed partial class Pilot
                 }
                 if (order.SendStatus != "queued" || !CanDispatchInstruction(order, order.QueuedBy)) continue;
 
-                var request = state.ReceiveRequests.First(row => row.Id == order.ReceiveRequestId);
-                var account = request.Accounts[^1];
-                var destination = JsonSerializer.Deserialize<AccountIdentifierEvidence>(
-                    Originals.Open(Convert.FromBase64String(account.IdentifierEvidence))) ?? throw new JsonException();
-                var unit = account.Kind == "iban" ? "شبا" : "شماره کارت";
-                var amount = (order.StoredAmountIrr / 10m).ToString("0.#", CultureInfo.InvariantCulture);
-                var text = $"دستور آزمایشی GS-{order.Id}\nمبلغ: {amount} تومان\n" +
-                    $"{unit}: {destination.Normalized}\nبانک: {account.Bank}\nصاحب حساب: {account.ActualOwner}\n" +
-                    $"نسخه مقصد: {account.Version}\nسررسید: {order.Day} ساعت ۱۸ تهران\n" +
-                    "فیش ساختگی را در پاسخ به همین پیام بفرستید. پرداخت واقعی انجام ندهید.";
+                var text = InstructionText(order);
                 var starting = order with { SendStatus = "sending" };
                 SaveSecurity(() => state.Orders[index] = starting);
                 // The checkpoint may cross the bank-time cutoff or a policy's effective time.

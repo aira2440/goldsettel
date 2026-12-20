@@ -8,14 +8,17 @@ internal sealed record CustomerHistoryRow(string Kind, string Id, string Label, 
 sealed partial class Pilot
 {
     internal async Task<object> CustomerBalances(StaffAccount actor, Guid id, DateOnly due, CancellationToken ct)
+        => await CustomerBalancesFor(id, due, ct, () => CustomerOwner(actor));
+
+    private async Task<object> CustomerBalancesFor(Guid id, DateOnly due, CancellationToken ct, Action authorize)
     {
         string code;
-        lock (gate) { CustomerOwner(actor); code = Customer(id).KimiaCode; }
+        lock (gate) { authorize(); code = Customer(id).KimiaCode; }
         if (due == default) throw new PilotException("تاریخ سررسید لازم است.");
         var (snapshot, status) = await ReadBalance(code, new(due, KimiaAsset.Cash), ct);
         lock (gate)
         {
-            CustomerOwner(actor);
+            authorize();
             var profile = Customer(id);
             if (snapshot is not null && (snapshot.Customer != code || snapshot.Due != new KimiaDue(due, KimiaAsset.Cash)))
             {
@@ -42,7 +45,7 @@ sealed partial class Pilot
                 source = balances is PolicyFakeBalances ? "اطلاعات آزمایشی کیمیا" : "آداپتور مجاز کیمیا",
                 snapshot?.Version, snapshot?.AsOf,
                 cashIrr = snapshot?.CashIrr?.ToString(CultureInfo.InvariantCulture),
-                reservedIrr = Sum(shares.Select(s => s.RemainingIrr)),
+                reservedIrr = Sum(shares.Select(OpenHold)),
                 availableIrr = status == "fresh" && snapshot is not null && profile.Status == "ACTIVE"
                     ? PayerCapacity(snapshot)?.ToString(CultureInfo.InvariantCulture) : null,
                 receivableIrr = (string?)null, payableIrr = (string?)null, pendingIrr = pending.All(c => holds.ContainsKey(c.OrderId))

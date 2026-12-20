@@ -1,3 +1,4 @@
+import CustomerApp from './CustomerApp.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
@@ -42,7 +43,9 @@ const labels = {
   extra:'اضافه‌واریزی', late:'دیرهنگام', pending:'در انتظار ارسال', sending:'در حال ارسال',
   queued:'در صف دستور', confirmed:'تحویل تأیید شد', cancellationPending:'لغو در انتظار تطبیق', cancelled:'لغو شده',
   instruction_cancellation:'لغو دستور', instruction_cancellation_notice:'اعلان لغو دستور',
-  unknown:'ارسال نامعلوم', sent:'ارسال شد', live:'تلگرام', sample:'نمونه آفلاین',
+  unknown:'ارسال نامعلوم', sent:'ارسال شد', live:'تلگرام', sample:'نمونه آفلاین', app:'اپ آزمایشی',
+  recorded:'ثبت برای بررسی', dispute:'اعتراض مشتری', correction_requested:'درخواست اصلاح مشتری',
+  collection_claim:'ادعای وصول مشتری', receipt_acknowledged:'تأیید دریافت رسید از سوی مشتری',
   text:'متن', photo:'عکس', voice:'صوت', document:'فایل', manual:'ورود دستی',
   quarantined:'قرنطینه', failed:'ناموفق', retry:'در انتظار تلاش دوباره', stored:'اصل پیوست ذخیره شد',
   group_link:'اتصال گروه', edited:'ویرایش پیام', analysis:'بررسی نوع پیام', order:'صدور دستور',
@@ -79,8 +82,10 @@ function InstructionActions({order, canOwn, enabled, busy, blocked, post}) {
     {order.evidenceChanged && <small>نیاز به بازبینی منبع</small>}
     {blocked && ['queued','pending'].includes(status) && <small>ارسال متوقف</small>}
     {cancellation && cancellation.noticeStatus!=='unneeded' && <small>اعلان لغو · {label(cancellation.noticeStatus)}</small>}
-    {canOwn && order.allocationPlanId && enabled && !blocked && !order.evidenceChanged && status==='pending' &&
-      <Button disabled={busy} onClick={()=>post('order/'+order.id+'/send', {}, 'وضعیت صف ارسال ثبت شد.')}>قرار دادن در صف</Button>}
+    {canOwn && order.allocationPlanId && enabled && !blocked && !order.evidenceChanged && (status==='pending'||order.appInstruction&&status==='queued') &&
+      <Button disabled={busy} onClick={()=>post('order/'+order.id+'/send', {}, order.appInstruction?'دستور در اپ آزمایشی منتشر شد.':'وضعیت صف ارسال ثبت شد.')}>
+        {order.appInstruction?'انتشار در اپ آزمایشی':'قرار دادن در صف'}
+      </Button>}
     {canOwn && order.allocationPlanId && !cancellation && <details><summary>درخواست لغو</summary>
       <form onSubmit={event=>cancel(event,'request')}>
         <label>دلیل لغو<input name="reason" maxLength={512} required/></label>
@@ -1071,4 +1076,4 @@ function ReviewQueue({headers,state,initialMessage,download}) {
     </div>
   </section>;
 }
-createRoot(document.getElementById('root')).render(<App/>);
+createRoot(document.getElementById('root')).render(new URLSearchParams(location.search).has('customer-app') ? <CustomerApp/> : <App/>);

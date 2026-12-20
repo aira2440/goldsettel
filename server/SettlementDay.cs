@@ -60,7 +60,7 @@ sealed partial class Pilot
         var recipients = state.Orders.Where(order => orders.Contains(order.Id) && order.MayHaveReachedPayer)
             .SelectMany(order => new[] { (Chat: order.PayerChat, Customer: order.Payer, Binding: order.PayerBinding),
                 (Chat: order.ReceiverChat, Customer: order.Receiver, Binding: order.ReceiverBinding) })
-            .Where(item => item.Chat is long chat && Bound(chat, item.Customer, item.Binding)).Distinct();
+            .Where(item => item.Chat is long chat && !AppAccount.IsChannel(chat) && Bound(chat, item.Customer, item.Binding)).Distinct();
         foreach (var item in recipients)
         {
             var key = FormattableString.Invariant($"day:{day:yyyy-MM-dd}:{kind}:{item.Chat}:{item.Binding}");
@@ -138,7 +138,7 @@ sealed partial class Pilot
             var index = state.DayNotices.FindIndex(item => item.Status == "queued");
             if (index < 0) return false;
             notice = state.DayNotices[index];
-            bool Eligible() => Bound(notice.Chat, notice.Customer, notice.Binding) && (notice.Kind != "reminder" ||
+            bool Eligible() => !AppAccount.IsChannel(notice.Chat) && Bound(notice.Chat, notice.Customer, notice.Binding) && (notice.Kind != "reminder" ||
                 (!Closed(notice.Day) && clock.GetUtcNow() < TehranClock.At(notice.Day, TehranClock.Cutoff)));
             SaveSecurity(() => state.DayNotices[index] = notice with { Status = Eligible() ? "sending" : "held" });
             if (state.DayNotices[index].Status == "held") return true;

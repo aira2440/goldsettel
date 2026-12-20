@@ -11,3 +11,14 @@
 .cm-approval-backdrop { position:fixed;inset:0;z-index:1000;background:#16252caa;display:grid;place-items:center;padding:1rem; }
 .cm-approval { width:min(100%,36rem);max-height:90vh;overflow:auto;padding:1.5rem;box-sizing:border-box;background:#fff; }
 .cm-approval code { display:block;overflow-wrap:anywhere;white-space:normal;margin:.6rem 0;padding:.6rem;background:#eef3f6; }
+
+.customer-app { max-width: 62rem; margin: auto; padding: 1.5rem; }
+.customer-app header { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.customer-app section, .customer-app article { margin-block: 1rem; padding: 1rem; border: 1px solid #d5dedb; border-radius: .75rem; }
+.customer-app form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.customer-app form label { display: flex; flex-direction: column; min-width: 10rem; }
+.customer-app input[type="checkbox"] { align-self: start; }
+.customer-app textarea { display: block; width: 100%; min-height: 10rem; margin-block: .75rem; }
+.customer-app li { margin-block: .35rem; }
+.customer-summary { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; }
+.customer-summary dd { margin: 0; overflow-wrap: anywhere; }

@@ -300,7 +300,7 @@ sealed partial class Pilot
                         var orderId = command.OrderId ?? item.OrderId ?? row.OrderId;
                         if (orderId is int linked)
                             WithOrder(actor, linked, order => !order.Quarantined && !order.EvidenceChanged && order.Payer == row.Customer &&
-                                (row.Mode == "sample" ? order.PayerChat is null : order.PayerChat == row.ChatId)
+                                (row.Mode == "sample" ? order.PayerChat is null : PayerEvidenceChannel(row, order))
                                 && (row.OrderId is null || row.OrderId == order.Id) ? true : throw new ScopeDenied());
                         item = item with { Status = "reviewed_pending_validation", OrderId = orderId, FollowUpAt = null };
                         break;

@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 
 internal sealed record PilotSettings
 {
+    public bool AppSimulationEnabled { get; init; }
+    public AppAccount[] AppAccounts { get; init; } = [];
     public StaffAccount[] Staff { get; init; } = [];
     public string? StoreConnection { get; init; }
     public bool ActivateStagedStore { get; init; }
@@ -115,6 +117,19 @@ internal sealed record PilotSettings
             Staff.Select(account => account.TelegramId).Distinct().Count() != Staff.Length ||
             Staff.Count(account => account.Role == StaffRole.Owner) > 1)
             throw new PilotException("پیکربندی هویت کارکنان معتبر نیست.");
+        if (AppAccounts is null || AppSimulationEnabled && (!string.IsNullOrWhiteSpace(Telegram.Token) || !MockPostingEnabled) ||
+            AppAccounts.Any(a => a is null || a.CustomerId == Guid.Empty || a.Version <= 0 ||
+                !AppAccount.IsChannel(a.ChannelId) || string.IsNullOrWhiteSpace(a.KimiaCode) || a.KimiaCode.Length > 128 ||
+                a.KimiaCode != a.KimiaCode.Trim() || a.TokenSha256 is null ||
+                !Regex.IsMatch(a.TokenSha256, @"\A[0-9a-fA-F]{64}\z") ||
+                a.ReviewOperators?.Any(id => !Staff.Any(s => s.TelegramId == id && s.Role == StaffRole.Operator)) == true) ||
+            AppAccounts.Select(a => a.ChannelId).Distinct().Count() != AppAccounts.Length ||
+            AppAccounts.Select(a => a.CustomerId).Distinct().Count() != AppAccounts.Length ||
+            AppAccounts.Select(a => a.KimiaCode).Distinct(StringComparer.Ordinal).Count() != AppAccounts.Length ||
+            AppAccounts.Select(a => a.TokenSha256).Concat(Staff.Select(a => a.TokenSha256))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Count() != AppAccounts.Length + Staff.Length ||
+            (SummaryRecipients ?? []).Any(AppAccount.IsChannel))
+            throw new PilotException("آداپتور آزمایشی اپ، هویت‌ها یا مجوزهای تحویل نامعتبرند.");
         if (SettlementDays is null || SettlementDays.ReminderAt >= TehranClock.Cutoff ||
             SettlementDays.AutomaticCloseDays?.Contains(default) == true)
             throw new PilotException("زمان یادآوری باید پیش از ۱۸ تهران باشد و روزهای بستن باید تاریخ معتبر صریح داشته باشند.");

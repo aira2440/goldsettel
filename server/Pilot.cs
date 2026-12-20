@@ -13,11 +13,12 @@ sealed record Incoming(int Id, long ChatId, long MessageId, long Sender, string 
     int? OrderId = null, string? Raw = null, string? Intent = null, string? Hint = null, bool Edited = false, bool Quarantined = false, int Revision = 0, int Binding = 1,
     DateTimeOffset? ReceivedAt = null, long? ReplyTo = null, int? QuestionSourceId = null, string? Source = null,
     string? MediaState = null, string? Mime = null, int? MediaBytes = null, string? StorageDigest = null,
-    string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null, ReceiptReading[]? ReceiptReadings = null, ReviewCase[]? Reviews = null);
+    string? Failure = null, int Attempts = 0, DateTimeOffset? RetryAt = null, MessageProposal[]? Proposals = null, ReceiptReading[]? ReceiptReadings = null, ReviewCase[]? Reviews = null, AppSource? AppSource = null);
 sealed record Order(int Id, string Receiver, string Payer, string Day, long Amount, long Paid, string Destination,
     int SourceId, long? ReceiverChat, long? PayerChat, long? TelegramMessage = null, string SendStatus = "pending", bool Quarantined = false, int ReceiverBinding = 1, int PayerBinding = 1, bool EvidenceChanged = false, int? ReceiveRequestId = null, int? AccountVersion = null, bool NotificationReviewPending = false, long? AllocationAmountIrr = null, Guid? AllocationPlanId = null,
     long? QueuedBy = null, InstructionCancellation? Cancellation = null, long? PaidAmountIrr = null)
 {
+    public bool AppInstruction => PayerChat is long payer && AppAccount.IsChannel(payer);
     public string InstructionStatus => Cancellation is { } cancellation
         ? cancellation.VerifiedAt is null ? "cancellationPending" : "cancelled"
         : SendStatus == "sent" ? "confirmed" : SendStatus;
@@ -92,6 +93,8 @@ sealed partial class Pilot : IDisposable
     public Pilot(PilotSettings settings, TimeProvider? clock = null, IKimiaBalances? balances = null, IKimiaPosting? posting = null)
     {
         settings.ValidateStaff();
+        appAccounts = settings.AppAccounts;
+        appSimulationEnabled = settings.AppSimulationEnabled;
         matching = settings.PaymentMatching;
         trackingPatterns = CompileTrackingRules(matching);
         if (matching.SplitApprovers is { } approvers &&
@@ -300,7 +303,7 @@ sealed partial class Pilot : IDisposable
     {
         lock (gate)
         {
-            if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner || ActiveBinding(chat) is null)
+            if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner || AppAccount.IsChannel(chat) || ActiveBinding(chat) is null)
                 throw new ScopeDenied();
             var index = state.Groups.FindIndex(x => x.ChatId == chat);
             var group = state.Groups[index];
@@ -359,6 +362,7 @@ sealed partial class Pilot : IDisposable
     }
 
     private BindingVersion? ActiveBinding(long chat) =>
+        AppAccount.IsChannel(chat) ? AppChannel(chat) is { } account ? AppBinding(account) : null :
         state.Bindings.LastOrDefault(x => x.ChatId == chat && x.RevokedAt is null);
     private bool Bound(long chat, string customer, int version) =>
         ActiveBinding(chat) is { } binding && binding.Customer == customer && binding.Version == version;
@@ -370,6 +374,9 @@ sealed partial class Pilot : IDisposable
     {
         if (IsOwner(actor.TelegramId)) return true;
         if (actor.Role is not (StaffRole.Operator or StaffRole.Accountant)) return false;
+        if (AppAccount.IsChannel(chat))
+            return actor.Role == StaffRole.Operator && required is null or StaffRole.Operator &&
+                AppChannel(chat)?.ReviewOperators?.Contains(actor.TelegramId) == true;
         var roles = state.Groups.FirstOrDefault(x => x.ChatId == chat)?.Roles;
         return roles is not null && roles.TryGetValue(actor.TelegramId, out var role) &&
             (required is null ? role is StaffRole.Operator or StaffRole.Accountant : role == required);
@@ -501,6 +508,7 @@ sealed partial class Pilot : IDisposable
         lock (gate)
         {
             if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
+            if (AppAccount.IsChannel(chat)) throw new ScopeDenied();
             var binding = ActiveBinding(chat) ?? throw new ScopeDenied();
             SaveSecurity(() =>
             {
@@ -515,7 +523,7 @@ sealed partial class Pilot : IDisposable
         lock (gate)
         {
             if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
-            if (user <= 0 || role is StaffRole.Owner || role is { } value && !Enum.IsDefined(value) || ActiveBinding(chat) is null)
+            if (AppAccount.IsChannel(chat) || user <= 0 || role is StaffRole.Owner || role is { } value && !Enum.IsDefined(value) || ActiveBinding(chat) is null)
                 throw new PilotException("گروه، شناسه یا نقش معتبر نیست.");
             var index = state.Groups.FindIndex(x => x.ChatId == chat);
             var group = state.Groups[index];
@@ -546,7 +554,7 @@ sealed partial class Pilot : IDisposable
         {
             var group = state.Groups.FirstOrDefault(x => x.ChatId == chat);
             var binding = ActiveBinding(chat);
-            if (group is null || binding is null || !CustomerActive(binding.Customer) || configuredOwner is null || state.Owner != configuredOwner ||
+            if (AppAccount.IsChannel(chat) || group is null || binding is null || !CustomerActive(binding.Customer) || configuredOwner is null || state.Owner != configuredOwner ||
                 (!IsOwner(sender) && SenderDisposition(chat, sender) != "received")) return null;
             if (state.Messages.Any(x => x.ChatId == chat && x.MessageId == message)) return null;
             var order = state.Orders.FirstOrDefault(x => !x.Quarantined && x.PayerChat == chat && x.PayerBinding == binding.Version && reply is long replyId && x.MatchesInstructionReply(replyId));
@@ -607,7 +615,8 @@ sealed partial class Pilot : IDisposable
         state.PendingTelegram.Contains(job.Work) && state.Messages[job.Message.Id - 1] == job.Message;
 
     private bool JobPermitted(Incoming row) =>
-        row.Mode == "manual" ? Bound(row.ChatId, row.Customer, row.Binding) :
+        row.Mode == "app" ? row.AppSource is not null && AppAccount.IsChannel(row.ChatId) && Bound(row.ChatId, row.Customer, row.Binding) :
+        row.Mode == "manual" ? !AppAccount.IsChannel(row.ChatId) && Bound(row.ChatId, row.Customer, row.Binding) :
         Bound(row.ChatId, row.Customer, row.Binding) &&
         (row.ReceivedAt is null || SenderDisposition(row.ChatId, row.Sender) == "received");
 
@@ -668,7 +677,7 @@ sealed partial class Pilot : IDisposable
     {
         lock (gate)
         {
-            if (!Bound(input.ChatId, input.Customer, ActiveBinding(input.ChatId)?.Version ?? 0) || !HasRole(actor, input.ChatId, StaffRole.Operator))
+            if (AppAccount.IsChannel(input.ChatId) || !Bound(input.ChatId, input.Customer, ActiveBinding(input.ChatId)?.Version ?? 0) || !HasRole(actor, input.ChatId, StaffRole.Operator))
                 throw new ScopeDenied();
             RequireActive(input.Customer);
             if (string.IsNullOrWhiteSpace(input.Source) || input.Source.Length > 250 ||
@@ -827,7 +836,7 @@ sealed partial class Pilot : IDisposable
     }
 
     private bool CanReanalyse(Incoming row) =>
-        row.Kind == "text" && !row.Quarantined && !row.Edited && (row.Status is "review" or "ignored")
+        row.Mode != "app" && row.Kind == "text" && !row.Quarantined && !row.Edited && (row.Status is "review" or "ignored")
         && !string.IsNullOrWhiteSpace(row.Text) && (row.Mode != "live" || JobPermitted(row))
         && !state.Orders.Any(x => x.SourceId == row.Id) && !state.Entries.Any(x => x.MessageId == row.Id);
 
@@ -898,7 +907,7 @@ sealed partial class Pilot : IDisposable
 
     internal Task ConfirmReceipt(Incoming row, Func<Task> send)
     {
-        lock (gate) return JobPermitted(row) ? send() : Task.CompletedTask;
+        lock (gate) return row.Mode == "live" && !AppAccount.IsChannel(row.ChatId) && JobPermitted(row) ? send() : Task.CompletedTask;
     }
 
     internal void OrderSent(int id, long? message, string status)

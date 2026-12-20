@@ -57,6 +57,7 @@ if (!string.IsNullOrWhiteSpace(settings.Ollama.Model))
 Console.WriteLine(string.IsNullOrEmpty(settings.Telegram.Token) ? "Telegram: offline" : "Telegram: configured");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PanelIdentity>();
+builder.Services.AddSingleton<CustomerAppIdentity>();
 builder.Services.AddSingleton<ISensitiveApproval, TelegramSensitiveApproval>();
 builder.Services.AddSingleton<PolicyFakeBalances>();
 builder.Services.AddSingleton<IKimiaBalances>(provider => provider.GetRequiredService<PolicyFakeBalances>());
@@ -91,6 +92,11 @@ app.Use(async (context, next) =>
         return;
     }
     try { await next(); }
+    catch (AppNotFound)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 404;
+    }
     catch (ScopeDenied)
     {
         if (context.Response.HasStarted) throw;
@@ -139,6 +145,14 @@ app.Use(async (context, next) =>
 {
     if (!context.Request.Path.StartsWithSegments("/api")) { await next(); return; }
     context.Response.Headers.CacheControl = "no-store";
+    if (context.GetEndpoint()?.Metadata.GetMetadata<AppAccess>() is not null)
+    {
+        var customer = context.RequestServices.GetRequiredService<CustomerAppIdentity>().Authenticate(context.Request.Headers.Authorization);
+        if (customer is null) { context.Response.StatusCode = 401; return; }
+        context.Items[typeof(AppAccount)] = customer;
+        await next();
+        return;
+    }
     var access = context.GetEndpoint()?.Metadata.GetMetadata<PanelAccess>();
     if (access is null) { context.Response.StatusCode = 404; return; }
     var actor = context.RequestServices.GetRequiredService<PanelIdentity>().Authenticate(context.Request.Headers.Authorization);
@@ -168,6 +182,27 @@ var owner = new PanelAccess(false, StaffRole.Owner);
 var ownerSensitive = new PanelAccess(true, StaffRole.Owner);
 var review = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator, StaffRole.Accountant);
 var reviewSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator, StaffRole.Accountant);
+
+static AppAccount CustomerActor(HttpContext context) => (AppAccount)context.Items[typeof(AppAccount)]!;
+var customerApp = app.MapGroup("/api/customer-app").WithMetadata(new AppAccess());
+customerApp.MapGet("/me", (HttpContext context, Pilot pilot) => pilot.AppHome(CustomerActor(context)));
+customerApp.MapGet("/orders/{id:int}", (int id, HttpContext context, Pilot pilot) => pilot.AppOrderStatus(CustomerActor(context), id));
+customerApp.MapGet("/orders/{id:int}/instruction", (int id, HttpContext context, Pilot pilot) => pilot.AppCopyInstruction(CustomerActor(context), id));
+customerApp.MapPost("/orders/{id:int}/receipts", async (int id, AppUpload input, HttpContext context, Pilot pilot,
+    ReceiptReader reader, CancellationToken ct) =>
+{
+    var actor = CustomerActor(context);
+    var attached = pilot.AppAttach(actor, id, input);
+    await pilot.AppReadReceipt(actor, attached.Id, reader, ct);
+    return attached;
+});
+customerApp.MapPost("/orders/{id:int}/actions", (int id, AppAction input, HttpContext context, Pilot pilot) =>
+    pilot.AppSubmitAction(CustomerActor(context), id, input));
+customerApp.MapPost("/requests", (AppRequest input, HttpContext context, Pilot pilot) => pilot.AppCreateRequest(CustomerActor(context), input));
+customerApp.MapGet("/balance", (DateOnly due, HttpContext context, Pilot pilot, CancellationToken ct) =>
+    pilot.AppBalances(CustomerActor(context), due, ct));
+customerApp.MapGet("/assistant", (string topic, int? id, HttpContext context, Pilot pilot) =>
+    pilot.AppAssistant(CustomerActor(context), topic, id));
 
 app.MapPost("/api/approvals/{approvalId:guid}/cancel", (Guid approvalId, HttpContext context, Pilot pilot) =>
 {

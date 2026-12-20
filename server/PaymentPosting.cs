@@ -369,7 +369,9 @@ sealed partial class Pilot
             Reason = null, Summary = summary,
             Delivery = original is null && order.ReceiverChat is long recipient
                 ? new(recipient, order.ReceiverBinding, claim.ReviewVersion,
-                    !reportExists && summaryRecipients.Contains(recipient) ? "pending" : "held", []) : null
+                    reportExists ? "held" : AppAccount.IsChannel(recipient) ?
+                        AppSummaryPermitted(recipient) ? "available" : "held" :
+                        summaryRecipients.Contains(recipient) ? "pending" : "held", []) : null
         };
         SaveSecurity(() =>
         {

@@ -30,11 +30,12 @@ sealed partial class Pilot
         if (follow) Log("summary_follow_up", null, null, $"payment={operation.PaymentId};decision=manual_review");
     }
 
-    private SettlementSummary? AuthorizedSummary(PostingOperation op, SummaryDelivery job)
+    private SettlementSummary? AuthorizedSummary(PostingOperation op, SummaryDelivery job, bool app = false)
     {
         var claim = state.PaymentClaims.SingleOrDefault(x => x.Id == op.PaymentId);
         if (claim is null || claim.OperationKey != op.Key || claim.ReviewVersion != job.Version ||
-            !summaryRecipients.Contains(job.Recipient) || !Bound(job.Recipient, op.Receiver, job.Binding) ||
+            (app ? !AppSummaryPermitted(job.Recipient) : AppAccount.IsChannel(job.Recipient) || !summaryRecipients.Contains(job.Recipient)) ||
+            !Bound(job.Recipient, op.Receiver, job.Binding) ||
             !CustomerActive(op.Payer) || !CustomerActive(op.Receiver) || op.Payer == op.Receiver ||
             string.IsNullOrWhiteSpace(op.RefA) || string.IsNullOrWhiteSpace(op.RefB) || op.RefA == op.RefB ||
             PostingSummaryFor(op.PaymentId, job.Recipient) is not { } summary ||
@@ -46,6 +47,16 @@ sealed partial class Pilot
             !IdentifierComplete(summary.Identifier) || summary.Bank.Any(char.IsControl) ||
             summary.IdentifierLabel.Any(char.IsControl)) return null;
         return SettlementSummary.Render(summary);
+    }
+
+    private bool AppSummaryPermitted(long recipient) =>
+        appSimulationEnabled && AppChannel(recipient) is { SummaryConsent: true };
+
+    private SettlementSummary? AppSettlementSummary(Guid paymentId, AppAccount account)
+    {
+        var op = state.Postings.SingleOrDefault(p => p.PaymentId == paymentId && p.OriginalKey is null);
+        return op?.Delivery is { State: "available" } job && job.Recipient == account.ChannelId &&
+            job.Binding == account.Version ? AuthorizedSummary(op, job, app: true) : null;
     }
 
     internal async Task<bool> DispatchSummary(Func<long, string, CancellationToken, Task<long>> send, CancellationToken ct)

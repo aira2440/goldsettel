@@ -145,6 +145,9 @@ sealed partial class Pilot
         if (replies.Length > 0)
             return replies.Length == 1 && (explicitId is null || explicitId == replies[0].Id) &&
                 (item.OrderId is null || item.OrderId == replies[0].Id) ? replies : [];
+        if (row.Mode == "app")
+            return row.OrderId is int appOrder && (explicitId is null || explicitId == appOrder) &&
+                (item.OrderId is null || item.OrderId == appOrder) ? state.Orders.Where(o => o.Id == appOrder) : [];
         var linked = explicitId ?? item.OrderId;
         if (row.OrderId is not null || explicitId is not null && item.OrderId is not null && explicitId != item.OrderId)
             return [];
@@ -159,7 +162,7 @@ sealed partial class Pilot
         Incoming row, ReviewCase item, Slip slip, Order order)
     {
         if (order.Quarantined || order.EvidenceChanged || order.Cancellation is not null || order.InstructionStatus != "confirmed" ||
-            order.Payer != row.Customer || order.PayerChat != row.ChatId || order.PayerBinding != row.Binding ||
+            !PayerEvidenceChannel(row, order) ||
             order.ReceiverChat is not long receiver || !Bound(receiver, order.Receiver, order.ReceiverBinding) ||
             order.AllocationPlanId is not Guid planId || order.ReceiveRequestId is not int requestId ||
             OrderPolicyStopped(order) || !ReceiveAllowsDispatch(order)) return null;
@@ -169,7 +172,7 @@ sealed partial class Pilot
         var reservation = state.Allocations.SingleOrDefault(r => r.PlanId == planId);
         var share = reservation?.Shares.SingleOrDefault(s => s.OrderId == order.Id);
         if (reservation is null || reservation.RequestId != requestId || reservation.AccountVersion != account.Version ||
-            share is null || share.Payer != row.Customer || share.ChatId != row.ChatId || share.Binding != row.Binding ||
+            share is null || share.Payer != row.Customer || share.ChatId != order.PayerChat || share.Binding != order.PayerBinding ||
             share.AmountIrr != order.StoredAmountIrr || !account.Complete || string.IsNullOrWhiteSpace(account.ActualOwner) ||
             !DateOnly.TryParseExact(order.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var due) ||
             reservation.Due != due || BankDay(item, slip) != due ||

@@ -1,5 +1,7 @@
 {
   "summaryRecipients": [],
+  "appSimulationEnabled": false,
+  "appAccounts": [],
   "telegram": {
     "token": "",
     "timeoutSeconds": 35

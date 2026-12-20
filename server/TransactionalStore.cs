@@ -194,7 +194,7 @@ internal static class LegacyStage
         db.Members.AddRange(state.Groups.SelectMany(x => x.Members.Select(m => new StoreMember { ChannelId = Id(x.ChatId), UserId = Id(m) })));
         db.Inbox.AddRange(state.Messages.Select(x => new StoreInbox
         {
-            Id = x.Id, Channel = x.Mode is "sample" or "manual" ? x.Mode : "telegram", ChatId = Id(x.ChatId),
+            Id = x.Id, Channel = x.Mode is "sample" or "manual" or "app" ? x.Mode : "telegram", ChatId = Id(x.ChatId),
             MessageId = Id(x.Mode is "sample" or "manual" ? x.Id : x.MessageId), Revision = x.Revision, CustomerId = x.Customer,
             SenderId = Id(x.Sender), SentUtc = x.SentAt.ToUniversalTime(), OffsetMinutes = (int)x.SentAt.Offset.TotalMinutes,
             Evidence = Encode(x), Quarantined = x.Mode != "live" || x.Edited || x.Status is "ordered" or "booked"

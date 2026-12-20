@@ -61,3 +61,15 @@ Run the full backend suite with isolated PostgreSQL and the browser setup above.
 `CM_ApprovalActualProviderRejectsWrongActorGroupEditBodyVersionReplayAndConcurrency`, `CM_ApprovalRestartInvalidatesConfirmedChallenge`, `CM_OnboardingActualHostDiscoveryRepresentativeAndQuarantine` و `CM_HistoryProjectsAuthoritativeFinancialSourcesAndScopedDrillDown`: ثبت واقعی DI، تأیید از fake Telegram private owner، replay/expiry/stale/wrong identity/body، restart، cancellation، drill-down و retry قرارداد. `ui-customers.cjs` پروتکل challenge/retry/cancel را با response ساختگی و remainder UI را با پنل ایزوله واقعی می‌آزماید. هیچ credential واقعی یا token خام challenge ذخیره نشود.
 
 Local OCR repeatability: Tesseract 5.5.0 with official `tessdata_best` English model (SHA256 `8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba`) and original Persian model (SHA256 `db1c0a91208aff00d3cf1ed2c1d23f76419afd5f024688b4f71adc3f2ce4a505`) via private TESSDATA_PREFIX resolved existing colored-ink OCR smoke failure; no OCR code/fixture/assertions changed. Keep models outside Git.
+
+## S20 customer app
+
+Run the S20 server tests with a separate PostgreSQL server as described above. The app acquires its identity from a pre-established synthetic customer profile, and the test runner uses fake Kimia and synthetic Telegram transport.
+
+```bash
+export GOLDSETTLE_S20_UI_FIXTURE="$(mktemp -d)"
+dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter FullyQualifiedName~S20
+(cd web && npm ci && npm run build)
+```
+
+The S20 test creates a private synthetic browser fixture at that directory. Publish the .NET server to a disposable directory and copy `web/dist` into its `wwwroot`. Start that executable from the publish directory with `GOLDSETTLE_CONFIG` pointing to the fixture's `app-fixture.json`. Run `node tests/ui-customer-app.cjs` with the same fixture variable, Chromium and Playwright. The fixture uses loopback port 51957, an empty Telegram token, and mock Kimia. Use a fresh fixture for each run. Keep fixture files out of the repository.

@@ -72,7 +72,7 @@ sealed partial class Pilot
     }
 
     private BankAccountVersion Account(int version, string? kind, string? identifier, string? owner,
-        string? ownerSource, string? identifierSource, string? reportedBank, StaffAccount actor)
+        string? ownerSource, string? identifierSource, string? reportedBank, string actor)
     {
         if (kind is not ("iban" or "card" or "legacy")) throw new PilotException("نوع شناسهٔ حساب را انتخاب کنید.");
         var raw = identifier?.Trim() ?? "";
@@ -86,7 +86,7 @@ sealed partial class Pilot
         return new(version, kind, "••••" + tail, evidence,
             string.IsNullOrWhiteSpace(owner) ? null : Required(owner, "نام صاحب حساب نامعتبر است."),
             Required(ownerSource, "منشأ نام صاحب حساب لازم است."), Required(identifierSource, "منشأ مقصد لازم است."),
-            StoreUnits.Id(actor.TelegramId), clock.GetUtcNow(), parsed.Complete, bank, reportedBank?.Trim());
+            actor, clock.GetUtcNow(), parsed.Complete, bank, reportedBank?.Trim());
     }
 
     private Incoming ReceiveSource(StaffAccount actor, int id)
@@ -98,6 +98,7 @@ sealed partial class Pilot
 
     private bool EligibleReceiveSource(Incoming row) =>
         !row.Quarantined && row.Kind != "voice" && row.Status == "review" &&
+        (row.Mode != "app" || row.Kind == "text" && JobPermitted(row)) &&
         row.MediaState is not ("failed" or "pending" or "retry") && row.Intent is not ("receipt" or "increase" or "cancel") &&
         !ReviewCases(row).Any() && row.ReceiptReadings?.Length is not > 0 &&
         row.Reviews?.Any(item => item.SourceRevision == row.Revision && ActiveClaim(item, clock.GetUtcNow())) != true;
@@ -118,37 +119,42 @@ sealed partial class Pilot
         lock (gate)
         {
             var source = ReceiveSource(actor, input.MessageId);
-            RequireActive(source.Customer);
-            if (source.Revision != input.SourceRevision) throw new ReceiveConflict();
-            if (source.Edited || !EligibleReceiveSource(source) || state.Orders.Any(x => x.SourceId == source.Id))
-                throw new PilotException("پیام برای ساخت پیش‌نویس درخواست حساب آماده نیست.");
-            if (state.ReceiveRequests.Any(x => x.MessageId == source.Id)) throw new ReceiveConflict();
-            if (!DateOnly.TryParseExact(input.Due is null ? null : AccountFormat.Digits(input.Due), "yyyy-MM-dd",
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out var due))
-                throw new PilotException("تاریخ سررسید میلادی لازم است.");
-            var total = Irr(input.Amount, input.Unit);
-            long? minimum = input.Minimum is null ? null : Irr(input.Minimum, input.Unit);
-            long? maximum = input.Maximum is null ? null : Irr(input.Maximum, input.Unit);
-            if (minimum > maximum || minimum > total || maximum > total || input.Count is <= 0)
-                throw new PilotException("حدود درخواست با مبلغ سازگار نیست.");
-            var account = Account(1, input.Kind, input.Identifier, input.ActualOwner, input.OwnerSource, input.IdentifierSource, input.Bank, actor);
-            var origin = Required(input.Source, "منشأ مشخصات درخواست لازم است.");
-            ReceiveFieldInput Input(string field, string? raw) => new(raw, input.FieldSources?.GetValueOrDefault(field) is { } own
-                ? Required(own, "منشأ فیلد نامعتبر است.") : origin);
-            var fieldInputs = new Dictionary<string, ReceiveFieldInput>(StringComparer.Ordinal)
-            {
-                ["amount"] = Input("amount", input.Amount), ["unit"] = Input("unit", input.Unit),
-                ["due"] = Input("due", input.Due), ["split"] = Input("split", input.Split ? "true" : "false"),
-                ["minimum"] = Input("minimum", input.Minimum), ["maximum"] = Input("maximum", input.Maximum),
-                ["count"] = Input("count", input.Count?.ToString(CultureInfo.InvariantCulture)), ["method"] = Input("method", input.Method)
-            };
-            var revision = new ReceiveRevision(1, source.Revision, account.Version, total, input.Unit!, due,
-                new(input.Split, minimum, maximum, input.Count, input.Method?.Trim()), origin,
-                StoreUnits.Id(actor.TelegramId), clock.GetUtcNow(), fieldInputs);
-            var request = new ReceiveRequest(state.ReceiveRequests.Count + 1, source.Id, source.Customer, [account], [revision], [], [], [], "draft");
+            var request = BuildReceiveRequest(source, input, StoreUnits.Id(actor.TelegramId));
             SaveSecurity(() => state.ReceiveRequests.Add(request));
             return ReceiveView(request);
         }
+    }
+
+    private ReceiveRequest BuildReceiveRequest(Incoming source, ReceiveDraft input, string actor)
+    {
+        RequireActive(source.Customer);
+        if (source.Revision != input.SourceRevision) throw new ReceiveConflict();
+        if (source.Edited || !EligibleReceiveSource(source) || state.Orders.Any(x => x.SourceId == source.Id))
+            throw new PilotException("پیام برای ساخت پیش‌نویس درخواست حساب آماده نیست.");
+        if (state.ReceiveRequests.Any(x => x.MessageId == source.Id)) throw new ReceiveConflict();
+        if (!DateOnly.TryParseExact(input.Due is null ? null : AccountFormat.Digits(input.Due), "yyyy-MM-dd",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var due))
+            throw new PilotException("تاریخ سررسید میلادی لازم است.");
+        var total = Irr(input.Amount, input.Unit);
+        long? minimum = input.Minimum is null ? null : Irr(input.Minimum, input.Unit);
+        long? maximum = input.Maximum is null ? null : Irr(input.Maximum, input.Unit);
+        if (minimum > maximum || minimum > total || maximum > total || input.Count is <= 0)
+            throw new PilotException("حدود درخواست با مبلغ سازگار نیست.");
+        var account = Account(1, input.Kind, input.Identifier, input.ActualOwner, input.OwnerSource, input.IdentifierSource, input.Bank, actor);
+        var origin = Required(input.Source, "منشأ مشخصات درخواست لازم است.");
+        ReceiveFieldInput Input(string field, string? raw) => new(raw, input.FieldSources?.GetValueOrDefault(field) is { } own
+            ? Required(own, "منشأ فیلد نامعتبر است.") : origin);
+        var fieldInputs = new Dictionary<string, ReceiveFieldInput>(StringComparer.Ordinal)
+        {
+            ["amount"] = Input("amount", input.Amount), ["unit"] = Input("unit", input.Unit),
+            ["due"] = Input("due", input.Due), ["split"] = Input("split", input.Split ? "true" : "false"),
+            ["minimum"] = Input("minimum", input.Minimum), ["maximum"] = Input("maximum", input.Maximum),
+            ["count"] = Input("count", input.Count?.ToString(CultureInfo.InvariantCulture)), ["method"] = Input("method", input.Method)
+        };
+        var revision = new ReceiveRevision(1, source.Revision, account.Version, total, input.Unit!, due,
+            new(input.Split, minimum, maximum, input.Count, input.Method?.Trim()), origin,
+            actor, clock.GetUtcNow(), fieldInputs);
+        return new ReceiveRequest(state.ReceiveRequests.Count + 1, source.Id, source.Customer, [account], [revision], [], [], [], "draft");
     }
 
     internal static object ReceiveView(ReceiveRequest request) => new
@@ -226,7 +232,7 @@ sealed partial class Pilot
                             revision.InboxId == source.Id && revision.Revision == source.Revision)))
                         throw new ReceiveConflict();
                     var replacement = Account(checked(account.Version + 1), change.Kind, change.Identifier, change.ActualOwner,
-                        change.OwnerSource, change.IdentifierSource, change.Bank, actor);
+                        change.OwnerSource, change.IdentifierSource, change.Bank, StoreUnits.Id(actor.TelegramId));
                     next = next with { AccountVersion = replacement.Version, SourceRevision = source.Revision };
                     request = HoldReceiveRequest(request, "destination_changed", actorId, now) with { Accounts = [.. request.Accounts, replacement] };
                     break;

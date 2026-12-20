@@ -21,7 +21,7 @@ sealed partial class Pilot
             !CanManage(actor, new(row.Customer, default))) return false;
         if (item.OrderId is not int orderId) return true;
         return state.Orders.FirstOrDefault(order => order.Id == orderId) is { } linked &&
-            linked.Payer == row.Customer && linked.PayerChat == row.ChatId && linked.PayerBinding == row.Binding &&
+            PayerEvidenceChannel(row, linked) &&
             linked.ReceiverChat is long receiver && Bound(receiver, linked.Receiver, linked.ReceiverBinding) &&
             CanManage(actor, new(linked.Receiver, default));
     }
@@ -115,7 +115,7 @@ sealed partial class Pilot
         if (item.OrderId is not int orderId ||
             state.Orders.FirstOrDefault(order => order.Id == orderId) is not { } linked ||
             linked.Quarantined || linked.EvidenceChanged || linked.Cancellation?.VerifiedAt is not null ||
-            linked.Payer != row.Customer || linked.PayerChat != row.ChatId || linked.PayerBinding != row.Binding ||
+            !PayerEvidenceChannel(row, linked) ||
             !Bound(row.ChatId, row.Customer, row.Binding) || linked.ReceiverChat is not long receiver ||
             !Bound(receiver, linked.Receiver, linked.ReceiverBinding)) throw new ReviewConflict();
         return new(item.Id, version, row.Id, row.Revision, item.SlipId, item.ReadingVersion, review.Version,

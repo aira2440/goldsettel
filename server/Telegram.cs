@@ -114,6 +114,7 @@ sealed class Telegram
 
     internal async Task<long> SendInstruction(long chat, string text, CancellationToken ct)
     {
+        if (AppAccount.IsChannel(chat)) throw new TelegramFailure("کانال اپ مقصد معتبر تلگرام نیست.", true);
         var result = await Call("sendMessage", new { chat_id = chat, text }, ct);
         if (result.GetProperty("chat").GetProperty("id").GetInt64() != chat)
             throw new TelegramFailure("مخاطب پاسخ تلگرام با دستور سازگار نیست.");
