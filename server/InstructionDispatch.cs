@@ -147,7 +147,7 @@ sealed partial class Pilot
         lock (gate)
         {
             ct.ThrowIfCancellationRequested();
-            if (!instructionDispatchEnabled) return false;
+            if (RecoveryHeld || !instructionDispatchEnabled) return false;
             for (var index = 0; index < state.Orders.Count; index++)
             {
                 var order = state.Orders[index];

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -37,7 +38,7 @@ if (args.Length > 0 && args[0] == "--rollback-relational")
 {
     try
     {
-        if (args.Length != 2 || string.IsNullOrWhiteSpace(settings.StoreConnection)) throw new PilotException("Specify a new empty recovery directory and the active database configuration.");
+        if (settings.Operations.Managed || args.Length != 2 || string.IsNullOrWhiteSpace(settings.StoreConnection)) throw new PilotException("Specify a new empty recovery directory and the active database configuration.");
         using var pilot = new Pilot(settings with { ActivateStagedStore = false });
         pilot.RollbackTo(args[1]);
         Console.WriteLine("Recovery snapshot written; database retired. Reconcile and point configuration to the new directory before launch.");
@@ -51,11 +52,16 @@ var localhostOrigin = $"http://localhost:{settings.Panel.Port}";
 var builder = WebApplication.CreateBuilder(args);
 // Hosting's informational request log includes query values such as tracking and evidence tickets.
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+if (settings.Operations.Managed)
+{
+    builder.Logging.AddFilter("Microsoft", LogLevel.None);
+    builder.Logging.AddFilter("Npgsql", LogLevel.None);
+}
 builder.WebHost.UseUrls(panelUrl);
 builder.Services.AddSingleton(settings);
 Console.WriteLine($"GoldSettle panel: {panelUrl}");
 if (!string.IsNullOrWhiteSpace(settings.Ollama.Model))
-    Console.WriteLine($"Ollama endpoint: http://127.0.0.1:{settings.Ollama.Port} · {settings.Ollama.Model}");
+    Console.WriteLine($"Ollama endpoint: http://127.0.0.1:{settings.Ollama.Port}");
 Console.WriteLine(string.IsNullOrEmpty(settings.Telegram.Token) ? "Telegram: offline" : "Telegram: configured");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PanelIdentity>();
@@ -89,7 +95,7 @@ app.Use(async (context, next) =>
     }
     if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method) &&
         context.Request.Headers.TryGetValue("Origin", out var origin) &&
-        origin != panelUrl && origin != localhostOrigin)
+        (settings.Operations.Managed ? origin != settings.Operations.PanelOrigin : origin != panelUrl && origin != localhostOrigin))
     {
         context.Response.StatusCode = 403;
         return;
@@ -136,11 +142,23 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = "نسخه، واگذاری یا ظرفیت صف تغییر کرده است. صف را دوباره بخوانید." });
     }
+    catch (RecoveryConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "تطبیق نسخهٔ بازیابی یا نتیجهٔ ثبت کامل نیست." });
+    }
     catch (PilotException error)
     {
         if (context.Response.HasStarted) throw;
         context.Response.StatusCode = 400;
         await context.Response.WriteAsJsonAsync(new { error = error.Message });
+    }
+    catch (Exception error) when (settings.Operations.Managed && !context.RequestAborted.IsCancellationRequested)
+    {
+        Console.Error.WriteLine($"Request failed ({error.GetType().Name}).");
+        if (context.Response.HasStarted) { context.Abort(); return; }
+        context.Response.StatusCode = 500;
     }
 });
 app.UseRouting();
@@ -152,6 +170,9 @@ app.Use(async (context, next) =>
     {
         var customer = context.RequestServices.GetRequiredService<CustomerAppIdentity>().Authenticate(context.Request.Headers.Authorization);
         if (customer is null) { context.Response.StatusCode = 401; return; }
+        if (!HttpMethods.IsGet(context.Request.Method) &&
+            context.RequestServices.GetRequiredService<Pilot>().RecoveryHeld)
+        { context.Response.StatusCode = 503; return; }
         context.Items[typeof(AppAccount)] = customer;
         await next();
         return;
@@ -169,6 +190,10 @@ app.Use(async (context, next) =>
         !context.RequestServices.GetRequiredService<Pilot>().IsOwner(actor.TelegramId)) throw new ScopeDenied();
     if (!settings.ManagerCommandsEnabled && context.Request.Path.StartsWithSegments("/api/policies") &&
         HttpMethods.IsPost(context.Request.Method)) throw new ScopeDenied();
+    if (context.RequestServices.GetRequiredService<Pilot>().RecoveryHeld &&
+        (access.Sensitive || !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method)) &&
+        context.GetEndpoint()?.Metadata.GetMetadata<RecoveryAction>() is null)
+    { context.Response.StatusCode = 503; return; }
     if (access.Sensitive &&
         !await context.RequestServices.GetRequiredService<ISensitiveApproval>().AuthorizeAsync(context, actor))
     {
@@ -189,6 +214,25 @@ var review = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator, StaffRo
 var reviewSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator, StaffRole.Accountant);
 
 static AppAccount CustomerActor(HttpContext context) => (AppAccount)context.Items[typeof(AppAccount)]!;
+app.MapGet("/health/live", () => Results.NoContent());
+app.MapGet("/health/ready", (Pilot pilot, Telegram telegram) =>
+    pilot.RecoveryHeld || !pilot.StoreReady || telegram.ReaderState(telegram.ReceiveHealth) is "error" or "stalled" or "starting"
+        ? Results.StatusCode(503) : Results.NoContent());
+app.MapGet("/ops/metrics", (Pilot pilot, Telegram telegram) =>
+{
+    var metrics = pilot.OperationalMetrics().Select(m => $"{m.Key} {m.Value.ToString(CultureInfo.InvariantCulture)}");
+    var reader = telegram.ReaderState(telegram.ReceiveHealth);
+    return Results.Text(string.Join("\n", metrics.Append(
+        $"goldsettle_telegram_receive_unhealthy {(reader is "error" or "stalled" or "starting" ? 1 : 0)}")) + "\n",
+        "text/plain; version=0.0.4");
+});
+app.MapGet("/api/operations/recovery", (HttpContext context, Pilot pilot) => pilot.ReadRecovery(Actor(context))).WithMetadata(owner);
+app.MapPost("/api/operations/recovery/resume", (RecoveryResume input, HttpContext context, Pilot pilot) =>
+{
+    pilot.ResumeRecovery(Actor(context), input);
+    return Results.NoContent();
+}).WithMetadata(owner, new RecoveryAction());
+
 var customerApp = app.MapGroup("/api/customer-app").WithMetadata(new AppAccess());
 customerApp.MapGet("/me", (HttpContext context, Pilot pilot) => pilot.AppHome(CustomerActor(context)));
 customerApp.MapGet("/orders/{id:int}", (int id, HttpContext context, Pilot pilot) => pilot.AppOrderStatus(CustomerActor(context), id));
@@ -456,7 +500,12 @@ app.MapPost("/api/demo", (Pilot pilot) => pilot.AddOfflineSample()).WithMetadata
 app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
     pilot.WithMessage<IResult>(Actor(context), id, pilot.OriginalFile))
     .WithMetadata(reviewSensitive, new PanelOperation("دریافت مدرک"));
-app.Run();
+try { app.Run(); }
+catch (Exception error) when (settings.Operations.Managed)
+{
+    Console.Error.WriteLine($"Service stopped ({error.GetType().Name}).");
+    Environment.ExitCode = 1;
+}
 
 record CustomerInput(string? Customer, JsonElement ChatId);
 record GroupInput(JsonElement ChatId, int? ExpectedVersion = null);
@@ -466,6 +515,8 @@ record ManualInput(long ChatId, string Customer, string Source, string? Text, Da
 record BindingInput(long ChatId);
 record OrderInput(int MessageId, string Day, long AmountToman, string Destination, long? PayerChatId = null);
 record ReviewInput(int MessageId, int? OrderId, string? SlipId, long ExpectedVersion, string? Reason);
+
+sealed class RecoveryAction;
 
 record QuestionInput(int MessageId, string Text);
 

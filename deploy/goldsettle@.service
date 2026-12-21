@@ -1,0 +1,31 @@
+[Unit]
+Description=GoldSettle (%i)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+User=goldsettle-%i
+Group=goldsettle-%i
+StateDirectory=goldsettle/%i
+StateDirectoryMode=0700
+WorkingDirectory=/opt/goldsettle/%i/current
+ExecStart=/usr/bin/dotnet /opt/goldsettle/%i/current/GoldSettle.dll
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=GOLDSETTLE_CONFIG=/etc/goldsettle/%i/settings.json
+LoadCredentialEncrypted=store-connection:/etc/goldsettle/%i/credentials/store-connection
+LoadCredentialEncrypted=staff:/etc/goldsettle/%i/credentials/staff
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=45s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

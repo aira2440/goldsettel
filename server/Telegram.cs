@@ -210,6 +210,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
         if (!telegram.Enabled) return;
+        await pilot.WaitForRecovery(ct);
         while (!ct.IsCancellationRequested)
         {
             try
@@ -222,7 +223,7 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
                     throw new PilotException("دریافت متوقف است؛ Webhook این ربات فعال است.");
                 var unrestricted = me.TryGetProperty("can_read_all_group_messages", out var privacy) && privacy.GetBoolean();
                 telegram.Status = unrestricted ? "متصل · دریافت متن آزاد" : "متصل · Privacy Mode فعال است";
-                if (pilot.OwnerCode is string code) Console.WriteLine($"Private message to @{telegram.Username}: /owner {code}");
+                if (pilot.LogBootstrapCode && pilot.OwnerCode is string code) Console.WriteLine($"Private message to @{telegram.Username}: /owner {code}");
                 break;
             }
             catch (Exception problem) when (problem is PilotException or TelegramFailure or IOException or UnauthorizedAccessException

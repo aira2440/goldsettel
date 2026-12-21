@@ -1,0 +1,11 @@
+{
+  "operations": {
+    "managed": true,
+    "panelOrigin": "https://goldsettle.example.invalid",
+    "mediaAccessDays": 30
+  },
+  "dataPath": "/var/lib/goldsettle/pilot",
+  "panel": { "port": 5182 },
+  "ollama": { "port": 12434 },
+  "mockPostingEnabled": true
+}

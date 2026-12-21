@@ -80,6 +80,8 @@ sealed partial class Pilot : IDisposable
     private readonly long? configuredOwner;
     private readonly HashSet<long> staff;
     private bool capturing;
+    private readonly int? mediaAccessDays;
+    internal bool LogBootstrapCode { get; }
     internal Originals Originals { get; }
     private readonly TimeProvider clock;
     private readonly string statePath;
@@ -93,6 +95,8 @@ sealed partial class Pilot : IDisposable
     public Pilot(PilotSettings settings, TimeProvider? clock = null, IKimiaBalances? balances = null, IKimiaPosting? posting = null)
     {
         settings.ValidateStaff();
+        mediaAccessDays = settings.Operations.MediaAccessDays;
+        LogBootstrapCode = !settings.Operations.Managed;
         appAccounts = settings.AppAccounts;
         appSimulationEnabled = settings.AppSimulationEnabled;
         matching = settings.PaymentMatching;
@@ -124,6 +128,7 @@ sealed partial class Pilot : IDisposable
         writerLease = new FileStream(Path.Combine(DataPath, "store.writer"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         try
         {
+            InitializeRecovery();
             if (File.Exists(Path.Combine(DataPath, "store.rollback.pending"))) throw new PilotException("بازیابی هنوز تأیید نشده است.");
             if (!string.IsNullOrWhiteSpace(settings.StoreConnection))
             {
@@ -157,7 +162,8 @@ sealed partial class Pilot : IDisposable
             }
             BootstrapCustomers(Customers.Concat(settings.AllocationCustomers));
             BootstrapRepresentatives();
-            if (state.Owner is null && configuredOwner is not null) OwnerCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
+            if (state.Owner is null && configuredOwner is not null)
+                OwnerCode = settings.Operations.Managed ? settings.OwnerBootstrapCode : Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
             // A restart cannot prove an operation in flight was delivered.
             for (var index = 0; index < state.DayNotices.Count; index++)
                 if (state.DayNotices[index].Status == "sending")
@@ -185,13 +191,18 @@ sealed partial class Pilot : IDisposable
                     var row = state.Messages[work.MessageId - 1];
                     state.Messages[work.MessageId - 1] = row with { MediaState = "pending", Mime = work.Mime };
                 }
+            for (var index = 0; index < state.Postings.Count; index++)
+                if (state.Postings[index].Delivery is { State: "sending" } delivery)
+                    state.Postings[index] = state.Postings[index] with { Delivery = delivery with { State = "unknown" } };
+            RecordRecoveryStart();
             Save();
+            OpenRecoveryIfAudited();
         }
         catch { relational?.Dispose(); writerLease.Dispose(); throw; }
     }
 
     public void Dispose() { relational?.Dispose(); writerLease.Dispose(); }
-    internal void RollbackTo(string destination) { lock (gate) { if (relational is null) throw new PilotException("پایگاه تراکنشی فعال نیست."); relational.RollbackTo(state, DataPath, destination); } }
+    internal void RollbackTo(string destination) { lock (gate) { if (RecoveryHeld || relational is null) throw new PilotException("پایگاه تراکنشی فعال نیست یا بازیابی هنوز بسته است."); relational.RollbackTo(state, DataPath, destination); } }
     private static PilotState Clone(PilotState value) => JsonSerializer.Deserialize<PilotState>(JsonSerializer.Serialize(value, Json), Json)!;
 
     private void Save(long? updateId = null)
@@ -216,6 +227,8 @@ sealed partial class Pilot : IDisposable
     {
         lock (gate) return JsonSerializer.Deserialize<PilotState>(JsonSerializer.Serialize(state, Json), Json)!;
     }
+
+    internal bool StoreReady { get { lock (gate) return relational?.IsReady() ?? true; } }
 
     internal long TelegramOffset { get { lock (gate) return state.Offset; } }
     internal int TelegramQueueCount { get { lock (gate) return state.PendingTelegram.Count; } }
@@ -247,6 +260,7 @@ sealed partial class Pilot : IDisposable
     {
         lock (gate)
         {
+            if (RecoveryHeld) return null;
             var next = checked(update + 1);
             if (next <= state.Offset || state.TelegramEnvelopes.Any(x => x.UpdateId == StoreUnits.Id(update))) return null;
             var before = Clone(state);
@@ -598,7 +612,7 @@ sealed partial class Pilot : IDisposable
     {
         lock (gate)
         {
-            if (!IsCurrentJob(job) || !JobPermitted(job.Message)) throw new ScopeDenied();
+            if (RecoveryHeld || !IsCurrentJob(job) || !JobPermitted(job.Message)) throw new ScopeDenied();
             return start();
         }
     }
@@ -641,7 +655,7 @@ sealed partial class Pilot : IDisposable
     {
         lock (gate)
         {
-            if (!IsCurrentJob(job) || !JobPermitted(job.Message)) return;
+            if (RecoveryHeld || !IsCurrentJob(job) || !JobPermitted(job.Message)) return;
             var row = job.Message;
             var attempt = checked(row.Attempts + 1);
             DateTimeOffset? retry = transient && attempt < 3 ? clock.GetUtcNow().AddSeconds(2 * attempt) : null;
@@ -716,7 +730,7 @@ sealed partial class Pilot : IDisposable
     {
         lock (gate)
         {
-            if (!IsCurrentJob(job) || !JobPermitted(job.Message)) return false;
+            if (RecoveryHeld || !IsCurrentJob(job) || !JobPermitted(job.Message)) return false;
             if (reading is not null && (file is null || reading.AttachmentId != job.Message.Id ||
                 reading.SourceRevision != job.Message.Revision || reading.OriginalDigest != file.Digest))
                 throw new PilotException("نسخهٔ خوانش با اصل فایل منطبق نیست.");
@@ -909,7 +923,7 @@ sealed partial class Pilot : IDisposable
 
     internal Task ConfirmReceipt(Incoming row, Func<Task> send)
     {
-        lock (gate) return row.Mode == "live" && !AppAccount.IsChannel(row.ChatId) && JobPermitted(row) ? send() : Task.CompletedTask;
+        lock (gate) return !RecoveryHeld && row.Mode == "live" && !AppAccount.IsChannel(row.ChatId) && JobPermitted(row) ? send() : Task.CompletedTask;
     }
 
     internal void OrderSent(int id, long? message, string status)

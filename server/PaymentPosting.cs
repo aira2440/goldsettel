@@ -113,7 +113,7 @@ sealed partial class Pilot
         Guid[] ids;
         lock (gate)
         {
-            if (!mockPostingEnabled || posting is null) return;
+            if (RecoveryHeld || !mockPostingEnabled || posting is null) return;
             ids = state.PaymentClaims.Where(claim => claim.Invalidation?.CapacityReleased != true)
                 .Select(claim => claim.Id).ToArray();
         }
@@ -127,7 +127,7 @@ sealed partial class Pilot
         lock (gate)
         {
             ct.ThrowIfCancellationRequested();
-            if (!mockPostingEnabled || posting is null || capturing ||
+            if (RecoveryHeld || !mockPostingEnabled || posting is null || capturing ||
                 state.PaymentClaims.SingleOrDefault(item => item.Id == id) is not { } claim)
                 return;
             var prior = state.Postings.SingleOrDefault(item => item.Key == claim.OperationKey);
@@ -152,6 +152,7 @@ sealed partial class Pilot
         lock (gate)
         {
             ct.ThrowIfCancellationRequested();
+            if (RecoveryHeld) return;
             var claim = state.PaymentClaims.Single(item => item.Id == id);
             var operation = state.Postings.SingleOrDefault(item => item.Key == claim.OperationKey);
             if (operation?.State == "verified") return;

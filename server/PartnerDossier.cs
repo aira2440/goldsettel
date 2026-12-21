@@ -232,6 +232,7 @@ sealed partial class Pilot
 
     internal IResult OriginalFile(Incoming source)
     {
+        if (!MediaAccessible(source)) return Results.NotFound();
         byte[]? bytes;
         try { bytes = Originals.Read(source); }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or CryptographicException)
@@ -250,7 +251,7 @@ sealed partial class Pilot
             var source = state.Messages.SingleOrDefault(x => x.Id == ticket.SourceId);
             if (source is null || ticket.Actor != StoreUnits.Id(actor.TelegramId) || ticket.CustomerId != id ||
                 ticket.Expires <= clock.GetUtcNow() || source.Customer != customer.KimiaCode ||
-                source.File != ticket.File || source.Digest != ticket.Digest || source.Binding != ticket.Binding ||
+                !MediaAccessible(source) || source.File != ticket.File || source.Digest != ticket.Digest || source.Binding != ticket.Binding ||
                 source.Revision != ticket.Revision || source.Kind is not ("photo" or "document") || !DossierSource(actor, source))
             {
                 DossierAudit(actor, "dossier_evidence_denied", id, "expired_or_invalid");

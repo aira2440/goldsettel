@@ -17,6 +17,17 @@ internal sealed class RuntimeStore : IDisposable
     private static T Decode<T>(string text) => JsonSerializer.Deserialize<T>(text, Json)!;
     private static string Id(long number) => StoreUnits.Id(number);
     private static long Number(string id) => long.Parse(id, System.Globalization.CultureInfo.InvariantCulture);
+    internal bool IsReady()
+    {
+        if (faulted || session.State != ConnectionState.Open) return false;
+        try
+        {
+            using var command = new NpgsqlCommand("SELECT 1", session) { CommandTimeout = 2 };
+            return command.ExecuteScalar() is 1;
+        }
+        catch (NpgsqlException) { return false; }
+    }
+
     private StoreDb Db() => new(connection, session);
 
     internal RuntimeStore(string connection, string directory, bool activate, long? configuredOwner)

@@ -55,7 +55,7 @@ sealed partial class Pilot
     private SettlementSummary? AppSettlementSummary(Guid paymentId, AppAccount account)
     {
         var op = state.Postings.SingleOrDefault(p => p.PaymentId == paymentId && p.OriginalKey is null);
-        return op?.Delivery is { State: "available" } job && job.Recipient == account.ChannelId &&
+        return !RecoveryHeld && op?.Delivery is { State: "available" } job && job.Recipient == account.ChannelId &&
             job.Binding == account.Version ? AuthorizedSummary(op, job, app: true) : null;
     }
 
@@ -66,7 +66,7 @@ sealed partial class Pilot
         lock (gate)
         {
             ct.ThrowIfCancellationRequested();
-            if (!mockPostingEnabled || summaryRecipients.Count == 0 || EmergencyStopped()) return false;
+            if (RecoveryHeld || !mockPostingEnabled || summaryRecipients.Count == 0 || EmergencyStopped()) return false;
             var now = clock.GetUtcNow();
             var index = state.Postings.FindIndex(p => p.Delivery is { } d &&
                 (d.State == "pending" || d.State == "retry" && d.Attempts[^1].At.AddSeconds(30) <= now));

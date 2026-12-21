@@ -1,0 +1,33 @@
+groups:
+  - name: goldsettle-operations
+    rules:
+      - alert: GoldSettleUnavailable
+        expr: up{job="goldsettle"} == 0
+        for: 2m
+      - alert: GoldSettleStoreUnavailable
+        expr: goldsettle_store_ready == 0
+        for: 2m
+      - alert: GoldSettleInboxAging
+        expr: goldsettle_inbox_oldest_seconds > 300
+        for: 5m
+      - alert: GoldSettleDeadLetters
+        expr: goldsettle_dead_letters > 0
+        for: 5m
+      - alert: GoldSettleUnverifiedPair
+        expr: goldsettle_unverified_pairs > 0
+        for: 5m
+      - alert: GoldSettleCorrectionBacklog
+        expr: goldsettle_correction_backlog > 0
+        for: 5m
+      - alert: GoldSettleDeliveryErrors
+        expr: goldsettle_delivery_errors > 0
+        for: 5m
+      - alert: GoldSettleExceptionAging
+        expr: goldsettle_exception_oldest_seconds > 3600
+        for: 5m
+      - alert: GoldSettlePollingUnhealthy
+        expr: goldsettle_telegram_receive_unhealthy == 1 and goldsettle_recovery_held == 0
+        for: 2m
+      - alert: GoldSettleRecoveryHeld
+        expr: goldsettle_recovery_held == 1
+        for: 5m

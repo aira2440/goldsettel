@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 
 internal sealed record PilotSettings
 {
+    public OperationsSettings Operations { get; init; } = new();
+    internal string? OwnerBootstrapCode { get; init; }
     public bool DossierExportsEnabled { get; init; }
     public bool ManagerCommandsEnabled { get; init; } = true;
     public bool AppSimulationEnabled { get; init; }
@@ -89,6 +91,10 @@ internal sealed record PilotSettings
             settings.Ollama.TimeoutSeconds is < 1 or > 600 || settings.Ocr.TimeoutSeconds is < 1 or > 600)
             throw new PilotException("زمان انتظار Telegram باید ۲۵ تا ۶۰۰، و Ollama و OCR باید ۱ تا ۶۰۰ ثانیه باشد.");
 
+        if (settings.Operations is null || settings.Operations.MediaAccessDays is <= 0 or > 3650)
+            throw new PilotException("تنظیمات عملیاتی یا دوره دسترسی به مدرک معتبر نیست.");
+        if (settings.Operations.Managed)
+            settings = ApplyCredentials(settings, publicDirectory);
         settings.ValidateStaff();
         if (settings.ReceiveBanks is null || settings.ReceiveBanks.Any(pair =>
             !Regex.IsMatch(pair.Key, @"\A(?:iban:[0-9]{3}|card:[0-9]{6})\z") || string.IsNullOrWhiteSpace(pair.Value)))
@@ -108,6 +114,49 @@ internal sealed record PilotSettings
             Ollama = settings.Ollama with { Model = settings.Ollama.Model?.Trim() },
             Ocr = settings.Ocr with { TesseractPath = string.IsNullOrWhiteSpace(settings.Ocr.TesseractPath) ? null : settings.Ocr.TesseractPath.Trim() }
         };
+    }
+
+    private static PilotSettings ApplyCredentials(PilotSettings settings, string publicDirectory)
+    {
+        if (settings.Operations.MediaAccessDays is null ||
+            !Uri.TryCreate(settings.Operations.PanelOrigin, UriKind.Absolute, out var panelOrigin) ||
+            panelOrigin.Scheme != "https" || panelOrigin.GetLeftPart(UriPartial.Authority) != settings.Operations.PanelOrigin ||
+            !string.IsNullOrEmpty(panelOrigin.UserInfo) || settings.StoreConnection is not null || settings.Telegram.Token is not null ||
+            settings.Staff is null || settings.Staff.Length != 0 || settings.AppAccounts is null || settings.AppAccounts.Length != 0 ||
+            Environment.GetEnvironmentVariable("CREDENTIALS_DIRECTORY") is not { Length: > 0 } directory ||
+            !Path.IsPathFullyQualified(directory) || IsInside(directory, publicDirectory))
+            throw new PilotException("استقرار مدیریت‌شده به نشانی HTTPS، زمان انقضا و مخزن خصوصی اعتبارنامه نیاز دارد.");
+        try
+        {
+            string? Read(string name)
+            {
+                var file = new FileInfo(Path.Combine(directory, name));
+                if (!file.Exists) return null;
+                if (file.LinkTarget is not null || file.Length > 1024 * 1024) throw new InvalidDataException();
+                return File.ReadAllText(file.FullName).Trim();
+            }
+            var connection = Read("store-connection") ?? throw new InvalidDataException();
+            var database = new Npgsql.NpgsqlConnectionStringBuilder(connection);
+            if (string.IsNullOrWhiteSpace(database.Host) || string.IsNullOrWhiteSpace(database.Database) ||
+                database.SslMode != Npgsql.SslMode.VerifyFull || database.IncludeErrorDetail || database.LogParameters)
+                throw new InvalidDataException();
+            var staff = JsonSerializer.Deserialize<StaffAccount[]>(Read("staff") ?? "[]", JsonSerializerOptions.Web)
+                ?? throw new InvalidDataException();
+            if (staff.Length == 0) throw new InvalidDataException();
+            var accounts = JsonSerializer.Deserialize<AppAccount[]>(Read("app-accounts") ?? "[]", JsonSerializerOptions.Web)
+                ?? throw new InvalidDataException();
+            var bootstrap = Read("owner-bootstrap");
+            if (bootstrap is not null && !Regex.IsMatch(bootstrap, @"\A[0-9A-Fa-f]{24}\z"))
+                throw new InvalidDataException();
+            return settings with
+            {
+                StoreConnection = connection, Staff = staff, AppAccounts = accounts,
+                Telegram = settings.Telegram with { Token = Read("telegram-token") },
+                OwnerBootstrapCode = bootstrap
+            };
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or ArgumentException or JsonException)
+        { throw new PilotException("خواندن اعتبارنامه‌های استقرار ممکن نشد یا پارامترهای امن پایگاه معتبر نیست."); }
     }
 
     internal void ValidateStaff()
@@ -166,3 +215,5 @@ internal sealed record PanelSettings(int Port = 5182);
 internal sealed record TelegramSettings(string? Token = null, int TimeoutSeconds = 35);
 internal sealed record OllamaSettings(string? Model = null, int Port = 11434, int TimeoutSeconds = 120, bool ProposalFilling = true);
 internal sealed record OcrSettings(string? TesseractPath = null, int TimeoutSeconds = 20, bool ReceiptReaderEnabled = true);
+
+internal sealed record OperationsSettings(bool Managed = false, string? PanelOrigin = null, int? MediaAccessDays = null);

@@ -108,7 +108,7 @@ sealed partial class Pilot
     {
         lock (gate)
         {
-            if (configuredOwner is not long owner || !IsOwner(owner) || EmergencyStopped()) return;
+            if (RecoveryHeld || configuredOwner is not long owner || !IsOwner(owner) || EmergencyStopped()) return;
             var now = clock.GetUtcNow();
             var day = TehranClock.Day(now);
             if (settlementDays.AutomaticCloseDays?.Contains(day) == true && now >= TehranClock.At(day, TehranClock.Cutoff))
@@ -134,7 +134,7 @@ sealed partial class Pilot
         lock (gate)
         {
             ct.ThrowIfCancellationRequested();
-            if (!settlementDays.Notify || configuredOwner is not long owner || !IsOwner(owner) || EmergencyStopped()) return false;
+            if (RecoveryHeld || !settlementDays.Notify || configuredOwner is not long owner || !IsOwner(owner) || EmergencyStopped()) return false;
             var index = state.DayNotices.FindIndex(item => item.Status == "queued");
             if (index < 0) return false;
             notice = state.DayNotices[index];

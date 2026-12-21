@@ -90,7 +90,7 @@ sealed partial class Pilot
         lock (gate)
         {
             var row = state.Messages.FirstOrDefault(x => x.Id == id);
-            if (row is null || !ReviewScope(actor, row)) throw new ScopeDenied();
+            if (row is null || !ReviewScope(actor, row) || !MediaAccessible(row)) throw new ScopeDenied();
             var (_, slip, item) = ReviewCases(row).SingleOrDefault(x => x.Case.SlipId == slipId);
             if (slip is null || item.Version != version) throw new ReviewConflict();
             if (!readOriginal) return (slip, null);
