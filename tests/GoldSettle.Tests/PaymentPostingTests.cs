@@ -408,6 +408,52 @@ public sealed partial class BaselineTests
         Assert.Equal(2, PostedPairs(fake).Length);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task S23UnverifiableCorrectionStaysLockedWithoutAnotherWrite(bool conflict)
+    {
+        using var sandbox = MatchSandbox();
+        var clock = PolicyClock();
+        using var fake = InstructionBalances(sandbox, clock);
+        var adapter = new PostingProbe(fake);
+        using var pilot = new Pilot(PostingSettings(), clock, fake, adapter);
+        await MatchInstruction(pilot, clock, 920, 711);
+        var op = ReceiveOperators()[0];
+        pilot.Allow(OwnerAccount, Group21, op.TelegramId, StaffRole.Operator);
+        var matched = MatchForPosting(pilot, await MatchReceipt(pilot, 971, 711, 1, amount: InstructionAmount));
+        var id = PostingId(matched);
+        await pilot.ProcessPosting(id, default);
+        await pilot.ProcessPosting(id, default);
+        var before = pilot.Snapshot();
+        var original = Assert.Single(PostedPairs(fake));
+        var reportKey = Guid.NewGuid();
+        pilot.ReportNonPayment(op, id, new(reportKey, "synthetic", before.PaymentClaims.Single().ReviewVersion, "bank case"));
+
+        // An unavailable or unsupported correction cannot provide authoritative
+        // absence. The test maps that uncertainty to the existing Unknown port outcome.
+        var unavailable = new KimiaResult(conflict ? KimiaOutcome.Conflict : KimiaOutcome.Unknown);
+        adapter.CorrectOperation = (_, _) => unavailable;
+        await pilot.ProcessPosting(id, default);
+        var correction = Assert.Single(pilot.Snapshot().Postings, item => item.OriginalKey == original.OperationKey);
+        Assert.NotEqual(original.OperationKey, correction.Key);
+        adapter.Read = key => key == correction.Key ? unavailable : fake.Lookup(key);
+        for (var cycle = 0; cycle < 3; cycle++)
+            await pilot.ProcessPosting(id, default);
+
+        var held = pilot.Snapshot();
+        var pending = Assert.Single(held.Postings, item => item.OriginalKey is not null);
+        Assert.Equal((correction.Key, "unknown", "lookup_unresolved"), (pending.Key, pending.State, pending.Reason));
+        Assert.Equal(before.Orders.Single().StoredPaidIrr, held.Orders.Single().StoredPaidIrr);
+        Assert.Null(held.Allocations.Single().Shares.Single().Verified!.Single().CorrectionKey);
+        Assert.Single(held.NonPaymentReports);
+        Assert.Equal("held", Assert.Single(RuntimeStore.PostingOutbox(held)).Status);
+        Assert.Equal(original, Assert.Single(PostedPairs(fake)));
+        Assert.Equal(1, adapter.Submissions);
+        Assert.Equal(1, adapter.Corrections);
+        Assert.Equal(0, adapter.Completions);
+    }
+
     [Fact]
     public async Task S18FailedLocalCommitRecoversVerifiedExternalPairWithoutNewWriteEvenWhileStopped()
     {
@@ -486,6 +532,7 @@ public sealed partial class BaselineTests
     {
         internal Func<string, KimiaResult>? Read { get; set; }
         internal Func<string, KimiaResult>? ReadRef { get; set; }
+        internal Func<string, string, KimiaResult>? CorrectOperation { get; set; }
         internal List<string> Calls { get; } = [];
         internal int Submissions;
         internal int Completions;
@@ -516,7 +563,7 @@ public sealed partial class BaselineTests
             Corrections++;
             Assert.Equal("lookup:" + key, Calls[^1]);
             Calls.Add("correct:" + key);
-            return fake.Correct(key, original);
+            return CorrectOperation?.Invoke(key, original) ?? fake.Correct(key, original);
         }
     }
 }
