@@ -1,0 +1,3556 @@
+{
+  "run_id": "976bae61-a24c-410a-85e0-d25fecad7edc",
+  "reported_at_utc": "2026-12-21T08:36:19.061031+00:00",
+  "environment": ".NET 10.0.405 SDK, disposable PostgreSQL 18.1, PG 18.7 clients, local OCR, synthetic fixtures and mock Kimia",
+  "report_platform": "Linux",
+  "mode": "synthetic_mock_kimia",
+  "trx_sha256": "b67aeeb9615e25c79feed39a08a846f0bd92772d7dca67cf3bbeb7836cdb27e8",
+  "recheck_trx_sha256": [
+    "70a96deaf9c89de2d1d05098d613a922ff203af92171fbeadd63940f616a744f"
+  ],
+  "regression_outcomes": {
+    "Passed": 291,
+    "Failed": 0,
+    "NotExecuted": 0
+  },
+  "cases": {
+    "AC01": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S17ExactAppAndTelegramCopiesShareOneDurableClaim(appFirst: False)",
+        "BaselineTests.S17ExactAppAndTelegramCopiesShareOneDurableClaim(appFirst: True)",
+        "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: False, appReceiver: False)",
+        "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: False, appReceiver: True)",
+        "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: True, appReceiver: False)",
+        "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: True, appReceiver: True)"
+      ]
+    },
+    "AC02": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S14PageThreeAtomicallyPersistsThreeBilateralHoldsAndReplaysAfterRestart"
+      ]
+    },
+    "AC03": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S14PostgresRaceForSamePayerAllowsExactlyOneLastShare"
+      ]
+    },
+    "AC04": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S18PageThreeOutstandingAndPageTwelveTurnover"
+      ]
+    },
+    "AC05": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S12RequestsSeparateDayIdentityApprovalAndIdempotentIncrease",
+        "BaselineTests.S18AppTelegramDuplicateAndLaterBankSuccessCountOnePair(paya: False)",
+        "BaselineTests.S18AppTelegramDuplicateAndLaterBankSuccessCountOnePair(paya: True)"
+      ]
+    },
+    "AC06": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"OTHER\", status: \"pending\", tracking: \"AB-0007\", reason: \"bank_status\", missing: null)",
+        "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"PAYA\", status: \"failed\", tracking: \"AB-0007\", reason: \"bank_status\", missing: null)",
+        "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"PAYA\", status: \"pending\", tracking: \"AB-00\", reason: \"incomplete\", missing: \"identifier\")",
+        "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"PAYA\", status: \"pending\", tracking: \"AB-00??\", reason: \"incomplete\", missing: \"identifier\")",
+        "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"PAYA\", status: \"pending\", tracking: null, reason: \"incomplete\", missing: \"identifier\")",
+        "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"PAYA\", status: \"unknown\", tracking: \"AB-0007\", reason: \"bank_status\", missing: null)",
+        "BaselineTests.S17LegacyReviewEndpointUsesTheSameMatchGuard",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"reported\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"retry\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"reverse\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"revoked\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"unknown\")"
+      ]
+    },
+    "AC07": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"17:55\", sent: \"17:55:59\", reason: \"OrdinaryEligible\", extra: False)",
+        "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"17:55\", sent: \"18:10:00\", reason: \"LateSubmission\", extra: False)",
+        "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"17:59:59\", sent: \"17:59:59\", reason: \"OrdinaryEligible\", extra: False)",
+        "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"18:00\", sent: \"18:00:15\", reason: \"BoundaryPrecision\", extra: False)",
+        "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"18:00:00\", sent: \"18:00:15\", reason: \"BoundaryPending\", extra: False)",
+        "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"18:01:00\", sent: \"18:01:45\", reason: \"AfterCutoffReview\", extra: False)",
+        "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"18:05\", sent: \"18:06:00\", reason: \"PostCloseExtra\", extra: True)",
+        "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: null, sent: \"17:55:59\", reason: \"UnknownTime\", extra: False)",
+        "BaselineTests.S16V6UpgradeCloseSnapshotsNoticesAndBoundarySurviveRestartAndRecovery",
+        "BaselineTests.S17FixOnTimeReceiptAfterClosureMustRemainEligible"
+      ]
+    },
+    "AC08": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S12VersionChangesFreezeQueuedOrdersAndTrackPreviousRecipients",
+        "BaselineTests.S15DestinationChangePreservesOriginalRecipientAndBlocksOldQueuedInstruction"
+      ]
+    },
+    "AC09": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S18CrashRecoversOnlyMissingExternalReferences(faultValue: 1)",
+        "BaselineTests.S18CrashRecoversOnlyMissingExternalReferences(faultValue: 2)",
+        "BaselineTests.S18CrashRecoversOnlyMissingExternalReferences(faultValue: 3)"
+      ]
+    },
+    "AC10": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S06BindingConcurrencyExpiryRenameAndExplicitDestination",
+        "BaselineTests.S06PrivateBindingRejectsGroupCommandAndRequiresFreshSecondFactor",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"reported\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"retry\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"reverse\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"revoked\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"unknown\")"
+      ]
+    },
+    "AC11": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S19TwoGroupDemo(scenario: \"reported\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"retry\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"reverse\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"revoked\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"unknown\")"
+      ]
+    },
+    "AC12": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S13EmergencyStopSurvivesRestartAndResumeRerunsTimeDuplicateAndBalance",
+        "BaselineTests.S18PartialRecoveryRevalidatesStopBalanceAndEvidence(change: \"balance\")",
+        "BaselineTests.S18PartialRecoveryRevalidatesStopBalanceAndEvidence(change: \"evidence\")",
+        "BaselineTests.S18PartialRecoveryRevalidatesStopBalanceAndEvidence(change: \"stop\")",
+        "BaselineTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend"
+      ]
+    },
+    "AC13": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S08UnprefixedProposalContractAndNoSideEffects"
+      ]
+    },
+    "AC14": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S17FixRuntimeActualApplicationDiAndReviewApi",
+        "BaselineTests.S17ManualNameAndConflictingAccountOwnerRerunAllChecks"
+      ]
+    },
+    "AC15": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S16AEndpointsRequireApprovalAndRejectStaleDispositionAfterEvidenceChanges",
+        "BaselineTests.S16AV7UpgradePersistsNextDayWorkflowAndAllowsOneConcurrentDecision"
+      ]
+    },
+    "AC16": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S18AppTelegramDuplicateAndLaterBankSuccessCountOnePair(paya: False)",
+        "BaselineTests.S18AppTelegramDuplicateAndLaterBankSuccessCountOnePair(paya: True)"
+      ]
+    },
+    "AC17": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S17LaterBankSuccessAndExhaustedShareStillReturnOriginalPaymentId",
+        "BaselineTests.S18AppTelegramDuplicateAndLaterBankSuccessCountOnePair(paya: False)",
+        "BaselineTests.S18AppTelegramDuplicateAndLaterBankSuccessCountOnePair(paya: True)"
+      ]
+    },
+    "AC18": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S18BPrivateApprovalBindsOperatorAndExactReport",
+        "BaselineTests.S18BReportLifecycle(stage: \"before\")",
+        "BaselineTests.S18BReportLifecycle(stage: \"confirmed\")",
+        "BaselineTests.S18BReportLifecycle(stage: \"submitted\")",
+        "BaselineTests.S18BReportLifecycle(stage: \"successful\")",
+        "BaselineTests.S18BReportLifecycle(stage: \"verified\")",
+        "BaselineTests.S18V11UpgradeAtomicCorrectionAndRollbackPreserveNetAndHistory"
+      ]
+    },
+    "AC19": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S18OnlyApprovedOrdinaryPostsAndSplitReportStartsCorrection",
+        "BaselineTests.SplitOnlyApprovedOrdinarySupportsOneMockPairAndExactReplay"
+      ]
+    },
+    "AC20": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S18LargeAmountNeedsNoGeneralCeilingAndStopRetainsClaim"
+      ]
+    },
+    "AC21": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S13LargeAmountAndNullableCreditUseFreshIndependentSnapshot",
+        "BaselineTests.S22DashboardCountsCashOnceSeparatesDelaysAndScopesDrillDown"
+      ]
+    },
+    "AC22": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S19TwoGroupDemo(scenario: \"reported\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"retry\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"reverse\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"revoked\")",
+        "BaselineTests.S19TwoGroupDemo(scenario: \"unknown\")",
+        "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: False, appReceiver: False)",
+        "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: False, appReceiver: True)",
+        "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: True, appReceiver: False)",
+        "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: True, appReceiver: True)"
+      ]
+    },
+    "AC23": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S18CrashRecoversOnlyMissingExternalReferences(faultValue: 1)",
+        "BaselineTests.S18CrashRecoversOnlyMissingExternalReferences(faultValue: 2)",
+        "BaselineTests.S18CrashRecoversOnlyMissingExternalReferences(faultValue: 3)",
+        "BaselineTests.S18FailedLocalCommitRecoversVerifiedExternalPairWithoutNewWriteEvenWhileStopped"
+      ]
+    },
+    "AC24": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S17OnlyApprovedCompleteSubstituteOnThisSlipAndRevisionIsAccepted",
+        "BaselineTests.S17SubstituteDoesNotRequireOtherMappingsForThatBank"
+      ]
+    },
+    "AC25": {
+      "status": "passed",
+      "missing_or_unexpected_row_counts": [],
+      "assertion_results": [
+        "BaselineTests.S18OnlyApprovedOrdinaryPostsAndSplitReportStartsCorrection",
+        "BaselineTests.SplitTimingPrecedesApprovalAndBothPortionsAreFlagged(postClose: False)",
+        "BaselineTests.SplitTimingPrecedesApprovalAndBothPortionsAreFlagged(postClose: True)"
+      ]
+    }
+  },
+  "assertion_results": [
+    {
+      "name": "BaselineTests.S17ExactAppAndTelegramCopiesShareOneDurableClaim(appFirst: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0953493",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S17ExactAppAndTelegramCopiesShareOneDurableClaim(appFirst: True)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0637600",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: False, appReceiver: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1947476",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_duplicate_receipts",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_duplicate_receipts",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "c0dfe30a-d866-481e-ba1f-b5d0d655288d",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "c0dfe30ad866481eba1fb5d0d655288d",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "c0dfe30a-d866-481e-ba1f-b5d0d655288d",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "pending"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: False, appReceiver: True)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1173987",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_duplicate_receipts",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_duplicate_receipts",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "ecd57f06-659e-4bef-8c83-ab27bd978fa7",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "ecd57f06659e4bef8c83ab27bd978fa7",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "ecd57f06-659e-4bef-8c83-ab27bd978fa7",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "available"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: True, appReceiver: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.3613704",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_duplicate_receipts",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_duplicate_receipts",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7f669e8d-dc59-441d-9e63-38a6494e5c9b",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "7f669e8ddc59441d9e6338a6494e5c9b",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "7f669e8d-dc59-441d-9e63-38a6494e5c9b",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "pending"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S20RoutesShareClaimsPaymentAndSummary(appPayer: True, appReceiver: True)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.2511678",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_duplicate_receipts",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_duplicate_receipts",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "a5b3774b-cbeb-4e32-a588-cf3995a8d944",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "a5b3774bcbeb4e32a588cf3995a8d944",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "a5b3774b-cbeb-4e32-a588-cf3995a8d944",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "available"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S14PageThreeAtomicallyPersistsThreeBilateralHoldsAndReplaysAfterRestart",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.7819669",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_three_reservations",
+          "holds": [],
+          "balances": [],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_three_reservations",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            },
+            {
+              "OrderId": 2,
+              "AmountIrr": 7000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            },
+            {
+              "OrderId": 3,
+              "AmountIrr": 5000000000,
+              "RemainingIrr": 4000000000,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 0
+            },
+            {
+              "Id": 2,
+              "StoredAmountIrr": 7000000000,
+              "StoredPaidIrr": 0
+            },
+            {
+              "Id": 3,
+              "StoredAmountIrr": 5000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S14PostgresRaceForSamePayerAllowsExactlyOneLastShare",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.4816829",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_reservation_race",
+          "holds": [],
+          "balances": [],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_reservation_race",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 5000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 5000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S18PageThreeOutstandingAndPageTwelveTurnover",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1492105",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_partial_payments",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_partial_payment_1",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 3000000000
+            }
+          ],
+          "payments": [
+            {
+              "Id": "8f98696c-b79d-4be6-ade9-395a4d656f07",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "8f98696cb79d4be6ade9395a4d656f07",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 3000000000
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "8f98696c-b79d-4be6-ade9-395a4d656f07",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_partial_payment_2",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 8000000000
+            }
+          ],
+          "payments": [
+            {
+              "Id": "8f98696c-b79d-4be6-ade9-395a4d656f07",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            },
+            {
+              "Id": "9036cfcc-63fe-4f20-aaf0-84f59548dd7c",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "8f98696cb79d4be6ade9395a4d656f07",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 3000000000
+            },
+            {
+              "OperationKey": "9036cfcc63fe4f20aaf084f59548dd7c",
+              "RefA": "KIMIA-FAKE-S15-00000004-A",
+              "RefB": "KIMIA-FAKE-S15-00000004-B",
+              "AmountIrr": 5000000000
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "8f98696c-b79d-4be6-ade9-395a4d656f07",
+              "State": "verified",
+              "Reason": null
+            },
+            {
+              "PaymentId": "9036cfcc-63fe-4f20-aaf0-84f59548dd7c",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held",
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S12RequestsSeparateDayIdentityApprovalAndIdempotentIncrease",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0703044",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S18AppTelegramDuplicateAndLaterBankSuccessCountOnePair(paya: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1573553",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_pending_receipts",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_bank_success_replay",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "38892f90-e772-4a7f-a1b3-c3fab9189bfa",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "38892f90e7724a7fa1b3c3fab9189bfa",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "38892f90-e772-4a7f-a1b3-c3fab9189bfa",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S18AppTelegramDuplicateAndLaterBankSuccessCountOnePair(paya: True)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.3247622",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_pending_receipts",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_bank_success_replay",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "23136216-9698-4787-b697-3579d10c8a45",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "2313621696984787b6973579d10c8a45",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "23136216-9698-4787-b697-3579d10c8a45",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"OTHER\", status: \"pending\", tracking: \"AB-0007\", reason: \"bank_status\", missing: null)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1083306",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "after_ineligible_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"PAYA\", status: \"failed\", tracking: \"AB-0007\", reason: \"bank_status\", missing: null)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0473656",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "after_ineligible_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"PAYA\", status: \"pending\", tracking: \"AB-00\", reason: \"incomplete\", missing: \"identifier\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0513263",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "after_ineligible_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"PAYA\", status: \"pending\", tracking: \"AB-00??\", reason: \"incomplete\", missing: \"identifier\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0636671",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "after_ineligible_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"PAYA\", status: \"pending\", tracking: null, reason: \"incomplete\", missing: \"identifier\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0646700",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "after_ineligible_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S17IncompleteIdentifiersAndIneligibleStatusNeverClaim(method: \"PAYA\", status: \"unknown\", tracking: \"AB-0007\", reason: \"bank_status\", missing: null)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0401873",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "after_ineligible_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S17LegacyReviewEndpointUsesTheSameMatchGuard",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.8570546",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S19TwoGroupDemo(scenario: \"reported\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0854995",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_summary_delivery",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "479c32ab-b212-4ebb-bd20-dbf6acd8ac1c",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "479c32abb2124ebbbd20dbf6acd8ac1c",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "479c32ab-b212-4ebb-bd20-dbf6acd8ac1c",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "pending"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_summary_delivery",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "479c32ab-b212-4ebb-bd20-dbf6acd8ac1c",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "479c32abb2124ebbbd20dbf6acd8ac1c",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "479c32ab-b212-4ebb-bd20-dbf6acd8ac1c",
+              "State": "verified",
+              "Reason": null
+            },
+            {
+              "PaymentId": "479c32ab-b212-4ebb-bd20-dbf6acd8ac1c",
+              "State": "ready",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 1,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S19TwoGroupDemo(scenario: \"retry\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1936827",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_summary_delivery",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "4ee70c3c-30ba-4b26-9b58-4b14cb7c63dc",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "4ee70c3c30ba4b269b584b14cb7c63dc",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "4ee70c3c-30ba-4b26-9b58-4b14cb7c63dc",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "pending"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_summary_delivery",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "4ee70c3c-30ba-4b26-9b58-4b14cb7c63dc",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "4ee70c3c30ba4b269b584b14cb7c63dc",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "4ee70c3c-30ba-4b26-9b58-4b14cb7c63dc",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "sent"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S19TwoGroupDemo(scenario: \"reverse\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0876022",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_summary_delivery",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "367f479f-d635-4237-bfeb-771d4c281869",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "367f479fd6354237bfeb771d4c281869",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "367f479f-d635-4237-bfeb-771d4c281869",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "pending"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_summary_delivery",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "367f479f-d635-4237-bfeb-771d4c281869",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "367f479fd6354237bfeb771d4c281869",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "367f479f-d635-4237-bfeb-771d4c281869",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "sent"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S19TwoGroupDemo(scenario: \"revoked\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1215931",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_summary_delivery",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "8a26f986-aa09-40dc-9935-a1eba24573f5",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "8a26f986aa0940dc9935a1eba24573f5",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "8a26f986-aa09-40dc-9935-a1eba24573f5",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "pending"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_summary_delivery",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "8a26f986-aa09-40dc-9935-a1eba24573f5",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "8a26f986aa0940dc9935a1eba24573f5",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "8a26f986-aa09-40dc-9935-a1eba24573f5",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S19TwoGroupDemo(scenario: \"unknown\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1181685",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_summary_delivery",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "6f3fd4dc-4938-4bd8-806f-42c5feb40b7f",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "6f3fd4dc49384bd8806f42c5feb40b7f",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "6f3fd4dc-4938-4bd8-806f-42c5feb40b7f",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "pending"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_summary_delivery",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 100
+            }
+          ],
+          "payments": [
+            {
+              "Id": "6f3fd4dc-4938-4bd8-806f-42c5feb40b7f",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "6f3fd4dc49384bd8806f42c5feb40b7f",
+              "RefA": "KIMIA-FAKE-S15-00000002-A",
+              "RefB": "KIMIA-FAKE-S15-00000002-B",
+              "AmountIrr": 100
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "6f3fd4dc-4938-4bd8-806f-42c5feb40b7f",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "unknown"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"17:55\", sent: \"17:55:59\", reason: \"OrdinaryEligible\", extra: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0524166",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"17:55\", sent: \"18:10:00\", reason: \"LateSubmission\", extra: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0746727",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [
+            {
+              "Reason": "LateSubmission",
+              "HeldIrr": 1231,
+              "Status": "pending"
+            }
+          ],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"17:59:59\", sent: \"17:59:59\", reason: \"OrdinaryEligible\", extra: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:01.8642581",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"18:00\", sent: \"18:00:15\", reason: \"BoundaryPrecision\", extra: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1155308",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [
+            {
+              "Reason": "BoundaryPrecision",
+              "HeldIrr": 1231,
+              "Status": "pending"
+            }
+          ],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"18:00:00\", sent: \"18:00:15\", reason: \"BoundaryPending\", extra: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0353338",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [
+            {
+              "Reason": "BoundaryPending",
+              "HeldIrr": 1231,
+              "Status": "pending"
+            }
+          ],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"18:01:00\", sent: \"18:01:45\", reason: \"AfterCutoffReview\", extra: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0672426",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [
+            {
+              "Reason": "AfterCutoffReview",
+              "HeldIrr": 1231,
+              "Status": "pending"
+            }
+          ],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: \"18:05\", sent: \"18:06:00\", reason: \"PostCloseExtra\", extra: True)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0661960",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [
+            {
+              "Reason": "PostCloseExtra",
+              "HeldIrr": 1231,
+              "Status": "pending"
+            }
+          ],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S16SeparatesBankSentIngestedAndActualClose(bank: null, sent: \"17:55:59\", reason: \"UnknownTime\", extra: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1630307",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_cutoff_receipt",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [
+            {
+              "Reason": "UnknownTime",
+              "HeldIrr": 1231,
+              "Status": "pending"
+            }
+          ],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S16V6UpgradeCloseSnapshotsNoticesAndBoundarySurviveRestartAndRecovery",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.5823539",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S17FixOnTimeReceiptAfterClosureMustRemainEligible",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0551629",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S12VersionChangesFreezeQueuedOrdersAndTrackPreviousRecipients",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.2653268",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S15DestinationChangePreservesOriginalRecipientAndBlocksOldQueuedInstruction",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0629903",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S18CrashRecoversOnlyMissingExternalReferences(faultValue: 1)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0851352",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_adapter_timeout",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7e7049a3-7e2b-4447-9d27-6bb37366f4f4",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unposted"
+            }
+          ],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_adapter_timeout",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7e7049a3-7e2b-4447-9d27-6bb37366f4f4",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unknown"
+            }
+          ],
+          "references": [],
+          "posting": [
+            {
+              "PaymentId": "7e7049a3-7e2b-4447-9d27-6bb37366f4f4",
+              "State": "unknown",
+              "Reason": "acknowledgement_unresolved"
+            }
+          ],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_adapter_restart",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 1231
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7e7049a3-7e2b-4447-9d27-6bb37366f4f4",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "7e7049a37e2b44479d276bb37366f4f4",
+              "RefA": "KIMIA-FAKE-S18-00000002-A",
+              "RefB": "KIMIA-FAKE-S18-00000002-B",
+              "AmountIrr": 1231
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "7e7049a3-7e2b-4447-9d27-6bb37366f4f4",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S18CrashRecoversOnlyMissingExternalReferences(faultValue: 2)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0535779",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_adapter_timeout",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "bc793cee-11eb-4dc5-a692-4d1bc3eb923e",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unposted"
+            }
+          ],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_adapter_timeout",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "bc793cee-11eb-4dc5-a692-4d1bc3eb923e",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unknown"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "bc793cee11eb4dc5a6924d1bc3eb923e",
+              "RefA": "KIMIA-FAKE-S18-00000002-A",
+              "RefB": "KIMIA-FAKE-S18-00000002-B",
+              "AmountIrr": 1231
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "bc793cee-11eb-4dc5-a692-4d1bc3eb923e",
+              "State": "unknown",
+              "Reason": "acknowledgement_unresolved"
+            }
+          ],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_adapter_restart",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 1231
+            }
+          ],
+          "payments": [
+            {
+              "Id": "bc793cee-11eb-4dc5-a692-4d1bc3eb923e",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "bc793cee11eb4dc5a6924d1bc3eb923e",
+              "RefA": "KIMIA-FAKE-S18-00000002-A",
+              "RefB": "KIMIA-FAKE-S18-00000002-B",
+              "AmountIrr": 1231
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "bc793cee-11eb-4dc5-a692-4d1bc3eb923e",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S18CrashRecoversOnlyMissingExternalReferences(faultValue: 3)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1145638",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_adapter_timeout",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7582eceb-4115-4698-9547-212da0389af1",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unposted"
+            }
+          ],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_adapter_timeout",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7582eceb-4115-4698-9547-212da0389af1",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unknown"
+            }
+          ],
+          "references": [],
+          "posting": [
+            {
+              "PaymentId": "7582eceb-4115-4698-9547-212da0389af1",
+              "State": "unknown",
+              "Reason": "acknowledgement_unresolved"
+            }
+          ],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_adapter_restart",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 1231
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7582eceb-4115-4698-9547-212da0389af1",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "7582eceb411546989547212da0389af1",
+              "RefA": "KIMIA-FAKE-S18-00000002-A",
+              "RefB": "KIMIA-FAKE-S18-00000002-B",
+              "AmountIrr": 1231
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "7582eceb-4115-4698-9547-212da0389af1",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S06BindingConcurrencyExpiryRenameAndExplicitDestination",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0170299",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S06PrivateBindingRejectsGroupCommandAndRequiresFreshSecondFactor",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.9583139",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S13EmergencyStopSurvivesRestartAndResumeRerunsTimeDuplicateAndBalance",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0191336",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S18PartialRecoveryRevalidatesStopBalanceAndEvidence(change: \"balance\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1049255",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S18PartialRecoveryRevalidatesStopBalanceAndEvidence(change: \"evidence\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0808449",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S18PartialRecoveryRevalidatesStopBalanceAndEvidence(change: \"stop\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0851362",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend",
+      "outcome": "Passed",
+      "elapsed": "00:00:02.7404837",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S08UnprefixedProposalContractAndNoSideEffects",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.6566049",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S17FixRuntimeActualApplicationDiAndReviewApi",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.5743353",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S17ManualNameAndConflictingAccountOwnerRerunAllChecks",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0480770",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_depositor_completion",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_validated_depositor",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "0c0d76d2-d8f6-4fb7-be5c-59909a10cfa9",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unposted"
+            }
+          ],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S16AEndpointsRequireApprovalAndRejectStaleDispositionAfterEvidenceChanges",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.5580984",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S16AV7UpgradePersistsNextDayWorkflowAndAllowsOneConcurrentDecision",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.5596719",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S17LaterBankSuccessAndExhaustedShareStillReturnOriginalPaymentId",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0972045",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S18BPrivateApprovalBindsOperatorAndExactReport",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.4956017",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S18BReportLifecycle(stage: \"before\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1725689",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_non_payment",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "17308671-12b5-4045-a4a9-8d263708ccf3",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unposted"
+            }
+          ],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_non_payment_replay",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "17308671-12b5-4045-a4a9-8d263708ccf3",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unposted"
+            }
+          ],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 1,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S18BReportLifecycle(stage: \"confirmed\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.2560466",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_non_payment",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 3000000000
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7e7549e1-34ed-4b3d-940b-bade43e1d2c0",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "7e7549e134ed4b3d940bbade43e1d2c0",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 3000000000
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "7e7549e1-34ed-4b3d-940b-bade43e1d2c0",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_non_payment_replay",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 3000000000
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7e7549e1-34ed-4b3d-940b-bade43e1d2c0",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "7e7549e134ed4b3d940bbade43e1d2c0",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 3000000000
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "7e7549e1-34ed-4b3d-940b-bade43e1d2c0",
+              "State": "verified",
+              "Reason": null
+            },
+            {
+              "PaymentId": "7e7549e1-34ed-4b3d-940b-bade43e1d2c0",
+              "State": "correctiveReview",
+              "Reason": "bank_confirmation_conflict"
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 1,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S18BReportLifecycle(stage: \"submitted\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.2542162",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_non_payment",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7d77c789-a26f-4b47-977f-303c9b4b02ed",
+              "BankStatus": "pending_credited",
+              "FinancialState": "submitted"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "7d77c789a26f4b47977f303c9b4b02ed",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 3000000000
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "7d77c789-a26f-4b47-977f-303c9b4b02ed",
+              "State": "submitted",
+              "Reason": null
+            }
+          ],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_non_payment_replay",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "7d77c789-a26f-4b47-977f-303c9b4b02ed",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "7d77c789a26f4b47977f303c9b4b02ed",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 3000000000
+            },
+            {
+              "OperationKey": "7d77c789a26f4b47977f303c9b4b02ed:non-payment",
+              "RefA": "KIMIA-FAKE-S15-00000004-A",
+              "RefB": "KIMIA-FAKE-S15-00000004-B",
+              "AmountIrr": 3000000000
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "7d77c789-a26f-4b47-977f-303c9b4b02ed",
+              "State": "verified",
+              "Reason": null
+            },
+            {
+              "PaymentId": "7d77c789-a26f-4b47-977f-303c9b4b02ed",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 1,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S18BReportLifecycle(stage: \"successful\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1241760",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_non_payment",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 3000000000
+            }
+          ],
+          "payments": [
+            {
+              "Id": "ae8606bc-1133-4754-805e-b3b53af417f3",
+              "BankStatus": "successful",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "ae8606bc11334754805eb3b53af417f3",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 3000000000
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "ae8606bc-1133-4754-805e-b3b53af417f3",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_non_payment_replay",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 3000000000
+            }
+          ],
+          "payments": [
+            {
+              "Id": "ae8606bc-1133-4754-805e-b3b53af417f3",
+              "BankStatus": "successful",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "ae8606bc11334754805eb3b53af417f3",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 3000000000
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "ae8606bc-1133-4754-805e-b3b53af417f3",
+              "State": "verified",
+              "Reason": null
+            },
+            {
+              "PaymentId": "ae8606bc-1133-4754-805e-b3b53af417f3",
+              "State": "correctiveReview",
+              "Reason": "bank_confirmation_conflict"
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 1,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S18BReportLifecycle(stage: \"verified\")",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1922674",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_non_payment",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 3000000000
+            }
+          ],
+          "payments": [
+            {
+              "Id": "67e2ef48-68d8-4723-b764-1e32e9d3bcbe",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "67e2ef4868d84723b7641e32e9d3bcbe",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 3000000000
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "67e2ef48-68d8-4723-b764-1e32e9d3bcbe",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_non_payment_replay",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 8000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 8000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "67e2ef48-68d8-4723-b764-1e32e9d3bcbe",
+              "BankStatus": "pending_credited",
+              "FinancialState": "verified"
+            }
+          ],
+          "references": [
+            {
+              "OperationKey": "67e2ef4868d84723b7641e32e9d3bcbe",
+              "RefA": "KIMIA-FAKE-S15-00000003-A",
+              "RefB": "KIMIA-FAKE-S15-00000003-B",
+              "AmountIrr": 3000000000
+            },
+            {
+              "OperationKey": "67e2ef4868d84723b7641e32e9d3bcbe:non-payment",
+              "RefA": "KIMIA-FAKE-S15-00000004-A",
+              "RefB": "KIMIA-FAKE-S15-00000004-B",
+              "AmountIrr": 3000000000
+            }
+          ],
+          "posting": [
+            {
+              "PaymentId": "67e2ef48-68d8-4723-b764-1e32e9d3bcbe",
+              "State": "verified",
+              "Reason": null
+            },
+            {
+              "PaymentId": "67e2ef48-68d8-4723-b764-1e32e9d3bcbe",
+              "State": "verified",
+              "Reason": null
+            }
+          ],
+          "delivery": [
+            "held"
+          ],
+          "timing": [],
+          "nonPaymentReports": 1,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S18V11UpgradeAtomicCorrectionAndRollbackPreserveNetAndHistory",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.7141124",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S18OnlyApprovedOrdinaryPostsAndSplitReportStartsCorrection",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0902850",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.SplitOnlyApprovedOrdinarySupportsOneMockPairAndExactReplay",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0544863",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S18LargeAmountNeedsNoGeneralCeilingAndStopRetainsClaim",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0413518",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S13LargeAmountAndNullableCreditUseFreshIndependentSnapshot",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.0842879",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S22DashboardCountsCashOnceSeparatesDelaysAndScopesDrillDown",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.3546482",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S18FailedLocalCommitRecoversVerifiedExternalPairWithoutNewWriteEvenWhileStopped",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.6485566",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.S17OnlyApprovedCompleteSubstituteOnThisSlipAndRevisionIsAccepted",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1608755",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_substitute_approval",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_one_slip_substitute",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 1231,
+              "RemainingIrr": 2462,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 1231,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "8b1d636f-8469-49f4-94c5-6e5095a575c4",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unposted"
+            }
+          ],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.S17SubstituteDoesNotRequireOtherMappingsForThatBank",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.1227383",
+      "failure_kind": null,
+      "checkpoints": []
+    },
+    {
+      "name": "BaselineTests.SplitTimingPrecedesApprovalAndBothPortionsAreFlagged(postClose: False)",
+      "outcome": "Passed",
+      "elapsed": "00:00:00.3411514",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_timing_disposition",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 5000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 5000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [
+            {
+              "Reason": "BoundaryPending",
+              "HeldIrr": 5500000000,
+              "Status": "pending"
+            }
+          ],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_timing_split_and_non_payment",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 5000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 5000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "a5a5212c-8459-417d-a3e7-2ea8b7782086",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unposted"
+            }
+          ],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [
+            {
+              "Reason": "BoundaryPending",
+              "HeldIrr": 5500000000,
+              "Status": "closed"
+            }
+          ],
+          "nonPaymentReports": 1,
+          "legacyEntries": 0
+        }
+      ]
+    },
+    {
+      "name": "BaselineTests.SplitTimingPrecedesApprovalAndBothPortionsAreFlagged(postClose: True)",
+      "outcome": "Passed",
+      "elapsed": "00:00:02.2474725",
+      "failure_kind": null,
+      "checkpoints": [
+        {
+          "phase": "before_timing_disposition",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 5000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 5000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [
+            {
+              "Reason": "PostCloseExtra",
+              "HeldIrr": 5500000000,
+              "Status": "pending"
+            }
+          ],
+          "nonPaymentReports": 0,
+          "legacyEntries": 0
+        },
+        {
+          "phase": "after_timing_split_and_non_payment",
+          "holds": [
+            {
+              "OrderId": 1,
+              "AmountIrr": 5000000000,
+              "RemainingIrr": 0,
+              "ReleasedIrr": 0
+            }
+          ],
+          "balances": [
+            {
+              "Id": 1,
+              "StoredAmountIrr": 5000000000,
+              "StoredPaidIrr": 0
+            }
+          ],
+          "payments": [
+            {
+              "Id": "b739f0a0-7df4-46c9-b2dc-516118314565",
+              "BankStatus": "pending_credited",
+              "FinancialState": "unposted"
+            }
+          ],
+          "references": [],
+          "posting": [],
+          "delivery": [],
+          "timing": [
+            {
+              "Reason": "PostCloseExtra",
+              "HeldIrr": 5500000000,
+              "Status": "closed"
+            }
+          ],
+          "nonPaymentReports": 1,
+          "legacyEntries": 0
+        }
+      ]
+    }
+  ],
+  "load_and_performance": "deferred_unverified",
+  "external_kimia_p01": "deferred_unverified",
+  "production_approval": "outside_s25"
+}

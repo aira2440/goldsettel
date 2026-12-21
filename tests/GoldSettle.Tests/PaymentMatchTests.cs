@@ -102,6 +102,7 @@ public sealed partial class BaselineTests
         var item = await MatchReceipt(pilot, 971, 711, 1, method: method, tracking: tracking, status: status);
         item = ActMatch(pilot, ActMatch(pilot, item, "claim"), "recheck");
         Assert.Equal(reason, Assert.Single(item.Match!.Reasons));
+        S25Evidence("after_ineligible_receipt", pilot, mock);
         if (missing is not null) Assert.Contains(missing, item.Match.Missing);
         Assert.Empty(pilot.Snapshot().Entries);
         Assert.Empty(pilot.Snapshot().PaymentClaims);
@@ -118,6 +119,7 @@ public sealed partial class BaselineTests
         var item = await MatchReceipt(pilot, 971, 711, 1, depositor: null, owner: "صاحب حساب دیگری");
         item = ActMatch(pilot, ActMatch(pilot, item, "claim"), "recheck");
         Assert.Contains("depositor", item.Match!.Missing);
+        S25Evidence("before_depositor_completion", pilot, mock);
         item = ActMatch(pilot, item, "save_field", "depositor", "نام واریزکنندهٔ مصنوعی");
         Assert.Contains("depositor", item.Match!.Missing);
         item = ActMatch(pilot, item, "confirm_depositor", value: "نام واریزکنندهٔ مصنوعی");
@@ -129,6 +131,8 @@ public sealed partial class BaselineTests
         var id = Assert.IsType<Guid>(item.Match!.PaymentId);
         Assert.NotNull(pilot.CurrentPaymentClaim(id));
         Assert.Null(item.OriginalDepositor);
+        Assert.Empty(PostedPairs(mock));
+        S25Evidence("after_validated_depositor", pilot, mock);
         item = ActMatch(pilot, item, "save_field", "tracking", "AB-0008", "tracking");
         Assert.Equal("claim_evidence_changed", Assert.Single(item.Match!.Reasons));
         Assert.Null(pilot.CurrentPaymentClaim(id));
@@ -151,6 +155,7 @@ public sealed partial class BaselineTests
         mapped = ActMatch(pilot, mapped, "claim");
         Assert.Throws<PilotException>(() => ActMatch(pilot, mapped, "approve_substitute", "reference", "001234", "bank_reference"));
         Assert.Throws<PilotException>(() => ActMatch(pilot, a, "approve_substitute", "reference", "00123?", "bank_reference"));
+        S25Evidence("before_substitute_approval", pilot, mock);
         a = ActMatch(pilot, a, "approve_substitute", "reference", "001234", "bank_reference");
         Assert.Equal("001234", a.Match!.Identifier);
         Assert.Equal("reference", a.Match.IdentifierLabel);
@@ -166,6 +171,8 @@ public sealed partial class BaselineTests
         Assert.Equal("matched", a.Status);
         Assert.Equal("001234", Assert.Single(pilot.Snapshot().PaymentClaims).Identity.Identifier);
         Assert.Contains("identifier", ActMatch(pilot, b, "recheck").Match!.Missing);
+        Assert.Empty(PostedPairs(mock));
+        S25Evidence("after_one_slip_substitute", pilot, mock);
     }
 
     [Fact]

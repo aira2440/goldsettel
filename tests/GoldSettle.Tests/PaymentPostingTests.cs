@@ -36,6 +36,7 @@ public sealed partial class BaselineTests
         var adapter = new PostingProbe(fake);
         using var pilot = new Pilot(PostingSettings(), clock, fake, adapter);
         await MatchInstruction(pilot, clock, 920, 711);
+        S25Evidence("before_pending_receipts", pilot, fake);
         var method = paya ? "PAYA" : "SATNA";
         var tracking = paya ? "AB-0007" : "04";
         var app = await MatchReceipt(pilot, 971, 711, 1, method: method, tracking: tracking, app: true, instruction: "GS-1");
@@ -43,6 +44,8 @@ public sealed partial class BaselineTests
         var id = PostingId(MatchForPosting(pilot, app));
         Assert.Equal(id, PostingId(MatchForPosting(pilot, telegram)));
         await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => pilot.ProcessPosting(id, default))));
+        Assert.Equal("واریزکنندهٔ مصنوعی", telegram.OriginalDepositor);
+        Assert.NotEqual(SyntheticOwner, telegram.OriginalDepositor);
         var confirmed = await MatchReceipt(pilot, 973, 711, 1, method: method, tracking: tracking, status: "success");
         Assert.Equal(id, PostingId(MatchForPosting(pilot, confirmed)));
         await pilot.ProcessPostingQueue(default);
@@ -70,6 +73,7 @@ public sealed partial class BaselineTests
         Assert.Equal("credited_pending_bank_collection", summary.Status);
         Assert.Equal(8, JsonSerializer.SerializeToElement(summary).EnumerateObject().Count());
         Assert.Empty(state.Entries);
+        S25Evidence("after_bank_success_replay", pilot, fake);
     }
 
     [Fact]
@@ -82,6 +86,7 @@ public sealed partial class BaselineTests
         fake.SetCashBalance("21", PolicyDay, total, []);
         using var pilot = new Pilot(PostingSettings(), clock, fake, fake);
         await PostingInstruction(pilot, clock, total);
+        S25Evidence("before_partial_payments", pilot, fake);
         var receipts = new[] { (300 * MillionToman, "AB-0007"), (500 * MillionToman, "AB-0008") };
         long posted = 0;
         for (var index = 0; index < receipts.Length; index++)
@@ -100,6 +105,7 @@ public sealed partial class BaselineTests
             var view = Assert.Single(pilot.Queue(OwnerAccount, AllReviews).Single(item => item.MessageId == reviewed.MessageId).Postings!);
             Assert.Equal((total - posted).ToString(), view.OpenIrr);
             Assert.Equal("unknown", view.CollectionStatus);
+            S25Evidence($"after_partial_payment_{index + 1}", pilot, fake);
         }
         var pairs = PostedPairs(fake);
         Assert.Equal(2, pairs.Length);
@@ -125,12 +131,14 @@ public sealed partial class BaselineTests
             original.SetCashBalance("21", PolicyDay, 3 * InstructionAmount, []);
             await MatchInstruction(pilot, clock, 920, 711);
             id = PostingId(MatchForPosting(pilot, await MatchReceipt(pilot, 971, 711, 1, amount: InstructionAmount)));
+            S25Evidence("before_adapter_timeout", pilot, original);
             original.InjectTimeout(fault);
             await pilot.ProcessPosting(id, default);
             Assert.Equal("unknown", pilot.Snapshot().Postings.Single().State);
             Assert.Equal(0, pilot.Snapshot().Orders.Single().StoredPaidIrr);
             Assert.Empty(RuntimeStore.PostingOutbox(pilot.Snapshot()));
             firstRef = original.Lookup(id.ToString("N")).Pair?.RefA;
+            S25Evidence("after_adapter_timeout", pilot, original);
         }
         using var restartedFake = new FakeKimia(sandbox.DataPath, "S18", clock, requireExistingJournal: true);
         var adapter = new PostingProbe(restartedFake);
@@ -153,6 +161,7 @@ public sealed partial class BaselineTests
         Assert.Single(RuntimeStore.PostingOutbox(restarted.Snapshot()));
         var payment = restarted.Snapshot().Postings.Single();
         Assert.Equal((pair.RefA, pair.RefB, "verified"), (payment.RefA, payment.RefB, payment.State));
+        S25Evidence("after_adapter_restart", restarted, restartedFake);
     }
 
     [Theory]

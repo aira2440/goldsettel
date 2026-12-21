@@ -73,3 +73,19 @@ dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter FullyQualifi
 ```
 
 The S20 test creates a private synthetic browser fixture at that directory. Publish the .NET server to a disposable directory and copy `web/dist` into its `wwwroot`. Start that executable from the publish directory with `GOLDSETTLE_CONFIG` pointing to the fixture's `app-fixture.json`. Run `node tests/ui-customer-app.cjs` with the same fixture variable, Chromium and Playwright. The fixture uses loopback port 51957, an empty Telegram token, and mock Kimia. Use a fresh fixture for each run. Keep fixture files out of the repository.
+
+## S25 functional final acceptance
+
+Run the functional regression against a disposable PostgreSQL instance with synthetic fixtures and the mock Kimia adapter. Enable the S24 backup tool test and the S09 local OCR fixtures using the instructions above. The owner deferred the scale and performance benchmarks. The single excluded history-volume benchmark is separate from the functional writer, reservation and duplicate-receipt races.
+
+```bash
+export GOLDSETTLE_S24_TOOLS=1
+s25_results="$(mktemp -d)"
+dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj \
+  --filter 'FullyQualifiedName!~CM_HistoryVolumeIsScopedAndStableUnderConcurrentReads' \
+  --results-directory "$s25_results" --logger 'trx;LogFileName=s25.trx'
+python scripts/s25_acceptance.py "$s25_results/s25.trx" "$s25_results/acceptance.json" \
+  --environment 'disposable PostgreSQL, local OCR and mock transport'
+```
+
+Generate the report even after an unsuccessful test run when the TRX is available. The reporter requires all listed theory rows, returns nonzero for failed or missing coverage and excludes raw transport diagnostics. Test durations are trace context. Run the separate synthetic Chromium checks documented above and in the S25 handoff. Keep the TRX, browser fixtures and raw logs outside Git.

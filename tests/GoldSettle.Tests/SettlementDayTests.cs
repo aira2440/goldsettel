@@ -25,6 +25,7 @@ public sealed partial class BaselineTests
         using var pilot = new Pilot(LoadPolicySettings(), clock, balances);
         await ReserveInstruction(pilot, clock);
         Assert.True(await pilot.DispatchNextInstruction((_, _, _) => Task.FromResult(716L), default));
+        S25Evidence("before_cutoff_receipt", pilot, balances);
         clock.Now = AtSettlement("18:02:00");
         var closed = pilot.CloseSettlementDay(OwnerAccount, new(PolicyDay, "بستن آزمایشی"));
         var received = AtSettlement(sent).AddMinutes(1);
@@ -42,6 +43,7 @@ public sealed partial class BaselineTests
         var state = pilot.Snapshot();
         Assert.Equal(reason == "OrdinaryEligible" ? 0 : 1, state.TimingCases.Count);
         Assert.Equal(extra ? 1 : 0, state.ExtraLedger.Count);
+        S25Evidence("after_cutoff_receipt", pilot, balances);
         Assert.Empty(state.Entries);
         Assert.Equal(0, Assert.Single(state.Orders).Paid);
         Assert.DoesNotContain(balances.GetChanges(0).Items, change => change.Pair is not null);

@@ -116,7 +116,7 @@ public sealed partial class BaselineTests
         using var mock = InstructionBalances(sandbox, clock);
         mock.SetCashBalance("21", PolicyDay, SplitOrdinary);
         var op = ReceiveOperators()[0];
-        using var pilot = new Pilot(SplitSettings(Owner, op.TelegramId), clock, mock);
+        using var pilot = new Pilot(SplitSettings(Owner, op.TelegramId) with { MockPostingEnabled = true }, clock, mock, mock);
         await SplitInstruction(pilot, clock);
         pilot.Allow(OwnerAccount, Group21, op.TelegramId, StaffRole.Operator);
         if (postClose)
@@ -128,6 +128,13 @@ public sealed partial class BaselineTests
         var timing = Assert.Single(pilot.Snapshot().TimingCases, c => c.MessageId == review.MessageId);
         var command = postClose ? SuggestSplit(review, "0", "5500000000") : SuggestSplit(review);
         Assert.Throws<ReviewConflict>(() => pilot.ProposeSplit(OwnerAccount, review.MessageId, command));
+        await pilot.ProcessPostingQueue(default);
+        Assert.Empty(pilot.Snapshot().PaymentClaims);
+        Assert.Empty(pilot.Snapshot().Postings);
+        Assert.Empty(RuntimeStore.PostingOutbox(pilot.Snapshot()));
+        Assert.Empty(PostedPairs(mock));
+        Assert.Equal(0, Assert.Single(pilot.Snapshot().Orders).StoredPaidIrr);
+        S25Evidence("before_timing_disposition", pilot, mock);
         pilot.ChangeTimingCase(OwnerAccount, timing.Id, new(timing.Version, "assign", "synthetic", Target: StoreUnits.Id(Owner)));
         pilot.ChangeTimingCase(PolicyManager, timing.Id, new(timing.Version + 1, "decide", "synthetic", Outcome: "credit"));
         Assert.Throws<ReviewConflict>(() => pilot.ProposeSplit(OwnerAccount, review.MessageId, command));
@@ -154,6 +161,12 @@ public sealed partial class BaselineTests
         Assert.Equal("non_payment_reported", flagged.Surplus?.Status);
         Assert.Equal(approved.Ordinary?.Id, flagged.Ordinary?.Id);
         Assert.Equal(approved.Surplus?.Id, flagged.Surplus?.Id);
+        Assert.Equal("pending_credited", Assert.Single(pilot.Snapshot().PaymentClaims).BankStatus);
+        await pilot.ProcessPostingQueue(default);
+        Assert.Empty(PostedPairs(mock));
+        Assert.Empty(RuntimeStore.PostingOutbox(pilot.Snapshot()));
+        Assert.Equal(0, Assert.Single(pilot.Snapshot().Orders).StoredPaidIrr);
+        S25Evidence("after_timing_split_and_non_payment", pilot, mock);
         Assert.Null(pilot.CurrentOrdinaryPayment(approved.PaymentId));
         Assert.Empty(pilot.Snapshot().Entries);
     }

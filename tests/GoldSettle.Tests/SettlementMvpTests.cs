@@ -29,6 +29,7 @@ public sealed partial class BaselineTests
         }
         if (stage == "confirmed")
             Assert.Equal(id, PostingId(MatchForPosting(pilot, await MatchReceipt(pilot, 972, 711, 1, amount: 300 * MillionToman, status:"success"))));
+        S25Evidence("before_non_payment", pilot, fake);
         var input = new NonPaymentInput(Guid.NewGuid(), "unpaid", pilot.Snapshot().PaymentClaims.Single().ReviewVersion, "case-111");
         Assert.Throws<ReviewConflict>(() => pilot.ReportNonPayment(op, id, input with { ExpectedVersion = 0 }));
         Assert.Throws<PilotException>(() => pilot.ReportNonPayment(op, id, input with { Evidence = " " }));
@@ -42,6 +43,7 @@ public sealed partial class BaselineTests
         Assert.Equal((stage is "confirmed" or "successful" ? 500 : 800) * MillionToman, total - snapshot.Orders.Single().StoredPaidIrr);
         if (stage is "confirmed" or "successful") Assert.Equal("correctiveReview", replay.CorrectionState);
         else if (stage != "before") Assert.Equal("corrected", replay.CollectionStatus);
+        S25Evidence("after_non_payment_replay", pilot, fake);
     }
 
     [Theory]
@@ -80,6 +82,10 @@ public sealed partial class BaselineTests
             Assert.True(await pilot.DispatchNextInstruction((chat, _, _) => { Assert.Equal(payer, chat); return Task.FromResult(711L); }, default));
         }
         else await MatchInstruction(pilot, clock, 920, 711);
+        foreach (var chat in new[] { payer, receiver })
+            Assert.NotNull(pilot.AddIncoming(chat, 970, CustomerSender, "text", "synthetic", clock.Now,
+                null, null, "", null, title: "Identical display title"));
+        Assert.Equal(2, pilot.Snapshot().Groups.Count(group => group.Title == "Identical display title"));
         var id = PostingId(MatchForPosting(pilot, await MatchReceipt(pilot, 971, 711, 1, tracking:"001234", payerChat:payer)));
         var calls = new List<string>();
         Task<long> Send(long chat, string text, CancellationToken ct)
@@ -94,6 +100,7 @@ public sealed partial class BaselineTests
         Assert.False(await pilot.DispatchSummary(Send, default));
         await pilot.ProcessPosting(id, default);
         var before = pilot.Snapshot().Postings.Single();
+        S25Evidence("before_summary_delivery", pilot, fake);
         var report = new NonPaymentInput(Guid.NewGuid(),"reason",before.Delivery!.Version,"bank case");
         if (scenario == "reported") pilot.ReportNonPayment(op,id,report);
         await pilot.DispatchSummary(Send, default);
@@ -119,6 +126,7 @@ public sealed partial class BaselineTests
             Assert.DoesNotContain(IbanOne,text);
         });
         Assert.DoesNotContain("private diagnostic", JsonSerializer.Serialize(snapshot));
+        S25Evidence("after_summary_delivery", pilot, fake);
         if (scenario == "retry")
         {
             pilot.ReportNonPayment(op,id,report);

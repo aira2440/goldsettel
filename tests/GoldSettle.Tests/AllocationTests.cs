@@ -45,12 +45,14 @@ public sealed partial class BaselineTests
                 long.Parse(share.GetProperty("amountIrr").GetString()!) / MillionToman));
             Assert.Equal("400000000", proposal.GetProperty("shares")[2].GetProperty("remainingToman").GetString());
             Assert.Empty(pilot.Snapshot().Orders);
+            S25Evidence("before_three_reservations", pilot, fake);
             input = ReservationInput(proposal);
             receipt = AllocationView(await pilot.ReserveAllocations(OwnerAccount, 1, input, default));
             Assert.Equal(receipt.GetRawText(), AllocationView(await pilot.ReserveAllocations(OwnerAccount, 1, input, default)).GetRawText());
             Assert.Empty(pilot.Snapshot().Entries);
             Assert.All(pilot.Snapshot().Orders, order => Assert.Equal("queued", order.InstructionStatus));
             Assert.False(await pilot.DispatchNextInstruction((_, _, _) => throw new InvalidOperationException("dispatch disabled"), default));
+            S25Evidence("after_three_reservations", pilot, fake);
         }
         using (var db = new StoreDb(store.Connection))
         {
@@ -93,6 +95,7 @@ public sealed partial class BaselineTests
         AddAllocationRequest(pilot, clock, 921, 500 * MillionToman);
         var first = ReservationInput(AllocationView(await pilot.ProposeAllocations(OwnerAccount, 1, new(), default)));
         var second = ReservationInput(AllocationView(await pilot.ProposeAllocations(OwnerAccount, 2, new(), default)));
+        S25Evidence("before_reservation_race", pilot, fake);
         concurrent.Racing = true;
         var outcomes = await Task.WhenAll(Reserve(1, first), Reserve(2, second));
         Assert.Single(outcomes, result => result);
@@ -101,6 +104,7 @@ public sealed partial class BaselineTests
         using var db = new StoreDb(store.Connection);
         Assert.Equal(500 * MillionToman, Assert.Single(db.Orders).AmountIrr);
         Assert.Equal("order:1", Assert.Single(db.Outbox).BusinessKey);
+        S25Evidence("after_reservation_race", pilot, fake);
         Assert.Empty(db.Entries);
 
         async Task<bool> Reserve(int id, AllocationReserveInput command)

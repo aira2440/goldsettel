@@ -74,6 +74,7 @@ public sealed partial class BaselineTests
         if (appPayer && appReceiver && Environment.GetEnvironmentVariable("GOLDSETTLE_S20_UI_FIXTURE") is { } fixture)
             WriteAppBrowserFixture(fixture, settings, pilot.Snapshot());
 
+        S25Evidence("before_duplicate_receipts", pilot, fake);
         // A linked Telegram payer can submit both copies. The same canonical
         // review/claim gate also processes an app-only payer in both receiver routes.
         var appTask = Task.Run(() => MatchReceipt(pilot, 971, 711, 1, tracking: "001234", appAccount: payer));
@@ -100,6 +101,7 @@ public sealed partial class BaselineTests
         Assert.Equal(before, after.GetProperty("cashIrr").GetString());
         Assert.Equal("1131", after.GetProperty("reservedIrr").GetString());
 
+        S25Evidence("after_duplicate_receipts", pilot, fake);
         var ack = new AppAction(Guid.NewGuid(), "receipt_acknowledged");
         pilot.AppSubmitAction(receiver, orderId, ack);
         pilot.AppSubmitAction(receiver, orderId, ack);
