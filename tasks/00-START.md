@@ -3,6 +3,10 @@ Use this pack instead of v1. Hand the actual repo plus ONE numbered Markdown fil
 
 Start S01 and S02 as baseline and regression checks. Telegram intake is owner-confirmed. For early message understanding, merge S05, S06 and S07 prerequisites then S08. Review S08 before broadening scope. S03 is independent after S01. S04, S11 and S23 do not block the mock pilot. For the two-group demo run all dependencies through S19 including S16A, S17A and S18B. Independent execution means no hidden conversational context, not independence from earlier code. Isolate worktrees and serialize shared migrations. Require regression evidence and review before merge.
 
+## Owner-approved scope update (2026-12-21)
+
+`progress.json` tracks the 32 mock-only MVP cards. S23 local contract verification is complete on recorded evidence. [P01-Kimia-Sandbox.md](P01-Kimia-Sandbox.md) is a separate post-MVP card, blocked pending authorized vendor contract and isolated sandbox access. Do not select P01 automatically or declare real Kimia ready. S24–S26 retain their MVP criteria and use mock Kimia. S25/S26 preserve external gaps and production gates.
+
 - Telegram intake works per owner. Receiving, interpreting, validating and posting are distinct. No prefix for ordinary messages. One stable chat maps to one Kimia customer. That customer can pay or receive per obligation. Never merge payer, introducer, actual depositor and account owner by name. Restrict changes to authorized actors.
 - Use integer IRR, explicit toman display, string IDs retaining zeros and original evidence. Use Asia/Tehran dates. Ollama configuration example qwen3.5:4b on 12434 is local and configurable. AI supplies evidence only. No AI authorization, fabricated digits, recipient selection or financial side effects.
 - At exactly 18:00 Tehran bank time hold the payment in a durable cross-day case until authorized disposition. No ordinary effects meanwhile. Bank time is distinct from message and processing times. After actual closure use a separate extra ledger. Earlier payment submitted late goes to review. Never guess missing times or holiday rules.

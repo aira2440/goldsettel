@@ -27,7 +27,7 @@
   {"id": "S20", "requires": ["S19"], "status": "done"},
   {"id": "S21", "requires": ["S19"], "status": "done"},
   {"id": "S22", "requires": ["S21"], "status": "done"},
-  {"id": "S23", "requires": ["S04", "S18B"], "status": "blocked"},
+  {"id": "S23", "requires": ["S04", "S18B"], "status": "done"},
   {"id": "S24", "requires": ["S19"], "status": "todo"},
   {"id": "S25", "requires": ["S11", "S20", "S22", "S23", "S24"], "status": "todo"},
   {"id": "S26", "requires": ["S25"], "status": "todo"}
