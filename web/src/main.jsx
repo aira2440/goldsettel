@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import Customers from './Customers.jsx';
+import ManagerDashboard from './ManagerDashboard.jsx';
 
 async function panelRequest(path,body,headers) {
   const send=id=>fetch('/api/'+path,{method:body===undefined?'GET':'POST',body,cache:'no-store',
@@ -192,6 +193,7 @@ function App() {
     if (data.role==='manager') return <main dir="rtl">
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p className="note" role="status">{notice}</p>}
+      <ManagerDashboard headers={headers} request={panelRequest}/>
       <SettlementDay headers={headers} post={post} busy={busy}/>
     </main>;
     return <main className="loading"><p role="status">{readerLabel}</p></main>;
@@ -208,7 +210,7 @@ function App() {
     tomanToIrr(item.allocationToman ?? item.amount)), 0n);
   const customerCodes = data.customerCodes ?? ["12","21"];
   const paid = state.orders.reduce((sum,item) => sum + tomanToIrr(item.paidToman ?? item.paid), 0n);
-  const actions = {inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',customers:'مدیریت مشتریان',activity:'سابقه ارسال و دریافت'};
+  const actions = {dashboard:'داشبورد تسویه',inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',customers:'مدیریت مشتریان',activity:'سابقه ارسال و دریافت'};
   if (data.role==='accountant') {delete actions.reviews;delete actions.requests;delete actions.settlement;}
   if (data.role && data.role!=='owner') {delete actions.groups;delete actions.customers;delete actions.activity;}
   const openRow = id => {setTab('inbox');setSelected(id);setError('');setNotice('');};
@@ -319,6 +321,7 @@ function App() {
             </form></article>)}</div>
           {link && <p className="note">برای مشتری {link.customer}، با حساب مالک این فرمان را در گفت‌وگوی خصوصی با ربات بفرستید. کد پنج دقیقه اعتبار دارد.<br/><bdi><code>/bind {link.code}</code></bdi></p>}
         </div></section>}
+      {tab==='dashboard' && <ManagerDashboard headers={headers} request={panelRequest}/>}
       {tab==='settlement' && <SettlementDay headers={headers} post={post} busy={busy} openRow={openRow}/>}
       {tab==='reviews' && <ReviewQueue headers={headers} state={state} initialMessage={selected} download={download}/>}
       {tab==='activity' && <section className="panel"><div className="panel-head"><h2>سابقه ارسال و دریافت</h2></div>

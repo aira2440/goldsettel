@@ -38,7 +38,10 @@ sealed partial class Pilot
         !row.Quarantined && CanRead(actor, row);
 
     private bool DossierOrder(StaffAccount actor, Order order) =>
-        !order.Quarantined && CanRead(actor, order) &&
+        CanRead(actor, order) && DossierBindingsCurrent(order);
+
+    private bool DossierBindingsCurrent(Order order) =>
+        !order.Quarantined &&
         (order.PayerChat is not long payer || Bound(payer, order.Payer, order.PayerBinding)) &&
         (order.ReceiverChat is not long receiver || Bound(receiver, order.Receiver, order.ReceiverBinding));
 
@@ -78,7 +81,7 @@ sealed partial class Pilot
         }
     }
 
-    private DossierRow[] DossierRows(StaffAccount actor, Guid id, string code, DossierFilter filter)
+    private DossierRow[] DossierRows(StaffAccount actor, Guid id, string code, DossierFilter filter, bool dashboard = false)
     {
         var channel = string.IsNullOrEmpty(filter.Channel) ? null : CustomerIdentifiers.Normalize(filter.Channel);
         if (filter.Channel?.Length > 30 || filter.RecordId?.Length > 250 || filter.Status?.Length > 100 ||
@@ -94,11 +97,11 @@ sealed partial class Pilot
 
         var rows = new List<DossierRow>();
         var sources = state.Messages.Where(row => row.Customer == code && row.Kind is ("photo" or "document") &&
-            (channel is null || StoreUnits.Id(row.ChatId) == channel) && DossierSource(actor, row)).ToDictionary(row => row.Id);
+            (channel is null || StoreUnits.Id(row.ChatId) == channel) && (dashboard ? DashboardSource(actor, row) : DossierSource(actor, row))).ToDictionary(row => row.Id);
         foreach (var source in sources.Values)
             rows.Add(new("receipts", "receipt", StoreUnits.Id(source.Id), source.MediaState ?? "unrecorded",
                 source.ReceivedAt ?? source.SentAt, Channel: StoreUnits.Id(source.ChatId), EvidenceRevision: StoreUnits.Id(source.Revision)));
-        var orders = state.Orders.Where(order => DossierOrderSide(actor, order, code, channel)).ToDictionary(order => order.Id);
+        var orders = state.Orders.Where(order => dashboard ? DashboardOrder(actor, order, code) : DossierOrderSide(actor, order, code, channel)).ToDictionary(order => order.Id);
         var planTimes = state.Allocations.ToDictionary(item => item.PlanId, item => item.At);
         string? OrderChannel(Order order) => (order.Payer == code ? order.PayerChat : order.ReceiverChat) is long chatId ? StoreUnits.Id(chatId) : null;
         foreach (var order in orders.Values)

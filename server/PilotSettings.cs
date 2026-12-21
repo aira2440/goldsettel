@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 internal sealed record PilotSettings
 {
     public bool DossierExportsEnabled { get; init; }
+    public bool ManagerCommandsEnabled { get; init; } = true;
     public bool AppSimulationEnabled { get; init; }
     public AppAccount[] AppAccounts { get; init; } = [];
     public StaffAccount[] Staff { get; init; } = [];

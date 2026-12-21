@@ -103,6 +103,7 @@ sealed partial class Pilot : IDisposable
             throw new PilotException("مجوز تأیید تقسیم باید به کارکنان پنل با دسترسی بررسی فیش داده شود.");
         settlementDays = settings.SettlementDays;
         managerSettings = settings.ManagerPolicy;
+        managerCommandsEnabled = settings.ManagerCommandsEnabled;
         allocationEnabled = settings.AllocationEnabled;
         instructionDispatchEnabled = settings.InstructionDispatchEnabled;
         this.balances = balances;

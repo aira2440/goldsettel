@@ -141,6 +141,7 @@ sealed partial class Pilot
 
     internal PolicyPreview PreviewPolicy(StaffAccount actor, PolicyDraft rule)
     {
+        RequireManagerCommands(actor);
         if (!CanEditPolicy(actor, rule)) throw new ScopeDenied();
         lock (gate)
         {
@@ -149,8 +150,10 @@ sealed partial class Pilot
                 throw new PilotException("مدت اعتبار پیش‌نمایش در تنظیمات خصوصی تعیین نشده است.");
             ValidatePolicy(rule, now);
             var impact = AffectedBy(rule);
+            var visibleGroups = impact.Groups.Where(group => long.TryParse(group, CultureInfo.InvariantCulture, out var chat) &&
+                ActiveBinding(chat) is { } binding && CanManage(actor, new(binding.Customer, default))).ToArray();
             var preview = new PolicyPreview(Guid.NewGuid(), rule, now.AddSeconds(lifetime), PolicyVersion,
-                impact.Requests.Length, impact.PendingOrders.Length, impact.Groups);
+                impact.Requests.Length, impact.PendingOrders.Length, visibleGroups);
             previews[actor.TelegramId] = (preview, impact);
             return preview;
         }
@@ -158,7 +161,7 @@ sealed partial class Pilot
 
     internal ManagerPolicy ConfirmPolicy(StaffAccount actor, Guid id)
     {
-        if (actor.Role != StaffRole.Manager) throw new ScopeDenied();
+        RequireManagerCommands(actor);
         lock (gate)
         {
             var now = clock.GetUtcNow();

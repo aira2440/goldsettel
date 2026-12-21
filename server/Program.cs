@@ -167,6 +167,8 @@ app.Use(async (context, next) =>
     }
     if (actor.Role == StaffRole.Owner &&
         !context.RequestServices.GetRequiredService<Pilot>().IsOwner(actor.TelegramId)) throw new ScopeDenied();
+    if (!settings.ManagerCommandsEnabled && context.Request.Path.StartsWithSegments("/api/policies") &&
+        HttpMethods.IsPost(context.Request.Method)) throw new ScopeDenied();
     if (access.Sensitive &&
         !await context.RequestServices.GetRequiredService<ISensitiveApproval>().AuthorizeAsync(context, actor))
     {
@@ -241,6 +243,14 @@ app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, M
     };
 }).WithMetadata(new PanelAccess(false));
 var policyReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager, StaffRole.Operator, StaffRole.Accountant);
+app.MapGet("/api/dashboard", (string? customer, DateOnly? from, DateOnly? to, string? metric, int? page, int? pageSize,
+    HttpContext context, Pilot pilot) => pilot.Dashboard(Actor(context), customer, from, to, metric, page ?? 1, pageSize ?? 25)).WithMetadata(policyReaders);
+var commandAccess = new PanelAccess(false, StaffRole.Manager);
+app.MapPost("/api/policies/text-preview", (ManagerCommandInput input, HttpContext context, Pilot pilot) =>
+    pilot.PreviewManagerText(Actor(context), input)).WithMetadata(commandAccess);
+app.MapPost("/api/policies/voice-transcript", (ManagerVoiceInput input, HttpContext context, Pilot pilot,
+    MessageReader reader, CancellationToken ct) => pilot.ReadManagerVoice(Actor(context), input, reader, ct))
+    .WithMetadata(commandAccess, new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(2_900_000));
 app.MapGet("/api/policies", (string customer, DateOnly due, HttpContext context, Pilot pilot) =>
     pilot.PolicyStatus(Actor(context), customer, due)).WithMetadata(policyReaders);
 app.MapGet("/api/balances", (string customer, DateOnly due, KimiaAsset asset, HttpContext context, Pilot pilot, CancellationToken ct) =>
@@ -251,7 +261,8 @@ app.MapGet("/api/balances", (string customer, DateOnly due, KimiaAsset asset, Ht
 app.MapPost("/api/policies/preview", (PolicyDraft input, HttpContext context, Pilot pilot) =>
     pilot.PreviewPolicy(Actor(context), input)).WithMetadata(new PanelAccess(false, StaffRole.Manager));
 app.MapPost("/api/policies/confirm", (PolicyConfirmation input, HttpContext context, Pilot pilot) =>
-    pilot.ConfirmPolicy(Actor(context), input.Preview)).WithMetadata(new PanelAccess(true, StaffRole.Manager));
+    pilot.ConfirmPolicy(Actor(context), input.Preview)).WithMetadata(new PanelAccess(true, StaffRole.Manager),
+        new PanelOperation("تأیید فرمان مدیر"));
 app.MapGet("/api/customers", ([AsParameters] CustomerListFilter filter, HttpContext context, Pilot pilot) =>
     pilot.ListCustomers(Actor(context), filter)).WithMetadata(owner);
 app.MapGet("/api/customers/{id:guid}", (Guid id, HttpContext context, Pilot pilot) =>
