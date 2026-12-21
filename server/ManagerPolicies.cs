@@ -187,9 +187,12 @@ sealed partial class Pilot
     private ManagerPolicy[] EffectivePolicies(PolicyScope scope, DateTimeOffset now) =>
         state.Policies.Where(policy => policy.Rule.Scope is { } own &&
             own.Customer == scope.Customer && own.Due == scope.Due &&
-            (own.RequestId is null || own.RequestId == scope.RequestId) && policy.Rule.EffectiveFrom <= now)
+            (own.RequestId is null || own.RequestId == scope.RequestId) &&
+            // Expiry is filtered before choosing the latest policy: a newer short-lived
+            // policy must never hide an older policy that is still active.
+            policy.Rule.EffectiveFrom <= now && policy.Rule.ExpiresAt > now)
             .GroupBy(policy => (policy.Rule.Scope, policy.Rule.Action))
-            .Select(group => group.Last()).Where(policy => policy.Rule.ExpiresAt > now).ToArray();
+            .Select(group => group.MaxBy(policy => policy.Version)!).ToArray();
 
     private (ManagerPolicy[] Policies, DateOnly Due) EffectiveRequestPolicies(PolicyScope scope, DateTimeOffset now)
     {

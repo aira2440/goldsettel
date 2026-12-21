@@ -66,7 +66,6 @@ public sealed partial class BaselineTests
     [InlineData("settlement-day/close")]
     [InlineData("review/queue/1")]
     [InlineData("review/queue/1/split")]
-    [InlineData("payment-splits/00000000-0000-0000-0000-000000000001")]
     [InlineData("file/1", true)]
     [InlineData("review/queue/1/crop?slipId=a&version=1", true)]
     public async Task PanelWaitCancelAndExpiry(string route, bool read = false)

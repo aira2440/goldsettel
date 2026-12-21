@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-internal enum CustomerApprovalAction { Status, GroupRevoke, RepresentativeEdit, RepresentativeGrant, RepresentativeRevoke, NonPayment, SplitReport, Panel }
+internal enum CustomerApprovalAction { Status, GroupRevoke, RepresentativeEdit, RepresentativeGrant, RepresentativeRevoke, NonPayment, SplitReport, SplitApprove, Panel }
 internal sealed record PanelOperation(string Label);
 internal sealed record CustomerApprovalScope(CustomerApprovalAction Action);
 internal sealed record CustomerApprovalIntent(Guid CustomerId, Guid? RepresentativeId, CustomerApprovalAction Action,
@@ -10,7 +10,7 @@ internal sealed record CustomerApprovalIntent(Guid CustomerId, Guid? Representat
 internal sealed record CustomerApprovalChallenge(Guid Id, long Actor, CustomerApprovalIntent Intent, string Stamp,
     byte[] CodeDigest, DateTimeOffset Expires, bool Confirmed = false);
 internal sealed record CustomerApprovalPrompt(Guid Id, string Command, DateTimeOffset Expires, string Action);
-internal sealed record CustomerApprovalReceipt(Guid CustomerId, string Stamp);
+internal sealed record CustomerApprovalReceipt(Guid CustomerId, string Stamp, CustomerApprovalAction Action = CustomerApprovalAction.Panel);
 
 // Only explicitly scoped panel, CM and non-payment routes are enabled. All other sensitive routes retain their
 // existing default-deny behavior until their own version/intent contracts are reviewed.
@@ -31,6 +31,7 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
             return false;
         }
         var report = scope?.Action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport;
+        var split = scope?.Action is CustomerApprovalAction.SplitReport;
         Guid id = Guid.Empty;
         if (panel is null && (scope is null || account.Role != (report ? StaffRole.Operator : StaffRole.Owner) || !telegram.Enabled ||
             context.Request.QueryString.HasValue ||
@@ -73,14 +74,22 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
             var body = doc.RootElement;
             if (body.ValueKind != JsonValueKind.Object ||
                 body.EnumerateObject().Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != body.EnumerateObject().Count()) return false;
-            if (panel is not null && !(report && body.GetProperty("action").GetString() == "report_non_payment"))
+            if (panel is not null && !report)
             {
-                if (report && body.GetProperty("action").GetString() != "approve") return false;
                 scope = new CustomerApprovalScope(CustomerApprovalAction.Panel);
                 expectedVersion = 0;
             }
             else
             {
+                if (split)
+                {
+                    // The split route serves both the approve and the report action; each
+                    // keeps its own scope and bound-state stamp instead of falling back to Panel.
+                    var operation = body.GetProperty("action").GetString();
+                    if (operation == "approve") scope = new CustomerApprovalScope(CustomerApprovalAction.SplitApprove);
+                    else if (operation != "report_non_payment") return false;
+                    if (!Guid.TryParse(request.RouteValues["paymentId"]?.ToString(), out id)) return false;
+                }
                 if (!body.TryGetProperty("expectedVersion", out var version) || !version.TryGetInt64(out expectedVersion) || expectedVersion <= 0)
                     throw new PilotException("نسخه معتبر رکورد برای تأیید مستقل لازم است.");
                 if (scope!.Action == CustomerApprovalAction.SplitReport &&
@@ -157,7 +166,7 @@ sealed partial class Pilot
                 state.Bindings, state.Groups, state.Representatives,
                 profiles = state.CustomerProfiles.Select(x => new { x.Id, x.Version, x.Status })
             })));
-        if (action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)
+        if (action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport or CustomerApprovalAction.SplitApprove)
             return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
                 claim = state.PaymentClaims.SingleOrDefault(x => x.Id == id),
                 postings = state.Postings.Where(x => x.PaymentId == id),
@@ -178,11 +187,18 @@ sealed partial class Pilot
     {
         // Role is checked by PanelAccess before the challenge, and again on replay.
         if (intent.Action == CustomerApprovalAction.Panel) return;
-        if (intent.Action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)
+        if (intent.Action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport or CustomerApprovalAction.SplitApprove)
         {
             var claim = state.PaymentClaims.SingleOrDefault(x => x.Id == intent.CustomerId);
             if (claim is null || state.Messages.SingleOrDefault(x => x.Id == claim.Evidence.MessageId) is not { } row ||
-                !CanReportNonPayment(actor, row, claim)) throw new ScopeDenied();
+                !CanReadSplit(actor, row, claim)) throw new ScopeDenied();
+            if (intent.Action == CustomerApprovalAction.SplitApprove)
+            {
+                if (claim.Split is null || !CanApproveSplit(actor) ||
+                    claim.Split.Proposals[^1].Version != intent.ExpectedVersion) throw new ReviewConflict();
+                return;
+            }
+            if (!CanReportNonPayment(actor, row, claim)) throw new ScopeDenied();
             if ((intent.Action == CustomerApprovalAction.SplitReport) != (claim.Split is not null) ||
                 (claim.Split?.Proposals[^1].Version ?? claim.ReviewVersion) != intent.ExpectedVersion) throw new ReviewConflict();
             return;
@@ -213,6 +229,7 @@ sealed partial class Pilot
         CustomerApprovalAction.RepresentativeEdit => "ویرایش نماینده",
         CustomerApprovalAction.RepresentativeGrant => "اعطای دسترسی نماینده",
         CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport => "گزارش عدم واریز و اصلاح خودکار",
+        CustomerApprovalAction.SplitApprove => "تأیید تقسیم پرداخت",
         _ => "لغو دسترسی نماینده"
     };
     private void ApprovalAudit(CustomerApprovalChallenge challenge, string outcome) =>
@@ -249,7 +266,7 @@ sealed partial class Pilot
             var digest = SHA256.HashData(Encoding.UTF8.GetBytes(code.ToUpperInvariant()));
             var challenge = customerApprovals.Values.SingleOrDefault(x => x.Actor == actor &&
                 CryptographicOperations.FixedTimeEquals(x.CodeDigest, digest));
-            if (challenge is null || (!IsOwner(actor) && challenge.Intent.Action is not (CustomerApprovalAction.Panel or CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)) || challenge.Confirmed || challenge.Expires <= clock.GetUtcNow() ||
+            if (challenge is null || (!IsOwner(actor) && challenge.Intent.Action is not (CustomerApprovalAction.Panel or CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport or CustomerApprovalAction.SplitApprove)) || challenge.Confirmed || challenge.Expires <= clock.GetUtcNow() ||
                 challenge.Stamp != ApprovalStamp(challenge.Intent.CustomerId, challenge.Intent.Action)) return false;
             SaveSecurity(() => ApprovalAudit(challenge, "confirmed"));
             customerApprovals[challenge.Id] = challenge with { Confirmed = true };
@@ -274,7 +291,7 @@ sealed partial class Pilot
             // never returns an approval to the caller; a new approval is mandatory.
             SaveSecurity(() => ApprovalAudit(challenge, "consumed"));
             customerApprovals.Remove(id);
-            return new(intent.CustomerId, challenge.Stamp);
+            return new(intent.CustomerId, challenge.Stamp, intent.Action);
         }
     }
 
@@ -294,7 +311,7 @@ sealed partial class Pilot
         lock (gate)
         {
             if (!customerApprovals.TryGetValue(id, out var challenge) || challenge.Actor != actor.TelegramId ||
-                challenge.Intent.Action is not (CustomerApprovalAction.Panel or CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport)) return;
+                challenge.Intent.Action is not (CustomerApprovalAction.Panel or CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport or CustomerApprovalAction.SplitApprove)) return;
             SaveSecurity(() => ApprovalAudit(challenge, "cancelled"));
             customerApprovals.Remove(id);
         }
@@ -335,9 +352,16 @@ sealed partial class Pilot
             if (context.Items.TryGetValue(typeof(CustomerApprovalReceipt), out var value) &&
                 (value is not CustomerApprovalReceipt receipt || (receipt.CustomerId == Guid.Empty
                     ? receipt.Stamp != ApprovalStamp(Guid.Empty, CustomerApprovalAction.Panel)
-                    : receipt.CustomerId != id || receipt.Stamp != ApprovalStamp(id, context.GetEndpoint()?.Metadata.GetMetadata<CustomerApprovalScope>()?.Action))))
+                    : receipt.CustomerId != id || !ReceiptMatchesScope(receipt, context) || receipt.Stamp != ApprovalStamp(id, receipt.Action))))
                 throw new CustomerConflict();
             return mutate();
         }
+    }
+
+    private static bool ReceiptMatchesScope(CustomerApprovalReceipt receipt, HttpContext context)
+    {
+        var expected = context.GetEndpoint()?.Metadata.GetMetadata<CustomerApprovalScope>()?.Action ?? CustomerApprovalAction.Panel;
+        return receipt.Action == expected ||
+            expected == CustomerApprovalAction.SplitReport && receipt.Action == CustomerApprovalAction.SplitApprove;
     }
 }

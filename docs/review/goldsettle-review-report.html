@@ -1,0 +1,317 @@
+<title>GoldSettle Review Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: single-column report with a sticky section index on wide screens; palette = neutral slate with brass accent (settlement/ledger feel). */
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --surface-2: #efede8;
+  --fg: #1c1b19;
+  --muted: #5c5952;
+  --line: #d9d5cc;
+  --accent: #8a5a1f;
+  --accent-soft: #f1e4d2;
+  --high: #a32b1f; --high-bg: #fbe6e3;
+  --med: #8a5a1f; --med-bg: #f6ead7;
+  --low: #3e5c3a; --low-bg: #e3efe1;
+  --ok: #2f6b4f;
+  --code-bg: #ecebe6;
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161513; --surface: #1f1e1b; --surface-2: #272521; --fg: #ece9e2; --muted: #a8a296;
+    --line: #3a372f; --accent: #d9a35c; --accent-soft: #3a2d1c;
+    --high: #f39a8e; --high-bg: #3d211d; --med: #e2b36f; --med-bg: #382b1a; --low: #9fd09a; --low-bg: #1f3320;
+    --ok: #7fc79f; --code-bg: #26241f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161513; --surface: #1f1e1b; --surface-2: #272521; --fg: #ece9e2; --muted: #a8a296;
+  --line: #3a372f; --accent: #d9a35c; --accent-soft: #3a2d1c;
+  --high: #f39a8e; --high-bg: #3d211d; --med: #e2b36f; --med-bg: #382b1a; --low: #9fd09a; --low-bg: #1f3320;
+  --ok: #7fc79f; --code-bg: #26241f; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.6 var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; }
+@media (max-width: 880px) { .wrap { grid-template-columns: 1fr; gap: 0; } .toc { display: none; } }
+header.hero { grid-column: 1 / -1; padding: 34px 0 22px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 11px; color: var(--accent); font-weight: 600; }
+h1 { font: 600 34px/1.15 var(--serif); margin: 0; text-wrap: balance; }
+.lede { max-width: 68ch; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted); background: var(--surface); }
+.toc { position: sticky; top: 24px; align-self: start; padding-top: 24px; font-size: 13px; }
+.toc a { display: block; color: var(--muted); text-decoration: none; padding: 4px 0 4px 10px; border-left: 2px solid transparent; }
+.toc a:hover, .toc a:focus-visible { color: var(--fg); border-left-color: var(--accent); }
+main { padding-top: 24px; display: flex; flex-direction: column; gap: 34px; min-width: 0; }
+section { min-width: 0; }
+h2 { font: 600 23px/1.25 var(--serif); margin: 0 0 12px; text-wrap: balance; }
+h3 { font: 600 16px/1.35 var(--sans); margin: 18px 0 8px; }
+p { margin: 0 0 10px; max-width: 75ch; }
+ul { margin: 0 0 10px; padding-left: 20px; max-width: 75ch; }
+li { margin-bottom: 4px; }
+code { font: 12.5px/1.4 var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.tile .n { font: 600 28px/1.1 var(--serif); font-variant-numeric: tabular-nums; }
+.tile .l { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.tile.high .n { color: var(--high); } .tile.med .n { color: var(--med); } .tile.low .n { color: var(--low); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 12px; }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 6px; }
+.id { font: 600 12.5px var(--mono); color: var(--muted); }
+.sev { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; padding: 2px 8px; border-radius: 4px; }
+.sev.high { color: var(--high); background: var(--high-bg); } .sev.med { color: var(--med); background: var(--med-bg); } .sev.low { color: var(--low); background: var(--low-bg); }
+.card h3 { margin: 0; font-size: 15.5px; }
+.kv { display: grid; grid-template-columns: 130px minmax(0,1fr); gap: 6px 14px; font-size: 13.5px; margin-top: 8px; }
+.kv dt { color: var(--muted); font-weight: 500; } .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .kv { grid-template-columns: 1fr; gap: 2px; } .kv dd { margin-bottom: 8px; } }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin-bottom: 12px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; background: var(--surface-2); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; font-size: 13.5px; margin: 10px 0; max-width: 78ch; }
+.ok { color: var(--ok); font-weight: 600; }
+.pre { white-space: pre-wrap; font: 12.5px/1.5 var(--mono); background: var(--code-bg); padding: 10px 12px; border-radius: 6px; overflow-x: auto; max-width: 100%; }
+.toc-toggle { display: none; }
+@media (max-width: 880px) { .toc-toggle { display: block; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; } }
+details summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+details[open] summary { margin-bottom: 6px; }
+footer { grid-column: 1 / -1; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 14px; font-size: 12.5px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">GoldSettle · Managerial Report · 2026-12-21</span>
+    <h1>Code review, fix plan and panel UX proposal</h1>
+    <p class="lede">A review of the full GoldSettle mock-MVP codebase at commit <code>f076151</code>, the prioritised defects with a Sonnet-ready fix plan, and a selection-first panel redesign proposal for member discovery and role assignment. No application code was changed in this review.</p>
+    <div class="meta">
+      <span class="pill">Baseline f076151 (S25 done)</span>
+      <span class="pill">Build: 0 warnings / 0 errors</span>
+      <span class="pill">Tests re-run: no (env needed)</span>
+      <span class="pill">Server 10.6k lines · Web 1.9k lines</span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Sections">
+    <a href="#exec">1. Executive summary</a>
+    <a href="#scope">2. Scope &amp; what was read</a>
+    <a href="#progress">3. Delivery progress (S01–S26)</a>
+    <a href="#findings">4. Findings F-01…F-09</a>
+    <a href="#plan">5. Fix plan &amp; batching</a>
+    <a href="#ux">6. Panel UX proposal</a>
+    <a href="#decisions">7. Decisions requested</a>
+    <a href="#risks">8. Risks &amp; assumptions</a>
+    <a href="#next">9. Suggested next steps</a>
+  </nav>
+
+  <main>
+    <section id="exec">
+      <h2>1. Executive summary</h2>
+      <p>GoldSettle is a .NET 10 + React 19 settlement pilot backed by a transactional PostgreSQL store, with a Telegram receive-update worker, a mock Kimia adapter, and an owner/operator/manager panel. All 31 mock-MVP cards (S01–S25) are marked done; only S26 (shadow run and controlled rollout) is left in the MVP backlog, and the real-Kimia card P01 is a post-MVP gate.</p>
+      <div class="tiles">
+        <div class="tile high"><div class="n">2</div><div class="l">High findings (approval path)</div></div>
+        <div class="tile med"><div class="n">3</div><div class="l">Medium findings</div></div>
+        <div class="tile low"><div class="n">4</div><div class="l">Low / backlog findings</div></div>
+        <div class="tile"><div class="n">9</div><div class="l">Total findings, all with fix instructions</div></div>
+      </div>
+      <p style="margin-top:12px">The two high findings both sit in financial-control paths: an HTTP approval for split payments that cannot succeed through the production Telegram approval adapter (F-01), and a policy window bug where a newer, shorter policy can hide an older, still-active stop policy (F-02). Both are small, local fixes with clear regression tests. The medium findings are read-path writes during recovery hold (F-03), an unvalidated contiguous-ID invariant on load (F-04), and an unthrottled write per unauthorised Telegram message (F-05).</p>
+      <div class="note">Recommendation: approve Batch A (F-02, F-01) now as a dedicated fix task separate from S26. Defer F-08 performance work unless the owner reopens performance acceptance (currently waived for S25).</div>
+    </section>
+
+    <section id="scope">
+      <h2>2. Scope &amp; what was read</h2>
+      <ul>
+        <li><b>Backend:</b> every file in <code>server/</code> — authorization, settings, programme entry, treasury/posting/matching/splits, allocations, manager policies and dashboard, customer registry/groups/representatives/history/app, receipts (reader/raster/tools), originals vault, Telegram worker, runtime &amp; transactional stores, recovery, dossiers/export.</li>
+        <li><b>Frontend:</b> all five React files — <code>main.jsx</code> (panel, review queue, settlement day, splits, posting), <code>Customers.jsx</code>, <code>CustomerApp.jsx</code>, <code>ManagerDashboard.jsx</code>, <code>PartnerDossier.jsx</code>.</li>
+        <li><b>Deployment &amp; scripts:</b> <code>deploy/</code> (systemd unit, Caddyfile, settings example, alerts), <code>scripts/</code> (backup/restore, S25 acceptance reporter, sandbox checker, code graph, next-task selector).</li>
+        <li><b>Docs &amp; handoffs:</b> README, AGENTS.md, task cards S25/S26, handoffs S25/S24/S23 and earlier references, capabilities/corrective-review/customer-onboarding, test README.</li>
+        <li><b>Tests:</b> structure and the approval, posting, split, settlement-MVP and panel-approval suites read directly to confirm coverage gaps.</li>
+      </ul>
+      <p><b>Not performed in this review:</b> the full test suite, PostgreSQL-disposable tests, OCR fixtures and Chromium UI scripts were not re-run (they need disposable PostgreSQL, local OCR tools and Playwright). The server build was run and succeeded with zero warnings.</p>
+    </section>
+
+    <section id="progress">
+      <h2>3. Delivery progress (S01–S26)</h2>
+      <p>From <code>progress.json</code> and <code>node scripts/next.mjs</code>:</p>
+      <div class="tw"><table>
+        <thead><tr><th>Area</th><th>Cards</th><th>State</th></tr></thead>
+        <tbody>
+          <tr><td>Baseline, transactional store, recovery</td><td>S01, S05, S06, S07</td><td class="ok">Done</td></tr>
+          <tr><td>Intake, understanding, review queue</td><td>S02, S03, S08, S09, S10, S11</td><td class="ok">Done</td></tr>
+          <tr><td>Requests, allocations, settlement day, boundaries</td><td>S12–S16, S16A</td><td class="ok">Done</td></tr>
+          <tr><td>Matching, posting, non-payment, Telegram delivery</td><td>S17, S17A, S17-CM, S17-FIX, S17-FIX-02, S18, S18B, S19</td><td class="ok">Done</td></tr>
+          <tr><td>Customer app, partner dossier, dashboard, mock Kimia</td><td>S20, S21, S22, S23</td><td class="ok">Done</td></tr>
+          <tr><td>Deployment &amp; backup recovery, final functional acceptance</td><td>S24, S25</td><td class="ok">Done (25/25 AC with synthetic evidence)</td></tr>
+          <tr><td>Shadow run &amp; controlled rollout</td><td>S26</td><td>Todo — the only remaining MVP card</td></tr>
+          <tr><td>Real Kimia integration</td><td>P01</td><td>Deferred post-MVP, blocked pending vendor contract &amp; sandbox authorisation</td></tr>
+          <tr><td>External connections (WhatsApp, app identity, live Telegram)</td><td>S04 evidence</td><td>Documented; external acceptance BLOCKED</td></tr>
+        </tbody>
+      </table></div>
+      <p>Selector output: <b>31/32 completed; todo tasks/S26.md</b>. The owner waived S25 load/stress/performance benchmarks; functional acceptance, the Tehran 18:00 boundary, concurrency and recovery were covered.</p>
+    </section>
+
+    <section id="findings">
+      <h2>4. Findings F-01…F-09</h2>
+      <p>Each finding below has a complete fix recipe (file, line, code change, regression tests, done criteria) in <code>docs/review/2026-12-21-code-review-fix-plan.md</code>.</p>
+
+      <article class="card">
+        <div class="card-head"><span class="id">F-01</span><span class="sev high">High</span><h3>Split approval always returns 409 under the real Telegram approval adapter</h3></div>
+        <p>The route <code>POST /api/payment-splits/{id}</code> carries both a panel operation and a split scope; the adapter rewrites <code>action:"approve"</code> to a generic panel challenge, which stamps a different state hash than the mutation check expects. Result: the approve-split action cannot complete in production; existing tests bypass HTTP for this action.</p>
+        <dl class="kv">
+          <dt>Evidence</dt><dd><code>server/Program.cs:457</code>, <code>server/SensitiveApproval.cs:33-45, 76-81, 153-175, 329-341</code></dd>
+          <dt>Coverage gap</dt><dd><code>PanelApprovalTests.cs:69</code> only tests start/cancel; <code>PaymentSplitTests</code> calls the domain method directly; <code>SettlementMvpTests:138</code> covers non-payment only</dd>
+          <dt>Fix size</dt><dd>7 touch points in one file + one HTTP regression test</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><span class="id">F-02</span><span class="sev high">High</span><h3>A newer short-lived policy hides an older still-active stop policy</h3></div>
+        <p><code>EffectivePolicies</code> groups by scope+action and picks the last policy before filtering by expiry. If the newest policy for a scope has expired, the older still-active stop/emergency policy is silently ignored — allocation and posting guards stop treating it as stopped.</p>
+        <dl class="kv">
+          <dt>Evidence</dt><dd><code>server/ManagerPolicies.cs:187-192</code> (filter expiry before taking latest); validation at <code>:99-118</code></dd>
+          <dt>Consumers</dt><dd>allocation, posting guard, allocation-stopped check, policy status</dd>
+          <dt>Fix size</dt><dd>one LINQ expression + one test</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><span class="id">F-03</span><span class="sev med">Medium</span><h3>GET endpoints write the whole state, including during recovery hold</h3></div>
+        <p>Read handlers (customer list/profile, groups, representatives, history, balances, dossier read/export/evidence, dashboard) append an audit entry and call the full <code>Save()</code>. In relational mode that upserts every table under the writer lock, and it still happens while <code>RecoveryHeld</code> is true — recovery is meant to be read-only until the owner resumes it.</p>
+        <dl class="kv">
+          <dt>Evidence</dt><dd><code>server/PartnerDossier.cs:72-82</code> callers in <code>Customers.cs</code>, <code>CustomerGroups.cs</code>, <code>CustomerRepresentatives.cs</code>, <code>CustomerHistory.cs</code>, <code>PartnerDossier.cs</code>, <code>ManagerDashboard.cs</code>; gate at <code>Program.cs:193</code></dd>
+          <dt>Fix</dt><dd>append-only relational audit insert; skip audit write while recovery-held; keep the JSON path's rollback safe</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><span class="id">F-04</span><span class="sev med">Medium</span><h3>Contiguous message/order ID invariant not validated on load</h3></div>
+        <p>Many write paths address rows by <code>state.Messages[id - 1]</code>. Only relational activation checks contiguity; JSON load and legacy staging do not, so a gapped legacy store could update the wrong row.</p>
+        <dl class="kv">
+          <dt>Evidence</dt><dd><code>server/Pilot.cs:191-192, 242, 631, 751</code>; <code>ReviewQueue.cs:337</code>; <code>CustomerApp.cs:240</code>; <code>PaymentMatching.cs:383</code>; guard only at <code>RuntimeStore.cs:69-71</code></dd>
+          <dt>Fix</dt><dd>validate in <code>Pilot</code> constructor and <code>LegacyStage.Import</code>; never auto-renumber</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><span class="id">F-05</span><span class="sev med">Medium</span><h3>Unauthorised Telegram messages cause a durable full write each</h3></div>
+        <p>Any unknown command from a group member, any failed private <code>/bind</code>, and any quarantined sender message triggers a full-state save with no throttle — a cheap flood vector.</p>
+        <dl class="kv">
+          <dt>Evidence</dt><dd><code>server/Telegram.cs:345-392</code>, <code>server/Pilot.cs:512-515, 620-623</code></dd>
+          <dt>Fix</dt><dd>in-memory 60-second per-(chat,sender) throttle for the denial/quarantine log rows</dd>
+        </dl>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><span class="id">F-06</span><span class="sev low">Low</span><h3>Owner bootstrap code compared non-constant-time</h3></div>
+        <p><code>server/Pilot.cs:350</code> uses <code>!=</code> for the 24-hex-char owner code, unlike the fixed-time comparison used for approval code digests.</p>
+      </article>
+      <article class="card">
+        <div class="card-head"><span class="id">F-07</span><span class="sev low">Low</span><h3>Offline sample uses system clock instead of injected clock</h3></div>
+        <p><code>server/Pilot.cs:958</code> — breaks determinism under <code>TestClock</code>.</p>
+      </article>
+      <article class="card">
+        <div class="card-head"><span class="id">F-08</span><span class="sev low">Backlog</span><h3>Performance hotspots (owner deferred performance acceptance)</h3></div>
+        <p>Full-table upsert per save; whole-state clone/snapshot; fake-Kimia journal re-read and re-validated per lookup and per claim every 2 s; O(history) posting scans. Recorded, not to be fixed in this batch.</p>
+      </article>
+      <article class="card">
+        <div class="card-head"><span class="id">F-09</span><span class="sev low">Low</span><h3>Managed deployment example enables mock posting</h3></div>
+        <p><code>deploy/settings.example.json</code> ships <code>mockPostingEnabled: true</code> under <code>managed: true</code>, contrary to the "no automatic activation" rule. Change the example to <code>false</code>.</p>
+      </article>
+
+      <h3>Checked and confirmed NOT defects</h3>
+      <ul>
+        <li><code>digit()</code> in <code>main.jsx:57</code> — correct for Persian/Arabic digit blocks.</li>
+        <li>String-encoded longs in minimal-API DTOs — accepted by ASP.NET Core JSON options; existing tests rely on it.</li>
+        <li>Managed Host-header gate vs Caddy config — the example proxy rewrites Host to <code>127.0.0.1:5182</code>.</li>
+        <li>Legacy toman display truncation for non-multiple-of-10 allocation amounts — full IRR preserved in <code>StoredAmountIrr</code>.</li>
+      </ul>
+    </section>
+
+    <section id="plan">
+      <h2>5. Fix plan &amp; batching</h2>
+      <div class="tw"><table>
+        <thead><tr><th>Batch</th><th>Findings</th><th>Files touched</th><th>Tests to add</th><th>Risk</th></tr></thead>
+        <tbody>
+          <tr><td><b>A</b> (do first)</td><td>F-02, F-01</td><td><code>ManagerPolicies.cs</code>, <code>SensitiveApproval.cs</code> + 2 test files</td><td>Policy-window test; HTTP split-approval test (403→confirm→200→403)</td><td>Low; no schema change</td></tr>
+          <tr><td><b>B</b></td><td>F-03, F-04</td><td><code>RuntimeStore.cs</code>, <code>PartnerDossier.cs</code>, <code>Pilot.cs</code>, <code>TransactionalStore.cs</code> + tests</td><td>Recovery-hold GET no-write; gapped-ID rejection</td><td>Medium; touches persistence paths — needs disposable PostgreSQL run</td></tr>
+          <tr><td><b>C</b></td><td>F-05, F-06, F-07, F-09</td><td><code>Pilot.cs</code>, <code>deploy/settings.example.json</code>, <code>deploy/README.md</code> + 1 test</td><td>Denial throttle test; sample clock test</td><td>Low</td></tr>
+          <tr><td>Backlog</td><td>F-08</td><td>—</td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table></div>
+      <p>Each batch is one commit following the AGENTS handoff format, with <code>python scripts/code_graph.py</code> run before and after and <code>--check</code> passing, no schema migration, and rollback by reverting the commit. The fix plan document includes the exact code snippets, line numbers and a handoff template for the Sonnet implementer.</p>
+    </section>
+
+    <section id="ux">
+      <h2>6. Panel UX proposal — member discovery &amp; selection-first forms</h2>
+      <p>Full detail in <code>docs/review/2026-12-21-panel-member-ux-proposal.md</code>. Summary of the two requests:</p>
+      <h3>6.1 Registering people by picking from the group, not typing Telegram IDs</h3>
+      <ul>
+        <li><b>Observation list per connected group:</b> the bot records every sender it sees (name, username, numeric ID, first/last seen, message count) and processes Telegram <code>chat_member</code>/<code>my_chat_member</code> updates to track joins and leaves. Telegram has no Bot API call to list all members, so the list is assembled from observed senders + join/leave events + an on-demand admin refresh; a <code>/member &lt;code&gt;</code> self-enrollment fallback covers silent members.</li>
+        <li><b>Owner panel "Group members" view:</b> pick a group from a dropdown, see its members with status (present / left / unknown), current role and customer link. Each row offers role assignment (staff role), customer-sender access, link to an existing customer profile, or register as a pending representative — all going through the existing independent approval and version checks.</li>
+        <li><b>Join/leave visibility:</b> status changes appear in the member table and in the activity log; leaving only flags the member, it does not auto-revoke (owner decision requested).</li>
+        <li><b>Security invariant:</b> observation is not authorisation. No role, sender access, or customer link is created without the owner's explicit, approved action.</li>
+      </ul>
+      <h3>6.2 Selection-first inputs across the whole panel</h3>
+      <p>Inputs that reference an existing entity become searchable pickers; creating a new entity stays in its dedicated section (e.g. "new customer" opens the Customers create flow). Free text remains only for evidence data (amounts, dates, reasons, account numbers, command text).</p>
+      <div class="tw"><table>
+        <thead><tr><th>Screen</th><th>Today (text input)</th><th>Proposed</th></tr></thead>
+        <tbody>
+          <tr><td>Groups tab — role / sender</td><td>type numeric user ID</td><td>pick member from group list</td></tr>
+          <tr><td>Groups tab — link code</td><td>type numeric chat ID</td><td>pick known chat or run group discovery</td></tr>
+          <tr><td>Representatives</td><td>type Telegram ID</td><td>pick from group members (name/mobile prefilled)</td></tr>
+          <tr><td>Customer create/edit</td><td>type Telegram ID</td><td>optional "pick from connected group" secondary to manual entry</td></tr>
+          <tr><td>Manual intake</td><td>type chat ID + customer code</td><td>group picker + customer picker</td></tr>
+          <tr><td>Review queue filter — owner</td><td>type staff ID</td><td>staff picker</td></tr>
+          <tr><td>Manager command composer</td><td>full command typed</td><td>customer/payer pickers insert the code into the command text</td></tr>
+          <tr><td>Filters: group, bank, customer</td><td>free text</td><td>typeahead dropdowns, free text kept for tracking</td></tr>
+        </tbody>
+      </table></div>
+      <p>Proposed task split (needs an approved card before any code): T-MEM-1 observation model + <code>chat_member</code> intake + migration; T-MEM-2 owner-only member endpoints + <code>/member</code> fallback; T-MEM-3 panel pickers and selection-first replacements. S26 remains the next card in <code>progress.json</code>.</p>
+    </section>
+
+    <section id="decisions">
+      <h2>7. Decisions requested from the owner</h2>
+      <ol>
+        <li>Approve Batch A (F-01, F-02) as a fix task separate from S26, or fold the fixes into S26's start.</li>
+        <li>Confirm that F-08 performance work stays in the backlog (S25 performance waiver still applies).</li>
+        <li>For member management: should a member leaving a group auto-revoke previously granted roles/memberships, or only flag for review? (Recommendation: flag only.)</li>
+        <li>Is the bot's group-admin requirement acceptable for join/leave tracking, or should the list be "observed senders only" for non-admin setups?</li>
+        <li>Which staff roles may be assigned from the member picker — all four, or Operator/Accountant only?</li>
+      </ol>
+    </section>
+
+    <section id="risks">
+      <h2>8. Risks &amp; assumptions</h2>
+      <ul>
+        <li>Findings were identified by code reading; F-01 and F-02 are confirmed by logic trace, and their regression tests are written to fail before the fix. No application test was executed in this review.</li>
+        <li>F-03's append-only audit requires verifying that relational audit IDs stay aligned with the in-memory activity index; the fix plan specifies the fail-closed check.</li>
+        <li>The UX proposal does not alter any authority rule; all grants keep the existing independent Telegram approval and version/scope checks.</li>
+        <li>Real Kimia integration (P01), external WhatsApp/app-identity checks, and production activation remain out of scope and blocked.</li>
+      </ul>
+    </section>
+
+    <section id="next">
+      <h2>9. Suggested next steps</h2>
+      <ol>
+        <li>Owner reviews this report and answers section 7.</li>
+        <li>Hand <code>docs/review/2026-12-21-code-review-fix-plan.md</code> to a Sonnet-class implementer for Batch A, then B, then C, each with its own handoff and graphify verification.</li>
+        <li>Decide whether the member-discovery UX becomes approved task cards; if yes, add them to the backlog after S26 (or before, per owner priority).</li>
+      </ol>
+      <div class="note">Files created by this review: <code>docs/review/2026-12-21-code-review-fix-plan.md</code>, <code>docs/review/2026-12-21-panel-member-ux-proposal.md</code>, and this local HTML report. No source file was modified.</div>
+    </section>
+  </main>
+
+  <footer>Prepared 2026-12-21 · GoldSettle mock-MVP review · source baseline f076151 · Persian UI terms preserved · This report contains no secrets or customer data.</footer>
+</div>

@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -191,6 +194,57 @@ public sealed partial class BaselineTests
         clock.Now = begins;
         Assert.Throws<ReviewConflict>(() => pilot.ChangeSplit(op, proposed.PaymentId, DecideSplit(proposed)));
         Assert.Null(pilot.CurrentOrdinaryPayment(proposed.PaymentId));
+    }
+
+    [Fact]
+    public async Task S17SplitApprovalThroughTelegramProviderAppliesExactlyOnce()
+    {
+        var op = ReceiveOperators()[0];
+        var sandbox = new Sandbox(additionalStaff: [PolicyManager, op], receiveApprovals: true, managerPolicy: PolicySettings,
+            allocationEnabled: true, instructionDispatchEnabled: true, reviewPolicy: new(true, 600, new() { [Owner] = 8 }),
+            paymentMatching: MatchPolicy with { SplitsEnabled = true, SplitApprovers = [op.TelegramId] },
+            settlementDays: new(CaseDecisionsEnabled: true));
+        using var cleanup = sandbox;
+        var clock = PolicyClock();
+        using var mock = InstructionBalances(sandbox, clock);
+        mock.SetCashBalance("21", PolicyDay, SplitOrdinary);
+        Guid paymentId;
+        long version;
+        using (var seed = new Pilot(SplitSettings(op.TelegramId), clock, mock))
+        {
+            await SplitInstruction(seed, clock);
+            seed.Allow(OwnerAccount, Group21, op.TelegramId, StaffRole.Operator);
+            var review = await SplitReceipt(seed);
+            var proposed = seed.ProposeSplit(OwnerAccount, review.MessageId, SuggestSplit(review));
+            paymentId = proposed.PaymentId;
+            version = proposed.Version;
+        }
+        var telegram = new FakeTelegram();
+        using var host = sandbox.Host(telegram, new FakeModel(), approve: false, clock: clock);
+        using var owner = Client(host);
+        using var client = Client(host);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", new string('b', 64));
+        var path = $"/api/payment-splits/{paymentId}";
+        // The split route no longer falls back to a generic panel challenge: the bound
+        // expectedVersion is mandatory for both approve and report actions.
+        using (var missing = await client.PostAsync(path, new StringContent("""{"action":"approve"}""", System.Text.Encoding.UTF8, "application/json")))
+            Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        var body = JsonSerializer.Serialize(new { action = "approve", key = Guid.NewGuid(), expectedVersion = version, reason = "synthetic split approval" });
+        var challenge = await CMApprovalStart(client, path, body);
+        Assert.StartsWith("/approve ", challenge.Command);
+        telegram.Enqueue(Update(1, op.TelegramId, 10001, challenge.Command, "private", op.TelegramId));
+        await CMWaitOffset(owner, telegram, 1);
+        // A changed body stays rejected; the exact approved body applies once.
+        Assert.Equal(HttpStatusCode.Forbidden, (await CMApprovalRequest(client, path, body + " ", challenge.Id)).StatusCode);
+        using (var applied = await CMApprovalRequest(client, path, body, challenge.Id))
+        {
+            Assert.Equal(HttpStatusCode.OK, applied.StatusCode);
+            Assert.Equal("split_approved", (await applied.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+        }
+        Assert.Equal(HttpStatusCode.Forbidden, (await CMApprovalRequest(client, path, body, challenge.Id)).StatusCode);
+        // Only an operator may report non-payment for the split; the owner is denied.
+        var report = JsonSerializer.Serialize(new { action = "report_non_payment", key = Guid.NewGuid(), expectedVersion = version + 1, reason = "synthetic", evidence = "case-1" });
+        Assert.Equal(HttpStatusCode.Forbidden, (await CMApprovalRequest(owner, path, report)).StatusCode);
     }
 
     [StageFact]

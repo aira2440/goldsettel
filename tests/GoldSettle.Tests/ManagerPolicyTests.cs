@@ -115,6 +115,37 @@ public sealed partial class BaselineTests
     }
 
     [Fact]
+    public async Task S13NewerShortPolicyDoesNotHideOlderActiveStopPolicy()
+    {
+        using var sandbox = PolicySandbox();
+        var clock = PolicyClock();
+        using var fake = new FakeKimia(sandbox.DataPath, "S13-test", clock);
+        fake.SetCashBalance("21", PolicyDay, LargeAmount);
+        using var pilot = PreparePolicyRequest(LoadPolicySettings(), clock, fake);
+        var start = clock.Now;
+        SetPolicy(pilot, new PolicyDraft(new("12", PolicyDay), PolicyAction.StopPosting, start, start.AddDays(10)));
+        clock.Now = start.AddDays(1);
+        SetPolicy(pilot, new PolicyDraft(new("12", PolicyDay), PolicyAction.StopPosting, clock.Now, clock.Now.AddDays(1)));
+        int[] ActiveVersions() => JsonSerializer.SerializeToElement(pilot.PolicyStatus(PolicyManager, "12", PolicyDay))
+            .GetProperty("activeVersions").EnumerateArray().Select(x => x.GetInt32()).ToArray();
+        // While both are active the newer policy wins.
+        clock.Now = start.AddDays(1).AddHours(1);
+        Assert.Equal([2], ActiveVersions());
+        Assert.Equal("policy_stop", (await pilot.EvaluatePolicy(Posting, (_, _) => ClearChecks, default)).Reason);
+        // After the newer policy expires, the older still-active policy remains effective.
+        clock.Now = start.AddDays(3).AddHours(1);
+        Assert.Equal([1], ActiveVersions());
+        var held = await pilot.EvaluatePolicy(Posting, (_, _) => ClearChecks, default);
+        Assert.Equal(PolicyDisposition.Stopped, held.Disposition);
+        Assert.Equal("policy_stop", held.Reason);
+        // Once the older policy also expires, posting becomes eligible again.
+        clock.Now = start.AddDays(10).AddHours(1);
+        Assert.Empty(ActiveVersions());
+        fake.SetCashBalance("21", PolicyDay, LargeAmount);
+        Assert.Equal(PolicyDisposition.Eligible, (await pilot.EvaluatePolicy(Posting, (_, _) => ClearChecks, default)).Disposition);
+    }
+
+    [Fact]
     public async Task S13EmergencyStopSurvivesRestartAndResumeRerunsTimeDuplicateAndBalance()
     {
         using var sandbox = PolicySandbox();

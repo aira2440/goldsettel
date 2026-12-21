@@ -1,0 +1,530 @@
+<title>GoldSettle UX Mockups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Local mockup sheet: neutral slate surfaces, brass accent, RTL panel mock frames inside LTR documentation. */
+:root {
+  --bg: #f5f4f1; --surface: #ffffff; --surface-2: #eeece6; --fg: #1b1a18; --muted: #5d5a53;
+  --line: #d7d3c9; --accent: #8a5a1f; --accent-soft: #f3e6d4; --teal: #1f5f5b; --teal-soft: #dcefee;
+  --green: #2f6b4f; --green-bg: #e2f0e8; --amber: #8a5a1f; --amber-bg: #f6ead7; --red: #a32b1f; --red-bg: #fbe6e3;
+  --code-bg: #eceae4; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.06);
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #151412; --surface: #1f1e1b; --surface-2: #282621; --fg: #ece9e1; --muted: #a7a195;
+    --line: #3b3830; --accent: #dba55e; --accent-soft: #3a2c1a; --teal: #7cc6c0; --teal-soft: #1c3433;
+    --green: #84c9a1; --green-bg: #1e3325; --amber: #e3b46f; --amber-bg: #382b1a; --red: #f29a8d; --red-bg: #3d211d;
+    --code-bg: #26241f; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 22px rgba(0,0,0,.35); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #151412; --surface: #1f1e1b; --surface-2: #282621; --fg: #ece9e1; --muted: #a7a195;
+  --line: #3b3830; --accent: #dba55e; --accent-soft: #3a2c1a; --teal: #7cc6c0; --teal-soft: #1c3433;
+  --green: #84c9a1; --green-bg: #1e3325; --amber: #e3b46f; --amber-bg: #382b1a; --red: #f29a8d; --red-bg: #3d211d;
+  --code-bg: #26241f; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 22px rgba(0,0,0,.35); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 14.5px/1.55 var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 56px;
+}
+header.top { max-width: 1180px; margin: 0 auto; padding: 28px 0 18px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.eyebrow { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+h1 { margin: 0; font: 700 28px/1.2 Georgia, "Times New Roman", serif; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 76ch; }
+.decisions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.decisions span { font-size: 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
+.layout { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; padding-top: 18px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } nav.side { position: static; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; } nav.side button { white-space: nowrap; } }
+nav.side { position: sticky; top: 16px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
+nav.side button { text-align: left; background: none; border: 0; border-left: 2px solid transparent; color: var(--muted); font: inherit; font-size: 13px; padding: 6px 10px; cursor: pointer; border-radius: 0 6px 6px 0; }
+nav.side button:hover, nav.side button:focus-visible { color: var(--fg); background: var(--surface); }
+nav.side button[aria-current="true"] { color: var(--fg); border-left-color: var(--accent); background: var(--surface); font-weight: 600; }
+main { min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.topic { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 16px; box-shadow: var(--shadow); }
+.topic[hidden] { display: none; }
+.topic h2 { margin: 0 0 4px; font: 700 20px/1.25 Georgia, serif; }
+.topic .sub { margin: 0 0 12px; color: var(--muted); font-size: 13px; max-width: 78ch; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .options { grid-template-columns: 1fr; } }
+.option { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); min-width: 0; }
+.option-head { padding: 9px 12px; background: var(--surface-2); display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.opt-badge { font-weight: 700; font-size: 12px; color: #fff; background: var(--accent); border-radius: 5px; padding: 1px 8px; }
+.option.b .opt-badge { background: var(--teal); }
+.option-head strong { font-size: 13.5px; }
+.option-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.pros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; }
+.pros div { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; }
+.pros b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
+/* Mock panel (RTL) */
+.mock { direction: rtl; font-family: Tahoma, "Segoe UI", var(--sans); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 12.5px; }
+.mock .bar { background: var(--surface-2); padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); font-weight: 700; }
+.mock .bar small { font-weight: 400; color: var(--muted); }
+.mock .body { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.mock table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.mock th { text-align: right; font-size: 10.5px; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.mock td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.mock tr:last-child td { border-bottom: 0; }
+.mock .scroll { overflow-x: auto; }
+.avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; margin-left: 5px; vertical-align: middle; }
+.who { display: inline-flex; align-items: center; white-space: nowrap; }
+.who small { display: block; color: var(--muted); font-size: 10.5px; font-weight: 400; }
+.ltr { direction: ltr; display: inline-block; font-family: var(--mono); font-size: 11px; }
+.chip { display: inline-block; font-size: 10.5px; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.chip.g { background: var(--green-bg); color: var(--green); border-color: transparent; }
+.chip.a { background: var(--amber-bg); color: var(--amber); border-color: transparent; }
+.chip.r { background: var(--red-bg); color: var(--red); border-color: transparent; }
+.chip.t { background: var(--teal-soft); color: var(--teal); border-color: transparent; }
+.btn { display: inline-block; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 6px; padding: 3px 9px; font: inherit; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+.btn.p { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.t { background: var(--teal); border-color: var(--teal); color: #fff; }
+.mock select, .mock input[type="text"], .mock input[type="search"] { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px; background: var(--surface); color: var(--fg); max-width: 100%; }
+.mock .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.mock .field { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
+.mock .field > span b { color: var(--fg); }
+.mock label.pick { display: flex; align-items: center; gap: 5px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); cursor: pointer; }
+.mock label.pick.on { border-color: var(--accent); background: var(--accent-soft); }
+.mock .notice { border-radius: 7px; padding: 6px 8px; font-size: 11.5px; border: 1px solid transparent; }
+.notice.info { background: var(--accent-soft); color: var(--fg); }
+.notice.warn { background: var(--amber-bg); color: var(--amber); }
+.notice.ok { background: var(--green-bg); color: var(--green); }
+.bell { position: relative; display: inline-block; }
+.bell i { position: absolute; top: -5px; left: -7px; background: var(--red); color: #fff; font-style: normal; font-size: 9.5px; border-radius: 999px; padding: 0 4px; font-weight: 700; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.tabs span { padding: 3px 8px; border-radius: 6px 6px 0 0; border: 1px solid var(--line); border-bottom: 0; font-size: 11.5px; background: var(--bg); }
+.tabs span.on { background: var(--surface); font-weight: 700; }
+.stepper { display: flex; gap: 4px; font-size: 10.5px; color: var(--muted); }
+.stepper b { color: var(--fg); }
+.picklist { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow: auto; }
+.note-strip { font-size: 12px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 8px; }
+.legend { font-size: 12px; color: var(--muted); }
+code { font: 11.5px var(--mono); background: var(--code-bg); padding: 1px 4px; border-radius: 3px; }
+footer { max-width: 1180px; margin: 22px auto 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+</style>
+
+<header class="top">
+  <span class="eyebrow">GoldSettle · Local UX Mockup · 2026-12-21</span>
+  <h1>Selection-first panel: member discovery &amp; every form — two options each</h1>
+  <p class="lede">Interactive mockup (no backend). Each topic shows <b>Option A</b> and <b>Option B</b> rendered as mock Persian RTL panel screens, with trade-offs. Approved owner decisions are baked into the mockups: leaving a group only flags the member for review (no auto-revoke); the operator sees a notification and a status change in the panel; the bot does not need to be a group admin; only Operator and Accountant roles can be assigned from the member picker.</p>
+  <div class="decisions">
+    <span>✔ leave = flag + operator notification (no auto-revoke)</span>
+    <span>✔ bot admin not required</span>
+    <span>✔ assignable roles: Operator, Accountant</span>
+    <span>✔ observation ≠ authorization</span>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="side" id="nav" aria-label="Topics"></nav>
+  <main id="main">
+
+    <section class="topic" data-title="1. Group members list">
+      <h2>1. Connected-group member list</h2>
+      <p class="sub">Where the owner sees the people seen in a connected group (from senders, join/leave updates, admin refresh) and starts any access action. Same data in both options; the difference is navigation model.</p>
+      <div class="options">
+        <article class="option a">
+          <div class="option-head"><span class="opt-badge">Option A</span><strong>Member table inside the group card (current IA)</strong></div>
+          <div class="option-body">
+            <div class="mock">
+              <div class="bar"><span>اتصال گروه‌ها <small>· گروه «فروشندگان طلا»</small></span><span class="bell">🔔<i>2</i></span></div>
+              <div class="body">
+                <div class="row">
+                  <input type="search" placeholder="جستجوی نام یا @نام کاربری" aria-label="جستجوی عضو">
+                  <span class="chip g">حاضر ۳</span><span class="chip r">خارج‌شده ۱</span><span class="chip">نامشخص ۰</span>
+                  <button class="btn" type="button">به‌روزرسانی مدیران</button>
+                </div>
+                <div class="scroll"><table>
+                  <thead><tr><th>عضو</th><th>شناسه</th><th>وضعیت</th><th>آخرین مشاهده</th><th>نقش / دسترسی</th><th>عملیات</th></tr></thead>
+                  <tbody>
+                    <tr><td><span class="who"><span class="avatar">ر</span><span>رضا محمدی<small>@reza_m</small></span></span></td><td><span class="ltr">‑502114</span></td><td><span class="chip g">حاضر</span></td><td>۳ دقیقه پیش</td><td><span class="chip t">اپراتور</span></td><td><button class="btn" type="button">مدیریت ▾</button></td></tr>
+                    <tr><td><span class="who"><span class="avatar">س</span><span>سارا احمدی<small>@sara</small></span></span></td><td><span class="ltr">‑771230</span></td><td><span class="chip g">حاضر</span></td><td>دیروز</td><td><span class="chip">بدون نقش</span></td><td><button class="btn p" type="button">تعیین نقش</button></td></tr>
+                    <tr><td><span class="who"><span class="avatar">م</span><span>محمد کریمی<small>@m_karimi</small></span></span></td><td><span class="ltr">‑663901</span></td><td><span class="chip r">خارج‌شده</span> <span class="chip a">بررسی</span></td><td>۲ روز پیش</td><td><span class="chip t">اپراتور</span></td><td><button class="btn" type="button">بررسی خروج</button></td></tr>
+                  </tbody>
+                </table></div>
+                <div class="notice info">ربات فقط اعضایی را می‌بیند که پیام فرستاده‌اند یا رویداد عضویتشان دریافت شده است؛ فهرست کامل نیست. اعضای ساکت از طریق <b>/member</b> ثبت‌نام می‌کنند.</div>
+              </div>
+            </div>
+            <div class="pros">
+              <div><b>Pros</b>Fits the existing «گروه‌ها» tab; least new navigation; group context is already here.</div>
+              <div><b>Cons</b>The group card becomes dense; cross-group view of one person is harder.</div>
+            </div>
+          </div>
+        </article>
+        <article class="option b">
+          <div class="option-head"><span class="opt-badge">Option B</span><strong>Dedicated «افراد و دسترسی» workspace</strong></div>
+          <div class="option-body">
+            <div class="mock">
+              <div class="bar"><span>افراد و دسترسی</span><span class="bell">🔔<i>2</i></span></div>
+              <div class="body">
+                <div class="row" style="align-items:stretch">
+                  <div class="picklist" style="min-width:120px;flex:0 0 40%">
+                    <label class="pick on">▸ فروشندگان طلا <small class="ltr">‑2101</small></label>
+                    <label class="pick">▸ خریداران <small class="ltr">‑1201</small></label>
+                    <label class="pick">▸ گروه دوم <small class="ltr">‑3301</small></label>
+                  </div>
+                  <div style="flex:1;min-width:0">
+                    <div class="row"><input type="search" placeholder="جستجو در عضو، شناسه، مشتری" aria-label="جستجوی عضو"><button class="btn" type="button">مدیران</button></div>
+                    <div class="row" style="margin-top:6px">
+                      <label class="pick on"><span class="avatar">ر</span> رضا محمدی <span class="chip t">اپراتور</span></label>
+                      <label class="pick"><span class="avatar">س</span> سارا احمدی</label>
+                      <label class="pick"><span class="avatar">م</span> محمد کریمی <span class="chip r">خارج‌شده</span></label>
+                    </div>
+                  </div>
+                </div>
+                <div class="row"><span class="chip">مشتری مرتبط: ۰۱۲</span><span class="chip">نماینده: تأییدشده</span><span class="chip t">فرستندهٔ مشتری: مجاز</span></div>
+              </div>
+            </div>
+            <div class="pros">
+              <div><b>Pros</b>One place for all groups; a person can be searched across groups; scales with many groups.</div>
+              <div><b>Cons</b>New top-level entry; duplicates part of the group card context.</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="topic" data-title="2. Assign staff role">
+      <h2>2. Assigning a staff role (Operator / Accountant only)</h2>
+      <p class="sub">Approved rule: only Operator and Accountant can be granted from the member picker. The action still requires the independent Telegram approval dialog.</p>
+      <div class="options">
+        <article class="option a">
+          <div class="option-head"><span class="opt-badge">Option A</span><strong>Inline role select + approval dialog</strong></div>
+          <div class="option-body">
+            <div class="mock">
+              <div class="bar"><span>ردیف عضو</span></div>
+              <div class="body">
+                <table><tbody>
+                  <tr><td><span class="who"><span class="avatar">س</span><span>سارا احمدی<small>@sara · <span class="ltr">‑771230</span></small></span></span></td>
+                  <td><select aria-label="نقش"><option>بدون نقش</option><option>اپراتور</option><option>حسابدار</option></select></td>
+                  <td><button class="btn p" type="button">ثبت نقش</button></td></tr>
+                </tbody></table>
+                <div class="notice warn">تأیید مستقل لازم است · فرمان <b>«تأیید کردم؛ ادامه عملیات»</b> پس از ارسال <span class="ltr">/approve 4F2A…</span> در گفت‌وگوی خصوصی مالک با ربات</div>
+              </div>
+            </div>
+            <div class="pros">
+              <div><b>Pros</b>One click from the row; familiar with the existing approval modal (Customers.jsx).</div>
+              <div><b>Cons</b>Accidental selection is possible before approval; role reasoning is not shown.</div>
+            </div>
+          </div>
+        </article>
+        <article class="option b">
+          <div class="option-head"><span class="opt-badge">Option B</span><strong>Side panel: member → role → review → approve</strong></div>
+          <div class="option-body">
+            <div class="mock">
+              <div class="bar"><span>تعیین نقش</span><small>سارا احمدی · ‑771230</small></div>
+              <div class="body">
+                <div class="stepper"><b>۱ انتخاب عضو</b> › <b>۲ انتخاب نقش</b> › <b>۳ تأیید مستقل</b></div>
+                <div class="row"><label class="pick on">اپراتور — بررسی فیش و ثبت درخواست</label><label class="pick">حسابدار — مشاهده و گزارش</label></div>
+                <div class="notice info">این اقدام فقط نقش <b>گروه</b> را تعیین می‌کند؛ دسترسی مالی یا دسترسی فرستندهٔ مشتری جداگانه است.</div>
+                <button class="btn p" type="button">ادامه و تأیید مستقل</button>
+              </div>
+            </div>
+            <div class="pros">
+              <div><b>Pros</b>Clear consequence text; hard to mis-click; reusable for other grants.</div>
+              <div><b>Cons</b>One extra click per assignment; more UI to build.</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="topic" data-title="3. Customer sender access">
+      <h2>3. Customer-sender access for a member</h2>
+      <p class="sub">Existing operation «دسترسی فرستنده» (SetCustomerSender), now fed from the member list instead of a typed ID.</p>
+      <div class="options">
+        <article class="option a">
+          <div class="option-head"><span class="opt-badge">Option A</span><strong>Toggle in the member row</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <table><tbody>
+                <tr><td><span class="who"><span class="avatar">ر</span>رضا محمدی</span></td><td><span class="chip t">فرستندهٔ مشتری: مجاز</span></td><td><button class="btn" type="button">لغو دسترسی</button></td></tr>
+                <tr><td><span class="who"><span class="avatar">ن</span>ناصر رضایی</span></td><td><span class="chip">غیرمجاز</span></td><td><button class="btn p" type="button">اعطای دسترسی فرستنده</button></td></tr>
+              </tbody></table>
+              <div class="notice info">کارکنان و اعضای دارای نقش نمی‌توانند فرستندهٔ مشتری شوند.</div>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>Fast; state visible at a glance in the row.</div><div><b>Cons</b>Two different "access" chips (role + sender) can be confused.</div></div>
+          </div>
+        </article>
+        <article class="option b">
+          <div class="option-head"><span class="opt-badge">Option B</span><strong>Access matrix (member × capability)</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body scroll">
+              <table><thead><tr><th>عضو</th><th>نقش کارکنان</th><th>فرستندهٔ مشتری</th><th>نماینده</th></tr></thead>
+              <tbody>
+                <tr><td>سارا احمدی</td><td><select aria-label="نقش سارا"><option>اپراتور</option></select></td><td>—</td><td>—</td></tr>
+                <tr><td>رضا محمدی</td><td>—</td><td><input type="checkbox" checked aria-label="فرستنده رضا"> مجاز</td><td>—</td></tr>
+                <tr><td>محمد کریمی</td><td>—</td><td>—</td><td><span class="chip a">در انتظار تأیید</span></td></tr>
+              </tbody></table>
+              <div class="notice info">هر سلول یک عملیات نسخه‌دار و دارای تأیید مستقل است.</div>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>One screen shows every capability; good for audits.</div><div><b>Cons</b>Dense on mobile; more scroll and horizontal width.</div></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="topic" data-title="4. Link member to customer">
+      <h2>4. Linking a member to an existing customer profile</h2>
+      <p class="sub">Owner picks from existing customer profiles (typeahead). No customer creation here — the «مشتری جدید» flow stays in the Customers section.</p>
+      <div class="options">
+        <article class="option a">
+          <div class="option-head"><span class="opt-badge">Option A</span><strong>From the member row: customer picker</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="row"><label class="pick"><span class="avatar">س</span>سارا احمدی</label><button class="btn p" type="button">اتصال به مشتری…</button></div>
+              <div class="notice info">جستجوی مشتری موجود: <input type="search" placeholder="کد کیمیا، نام، موبایل" aria-label="جستجوی مشتری">
+                <div class="picklist" style="margin-top:4px">
+                  <label class="pick">۰۱۲ — خریداران نمونه <small>موبایل ۰۹۱۲…</small></label>
+                  <label class="pick on">۰۲۱ — فروشندگان نمونه <small>انتخاب‌شده</small></label>
+                </div>
+              </div>
+              <button class="btn" type="button">ثبت اتصال (نیازمند تأیید مستقل)</button>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>Keeps the person in focus; matches the member-first flow.</div><div><b>Cons</b>Duplicates a similar picker inside the customer dossier.</div></div>
+          </div>
+        </article>
+        <article class="option b">
+          <div class="option-head"><span class="opt-badge">Option B</span><strong>From the customer profile: «افزودن از اعضای گروه»</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="bar"><span>مشتری ۰۲۱ · نمایندگان</span></div>
+              <div class="body">
+                <div class="row"><button class="btn t" type="button">افزودن از اعضای گروه</button><input type="search" placeholder="جستجوی عضو در گروه متصل" aria-label="جستجوی عضو"></div>
+                <div class="picklist">
+                  <label class="pick"><span class="avatar">ر</span>رضا محمدی · <span class="ltr">‑502114</span> · «فروشندگان طلا»</label>
+                  <label class="pick"><span class="avatar">م</span>محمد کریمی · <span class="ltr">‑663901</span> · <span class="chip r">خارج‌شده</span></label>
+                </div>
+                <div class="notice info">پرکردن نام، موبایل و شناسه به‌صورت خودکار؛ نماینده در وضعیت <b>در انتظار</b> ثبت می‌شود.</div>
+              </div>
+            </div>
+            <div class="pros"><div><b>Pros</b>Matches the existing customer-centric «نمایندگان» tab; no new mental model.</div><div><b>Cons</b>Owner must first open the customer, then the group member list.</div></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="topic" data-title="5. Register as representative">
+      <h2>5. Registering a member as a customer representative</h2>
+      <p class="sub">Creates a PENDING representative bound to the group's current binding version; grant remains an independent approved step.</p>
+      <div class="options">
+        <article class="option a">
+          <div class="option-head"><span class="opt-badge">Option A</span><strong>Quick action from member row → PENDING</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="row"><label class="pick on">محمد کریمی</label><button class="btn p" type="button">ثبت به‌عنوان نماینده</button></div>
+              <div class="notice ok">نماینده ثبت شد · وضعیت: در انتظار دسترسی · گروه: «فروشندگان طلا» · نام و موبایل از مشاهده پیش‌پر شد (قابل ویرایش)</div>
+              <div class="row"><button class="btn p" type="button">تأیید دسترسی (تأیید مستقل)</button><button class="btn" type="button">ویرایش</button></div>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>Shortest path for the common case.</div><div><b>Cons</b>Prefilled name/mobile come from Telegram observation and may be empty or wrong.</div></div>
+          </div>
+        </article>
+        <article class="option b">
+          <div class="option-head"><span class="opt-badge">Option B</span><strong>Two-step: pick member → confirm prefill form</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="stepper"><b>۱ انتخاب عضو</b> › <b>۲ بازبینی و ثبت</b></div>
+              <div class="field"><span>عضو <b>محمد کریمی</b></span></div>
+              <div class="row"><input type="text" value="محمد کریمی" aria-label="نام کامل"><input type="text" placeholder="موبایل" aria-label="موبایل"></div>
+              <div class="row"><span class="chip">گروه‌های مجاز:</span><label class="pick on">☑ فروشندگان طلا</label></div>
+              <button class="btn p" type="button">ثبت نماینده (در انتظار)</button>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>Explicit review of prefilled data before saving.</div><div><b>Cons</b>An extra screen; slower for one-click registrations.</div></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="topic" data-title="6. Join / leave visibility">
+      <h2>6. Join/leave events, flags and operator notification</h2>
+      <p class="sub">Approved: leaving only <b>flags</b> the member; no automatic revocation. Operators get a notification and see the flag in the UI. Bot admin is not required (joined via <code>chat_member</code> when available, plus sender observation).</p>
+      <div class="options">
+        <article class="option a">
+          <div class="option-head"><span class="opt-badge">Option A</span><strong>Bell + notification list in the panel header</strong></div>
+          <div class="option-body">
+            <div class="mock">
+              <div class="bar"><span>مرکز عملیات GoldSettle</span><span class="bell">🔔<i>2</i></span></div>
+              <div class="body">
+                <div class="notice warn"><b>عضو گروه خارج شد:</b> محمد کریمی · نقش اپراتور · گروه «فروشندگان طلا» — دسترسی به‌صورت خودکار لغو نشد؛ <button class="btn p" type="button">بررسی</button></div>
+                <div class="notice warn"><b>عضو جدید اضافه شد:</b> ناصر رضایی · گروه «خریداران» — بدون نقش</div>
+                <div class="row"><span class="chip r">خارج‌شده · نیازمند بررسی</span> <button class="btn" type="button">علامت‌گذاری بررسی‌شده</button></div>
+              </div>
+            </div>
+            <div class="pros"><div><b>Pros</b>Impossible to miss; operators see it wherever they are.</div><div><b>Cons</b>Needs a notification store (new slice) and dismissal state.</div></div>
+          </div>
+        </article>
+        <article class="option b">
+          <div class="option-head"><span class="opt-badge">Option B</span><strong>Attention counter in nav + flag column in member table</strong></div>
+          <div class="option-body">
+            <div class="mock">
+              <div class="bar"><span>ناوبری پنل</span></div>
+              <div class="body">
+                <div class="tabs"><span>صف پیام‌ها <b>۴</b></span><span class="on">اعضای گروه <b>۲</b></span><span>سفارش‌ها</span><span>سابقه</span></div>
+                <div class="notice info">🧭 «اعضای گروه» ۲ مورد نیازمند بررسی دارد.</div>
+                <table><tbody>
+                  <tr><td>محمد کریمی</td><td><span class="chip r">خارج‌شده · بررسی</span></td><td><button class="btn" type="button">بررسی خروج</button></td></tr>
+                  <tr><td>ناصر رضایی</td><td><span class="chip a">عضو جدید</span></td><td><button class="btn" type="button">تعیین نقش</button></td></tr>
+                </tbody></table>
+              </div>
+            </div>
+            <div class="pros"><div><b>Pros</b>No new notification system; reuses activity log and existing nav badges.</div><div><b>Cons</b>Only visible when the operator opens the members screen.</div></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="topic" data-title="7. Group connect / link code">
+      <h2>7. Connecting a group (replace typed chat ID)</h2>
+      <p class="sub">Today the owner types a numeric chat ID for the link code. Pickers replace typing; the discovery flow stays as the way to find an unknown chat.</p>
+      <div class="options">
+        <article class="option a">
+          <div class="option-head"><span class="opt-badge">Option A</span><strong>Known-chat picker + discovery button</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="row"><label class="pick on">▸ فروشندگان طلا <small class="ltr">‑2101</small></label><label class="pick">▸ خریداران <small class="ltr">‑1201</small></label><button class="btn t" type="button">گروه جدید؟ شناسایی</button></div>
+              <div class="notice info">کد اتصال برای گروه انتخاب‌شده: <span class="ltr">/bind 9A1C…</span> — اعتبار ۵ دقیقه</div>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>Zero typing for the common case; discovery handles new groups.</div><div><b>Cons</b>Needs a "known chats" list (observed from envelopes and members).</div></div>
+          </div>
+        </article>
+        <article class="option b">
+          <div class="option-head"><span class="opt-badge">Option B</span><strong>Discovery-first wizard (current flow, restyled)</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="stepper"><b>۱ ارسال /discover در گروه</b> › <b>۲ تأیید اتصال</b></div>
+              <div class="notice info">فرمان شناسایی: <span class="ltr">/discover 7C3B…</span> — در گروه مقصد ارسال کنید. <button class="btn" type="button">کپی</button></div>
+              <div class="notice ok">مشاهده شد: «فروشندگان طلا» <span class="ltr">‑••••2101</span> <button class="btn p" type="button">تأیید اتصال</button></div>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>Existing, tested flow; works for unknown chats.</div><div><b>Cons</b>Requires the owner to post a command in the group for every reconnect.</div></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="topic" data-title="8. Manual intake form">
+      <h2>8. Manual intake — group &amp; customer as pickers</h2>
+      <p class="sub">«ورود دستی مدرک» in the Inbox tab: chat ID and customer code become pickers; source, time, text and file stay free (they are evidence).</p>
+      <div class="options">
+        <article class="option a">
+          <div class="option-head"><span class="opt-badge">Option A</span><strong>Single form with pickers inline</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="row"><label class="field"><span>گروه</span><select><option>«فروشندگان طلا» ‑2101</option><option>«خریداران» ‑1201</option></select></label>
+              <label class="field"><span>مشتری</span><select><option>۰۲۱ — فروشندگان نمونه</option><option>۰۱۲ — خریداران نمونه</option></select></label></div>
+              <div class="row"><label class="field"><span>منبع مدرک</span><input type="text" placeholder="مثلاً گفتگو با اپراتور"></label><label class="field"><span>زمان اصلی</span><input type="text" class="ltr" value="2026-01-15T17:55:00+03:30"></label></div>
+              <label class="field"><span>متن مدرک</span><textarea rows="1" aria-label="متن مدرک"></textarea></label>
+              <button class="btn p" type="button">ثبت برای بررسی</button>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>Smallest change from the current form.</div><div><b>Cons</b>Long single column on mobile; customer list grows large without typeahead.</div></div>
+          </div>
+        </article>
+        <article class="option b">
+          <div class="option-head"><span class="opt-badge">Option B</span><strong>Two-step: pick target → enter evidence</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="stepper"><b>۱ گروه و مشتری</b> › <b>۲ مدرک</b></div>
+              <div class="row"><input type="search" placeholder="جستجوی گروه یا مشتری" aria-label="جستجوی گروه"><label class="pick on">«فروشندگان طلا» · مشتری ۰۲۱</label></div>
+              <button class="btn t" type="button">مرحله بعد: مدرک</button>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>Guides the operator; avoids submitting with wrong group.</div><div><b>Cons</b>Two steps for a single manual entry.</div></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="topic" data-title="9. Review queue filters">
+      <h2>9. Review-queue filter bar</h2>
+      <p class="sub">Group / bank / owner filter fields convert from free text to pickers; tracking stays text (it is evidence).</p>
+      <div class="options">
+        <article class="option a">
+          <div class="option-head"><span class="opt-badge">Option A</span><strong>Chips + typeahead inside the existing form grid</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="row"><label class="field"><span>گروه</span><select><option>«فروشندگان طلا»</option><option>«خریداران»</option></select></label>
+              <label class="field"><span>بانک</span><select><option>همه</option><option>بانک نمونه</option></select></label>
+              <label class="field"><span>مسئول</span><select><option>همه</option><option>اپراتور نمونه</option><option>بدون مسئول</option></select></label></div>
+              <div class="row"><input type="search" placeholder="کد پیگیری" aria-label="کد پیگیری"><button class="btn p" type="button">پالایش صف</button><button class="btn" type="button">پاک‌کردن</button></div>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>All filters visible; minimal layout change.</div><div><b>Cons</b>Dense when many groups/staff exist.</div></div>
+          </div>
+        </article>
+        <article class="option b">
+          <div class="option-head"><span class="opt-badge">Option B</span><strong>Active-filter chips + «پالایش پیشرفته» drawer</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="row"><span class="chip t">گروه: فروشندگان طلا ✕</span><span class="chip t">وضعیت: دیرهنگام ✕</span><button class="btn" type="button">+ پالایش پیشرفته</button></div>
+              <div class="notice info">فیلتر فعال: ۲ مورد — <input type="search" placeholder="جستجو در نتایج" aria-label="جستجو نتایج"></div>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>Clean list view; mobile friendly.</div><div><b>Cons</b>Filters need an extra click to see/edit.</div></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="topic" data-title="10. Manager command composer">
+      <h2>10. Manager command — pickers that fill the command text</h2>
+      <p class="sub">The command grammar stays text (recorded evidence), but the manager picks customer/payer from managed scopes and the panel inserts the code.</p>
+      <div class="options">
+        <article class="option a">
+          <div class="option-head"><span class="opt-badge">Option A</span><strong>Helper pickers above the textarea</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="row"><label class="field"><span>مشتری مجاز</span><select><option>۰۱۲</option><option>۰۲۱</option></select></label><label class="field"><span>پرداخت‌کننده</span><select><option>۰۲۱</option></select></label><button class="btn" type="button">درج کد در فرمان</button></div>
+              <textarea rows="2" class="ltr" aria-label="متن فرمان">توقف‌ثبت 012 2026-01-15 2026-01-15T10:00+03:30 2026-01-15T18:00+03:30</textarea>
+              <button class="btn p" type="button">پیش‌نمایش فرمان</button>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>Preserves the exact grammar and existing parser; small JS.</div><div><b>Cons</b>The manager can still edit the inserted code manually.</div></div>
+          </div>
+        </article>
+        <article class="option b">
+          <div class="option-head"><span class="opt-badge">Option B</span><strong>Structured builder form → generated command text</strong></div>
+          <div class="option-body">
+            <div class="mock"><div class="body">
+              <div class="row"><label class="field"><span>نوع فرمان</span><select><option>توقف‌ثبت</option><option>حد</option><option>تمدید</option></select></label>
+              <label class="field"><span>مشتری</span><select><option>۰۱۲</option></select></label></div>
+              <div class="row"><label class="field"><span>سررسید</span><input type="text" class="ltr" value="2026-01-15"></label><label class="field"><span>از</span><input type="text" class="ltr" value="2026-01-15T10:00+03:30"></label><label class="field"><span>تا</span><input type="text" class="ltr" value="2026-01-15T18:00+03:30"></label></div>
+              <div class="notice info ltr">توقف‌ثبت 012 2026-01-15 2026-01-15T10:00+03:30 2026-01-15T18:00+03:30</div>
+              <button class="btn p" type="button">پیش‌نمایش</button>
+            </div></div>
+            <div class="pros"><div><b>Pros</b>No syntax errors; discoverable for new managers.</div><div><b>Cons</b>Needs a field per action type; must stay in sync with parser.</div></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>Local mockup — open directly in a browser, no server needed. Mock data is synthetic. Related spec: docs/review/2026-12-21-sonnet-implementation-spec.md · fix plan: docs/review/2026-12-21-code-review-fix-plan.md</footer>
+
+<script>
+(function () {
+  var nav = document.getElementById('nav');
+  var topics = Array.prototype.slice.call(document.querySelectorAll('.topic'));
+  topics.forEach(function (topic, index) {
+    topic.id = 'topic-' + (index + 1);
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = topic.getAttribute('data-title');
+    button.addEventListener('click', function () { show(index, true); });
+    nav.appendChild(button);
+  });
+  function show(index, updateHash) {
+    topics.forEach(function (topic, i) { topic.hidden = i !== index; });
+    Array.prototype.forEach.call(nav.children, function (button, i) {
+      button.setAttribute('aria-current', i === index ? 'true' : 'false');
+    });
+    if (updateHash) {
+      try { history.replaceState(null, '', '#' + topics[index].id); } catch (e) { location.hash = topics[index].id; }
+    }
+  }
+  function fromHash() {
+    var id = location.hash.replace('#', '');
+    var index = topics.findIndex(function (topic) { return topic.id === id; });
+    show(index >= 0 ? index : 0, false);
+  }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
