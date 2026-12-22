@@ -17,7 +17,7 @@
   "created": "2026-12-22",
   "updated": "2026-12-22",
   "overallStatus": "in-progress",
-  "current": "UX-B2",
+  "current": "UX-B3",
   "handoffDir": "handoffs",
   "executionOrder": [
     "UX-B1",
@@ -54,7 +54,7 @@
     {
       "id": "UX-B2",
       "title": "Shell: rail navigation, topbar, ribbon, theme toggle",
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "UX-B1"
       ],
@@ -66,7 +66,7 @@
         "G2",
         "G3-smoke"
       ],
-      "notes": ""
+      "notes": "Rail/topbar/ribbon/theme/login shell; G1/G2/G3-smoke pass."
     },
     {
       "id": "UX-B3",
@@ -146,13 +146,13 @@
       "name": "web build",
       "command": "cd web && npm ci && npm run build",
       "status": "pass",
-      "evidence": "cd web && npm ci && npm run build -> exit 0; dist/assets/vazirmatn-var-BeciDpKm.woff2 exists; dist/assets/index-DGCbzAlu.css references it"
+      "evidence": "cd web && npm run build -> exit 0; dist assets emitted incl. vazirmatn-var woff2"
     },
     "G2": {
       "name": "Vazirmatn loads offline in built app",
       "command": "browser/Playwright: document.fonts.check('14px Vazirmatn') === true and body font-family starts with Vazirmatn on web/dist",
       "status": "pass",
-      "evidence": "Playwright/Chrome on web/dist: document.fonts.check('14px Vazirmatn')===true; body font-family starts with Vazirmatn; prefers-color-scheme dark gives rgb(15,19,26); data-theme dark/light override; no pageerrors"
+      "evidence": "Playwright on web/dist: document.fonts.check('14px Vazirmatn')===true; body font starts Vazirmatn; light/dark tokens apply"
     },
     "G3": {
       "name": "all 19 tests/ui-*.cjs pass unmodified",
@@ -163,8 +163,8 @@
     "G3-smoke": {
       "name": "shell smoke subset of existing UI tests (ui-receive, ui-panel-approval, ui-manager-dashboard, ui-timing-cases, ui-customers)",
       "command": "node tests/ui-<name>.cjs (5 files, per tests/README.md)",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "ui-receive 6/6, ui-timing-cases pageErrors 0, ui-panel-approval passed, ui-customers PASS, ui-manager-dashboard passed (unmodified; disposable fixtures outside repo)"
     },
     "G4": {
       "name": "fixture E2E suite passes",
@@ -249,6 +249,6 @@
     }
   },
   "blockers": [],
-  "notes": "UX-B1 done; UX-B2 next. Tokens and Vazirmatn bundled in web/.",
+  "notes": "UX-B1, UX-B2 done; UX-B3 next. Shell uses .app.rail-shell; mobile override must stay .app.rail-shell-qualified.",
   "ok": true
 }

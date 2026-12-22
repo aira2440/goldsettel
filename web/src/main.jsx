@@ -107,10 +107,47 @@ function InstructionActions({order, canOwn, enabled, busy, blocked, post}) {
 function Table({head, children}) {
   return <div className="table"><table><thead><tr>{head.map(item => <th key={item}>{item}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 }
+const roleNames = {owner:'مالک', operator:'اپراتور', accountant:'حسابدار', manager:'مدیر'};
+const NAV_GROUPS = [
+  {label:'گردش کار روزانه', items:['inbox','requests','reviews','orders']},
+  {label:'مدیریت و پایش', items:['settlement','groups','customers','dashboard','activity']}
+];
+const NAV_ICONS = {
+  inbox: <><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/></>,
+  requests: <><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></>,
+  reviews: <><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/><path d="M8.5 11l1.8 1.8 3.2-3.6"/></>,
+  orders: <><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6"/></>,
+  settlement: <><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></>,
+  groups: <><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14.5c2 .4 4 1.9 4 4.5"/></>,
+  customers: <><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="11.5" r="2.2"/><path d="M5.5 17c.6-1.8 2-2.7 3.5-2.7s2.9.9 3.5 2.7"/><path d="M15 10h3.5M15 13.5h3"/></>,
+  dashboard: <><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></>,
+  activity: <><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></>
+};
+const navIcon = key => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{NAV_ICONS[key]}</svg>;
+
 function App() {
   const [data,setData] = useState(null);
   const [token,setToken] = useState('');
   const [login,setLogin] = useState(false);
+  const [navCollapsed,setNavCollapsed] = useState(false);
+  const [navOpen,setNavOpen] = useState(false);
+  const [theme,setTheme] = useState(() => { try { return localStorage.getItem('gs-theme') || ''; } catch { return ''; } });
+  useEffect(() => {
+    if (theme) document.documentElement.setAttribute('data-theme', theme);
+    else document.documentElement.removeAttribute('data-theme');
+  }, [theme]);
+  useEffect(() => {
+    const onKey = event => { if (event.key === 'Escape') setNavOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const toggleTheme = () => setTheme(current => {
+    const prefersDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+    const next = current ? (current === 'dark' ? 'light' : 'dark') : (prefersDark ? 'light' : 'dark');
+    try { localStorage.setItem('gs-theme', next); } catch {}
+    return next;
+  });
+  const toggleLabel = navCollapsed ? 'باز کردن منو' : 'جمع کردن منو';
   const headers = token ? {Authorization:'Bearer '+token} : {};
   const [tab,setTab] = useState('inbox');
   const [selected,setSelected] = useState(null);
@@ -176,26 +213,40 @@ function App() {
     } catch (e) {setError(e.message);}
   }
 
-  if (login) return <main className="loading"><form onSubmit={event=>{
+  if (login) return <div className="login-wrap"><main className="loading login-card">
+    <div className="brand-lg"><div className="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>دفتر تسویهٔ طلا</small></div></div>
+    <form onSubmit={event=>{
     event.preventDefault();
     const next=new FormData(event.currentTarget).get('token');
     event.currentTarget.reset();
     if(next===token) void refresh(); else setToken(next);
   }}><label>کلید دسترسی پنل<input name="token" autoComplete="off" type="password" minLength={64} maxLength={64} required/></label>
-  <Button primary type="submit">ورود</Button></form></main>;
-  if (!data) return <main className="loading">{refreshError || error || 'در حال خواندن وضعیت پایلوت…'}</main>;
+  <Button primary type="submit">ورود</Button></form></main></div>;
+  if (!data) return <div className="login-wrap"><main className="loading login-card">{refreshError || error || 'در حال خواندن وضعیت پایلوت…'}</main></div>;
   const {state} = data;
   const health = data.receive ?? {};
   const backlog = health.backlogCount ?? health.pending;
   const readerLabels = {healthy:'دریافت تلگرام سالم', error:'خطای دریافت تلگرام', stalled:'دریافت تلگرام متوقف یا کند شده است', starting:'در انتظار اولین بررسی تلگرام', offline:'دریافت تلگرام آفلاین'};
   const readerLabel = readerLabels[health.readerState] ?? (health.error ? readerLabels.error : 'وضعیت دریافت نامشخص');
   if (!state) {
-    if (data.role==='manager') return <main dir="rtl">
-      {error && <p className="error" role="alert">{error}</p>}
-      {notice && <p className="note" role="status">{notice}</p>}
-      <ManagerDashboard headers={headers} request={panelRequest}/>
-      <SettlementDay headers={headers} post={post} busy={busy}/>
-    </main>;
+    if (data.role==='manager') return <div className="app shell-plain">
+      <div className="content main-col">
+        <header className="bar topbar">
+          <div className="topbar-crumb"><small>GoldSettle · {roleNames[data.role]}</small><strong>داشبورد تسویه</strong></div>
+          <div className="topbar-tools">
+            <span className="role-chip">{roleNames[data.role]}</span>
+            {data.telegram && <span>{data.telegram==='offline'?'تلگرام آفلاین':data.telegram}</span>}
+            <button type="button" className="icon-btn" aria-label="تغییر روشنایی" title="تغییر روشنایی" onClick={toggleTheme}>{theme==='dark'?'☀':'☾'}</button>
+          </div>
+        </header>
+        <main dir="rtl">
+          {error && <p className="error" role="alert">{error}</p>}
+          {notice && <p className="note" role="status">{notice}</p>}
+          <ManagerDashboard headers={headers} request={panelRequest}/>
+          <SettlementDay headers={headers} post={post} busy={busy}/>
+        </main>
+      </div>
+    </div>;
     return <main className="loading"><p role="status">{readerLabel}</p></main>;
   }
   const row = state.messages.find(item => item.id === selected);
@@ -217,14 +268,57 @@ function App() {
   const canOwn = !data.role || data.role==='owner';
   const offline = () => post('demo', {}, 'پیام‌های نمونه آفلاین آماده‌اند.', value => openRow(value.id));
 
-  return <div className="layout">
-    <aside><div className="brand"><div className="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>پایلوت عملیات تسویه</small></div></div>
-      <nav aria-label="ناوبری پنل">
-        {Object.entries(actions).map(([key,title]) => <button key={key} aria-current={tab===key?'page':undefined} onClick={() => {setTab(key);setSelected(null);}}>{title}{key==='inbox' && <span>{fa.format(queue.length)}</span>}</button>)}
+  const inboxCount = state.messages.filter(x=>['received','review','late','extra'].includes(x.status)).length;
+  const ribbon = [
+    {tab:'inbox', label:'پیام‌های دریافتی', value:fa.format(inboxCount), has:inboxCount>0},
+    {tab:'requests', label:'درخواست‌های تازه', value:fa.format((state.receiveRequests ?? []).length), has:(state.receiveRequests ?? []).length>0},
+    {tab:'orders', label:'دستورها', value:fa.format(state.orders.length), has:state.orders.length>0},
+    {tab:'reviews', label:'اسناد ماک', value:fa.format(state.entries.length), has:state.entries.length>0},
+    {tab:'dashboard', label:'تسویهٔ ماک', text:displayIrrInToman(paid), has:paid>0n}
+  ].filter(step => actions[step.tab]);
+  const groups = NAV_GROUPS.map(group => ({label:group.label, items:group.items.filter(key => actions[key])})).filter(group => group.items.length);
+  const go = key => {setTab(key);setSelected(null);setNavOpen(false);};
+  const shellClass = 'app rail-shell' + (navCollapsed ? ' rail-collapsed' : '') + (navOpen ? ' rail-open' : '');
+  return <div className={shellClass}>
+    <aside className="rail" id="rail">
+      <div className="rail-head">
+        <div className="brand"><div className="logo" aria-hidden="true">GS</div><div className="brand-t"><strong>GoldSettle</strong><small>دفتر تسویهٔ طلا</small></div></div>
+        <button type="button" className="rail-toggle" aria-label={toggleLabel} title={toggleLabel} onClick={()=>setNavCollapsed(value=>!value)}>
+          <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <nav className="rail-nav" aria-label="ناوبری پنل">
+        {groups.map(group => <div className="rail-group" key={group.label}>
+          <span className="rail-group-t">{group.label}</span>
+          {group.items.map(key => <button key={key} type="button" className={'rail-link'+(tab===key?' on':'')} aria-current={tab===key?'page':undefined} title={actions[key]} onClick={()=>go(key)}>
+            <span className="rail-ico">{navIcon(key)}</span><span className="rail-label">{actions[key]}</span>
+            {key==='inbox' && <i className="rail-badge" aria-hidden="true">{fa.format(queue.length)}</i>}
+          </button>)}
+        </div>)}
       </nav>
-      <p className="aside-note">محیط محلی · کیمیای ماک</p>
+      <div className="rail-foot"><span className="rail-env"><i aria-hidden="true"></i>محیط محلی · کیمیای ماک</span></div>
     </aside>
-    <div className="content"><header className="bar"><strong>{actions[tab]}</strong><span>{data.telegram==='offline'?'تلگرام آفلاین':data.telegram}</span></header>
+    <div className="rail-scrim" onClick={()=>setNavOpen(false)} aria-hidden="true"></div>
+    <div className="content main-col">
+      <header className="bar topbar">
+        <button type="button" className="nav-burger" aria-label="باز کردن منو" aria-controls="rail" aria-expanded={navOpen} onClick={()=>setNavOpen(true)}>
+          <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div className="topbar-crumb"><small>GoldSettle{data.role?' · '+roleNames[data.role]:''}</small><strong>{actions[tab]}</strong></div>
+        <div className="topbar-tools">
+          {data.role && roleNames[data.role] && <span className="role-chip">{roleNames[data.role]}</span>}
+          <span>{data.telegram==='offline'?'تلگرام آفلاین':data.telegram}</span>
+          <button type="button" className="icon-btn" aria-label="تغییر روشنایی" title="تغییر روشنایی" onClick={toggleTheme}>{theme==='dark'?'☀':'☾'}</button>
+        </div>
+      </header>
+      <div className="flow-ribbon" aria-label="وضعیت زنجیرهٔ تسویه"><div className="ribbon-inner">
+        {ribbon.map((step, index) => <React.Fragment key={step.tab}>
+          {index>0 && <span className="ribbon-sep" aria-hidden="true">←</span>}
+          <button type="button" className={'ribbon-step'+(step.has?' has':'')} onClick={()=>go(step.tab)}>
+            {step.text ? <><span>{step.label}</span><small>{step.text}</small></> : <><i>{step.value}</i><span>{step.label}</span></>}
+          </button>
+        </React.Fragment>)}
+      </div></div>
     <main>
       <section className="hero"><div><h1>مرکز عملیات GoldSettle</h1><p>پیام تلگرام، دستور پرداخت و دو سند ماک در یک پرونده</p></div>{canOwn && <Button primary onClick={offline} disabled={busy}>بارگذاری نمونه آفلاین</Button>}</section>
       <div className="metrics">
