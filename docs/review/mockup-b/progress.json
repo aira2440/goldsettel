@@ -17,7 +17,7 @@
   "created": "2026-12-22",
   "updated": "2026-12-22",
   "overallStatus": "in-progress",
-  "current": "UX-B4",
+  "current": "UX-B5",
   "handoffDir": "handoffs",
   "executionOrder": [
     "UX-B1",
@@ -87,7 +87,7 @@
     {
       "id": "UX-B4",
       "title": "E2E infrastructure (harness, fixtures, controls crawler, manifest, runner)",
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "UX-B3"
       ],
@@ -97,7 +97,7 @@
       "acceptanceGates": [
         "G4-harness"
       ],
-      "notes": ""
+      "notes": "Harness/fixtures/controls/manifest/runner + 01-login-roles skeleton (2/2) ; G4-harness pass; manifest bootstrap (50 active entries), full suites in UX-B5."
     },
     {
       "id": "UX-B5",
@@ -175,8 +175,8 @@
     "G4-harness": {
       "name": "harness smoke: runner starts static server + a skeleton scenario passes; checkManifest rejects an empty manifest",
       "command": "node tests/e2e/run-all.cjs",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "NODE_PATH=<temp playwright> CHROMIUM_PATH=chrome node tests/e2e/run-all.cjs -> exit 0; 'PASS 01-login-roles.cjs (1225ms)'; '01-login-roles: 2/2 passed' (login-correct-key + controls-selfcheck); 'ui-control coverage: 2/50 (4%) · screens: 3'; 'business-scenario coverage: 0/42 (0%)'; report %TEMP%/gs-e2e-report-1797961468663.json; standalone scenario 2/2 passed; failing synthetic scenario -> exit 1; no non-loopback request recorded (harness assertClean)"
     },
     "G5": {
       "name": "real-panel smoke 14-real-panel.cjs passes",
@@ -249,6 +249,6 @@
     }
   },
   "blockers": [],
-  "notes": "UX-B1, UX-B2, UX-B3 done; UX-B4 next. Shell uses .app.rail-shell; mobile override must stay .app.rail-shell-qualified. 8 decorative shell hex values documented in handoffs/UX-B3.md.",
+  "notes": "UX-B1..UX-B4 done; UX-B5 next. E2E harness under tests/e2e/ (lib/harness, lib/fixtures, lib/controls, manifest.cjs, run-all.cjs, 01-login-roles skeleton); UX-B5 fills scenario suites 01..13 and completes the manifest to G9 100% / G12 42/42. App still requires all UI date inputs/objects to display Persian dates (owner request 2026-12-22, tracked separately).",
   "ok": true
 }

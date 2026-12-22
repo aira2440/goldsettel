@@ -89,3 +89,20 @@ python scripts/s25_acceptance.py "$s25_results/s25.trx" "$s25_results/acceptance
 ```
 
 Generate the report even after an unsuccessful test run when the TRX is available. The reporter requires all listed theory rows, returns nonzero for failed or missing coverage and excludes raw transport diagnostics. Test durations are trace context. Run the separate synthetic Chromium checks documented above and in the S25 handoff. Keep the TRX, browser fixtures and raw logs outside Git.
+
+## E2E (Mockup B)
+
+Fixture-driven Playwright suite for the redesigned web panel (`tests/e2e/`). Layer L1 needs only Node, Playwright (resolvable via `NODE_PATH`), a Chromium executable (`CHROMIUM_PATH`) and the built bundle (`cd web && npm ci && npm run build`). It contacts no Telegram, Kimia or PostgreSQL endpoint: `tests/e2e/lib/harness.cjs` serves `web/dist` on `127.0.0.1` and answers every `/api/**` call from synthetic fixtures (`tests/e2e/lib/fixtures.cjs`). Only `'a'.repeat(64)` / `'1'.repeat(64)` fixture tokens are used; never commit fixtures, screenshots or real data.
+
+```sh
+cd web && npm ci && npm run build && cd ..
+NODE_PATH="<folder containing playwright>" CHROMIUM_PATH="<path to chrome/chromium>" node tests/e2e/run-all.cjs
+```
+
+- Run one scenario alone: `node tests/e2e/01-login-roles.cjs` (same `NODE_PATH`/`CHROMIUM_PATH`).
+- Optional screenshots into a private temp dir: set `GOLDSETTLE_E2E_SHOTS`.
+- `run-all.cjs` spawns every `tests/e2e/NN-*.cjs`, prints `PASS/FAIL <file> (<ms>)`, prints two **separate** coverage lines — `ui-control coverage: C/C (100%) · screens: S` (gate G9) and `business-scenario coverage: P/42 (100%)` (gate G12) — writes the summary JSON to `%TEMP%/gs-e2e-report-<ts>.json`, and exits non-zero on any failure.
+- `tests/e2e/manifest.cjs` is the control manifest (`{screen, name, kind, test}`; `kind:'absent'` = must-not-exist negative contract; `IGNORES` = documented exceptions). `tests/e2e/lib/controls.cjs` crawls rendered controls and checks the manifest bidirectionally.
+- Real-panel smoke `tests/e2e/14-real-panel.cjs` runs only when `GOLDSETTLE_E2E_REAL=1` and `GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<port>` are set (disposable compiled panel as described above).
+
+The existing `tests/ui-*.cjs` checks remain the L3 regression gate and are not modified by this suite. Cards, gates and progress: `docs/review/mockup-b/README.md` and `docs/review/2026-12-22-mockup-b-redesign-e2e-sonnet-plan.md`.
