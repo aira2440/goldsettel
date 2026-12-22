@@ -52,7 +52,7 @@ const { chromium } = require('playwright');
     await page.getByLabel('شناسه حساب').fill('IR329870000000000000012345');
     await page.getByLabel('صاحب حساب').fill('آزمایش نرم افزار');
     await page.getByLabel('مبلغ', {exact: true}).fill('1000');
-    await page.getByLabel('سررسید میلادی').fill(due);
+    await page.getByLabel('سررسید درخواست').fill(due);
     await page.getByRole('button', { name: 'ثبت پیش‌نویس' }).click();
     await page.getByText('درخواست برای بررسی ثبت شد.').waitFor();
     assert.deepEqual(failures, []);

@@ -1,4 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
+import { PersianDateInput } from './PersianDateInput.jsx';
+import { toPersianDigits } from './persianDate.js';
 
 const labels = {
   draft: 'پیش‌نویس', approved: 'تأیید شده', pending: 'در انتظار', confirmed: 'ابلاغ شده',
@@ -79,6 +81,7 @@ export default function CustomerApp() {
     const body = Object.fromEntries([...values].filter(([, value]) => value !== ''));
     body.split = values.has('split');
     if (body.count) body.count = Number(body.count);
+    if (!body.due) { setFeedback('سررسید درخواست معتبر نیست.'); return; }
     void run(async signal => {
       await command('requests', body, signal);
       setHome(await api('me', undefined, signal));
@@ -167,7 +170,7 @@ export default function CustomerApp() {
             {payment.summary && <dl className="customer-summary">
               <dt>دستور</dt><dd><bdi>{payment.summary.instructionId}</bdi></dd>
               <dt>مبلغ</dt><dd>{payment.summary.amount}</dd>
-              <dt>زمان بانک</dt><dd>{payment.summary.bankTime}</dd>
+              <dt>زمان بانک</dt><dd>{toPersianDigits(payment.summary.bankTime)}</dd>
               <dt>وضعیت</dt><dd>{payment.summary.status}</dd>
               <dt>بانک</dt><dd>{payment.summary.bank}</dd>
               <dt>پیگیری</dt><dd>{payment.summary.tracking}</dd>
@@ -195,9 +198,10 @@ export default function CustomerApp() {
         <form onSubmit={event => {
           event.preventDefault();
           const due = new FormData(event.currentTarget).get('due');
+          if (!due) { setFeedback('تاریخ سررسید معتبر نیست.'); return; }
           void run(async signal => setBalance(await api('balance?due=' + encodeURIComponent(due), undefined, signal)));
         }}>
-          <label>تاریخ سررسید<input type="date" name="due" required /></label>
+          <label>تاریخ سررسید<PersianDateInput name="due" required/></label>
           <button disabled={busy}>مشاهده مانده</button>
         </form>
         {balance && <p>{balance.source} · ماندهٔ نقدی <bdi>{balance.cashIrr ?? 'نامشخص'}</bdi> ریال ·
@@ -213,7 +217,7 @@ export default function CustomerApp() {
           <label>بانک<input name="bank" maxLength={250} /></label>
           <label>مبلغ<input inputMode="numeric" name="amount" required /></label>
           <label>واحد<select name="unit"><option value="irr">ریال</option><option value="toman">تومان</option></select></label>
-          <label>سررسید میلادی<input type="date" name="due" required /></label>
+          <label>سررسید درخواست<PersianDateInput name="due" required/></label>
           <label><input type="checkbox" name="split" /> امکان چند پرداخت</label>
           <label>کمترین مبلغ<input name="minimum" inputMode="numeric" /></label>
           <label>بیشترین مبلغ<input name="maximum" inputMode="numeric" /></label>

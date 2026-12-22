@@ -44,7 +44,7 @@ const { chromium } = require('playwright');
     const form = page.locator('form').filter({has:page.getByRole('heading',{name:'پیش‌نویس درخواست حساب'})});
     await form.getByLabel('مبلغ درخواست').fill('۱۲۳۱');
     await form.getByLabel('واحد مبلغ').selectOption('irr');
-    await form.getByLabel('سررسید میلادی').fill('2026-01-15');
+    await form.getByLabel('سررسید درخواست').fill('2026-01-15');
     await form.getByLabel('شناسهٔ مقصد').fill('IR119870000000000000000007');
     await form.getByLabel('منشأ شناسه').fill('مدرک شناسه');
     await form.getByLabel('نام صاحب حساب',{exact:true}).fill('صاحب مستقل');

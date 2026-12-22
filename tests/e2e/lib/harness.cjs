@@ -92,7 +92,7 @@ async function panelPage(browser, options = {}) {
     height = 900,
     locale = 'fa-IR',
     token = fixture?.token ?? 'a'.repeat(64),
-    login = true,
+    login: autoLogin = true,
     url = '/',
     baseUrl
   } = options;
@@ -158,7 +158,7 @@ async function panelPage(browser, options = {}) {
     }
   });
   await page.goto(baseUrl + url);
-  if (login) await login(page, token);
+  if (autoLogin) await login(page, token);
   return page;
 }
 

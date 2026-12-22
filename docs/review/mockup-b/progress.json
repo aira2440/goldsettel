@@ -249,6 +249,6 @@
     }
   },
   "blockers": [],
-  "notes": "UX-B1..UX-B4 done; UX-B5 next. E2E harness under tests/e2e/ (lib/harness, lib/fixtures, lib/controls, manifest.cjs, run-all.cjs, 01-login-roles skeleton); UX-B5 fills scenario suites 01..13 and completes the manifest to G9 100% / G12 42/42. App still requires all UI date inputs/objects to display Persian dates (owner request 2026-12-22, tracked separately).",
+  "notes": "UX-B1..UX-B4 done; UX-B5 next. E2E harness under tests/e2e/ (lib/harness, lib/fixtures, lib/controls, manifest.cjs, run-all.cjs, 01-login-roles skeleton); UX-B5 fills scenario suites 01..13 and completes the manifest to G9 100% / G12 42/42. Persian date requirement implemented as UI-DATE-FA (handoffs/UI-DATE-FA.md): all UI date inputs/objects Persian/Jalali; API payloads stay Gregorian ISO; 4 ui tests updated minimally, 16/19 pass (ui-partner-dossier pre-existing mobile drawer failure; ui-store needs PG fixture env).",
   "ok": true
 }

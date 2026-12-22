@@ -4,6 +4,10 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import Customers from './Customers.jsx';
 import ManagerDashboard from './ManagerDashboard.jsx';
+import { PersianDateInput, PersianDateTimeInput } from './PersianDateInput.jsx';
+import {
+  formatPersianDate, parseDateInput, parseDateTimeWithOffset, toPersianDigits
+} from './persianDate.js';
 
 async function panelRequest(path,body,headers) {
   const send=id=>fetch('/api/'+path,{method:body===undefined?'GET':'POST',body,cache:'no-store',
@@ -354,14 +358,14 @@ function App() {
               } catch {setError('فایل قابل خواندن نیست.');return;}
             }
             void post('intake/manual',{chatId:digit(f.get('chatId')).trim(),customer:digit(f.get('customer')).trim(),
-              source:f.get('source'),sentAt:digit(f.get('sentAt')).trim(),text:f.get('text'),contentBase64,
+              source:f.get('source'),sentAt:parseDateTimeWithOffset(f.get('sentAt')) || digit(f.get('sentAt')).trim(),text:f.get('text'),contentBase64,
               mime:file?.type||null},'مدرک برای بررسی ثبت شد.',result=>openRow(result.id));
           }}>
             <div className="form-grid">
               <label>شناسهٔ گروه<input name="chatId" required/></label>
               <label>کد مشتری<input name="customer" required/></label>
               <label>منبع مدرک<input name="source" maxLength={250} required/></label>
-              <label>زمان اصلی با اختلاف ساعت<input name="sentAt" dir="ltr" placeholder="2026-01-15T17:55:00+03:30" required/></label>
+              <label>زمان اصلی با اختلاف ساعت<input name="sentAt" dir="ltr" placeholder="۱۴۰۴/۱۰/۲۵ ۱۷:۵۵:۰۰+۰۳:۳۰" required/></label>
               <label>متن مدرک<textarea name="text" maxLength={16000}/></label>
               <label>اصل پیوست<input type="file" name="file"/></label>
             </div>
@@ -379,7 +383,7 @@ function App() {
       {tab==='orders' && <section className="panel"><div className="panel-head"><h2>دستورهای پرداخت</h2></div>
         {state.orders.length ? <Table head={['دستور','پرداخت‌کننده','معرفی‌کننده','سررسید','سهم رزرو','مانده','ارسال']}>
           {[...state.orders].reverse().map(item=><tr key={item.id}><td><bdi>GS-{item.id}</bdi></td><td>{item.payer}</td>
-          <td>{item.receiver}</td><td>{item.day}</td><td>{item.allocationToman ? item.allocationToman+' تومان' : money(item.amount)}</td>
+          <td>{item.receiver}</td><td>{formatPersianDate(item.day)}</td><td>{item.allocationToman ? item.allocationToman+' تومان' : money(item.amount)}</td>
           <td>{item.instructionStatus==='cancelled' ? money(0) : item.remainingToman!=null ? item.remainingToman+' تومان' : item.allocationToman && !item.paid ? item.allocationToman+' تومان' : money(Number(item.allocationToman ?? item.amount)-item.paid)}</td>
           <td><InstructionActions order={item} canOwn={canOwn} enabled={data.instructionDispatchEnabled} busy={busy}
             blocked={requestDispatchBlocked(item)} post={post}/></td></tr>)}</Table>:<p className="empty">دستوری ثبت نشده است.</p>}
@@ -467,7 +471,7 @@ function ProposalDetails({proposals}) {
       <option value="">آخرین نسخه ({proposals.at(-1).version})</option>
       {proposals.slice(0,-1).map(item=><option key={item.version} value={item.version}>{item.version}</option>)}
     </select></label>}
-    <p>{label(proposal.intent)}{proposal.amountRaw && <> · <bdi>{proposal.amountRaw}</bdi></>}{proposal.dueDate && <> · <bdi>{proposal.dueDate}</bdi></>}</p>
+    <p>{label(proposal.intent)}{proposal.amountRaw && <> · <bdi>{proposal.amountRaw}</bdi></>}{proposal.dueDate && <> · <bdi>{formatPersianDate(proposal.dueDate)}</bdi></>}</p>
     {proposal.outcome!=='parsed' && <p>{proposal.hint}</p>}
     {proposal.evidence.length>0 && <ul>{proposal.evidence.map(item=><li key={item.field}>{fieldLabels[item.field]} ({sourceLabels[item.source]}) · <bdi>{item.quote}</bdi></li>)}</ul>}
     {proposal.question && <p>{proposal.question}</p>}
@@ -554,7 +558,7 @@ function OrderForm({row,proposal,draft,onEdit,onSave,busy}) {
       <label>واحد مبلغ<select name="unit" value={draft.unit??(sample?'toman':'')} onChange={event=>onEdit({unit:event.target.value,unitSource:null})} required>
         <option value="">انتخاب واحد</option><option value="toman">تومان</option><option value="irr">ریال</option>
       </select></label>
-      <label>سررسید میلادی<input name="day" type="date" required value={draft.day??(sample?localDay():'')} onChange={event=>onEdit({day:event.target.value,dueSource:null})}/></label>
+      <label>سررسید درخواست<PersianDateInput name="day" required value={draft.day??(sample?localDay():'')} onChange={day=>onEdit({day,dueSource:null})}/></label>
       <label>حداقل سهم (با واحد انتخابی)<input name="minimum" inputMode="numeric"/></label>
       <label>حداکثر سهم (با واحد انتخابی)<input name="maximum" inputMode="numeric"/></label>
       <label>تعداد سهم<input name="count" type="number" min="1"/></label>
@@ -588,7 +592,7 @@ function ReceiveRequest({request,approvalsEnabled,allocationEnabled,onAllocation
   const submit = (action,values,done)=>onChange(request.id,{action,expectedVersion:current.version,...values},done);
   return <article className="entryform">
     <h3>درخواست {fa.format(request.id)} · {receiveStatus[request.status]}</h3>
-    <p>مشتری معرفی‌کننده <bdi>{request.introducingCustomer}</bdi> · مبلغ <bdi>{current.totalToman} تومان</bdi> · سررسید <bdi>{current.due}</bdi></p>
+    <p>مشتری معرفی‌کننده <bdi>{request.introducingCustomer}</bdi> · مبلغ <bdi>{current.totalToman} تومان</bdi> · سررسید <bdi>{formatPersianDate(current.due)}</bdi></p>
     <details><summary>منشأ فیلدهای درخواست</summary><ul>
       {Object.entries(current.fieldInputs??{}).map(([field,input])=><li key={field}>
         {receiveFieldLabels[field]} · <bdi>{input.raw??'—'}</bdi> · {input.source}
@@ -606,7 +610,7 @@ function ReceiveRequest({request,approvalsEnabled,allocationEnabled,onAllocation
       </div>)}
     </details>
     <details><summary>سابقهٔ مبلغ و محدودیت‌ها</summary>
-      {request.revisions.map(revision=><p key={revision.version}>نسخه {fa.format(revision.version)} · <bdi>{revision.totalIrr}</bdi> ریال · <bdi>{revision.due}</bdi> · {currentTime(revision.at)}</p>)}
+      {request.revisions.map(revision=><p key={revision.version}>نسخه {fa.format(revision.version)} · <bdi>{revision.totalIrr}</bdi> ریال · <bdi>{formatPersianDate(revision.due)}</bdi> · {currentTime(revision.at)}</p>)}
     </details>
     {!!request.notifications.length && <ul aria-label="بازبینی اعلان">{request.notifications.map(notice=><li key={notice.orderId}>
       دستور <bdi>GS-{notice.orderId}</bdi> · نسخه {fa.format(notice.accountVersion)} · {label(notice.status)} · در انتظار پیگیری
@@ -671,7 +675,7 @@ function AllocationProposal({requestId,method,busy,post}) {
       void post(path+'proposal',{method},'',result=>setProposal({...result,key:crypto.randomUUID()}));
     }}>محاسبهٔ پیشنهاد</Button>
     {proposal && <>
-      <p>سررسید مؤثر <bdi>{proposal.due}</bdi> · ظرفیت درخواست <bdi>{proposal.freeToman} تومان</bdi> · باقی‌مانده پس از رزرو پیشنهادی <bdi>{proposal.remainingToman} تومان</bdi></p>
+      <p>سررسید مؤثر <bdi>{formatPersianDate(proposal.due)}</bdi> · ظرفیت درخواست <bdi>{proposal.freeToman} تومان</bdi> · باقی‌مانده پس از رزرو پیشنهادی <bdi>{proposal.remainingToman} تومان</bdi></p>
       {proposal.shares.length>0 ? <Table head={['مشتری','سهم پیشنهادی','ظرفیت باقی‌ماندهٔ پرداخت‌کننده','دلیل انتخاب']}>
         {proposal.shares.map(share=><tr key={share.payer}>
           <td><bdi>{share.payer}</bdi></td><td><bdi>{share.amountToman} تومان</bdi></td>
@@ -688,7 +692,7 @@ function AllocationProposal({requestId,method,busy,post}) {
   </details>;
 }
 const reviewFields = {bank:'بانک',method:'روش انتقال',amount:'مبلغ (ریال)',destination:'مقصد',
-  date:'تاریخ بانک (میلادی)',time:'ساعت بانک (تهران)',tracking:'شماره پیگیری',depositor:'نام واریزکننده'};
+  date:'تاریخ بانک',time:'ساعت بانک (تهران)',tracking:'شماره پیگیری',depositor:'نام واریزکننده'};
 const matchFields = { status:'وضعیت بانک',reference:'شماره مرجع بانک',transaction:'شناسهٔ تراکنش',
   formKind:'نوع فرم',template:'نسخهٔ فرم',instruction:'شمارهٔ دستور',accountOwner:'نام صاحب حساب' };
 const reviewLabels = {
@@ -804,16 +808,18 @@ function SettlementDay({headers,post,busy,openRow}) {
         <form className="entryform" onSubmit={event=>{
           event.preventDefault();
           const fields = Object.fromEntries(new FormData(event.currentTarget));
+          if (!fields.day) {setError('تاریخ روز تسویه معتبر نیست.');return;}
+          if (fields.day > view.today) {setError('روز تسویه نمی‌تواند بعد از امروز باشد.');return;}
           void post('settlement-day/close',fields,'بستن روز ثبت شد.',()=>setRefresh(value=>value+1));
         }}>
           <div className="form-grid">
-            <label>روز تسویهٔ تهران (میلادی)<input name="day" type="date" defaultValue={view.today} max={view.today} required/></label>
+            <label>روز تسویهٔ تهران<PersianDateInput name="day" required defaultValue={view.today}/></label>
             <label>ارجاع یا دلیل بستن<input name="evidence" required maxLength={500}/></label>
           </div>
           <Button type="submit" disabled={busy}>بستن روز</Button>
         </form>
         {view.closedDays.map(day=><details key={day.day}>
-          <summary><bdi>{day.day}</bdi> · بسته‌شده در {currentTime(day.closedAt)} · {fa.format(day.outstanding.length)} دستور دارای مانده</summary>
+          <summary><bdi>{formatPersianDate(day.day)}</bdi> · بسته‌شده در {currentTime(day.closedAt)} · {fa.format(day.outstanding.length)} دستور دارای مانده</summary>
           <p>{day.evidence}</p>
           <ul>{day.outstanding.map(order=><li key={order.orderId}><bdi>GS-{order.orderId}</bdi> · {fa.format(BigInt(order.outstandingIrr))} ریال</li>)}</ul>
           <ul>{view.notices.filter(notice=>notice.day===day.day).map((notice,index)=>
@@ -828,15 +834,15 @@ function SettlementDay({headers,post,busy,openRow}) {
             {item.evidence && <details><summary>{item.evidence}</summary><ul>
               {item.history?.map((observation,index)=><li key={index}>{currentTime(observation.recordedAt)} · {observation.evidence}
                 {' · '}{timingReasons[observation.timing.reason] ?? observation.timing.reason}
-                {' · '}<bdi>{observation.timing.bankTime ?? '—'}</bdi></li>)}
+                {' · '}<bdi>{observation.timing.bankTime ? toPersianDigits(observation.timing.bankTime) : '—'}</bdi></li>)}
             </ul></details>}
           </td>
           <td>{timingReasons[item.timing.reason] ?? 'نیازمند بررسی'}</td>
-          <td><bdi>{item.originalDay??item.timing.due??'—'}</bdi></td>
-          <td><bdi>{[item.timing.bankDay,item.timing.bankTime?.slice(0,item.timing.precision==='minute'?5:8)].filter(Boolean).join(' ') || '—'}</bdi></td>
+          <td><bdi>{formatPersianDate(item.originalDay??item.timing.due)}</bdi></td>
+          <td><bdi>{[item.timing.bankDay ? formatPersianDate(item.timing.bankDay) : '', item.timing.bankTime ? toPersianDigits(item.timing.bankTime.slice(0,item.timing.precision==='minute'?5:8)) : ''].filter(Boolean).join(' ') || '—'}</bdi></td>
           <td>{currentTime(item.timing.sentAt)}</td><td>{currentTime(item.timing.ingestedAt)}</td><td>{currentTime(item.timing.closedAt)}</td>
           <td>{item.heldIrr ? fa.format(BigInt(item.heldIrr))+' ریال' : 'نامشخص'}</td>
-          <td><bdi>{item.currentDay ?? view.today}</bdi>{item.ageDays != null && <> · {fa.format(item.ageDays)} روز</>}</td>
+          <td><bdi>{formatPersianDate(item.currentDay ?? view.today)}</bdi>{item.ageDays != null && <> · {fa.format(item.ageDays)} روز</>}</td>
           <td>{item.orderId == null ? '—' : <bdi>GS-{item.orderId}</bdi>}
             {item.receiveRequestId != null && <> · درخواست {fa.format(item.receiveRequestId)}</>}</td>
           <td>{timingStatuses[item.status] ?? item.status} · <bdi>{item.owner ?? 'بدون مسئول'}</bdi>
@@ -1015,7 +1021,10 @@ function ReviewQueue({headers,state,initialMessage,download}) {
     const command={...values,slipId:item.slipId,expectedVersion:item.version,action,
       completeUnmappedReference:values.completeUnmappedReference==='on',
       orderId:values.orderId?Number(values.orderId):null,followUpAt:followUpAt||null};
-    if (action==='save_field' && ['amount','date','time'].includes(values.field)) command.value=digit(values.value);
+    if (action==='save_field' && ['amount','date','time'].includes(values.field)) {
+      const normalized = values.field==='date' ? parseDateInput(values.value) : digit(values.value);
+      command.value = normalized || digit(values.value);
+    }
     try {
       const result=await panelRequest('review/queue/'+item.messageId,JSON.stringify(command),headers);
       const body=await result.json().catch(()=>({}));
@@ -1060,7 +1069,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
         <div className="form-grid">
           <label>شناسهٔ گروه<input name="group"/></label><label>بانک<input name="bank"/></label>
           <label>مبلغ، ریال<input name="amountIrr" inputMode="numeric"/></label>
-          <label>تاریخ بانک<input name="day" type="date"/></label>
+          <label>تاریخ بانک<PersianDateInput name="day"/></label>
           <label>علت یا وضعیت<select name="cause"><option value="">همه</option>
             {['unreadable','late','cross_day_hold','after_cutoff_review','post_close_extra','over_share','bank_date_conflict','evidence_requested','escalated','follow_up','reviewed_pending_validation','rejected']
               .map(value=><option key={value} value={value}>{reviewLabel(value)}</option>)}
@@ -1100,7 +1109,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
             {[[item.messageId,item.bank,item.amountIrr,item.day,item.match.identifier],
               [comparison.messageId,comparison.bank,comparison.amountIrr,comparison.day,comparison.tracking]]
               .map(([id,bank,amount,day,identifier],index)=><tr key={index}><td>فیش {fa.format(id)}</td>
-                <td>{bank??'—'}</td><td><bdi>{amount??'—'}</bdi></td><td><bdi>{day??'—'}</bdi></td><td><bdi>{identifier??'—'}</bdi></td></tr>)}
+                <td>{bank??'—'}</td><td><bdi>{amount??'—'}</bdi></td><td><bdi>{day ? formatPersianDate(day) : '—'}</bdi></td><td><bdi>{identifier??'—'}</bdi></td></tr>)}
           </Table>}
         </div>}
         <PostingReview item={item} submit={submitPaymentAction} busy={busy}/>
@@ -1110,11 +1119,11 @@ function ReviewQueue({headers,state,initialMessage,download}) {
         <p>تأیید انسانی {item.depositorApproval ? <><bdi>{item.depositorApproval.actor}</bdi> · {currentTime(item.depositorApproval.at)} · {item.depositorApproval.source}</> : 'ثبت نشده'}</p>
         <p>{item.match?.identifierLabel ?? (item.substitute ? reviewLabel(item.substitute.label) : 'پیگیری')} <bdi>{item.tracking??'نامشخص'}</bdi></p>
         {Object.keys(item.fields).length>0 && <Table head={['فیلد','مقدار دستی','منبع']}>{Object.entries(item.fields).map(([field,entry])=>
-          <tr key={field}><td>{reviewFields[field]??matchFields[field]}</td><td><bdi>{entry.value}</bdi></td><td>{entry.source}</td></tr>)}</Table>}
+          <tr key={field}><td>{reviewFields[field]??matchFields[field]}</td><td><bdi>{field==='date' ? formatPersianDate(entry.value) : entry.value}</bdi></td><td>{entry.source}</td></tr>)}</Table>}
         {item.history.length>0 && <details><summary>سابقهٔ بررسی و واگذاری</summary>
           <Table head={['عملیات','پیش از تغییر','پس از تغییر','منبع','دلیل','عامل','زمان']}>
             {item.history.map(event=><tr key={event.version}><td>{reviewLabel(event.action)} {reviewFields[event.field]}</td>
-              <td><bdi>{reviewLabel(event.before)}</bdi></td><td><bdi>{reviewLabel(event.after)}</bdi></td>
+              <td><bdi>{event.field==='date' ? formatPersianDate(event.before) : reviewLabel(event.before)}</bdi></td><td><bdi>{event.field==='date' ? formatPersianDate(event.after) : reviewLabel(event.after)}</bdi></td>
               <td>{reviewLabel(event.source)}</td><td>{event.reason}</td><td><bdi>{event.actor}</bdi></td><td>{currentTime(event.at)}</td></tr>)}
           </Table>
         </details>}
@@ -1163,7 +1172,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
               <label>اقدام<select name="action">{[...workflow,...(item.transferTargets.length?['transfer']:[])].map(value=>
                 <option key={value} value={value}>{reviewLabel(value)}</option>)}</select></label>
               {item.transferTargets.length>0 && <label>مسئول بعدی<select name="target">{item.transferTargets.map(id=><option key={id}>{id}</option>)}</select></label>}
-              <label>موعد پیگیری (تهران)<input name="followUpAt" type="datetime-local"/></label>
+              <label>موعد پیگیری (تهران)<PersianDateTimeInput name="followUpAt" placeholder="۱۴۰۴/۱۰/۲۵ ۱۸:۰۰"/></label>
               <label>دلیل اقدام<input name="reason" required maxLength={500}/></label>
               <Button type="submit" disabled={busy}>ثبت اقدام</Button>
             </form>

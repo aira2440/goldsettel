@@ -1,4 +1,6 @@
 import React, {useEffect, useState} from 'react';
+import { PersianDateInput } from './PersianDateInput.jsx';
+import { formatPersianDateTime } from './persianDate.js';
 
 const kinds = {
   instruction: 'دستور پرداخت', payment: 'پرداخت ناخالص', ordinary: 'سهم عادی', surplus: 'سهم مازاد',
@@ -93,8 +95,8 @@ export default function PartnerDossier({path, section, headers, request}) {
       <label>وضعیت سابقه<select value={status} onChange={change(setStatus)}><option value="">همه</option>
         {Object.entries(states).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
       </select></label>
-      <label>از تاریخ<input type="date" value={from} onChange={change(setFrom)}/></label>
-      <label>تا تاریخ<input type="date" value={to} onChange={change(setTo)}/></label>
+      <label>از تاریخ<PersianDateInput value={from} onChange={value => { setFrom(value); setPage(1); }}/></label>
+      <label>تا تاریخ<PersianDateInput value={to} onChange={value => { setTo(value); setPage(1); }}/></label>
     </div>
     {error && <p role="alert">{error}</p>}
     <div className="cm-actions">
@@ -122,7 +124,7 @@ export default function PartnerDossier({path, section, headers, request}) {
           </td>
           <td><Amount row={row}/></td>
           <td>
-            {row.tracking && <div>{row.bank} · {row.trackingLabel} <bdi>{row.tracking}</bdi> · <bdi>{row.bankTime}</bdi></div>}
+            {row.tracking && <div>{row.bank} · {row.trackingLabel} <bdi>{row.tracking}</bdi> · <bdi>{formatPersianDateTime(row.bankTime)}</bdi></div>}
             {[row.parentId, row.refA, row.refB].filter(Boolean).map((reference, i) => <div key={i}><bdi>{reference}</bdi></div>)}
             {row.evidenceId && <button disabled={busy} onClick={() => drill('receipts', row.evidenceId, row.evidenceRevision)}>مدرک پرداخت</button>}
             {row.deliveryId && <button disabled={busy} onClick={() => drill('delivery', row.deliveryId)}>سابقهٔ تحویل</button>}

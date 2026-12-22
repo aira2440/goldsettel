@@ -106,3 +106,14 @@ NODE_PATH="<folder containing playwright>" CHROMIUM_PATH="<path to chrome/chromi
 - Real-panel smoke `tests/e2e/14-real-panel.cjs` runs only when `GOLDSETTLE_E2E_REAL=1` and `GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<port>` are set (disposable compiled panel as described above).
 
 The existing `tests/ui-*.cjs` checks remain the L3 regression gate and are not modified by this suite. Cards, gates and progress: `docs/review/mockup-b/README.md` and `docs/review/2026-12-22-mockup-b-redesign-e2e-sonnet-plan.md`.
+
+## Persian dates (owner rule, 2026-12-22)
+
+All date inputs and date objects in the web panel display and accept the Persian (Jalali) calendar with Persian digits (for example `۱۴۰۴/۱۰/۲۵`). `web/src/persianDate.js` performs/validates the conversion and `web/src/PersianDateInput.jsx` renders text inputs whose hidden `name` field carries the Gregorian ISO value; typing a Gregorian ISO date (for example `2026-01-15`) is still accepted. API payloads, query parameters and stored values stay unchanged (`YYYY-MM-DD`, ISO datetimes, `YYYY-MM-DDTHH:mm`). Timestamps rendered through `toLocaleString('fa-IR', {timeZone:'Asia/Tehran'})` are already Persian.
+
+```sh
+node tests/persian-date.cjs
+NODE_PATH=… CHROMIUM_PATH=… node tests/persian-dates-ui.cjs
+```
+
+The first check compares the conversion day-by-day with `Intl` and covers parse/format/offset/detail values without a browser; the second drives the built web panel with synthetic fixtures and asserts Persian display/input while API values remain Gregorian ISO. Existing UI tests whose selectors/assertions named the old Gregorian labels or text were updated minimally (`ui-requests`, `ui-customer-app`, `ui-settlement-day`, `ui-timing-cases`). The manager policy command text in `ManagerDashboard` keeps the server command syntax (Gregorian dates inside the command text); parsed preview/limit dates are shown in Persian.

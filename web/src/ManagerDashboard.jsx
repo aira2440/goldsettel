@@ -1,4 +1,6 @@
 import React, {useEffect, useState} from 'react';
+import { PersianDateInput } from './PersianDateInput.jsx';
+import { formatPersianDate } from './persianDate.js';
 
 const number = new Intl.NumberFormat('fa-IR', {maximumFractionDigits: 2});
 const count = value => value == null ? 'نامشخص' : number.format(value);
@@ -91,13 +93,13 @@ function PolicyCommands({headers,request,refresh}) {
     </form>
     {preview&&<section aria-label="پیش‌نمایش فرمان" className="note">
       <h3>{policyNames[preview.rule.action]}</h3>
-      <p>{preview.rule.scope ? <>مشتری <bdi>{preview.rule.scope.customer}</bdi> · سررسید <bdi>{preview.rule.scope.due}</bdi></> : 'دامنهٔ اضطراری سراسری'}</p>
+      <p>{preview.rule.scope ? <>مشتری <bdi>{preview.rule.scope.customer}</bdi> · سررسید <bdi>{formatPersianDate(preview.rule.scope.due)}</bdi></> : 'دامنهٔ اضطراری سراسری'}</p>
       <p>اثر از {time(preview.rule.effectiveFrom)} · انقضا {time(preview.rule.expiresAt)} · اعتبار پیش‌نمایش تا {time(preview.confirmBefore)}</p>
       <p>نسخهٔ پایه {count(preview.baseVersion)} · {count(preview.requestCount)} درخواست و {count(preview.pendingOrderCount)} دستور در صف</p>
       {preview.rule.payer&&<p>پرداخت‌کننده <bdi>{preview.rule.payer}</bdi></p>}
       {preview.rule.maximumIrr!=null&&<p>سقف صریح {money(preview.rule.maximumIrr)}</p>}
       {preview.rule.minimumCreditIrr!=null&&<p>حداقل اعتبار صریح {money(preview.rule.minimumCreditIrr)}</p>}
-      {preview.rule.extendedDue&&<p>درخواست <bdi>{preview.rule.scope.requestId}</bdi> · سررسید جدید <bdi>{preview.rule.extendedDue}</bdi></p>}
+      {preview.rule.extendedDue&&<p>درخواست <bdi>{preview.rule.scope.requestId}</bdi> · سررسید جدید <bdi>{formatPersianDate(preview.rule.extendedDue)}</bdi></p>}
       <button type="button" className="primary" disabled={busy} onClick={()=>void run(async()=>{
         const result=await responseJson(await request('policies/confirm',JSON.stringify({preview:preview.preview}),headers));
         setSuccess('نسخهٔ سیاست ثبت شد · '+count(result.version));setPreview(null);refresh();
@@ -142,8 +144,8 @@ export default function ManagerDashboard({headers,request}) {
             {(data?.codes??(filter.customer?[filter.customer]:[])).map(code=><option key={code}>{code}</option>)}
           </select>
         </div>
-        <label>از تاریخ تهران<input name="from" type="date" defaultValue={filter.from}/></label>
-        <label>تا تاریخ تهران<input name="to" type="date" defaultValue={filter.to}/></label>
+        <label>از تاریخ تهران<PersianDateInput name="from" defaultValue={filter.from}/></label>
+        <label>تا تاریخ تهران<PersianDateInput name="to" defaultValue={filter.to}/></label>
         <button type="submit">اعمال بازه</button>
       </form>
       {error&&<p role="alert" className="error">{error}</p>}
@@ -168,7 +170,7 @@ export default function ManagerDashboard({headers,request}) {
         {data.role!=='accountant'&&<p>تطبیق در بازبینی اپراتور {count(data.operatorRechecks.completed)} از {count(data.operatorRechecks.total)} تلاش</p>}
         <p>اعتبار ثبت‌شده {money(data.creditIrr)} · سررسید نامشخص {count(data.unknownDue)}</p>
         {data.limits.map(limit=><p key={limit.version}>
-          کد <bdi>{limit.customer}</bdi> · سررسید <bdi>{limit.due}</bdi> · سقف {money(limit.maximumIrr)} · حداقل اعتبار {money(limit.minimumCreditIrr)}
+          کد <bdi>{limit.customer}</bdi> · سررسید <bdi>{formatPersianDate(limit.due)}</bdi> · سقف {money(limit.maximumIrr)} · حداقل اعتبار {money(limit.minimumCreditIrr)}
           {' · '}منبع ورود دستی، سیاست مدیر نسخهٔ {count(limit.version)} · {limit.active?'فعال':'غیرفعال'} · {time(limit.recordedAt)}
         </p>)}
         <nav aria-label="جزئیات داشبورد">
