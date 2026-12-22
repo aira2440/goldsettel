@@ -25,7 +25,7 @@ function shellEntries(role, tabs, { ribbon = RIBBON_LABELS, offline = false } = 
     { screen: `shell:${role}`, name: 'تغییر روشنایی', kind: 'button', test: '02-shell-navigation#theme-toggle-persist' }
   );
   if (offline) {
-    entries.push({ screen: `shell:${role}`, name: 'بارگذاری نمونه آفلاین', kind: 'button', test: '03-inbox#offline-sample' });
+    entries.push({ screen: `shell:${role}`, name: 'بارگذاری نمونه آفلاین', kind: 'button', test: '01-login-roles#approval-prompt' });
   }
   for (const label of ribbon) {
     entries.push({
@@ -129,6 +129,39 @@ const entries = [
   { screen: 'panel:owner:inbox-requested-detail', name: 'دیدن درخواست حساب', kind: 'button', test: '03-inbox#open-request-detail' },
   { screen: 'panel:owner:inbox-requested-detail', name: 'پرسش اپراتور', kind: 'input', test: '03-inbox#question-form' },
   { screen: 'panel:owner:inbox-requested-detail', name: 'ارسال پرسش به همان گروه', kind: 'submit', test: '03-inbox#question-form' },
+
+  // Customer app: login screen
+  { screen: 'customer-app:login', name: 'کلید اپ آزمایشی', kind: 'input', test: '11-customer-app#customer-app-login-obligations-detail-copy' },
+  { screen: 'customer-app:login', name: 'ورود', kind: 'submit', test: '11-customer-app#customer-app-login-obligations-detail-copy' },
+
+  // Customer app: home (header, obligations, balance and request forms)
+  { screen: 'customer-app:home', name: 'خروج', kind: 'button', test: '11-customer-app#customer-app-login-obligations-detail-copy' },
+  { screen: 'customer-app:home', name: 'راهنما و تازه‌سازی تعهدات', kind: 'button', test: '11-customer-app#customer-app-login-obligations-detail-copy' },
+  { screen: 'customer-app:home', name: /^GS-[0-9]+ · /, kind: 'button', test: '11-customer-app#customer-app-login-obligations-detail-copy' },
+  { screen: 'customer-app:home', name: 'تاریخ سررسید', kind: 'input', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'مشاهده مانده', kind: 'submit', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'نوع حساب', kind: 'select', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'شناسه حساب', kind: 'input', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'صاحب حساب', kind: 'input', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'بانک', kind: 'input', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'مبلغ', kind: 'input', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'واحد', kind: 'select', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'سررسید درخواست', kind: 'input', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'امکان چند پرداخت', kind: 'checkbox', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'کمترین مبلغ', kind: 'input', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'بیشترین مبلغ', kind: 'input', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'تعداد پرداخت', kind: 'input', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'روش پرداخت', kind: 'input', test: '11-customer-app#customer-app-balance-and-request' },
+  { screen: 'customer-app:home', name: 'ثبت پیش‌نویس', kind: 'submit', test: '11-customer-app#customer-app-balance-and-request' },
+
+  // Customer app: order detail
+  { screen: 'customer-app:detail', name: 'کپی دستور', kind: 'button', test: '11-customer-app#customer-app-login-obligations-detail-copy' },
+  { screen: 'customer-app:detail', name: 'متن دستور', kind: 'textarea', test: '11-customer-app#customer-app-login-obligations-detail-copy' },
+  { screen: 'customer-app:detail', name: 'فیش‌ها', kind: 'file', test: '11-customer-app#customer-app-receipts-and-exception' },
+  { screen: 'customer-app:detail', name: 'ثبت فیش‌ها', kind: 'submit', test: '11-customer-app#customer-app-receipts-and-exception' },
+  { screen: 'customer-app:detail', name: 'اقدام', kind: 'select', test: '11-customer-app#customer-app-receipts-and-exception' },
+  { screen: 'customer-app:detail', name: 'شرح', kind: 'input', test: '11-customer-app#customer-app-receipts-and-exception' },
+  { screen: 'customer-app:detail', name: 'ثبت برای بررسی', kind: 'submit', test: '11-customer-app#customer-app-receipts-and-exception' },
 
   // Customers list header (only in list mode)
   { screen: 'customers:list-head', name: 'ثبت مشتری جدید', kind: 'button', test: '09-customers#customers-list-and-pagination' },
@@ -285,6 +318,16 @@ const entries = [
   { screen: 'panel:owner:groups', name: 'لغو اتصال', kind: 'button', test: '08-groups#groups-link-and-revoke' },
   { screen: 'panel:owner:groups', name: 'شناسه عددی گروه', kind: 'input', test: '08-groups#groups-link-and-revoke' },
   { screen: 'panel:owner:groups', name: 'ساخت کد اتصال', kind: 'submit', test: '08-groups#groups-link-and-revoke' },
+
+  // Owner dashboard tab: policy command form and metric pagination extras
+  { screen: 'panel:owner:dashboard', name: 'ساختار فرمان متنی و صوتی', kind: 'summary', test: '10-manager-dashboard#dashboard-period-drilldown' },
+  { screen: 'panel:owner:dashboard', name: 'متن فرمان', kind: 'textarea', test: '10-manager-dashboard#dashboard-period-drilldown' },
+  { screen: 'panel:owner:dashboard', name: 'فایل صوتی', kind: 'file', test: '10-manager-dashboard#dashboard-period-drilldown' },
+  { screen: 'panel:owner:dashboard', name: 'پیش‌نمایش فرمان', kind: 'submit', test: '10-manager-dashboard#dashboard-period-drilldown' },
+  { screen: 'dashboard:policy-preview', name: 'خواندن صوت با متن‌خوان محلی', kind: 'button', test: '10-manager-dashboard#policy-preview-confirm' },
+  { screen: 'dashboard:policy-preview', name: 'تأیید مستقل و ثبت سیاست', kind: 'button', test: '10-manager-dashboard#policy-preview-confirm' },
+  { screen: 'dashboard:metric-p1', name: 'صفحهٔ بعد', kind: 'button', test: '10-manager-dashboard#dashboard-period-drilldown' },
+  { screen: 'dashboard:metric-p2', name: 'صفحهٔ قبل', kind: 'button', test: '10-manager-dashboard#dashboard-period-drilldown' },
 
   // Manager branch (no rail/ribbon; dashboard + settlement screens)
   { screen: 'manager-shell', name: 'تغییر روشنایی', kind: 'button', test: '10-manager-dashboard#manager-branch-shell-and-dashboard' },

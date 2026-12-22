@@ -17,7 +17,7 @@
   "created": "2026-12-22",
   "updated": "2026-12-22",
   "overallStatus": "in-progress",
-  "current": "UX-B5",
+  "current": "UX-B6",
   "handoffDir": "handoffs",
   "executionOrder": [
     "UX-B1",
@@ -102,7 +102,7 @@
     {
       "id": "UX-B5",
       "title": "E2E scenario suites 01..13 and complete control manifest",
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "UX-B4"
       ],
@@ -114,7 +114,7 @@
         "G9",
         "G12"
       ],
-      "notes": ""
+      "notes": "14 fixture suites 01..13 + real-panel 14 pass; ui-control 385/385 (100%), business scenarios 42/42 (100%) with GOLDSETTLE_E2E_REAL=1 against the compiled fixture panel (41/42 without it because 14-real-panel is skipped by run-all)."
     },
     {
       "id": "UX-B6",
@@ -138,7 +138,7 @@
         "G10",
         "G12"
       ],
-      "notes": ""
+      "notes": "next card"
     }
   ],
   "gates": {
@@ -169,8 +169,8 @@
     "G4": {
       "name": "fixture E2E suite passes",
       "command": "NODE_PATH=… CHROMIUM_PATH=… node tests/e2e/run-all.cjs",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "NODE_PATH=<temp playwright> CHROMIUM_PATH=chrome node tests/e2e/run-all.cjs -> exit 0; 13 fixture suites + 14-real-panel PASS; 41 tests; ui-control 385/385 (100%) screens 51; business-scenario 41/42 without real env (14 skipped); with GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51957 -> PASS 14-real-panel.cjs; business-scenario 42/42 (100%)"
     },
     "G4-harness": {
       "name": "harness smoke: runner starts static server + a skeleton scenario passes; checkManifest rejects an empty manifest",
@@ -181,8 +181,8 @@
     "G5": {
       "name": "real-panel smoke 14-real-panel.cjs passes",
       "command": "GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<port> node tests/e2e/run-all.cjs",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51957 (disposable compiled panel-app with current web/dist, synthetic fixture owner/staff 101/messages) node tests/e2e/14-real-panel.cjs -> 14-real-panel: 1/1 passed; 14-real-panel in run-all PASS; rail+ribbon+Vazirmatn font loaded, all 9 owner tabs visited, inbox row opened, 0 page/console errors, no non-loopback request. UX-B6 must re-run against its own documented fixture and record full ui regression + G10."
     },
     "G6": {
       "name": "server untouched (build clean)",
@@ -199,14 +199,14 @@
     "G8": {
       "name": "graphify fresh + check OK",
       "command": "git add <intended files> && python scripts/code_graph.py && python scripts/code_graph.py --check",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "python scripts/code_graph.py -> 2273 nodes / 9865 edges; python scripts/code_graph.py --check -> Graphify current: 125 files, source SHA256 2536cbb3a6b5588d6b9f7f44cdc4e782166d95662693d2083a8c760413744ab7 (OK)"
     },
     "G9": {
       "name": "UI control coverage 100% (every rendered control matched in manifest and exercised by a test; no stale entries)",
       "command": "node tests/e2e/run-all.cjs → report line 'ui-control coverage: C/C (100%)'",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "node tests/e2e/run-all.cjs -> \"ui-control coverage: 385/385 (100%) · screens: 52\" (IGNORES empty, 3 absent mockup-only contracts); report %TEMP%/gs-e2e-report-1797967943789.json; manifest 385 active entries each with an existing test ref; crawlScreen bidirectional check per screen fixture"
     },
     "G10": {
       "name": "explicit owner visual approval of the redesigned app",
@@ -223,32 +223,108 @@
     "G12": {
       "name": "business scenario coverage 100% (all 42 scenarios BS-01..BS-42 of plan §3.4 exercised and passing)",
       "command": "node tests/e2e/run-all.cjs → report line 'business-scenario coverage: 42/42 (100%)'",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51957 node tests/e2e/run-all.cjs -> \"business-scenario coverage: 42/42 (100%)\" (BS-01..BS-41 in 01..13-*.cjs, BS-42 in 14-real-panel.cjs); without real env run-all skips 14 and prints 41/42 (documented)"
     }
   },
   "coverage": {
     "uiControls": {
       "gate": "G9",
       "external": "UI control coverage: every rendered interactive control matched in tests/e2e/manifest.cjs and exercised by a test",
-      "manifestTotal": 0,
-      "matched": 0,
-      "exercised": 0,
-      "percent": 0,
-      "status": "not-run"
+      "manifestTotal": 385,
+      "matched": 385,
+      "exercised": 385,
+      "percent": 100,
+      "status": "pass",
+      "screens": 52,
+      "ignores": 0,
+      "absentContracts": 3,
+      "evidence": "gs-e2e-report-1797967943789.json (ui-control coverage: 385/385 (100%) · screens: 52)"
     },
     "businessScenarios": {
       "gate": "G12",
       "external": "Business scenario coverage: every catalogue scenario BS-01..BS-42 in plan §3.4 exercised and passing",
       "catalog": "docs/review/2026-12-22-mockup-b-redesign-e2e-sonnet-plan.md#34-business-scenario-catalogue-g12--42-scenarios",
       "planned": 42,
-      "passed": 0,
-      "percent": 0,
-      "perFile": {},
-      "status": "not-run"
+      "passed": 42,
+      "percent": 100,
+      "perFile": {
+        "01-login-roles": [
+          "BS-01",
+          "BS-02",
+          "BS-03",
+          "BS-04",
+          "BS-05"
+        ],
+        "02-shell-navigation": [
+          "BS-06",
+          "BS-07",
+          "BS-09",
+          "BS-08"
+        ],
+        "03-inbox": [
+          "BS-11",
+          "BS-10",
+          "BS-12",
+          "BS-13"
+        ],
+        "04-requests-allocation": [
+          "BS-16",
+          "BS-14",
+          "BS-15"
+        ],
+        "05-orders": [
+          "BS-17",
+          "BS-18",
+          "BS-19"
+        ],
+        "06-reviews": [
+          "BS-20",
+          "BS-21",
+          "BS-22",
+          "BS-23"
+        ],
+        "07-settlement-timing": [
+          "BS-24",
+          "BS-25"
+        ],
+        "08-groups": [
+          "BS-26",
+          "BS-27"
+        ],
+        "09-customers": [
+          "BS-28",
+          "BS-29",
+          "BS-30",
+          "BS-31",
+          "BS-32",
+          "BS-33",
+          "BS-34"
+        ],
+        "10-manager-dashboard": [
+          "BS-35",
+          "BS-36"
+        ],
+        "11-customer-app": [
+          "BS-37",
+          "BS-38",
+          "BS-39"
+        ],
+        "12-states-and-errors": [
+          "BS-40"
+        ],
+        "13-responsive-a11y": [
+          "BS-41"
+        ],
+        "14-real-panel": [
+          "BS-42"
+        ]
+      },
+      "status": "pass",
+      "evidence": "gs-e2e-report-1797967943789.json (business-scenario coverage: 42/42 (100%) with GOLDSETTLE_E2E_REAL=1)"
     }
   },
   "blockers": [],
-  "notes": "UX-B1..UX-B4 done; UX-B5 next. E2E harness under tests/e2e/ (lib/harness, lib/fixtures, lib/controls, manifest.cjs, run-all.cjs, 01-login-roles skeleton); UX-B5 fills scenario suites 01..13 and completes the manifest to G9 100% / G12 42/42. Persian date requirement implemented as UI-DATE-FA (handoffs/UI-DATE-FA.md): all UI date inputs/objects Persian/Jalali; API payloads stay Gregorian ISO; 4 ui tests updated minimally, 16/19 pass (ui-partner-dossier pre-existing mobile drawer failure; ui-store needs PG fixture env).",
+  "notes": "UX-B1..UX-B5 done; UX-B6 next (real-panel smoke re-run, all 19 tests/ui-*.cjs unmodified gate incl. ui-partner-dossier 390px decision, G10 explicit owner visual approval, final gates). UX-B5: tests/e2e/01..14 + manifest 385 controls (100%) + 42/42 scenarios with real env; handoffs/UX-B5.md. Persian date requirement implemented as UI-DATE-FA (handoffs/UI-DATE-FA.md).",
   "ok": true
 }

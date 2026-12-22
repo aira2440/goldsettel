@@ -102,8 +102,8 @@ NODE_PATH="<folder containing playwright>" CHROMIUM_PATH="<path to chrome/chromi
 - Run one scenario alone: `node tests/e2e/01-login-roles.cjs` (same `NODE_PATH`/`CHROMIUM_PATH`).
 - Optional screenshots into a private temp dir: set `GOLDSETTLE_E2E_SHOTS`.
 - `run-all.cjs` spawns every `tests/e2e/NN-*.cjs`, prints `PASS/FAIL <file> (<ms>)`, prints two **separate** coverage lines — `ui-control coverage: C/C (100%) · screens: S` (gate G9) and `business-scenario coverage: P/42 (100%)` (gate G12) — writes the summary JSON to `%TEMP%/gs-e2e-report-<ts>.json`, and exits non-zero on any failure.
+- Real-panel smoke (gate G5 / scenario BS-42): start a disposable compiled panel with synthetic fixture data (see tests/README fixture setup) and run `GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<port> [GOLDSETTLE_TEST_PANEL_TOKEN=<synthetic token>] node tests/e2e/run-all.cjs` (token defaults to `'a'.repeat(64)`). Without `GOLDSETTLE_E2E_REAL=1` the runner SKIPs `14-real-panel.cjs` and reports 41/42 scenarios; with it, all 14 files run and coverage reaches 42/42. `14-real-panel.cjs` contacts only loopback, uses no real customer data and records BS-42.
 - `tests/e2e/manifest.cjs` is the control manifest (`{screen, name, kind, test}`; `kind:'absent'` = must-not-exist negative contract; `IGNORES` = documented exceptions). `tests/e2e/lib/controls.cjs` crawls rendered controls and checks the manifest bidirectionally.
-- Real-panel smoke `tests/e2e/14-real-panel.cjs` runs only when `GOLDSETTLE_E2E_REAL=1` and `GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<port>` are set (disposable compiled panel as described above).
 
 The existing `tests/ui-*.cjs` checks remain the L3 regression gate and are not modified by this suite. Cards, gates and progress: `docs/review/mockup-b/README.md` and `docs/review/2026-12-22-mockup-b-redesign-e2e-sonnet-plan.md`.
 
