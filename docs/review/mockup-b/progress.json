@@ -77,7 +77,7 @@
       ],
       "handoff": "handoffs/UX-B3.md",
       "commitMessage": "UX-B3: re-skin panels, tables, forms and customer screens with mockup-B tokens",
-      "commitSha": null,
+      "commitSha": "2630f54b0c9ee953630ff1dc5d1f1dfdeefab5b8",
       "acceptanceGates": [
         "G1",
         "G11"
