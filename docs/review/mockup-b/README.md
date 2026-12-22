@@ -3,7 +3,7 @@
 This folder plus the main plan are the complete source of truth for the redesign of the GoldSettle web panel to the approved **Mockup B «دفتر طلا»** design and for its E2E test suite. A new session needs **only these files**; nothing depends on a previous conversation.
 
 - **Baseline SHA:** `0e47604bd8cbf4ca291b212edabd63509cf89b83` (`main`)
-- **Planning commit:** `__PLANNING_SHA__` — the commit that contains this guide, the plan, the design reference pack, the mockups and the 16 reference screenshots
+- **Planning commit:** `25e23c3a3d05dadead41f926899c2ceb390bd51c` — the commit that contains this guide, the plan, the design reference pack, the mockups and the 16 reference screenshots
 - **First pending task:** `UX-B1 — Design tokens + Vazirmatn font` (`progress.json` → `current`)
 - **Implementation state:** not started; `web/`, `server/`, `tests/` untouched
 

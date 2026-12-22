@@ -5,7 +5,7 @@ You are the implementation model for the GoldSettle "Mockup B redesign + E2E" wo
 Repository root: D:\Project\goldsettel (Windows; PowerShell and Git Bash are available).
 
 CONTEXT / RESTORE POINT
-- Planning commit: __PLANNING_SHA__ (branch: main). It contains the approved plan, the design
+- Planning commit: 25e23c3a3d05dadead41f926899c2ceb390bd51c (branch: main). It contains the approved plan, the design
   reference pack, progress tracker, both mockups and 16 reference screenshots.
 - Baseline application SHA (unchanged application code): 0e47604bd8cbf4ca291b212edabd63509cf89b83
 - FIRST PENDING TASK: UX-B1 — "Design tokens + Vazirmatn font" (status: todo, dependsOn: none,
@@ -21,7 +21,7 @@ plus a fixture-driven Playwright E2E suite under `tests/e2e/`.
 
 STEP 1 — RESTORE CONTEXT (read these before editing anything)
 0. Confirm the working tree is clean and the planning commit exists:
-   `git status --short`, `git rev-parse HEAD`, `git show --stat __PLANNING_SHA__`.
+   `git status --short`, `git rev-parse HEAD`, `git show --stat 25e23c3a3d05dadead41f926899c2ceb390bd51c`.
 1. `AGENTS.md`
 2. `docs/review/mockup-b/README.md` (context-restoration guide + progress protocol)
 3. `docs/review/mockup-b/DESIGN-REFERENCE.md` (authoritative design: tokens, font, rail

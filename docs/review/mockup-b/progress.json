@@ -5,7 +5,7 @@
   "kickoffPrompt": "docs/review/mockup-b/KICKOFF-PROMPT.md",
   "baselineSha": "0e47604bd8cbf4ca291b212edabd63509cf89b83",
   "baselineBranch": "main",
-  "planningCommit": "__PLANNING_SHA__",
+  "planningCommit": "25e23c3a3d05dadead41f926899c2ceb390bd51c",
   "planningArtifacts": [
     "docs/review/2026-12-22-mockup-b-redesign-e2e-sonnet-plan.md",
     "docs/review/mockup-b/",

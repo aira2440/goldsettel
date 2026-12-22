@@ -3,7 +3,7 @@
 - **Version:** FINAL (reviewed and consolidated) — 2026-12-22
 - **Execution state:** planning complete; **implementation has NOT started**; all cards `todo` in `docs/review/mockup-b/progress.json`
 - **Baseline SHA:** `0e47604bd8cbf4ca291b212edabd63509cf89b83` (`main`)
-- **Planning commit:** `__PLANNING_SHA__` (this planning pack; recorded in `progress.json` → `planningCommit`)
+- **Planning commit:** `25e23c3a3d05dadead41f926899c2ceb390bd51c` (this planning pack; recorded in `progress.json` → `planningCommit`)
 - **Audience:** any capable coding model (designed for Sonnet-class) working in a **fresh session** with no access to any earlier conversation. Follow this file literally; do not widen scope.
 - **Repository root:** `D:\Project\goldsettel` (paths below are relative to it)
 
