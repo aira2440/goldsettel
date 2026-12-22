@@ -146,7 +146,7 @@ const defaultBalances = () => ({
 function createApi(options = {}) {
   const token = options.token ?? TOKEN;
   const tokens = options.tokens ?? [token];
-  const state = baseState(options.state);
+  const state = options.state === null ? null : baseState(options.state);
   const config = {
     role: 'owner',
     telegram: 'متصل',

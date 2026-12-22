@@ -128,10 +128,9 @@ async function panelPage(browser, options = {}) {
     if (['data:', 'blob:', 'about:'].includes(target.protocol)) return;
     if (!['127.0.0.1', 'localhost'].includes(target.hostname)) failures.external.push(request.url());
   });
-  // The app probes GET /api/state without a key once on boot, before the login form is
-  // shown; that single pre-login 401 is expected. Every request after the first valid
-  // authenticated call must carry `Authorization: Bearer <token>`.
-  let authenticated = false;
+  // The app probes GET /api/state without any Authorization header on every page load,
+  // before the login form is shown; that token-less probe is expected. Every other call
+  // (and any call carrying an invalid Bearer token) is recorded as an auth failure.
   await page.route('**/api/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -140,11 +139,10 @@ async function panelPage(browser, options = {}) {
     const auth = headers['authorization'] || '';
     const valid = Array.isArray(fixture.tokens) ? fixture.tokens : [fixture.token ?? 'a'.repeat(64)];
     if (!auth.startsWith('Bearer ') || !valid.includes(auth.slice(7))) {
-      const preLoginProbe = !authenticated && method === 'GET' && url.pathname === '/api/state';
-      if (!preLoginProbe) failures.auth.push(`${method} ${url.pathname}`);
+      const tokenlessProbe = !auth && method === 'GET' && url.pathname === '/api/state';
+      if (!tokenlessProbe) failures.auth.push(`${method} ${url.pathname}`);
       return route.fulfill({ status: 401, json: { error: 'دسترسی مجاز نیست یا کلید معتبر نیست.' } });
     }
-    authenticated = true;
     let result;
     try {
       result = await fixture.handle(route);
