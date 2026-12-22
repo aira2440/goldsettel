@@ -17,7 +17,7 @@
   "created": "2026-12-22",
   "updated": "2026-12-22",
   "overallStatus": "in-progress",
-  "current": "UX-B3",
+  "current": "UX-B4",
   "handoffDir": "handoffs",
   "executionOrder": [
     "UX-B1",
@@ -71,7 +71,7 @@
     {
       "id": "UX-B3",
       "title": "Component re-skin (panels, tables, forms, customers, dossier, dashboard, customer app)",
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "UX-B2"
       ],
@@ -82,7 +82,7 @@
         "G1",
         "G11"
       ],
-      "notes": ""
+      "notes": "Token-based component layer; temporary aliases removed; G1/G11 pass."
     },
     {
       "id": "UX-B4",
@@ -146,7 +146,7 @@
       "name": "web build",
       "command": "cd web && npm ci && npm run build",
       "status": "pass",
-      "evidence": "cd web && npm run build -> exit 0; dist assets emitted incl. vazirmatn-var woff2"
+      "evidence": "cd web && npm run build (UX-B3) -> exit 0; dist/assets/index-DruJsu-X.css 21.46 kB, index-D4_OKuxr.js 366.56 kB, vazirmatn-var-BeciDpKm.woff2 111.15 kB"
     },
     "G2": {
       "name": "Vazirmatn loads offline in built app",
@@ -217,8 +217,8 @@
     "G11": {
       "name": "no old palette hex colours left in web/src/style.css outside token blocks",
       "command": "grep -nE \"#[0-9a-fA-F]{3,8}\\b\" web/src/style.css",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "47 hex lines total: token blocks lines 9-21/29-41/48-60 + 8 decorative shell values from approved mockup b.css (lines 193,201,202,214,218,221,224,251); no old palette hex left"
     },
     "G12": {
       "name": "business scenario coverage 100% (all 42 scenarios BS-01..BS-42 of plan §3.4 exercised and passing)",
@@ -249,6 +249,6 @@
     }
   },
   "blockers": [],
-  "notes": "UX-B1, UX-B2 done; UX-B3 next. Shell uses .app.rail-shell; mobile override must stay .app.rail-shell-qualified.",
+  "notes": "UX-B1, UX-B2, UX-B3 done; UX-B4 next. Shell uses .app.rail-shell; mobile override must stay .app.rail-shell-qualified. 8 decorative shell hex values documented in handoffs/UX-B3.md.",
   "ok": true
 }
