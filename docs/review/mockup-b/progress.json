@@ -16,102 +16,239 @@
   ],
   "created": "2026-12-22",
   "updated": "2026-12-22",
-  "overallStatus": "not-started",
-  "current": "UX-B1",
+  "overallStatus": "in-progress",
+  "current": "UX-B2",
   "handoffDir": "handoffs",
-  "executionOrder": ["UX-B1", "UX-B2", "UX-B3", "UX-B4", "UX-B5", "UX-B6"],
+  "executionOrder": [
+    "UX-B1",
+    "UX-B2",
+    "UX-B3",
+    "UX-B4",
+    "UX-B5",
+    "UX-B6"
+  ],
   "gateSemantics": {
-    "values": ["not-run", "pass", "fail", "skipped"],
+    "values": [
+      "not-run",
+      "pass",
+      "fail",
+      "skipped"
+    ],
     "rule": "Only 'pass' satisfies a card acceptance gate or final acceptance. 'skipped' is recorded for transparency only and never counts as acceptance; if a gate cannot be executed the card stays open/blocked, not done. G10 requires explicit owner visual approval (approver, date, light+dark, desktop+mobile recorded in evidence)."
   },
   "cards": [
     {
       "id": "UX-B1",
       "title": "Design tokens + Vazirmatn font",
-      "status": "todo",
+      "status": "done",
       "dependsOn": [],
       "handoff": "handoffs/UX-B1.md",
       "commitMessage": "UX-B1: bundle Vazirmatn font and mockup-B design tokens",
       "commitSha": null,
-      "acceptanceGates": ["G1", "G2"],
-      "notes": ""
+      "acceptanceGates": [
+        "G1",
+        "G2"
+      ],
+      "notes": "Font + tokens + index.html bootstrap committed; G1/G2 pass."
     },
     {
       "id": "UX-B2",
       "title": "Shell: rail navigation, topbar, ribbon, theme toggle",
       "status": "todo",
-      "dependsOn": ["UX-B1"],
+      "dependsOn": [
+        "UX-B1"
+      ],
       "handoff": "handoffs/UX-B2.md",
       "commitMessage": "UX-B2: grouped navy rail navigation, topbar and settlement-chain ribbon",
       "commitSha": null,
-      "acceptanceGates": ["G1", "G2", "G3-smoke"],
+      "acceptanceGates": [
+        "G1",
+        "G2",
+        "G3-smoke"
+      ],
       "notes": ""
     },
     {
       "id": "UX-B3",
       "title": "Component re-skin (panels, tables, forms, customers, dossier, dashboard, customer app)",
       "status": "todo",
-      "dependsOn": ["UX-B2"],
+      "dependsOn": [
+        "UX-B2"
+      ],
       "handoff": "handoffs/UX-B3.md",
       "commitMessage": "UX-B3: re-skin panels, tables, forms and customer screens with mockup-B tokens",
       "commitSha": null,
-      "acceptanceGates": ["G1", "G11"],
+      "acceptanceGates": [
+        "G1",
+        "G11"
+      ],
       "notes": ""
     },
     {
       "id": "UX-B4",
       "title": "E2E infrastructure (harness, fixtures, controls crawler, manifest, runner)",
       "status": "todo",
-      "dependsOn": ["UX-B3"],
+      "dependsOn": [
+        "UX-B3"
+      ],
       "handoff": "handoffs/UX-B4.md",
       "commitMessage": "UX-B4: add fixture-driven E2E harness and control manifest checker",
       "commitSha": null,
-      "acceptanceGates": ["G4-harness"],
+      "acceptanceGates": [
+        "G4-harness"
+      ],
       "notes": ""
     },
     {
       "id": "UX-B5",
       "title": "E2E scenario suites 01..13 and complete control manifest",
       "status": "todo",
-      "dependsOn": ["UX-B4"],
+      "dependsOn": [
+        "UX-B4"
+      ],
       "handoff": "handoffs/UX-B5.md",
       "commitMessage": "UX-B5: E2E scenario suites for every screen and role",
       "commitSha": null,
-      "acceptanceGates": ["G4", "G9", "G12"],
+      "acceptanceGates": [
+        "G4",
+        "G9",
+        "G12"
+      ],
       "notes": ""
     },
     {
       "id": "UX-B6",
       "title": "Real-panel smoke + full regression gate + final verification",
       "status": "todo",
-      "dependsOn": ["UX-B5"],
+      "dependsOn": [
+        "UX-B5"
+      ],
       "handoff": "handoffs/UX-B6.md",
       "commitMessage": "UX-B6: verify redesign against real panel and full regression gate",
       "commitSha": null,
-      "acceptanceGates": ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G10", "G12"],
+      "acceptanceGates": [
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G10",
+        "G12"
+      ],
       "notes": ""
     }
   ],
   "gates": {
-    "G1": { "name": "web build", "command": "cd web && npm ci && npm run build", "status": "not-run", "evidence": "" },
-    "G2": { "name": "Vazirmatn loads offline in built app", "command": "browser/Playwright: document.fonts.check('14px Vazirmatn') === true and body font-family starts with Vazirmatn on web/dist", "status": "not-run", "evidence": "" },
-    "G3": { "name": "all 19 tests/ui-*.cjs pass unmodified", "command": "per tests/README.md fixture setup: NODE_PATH=… CHROMIUM_PATH=… node tests/ui-<name>.cjs", "status": "not-run", "evidence": "" },
-    "G3-smoke": { "name": "shell smoke subset of existing UI tests (ui-receive, ui-panel-approval, ui-manager-dashboard, ui-timing-cases, ui-customers)", "command": "node tests/ui-<name>.cjs (5 files, per tests/README.md)", "status": "not-run", "evidence": "" },
-    "G4": { "name": "fixture E2E suite passes", "command": "NODE_PATH=… CHROMIUM_PATH=… node tests/e2e/run-all.cjs", "status": "not-run", "evidence": "" },
-    "G4-harness": { "name": "harness smoke: runner starts static server + a skeleton scenario passes; checkManifest rejects an empty manifest", "command": "node tests/e2e/run-all.cjs", "status": "not-run", "evidence": "" },
-    "G5": { "name": "real-panel smoke 14-real-panel.cjs passes", "command": "GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<port> node tests/e2e/run-all.cjs", "status": "not-run", "evidence": "" },
-    "G6": { "name": "server untouched (build clean)", "command": "dotnet build server/GoldSettle.csproj --nologo", "status": "not-run", "evidence": "" },
-    "G7": { "name": "backend test suite: no new failures vs baseline", "command": "dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj", "status": "not-run", "evidence": "" },
-    "G8": { "name": "graphify fresh + check OK", "command": "git add <intended files> && python scripts/code_graph.py && python scripts/code_graph.py --check", "status": "not-run", "evidence": "" },
-    "G9": { "name": "UI control coverage 100% (every rendered control matched in manifest and exercised by a test; no stale entries)", "command": "node tests/e2e/run-all.cjs → report line 'ui-control coverage: C/C (100%)'", "status": "not-run", "evidence": "" },
-    "G10": { "name": "explicit owner visual approval of the redesigned app", "command": "owner reviews the app in light+dark and desktop+mobile and explicitly approves; record approver, date, scope in evidence. Required: a skipped/failed G10 never counts as final acceptance.", "status": "not-run", "evidence": "" },
-    "G11": { "name": "no old palette hex colours left in web/src/style.css outside token blocks", "command": "grep -nE \"#[0-9a-fA-F]{3,8}\\b\" web/src/style.css", "status": "not-run", "evidence": "" },
-    "G12": { "name": "business scenario coverage 100% (all 42 scenarios BS-01..BS-42 of plan §3.4 exercised and passing)", "command": "node tests/e2e/run-all.cjs → report line 'business-scenario coverage: 42/42 (100%)'", "status": "not-run", "evidence": "" }
+    "G1": {
+      "name": "web build",
+      "command": "cd web && npm ci && npm run build",
+      "status": "pass",
+      "evidence": "cd web && npm ci && npm run build -> exit 0; dist/assets/vazirmatn-var-BeciDpKm.woff2 exists; dist/assets/index-DGCbzAlu.css references it"
+    },
+    "G2": {
+      "name": "Vazirmatn loads offline in built app",
+      "command": "browser/Playwright: document.fonts.check('14px Vazirmatn') === true and body font-family starts with Vazirmatn on web/dist",
+      "status": "pass",
+      "evidence": "Playwright/Chrome on web/dist: document.fonts.check('14px Vazirmatn')===true; body font-family starts with Vazirmatn; prefers-color-scheme dark gives rgb(15,19,26); data-theme dark/light override; no pageerrors"
+    },
+    "G3": {
+      "name": "all 19 tests/ui-*.cjs pass unmodified",
+      "command": "per tests/README.md fixture setup: NODE_PATH=… CHROMIUM_PATH=… node tests/ui-<name>.cjs",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G3-smoke": {
+      "name": "shell smoke subset of existing UI tests (ui-receive, ui-panel-approval, ui-manager-dashboard, ui-timing-cases, ui-customers)",
+      "command": "node tests/ui-<name>.cjs (5 files, per tests/README.md)",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G4": {
+      "name": "fixture E2E suite passes",
+      "command": "NODE_PATH=… CHROMIUM_PATH=… node tests/e2e/run-all.cjs",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G4-harness": {
+      "name": "harness smoke: runner starts static server + a skeleton scenario passes; checkManifest rejects an empty manifest",
+      "command": "node tests/e2e/run-all.cjs",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G5": {
+      "name": "real-panel smoke 14-real-panel.cjs passes",
+      "command": "GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<port> node tests/e2e/run-all.cjs",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G6": {
+      "name": "server untouched (build clean)",
+      "command": "dotnet build server/GoldSettle.csproj --nologo",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G7": {
+      "name": "backend test suite: no new failures vs baseline",
+      "command": "dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G8": {
+      "name": "graphify fresh + check OK",
+      "command": "git add <intended files> && python scripts/code_graph.py && python scripts/code_graph.py --check",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G9": {
+      "name": "UI control coverage 100% (every rendered control matched in manifest and exercised by a test; no stale entries)",
+      "command": "node tests/e2e/run-all.cjs → report line 'ui-control coverage: C/C (100%)'",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G10": {
+      "name": "explicit owner visual approval of the redesigned app",
+      "command": "owner reviews the app in light+dark and desktop+mobile and explicitly approves; record approver, date, scope in evidence. Required: a skipped/failed G10 never counts as final acceptance.",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G11": {
+      "name": "no old palette hex colours left in web/src/style.css outside token blocks",
+      "command": "grep -nE \"#[0-9a-fA-F]{3,8}\\b\" web/src/style.css",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "G12": {
+      "name": "business scenario coverage 100% (all 42 scenarios BS-01..BS-42 of plan §3.4 exercised and passing)",
+      "command": "node tests/e2e/run-all.cjs → report line 'business-scenario coverage: 42/42 (100%)'",
+      "status": "not-run",
+      "evidence": ""
+    }
   },
   "coverage": {
-    "uiControls": { "gate": "G9", "external": "UI control coverage: every rendered interactive control matched in tests/e2e/manifest.cjs and exercised by a test", "manifestTotal": 0, "matched": 0, "exercised": 0, "percent": 0, "status": "not-run" },
-    "businessScenarios": { "gate": "G12", "external": "Business scenario coverage: every catalogue scenario BS-01..BS-42 in plan §3.4 exercised and passing", "catalog": "docs/review/2026-12-22-mockup-b-redesign-e2e-sonnet-plan.md#34-business-scenario-catalogue-g12--42-scenarios", "planned": 42, "passed": 0, "percent": 0, "perFile": {}, "status": "not-run" }
+    "uiControls": {
+      "gate": "G9",
+      "external": "UI control coverage: every rendered interactive control matched in tests/e2e/manifest.cjs and exercised by a test",
+      "manifestTotal": 0,
+      "matched": 0,
+      "exercised": 0,
+      "percent": 0,
+      "status": "not-run"
+    },
+    "businessScenarios": {
+      "gate": "G12",
+      "external": "Business scenario coverage: every catalogue scenario BS-01..BS-42 in plan §3.4 exercised and passing",
+      "catalog": "docs/review/2026-12-22-mockup-b-redesign-e2e-sonnet-plan.md#34-business-scenario-catalogue-g12--42-scenarios",
+      "planned": 42,
+      "passed": 0,
+      "percent": 0,
+      "perFile": {},
+      "status": "not-run"
+    }
   },
   "blockers": [],
-  "notes": "Implementation has NOT started. Planning artifacts are committed at planningCommit. Do not edit web/, server/, or tests/ until the kickoff prompt is used."
+  "notes": "UX-B1 done; UX-B2 next. Tokens and Vazirmatn bundled in web/.",
+  "ok": true
 }
