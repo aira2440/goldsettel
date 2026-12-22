@@ -12,6 +12,7 @@ const { chromium } = require('playwright');
     await page.goto(panel);
     await page.getByLabel('کلید دسترسی پنل').fill('a'.repeat(64));
     await page.getByRole('button', {name: 'ورود', exact: true}).click();
+    await page.locator('.nav-burger').click();
     await page.getByRole('button', {name: 'مدیریت مشتریان', exact: true}).click();
     await page.getByLabel('کد پیگیری', {exact: true}).fill('00123456789012345678');
     await page.getByLabel('گروه', {exact: true}).fill('گروه مصنوعی یکتا');

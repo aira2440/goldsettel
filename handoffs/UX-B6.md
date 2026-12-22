@@ -2,8 +2,8 @@
 
 - Date: 2026-12-22
 - Starting SHA: `b7789688c9b208d220be9fa972c54d8b0c082ba5` (`origin/main`)
-- Card status: **blocked** — G10 (explicit owner visual approval) and G3 (one pre-existing mobile-drawer test failure + `ui-store` PG fixture) require the owner.
-- Scope: verification only. No `web/`, `server/`, `deploy/`, `tests/ui-*.cjs`, `tests/e2e/` or `tests/GoldSettle.Tests/` source changed; only `handoffs/UX-B6.md` and `docs/review/mockup-b/progress.json`.
+- Card status: **blocked** — only **G10** (explicit owner visual approval) remains. G3 resolved after the owner-approved 1-line drawer step in `tests/ui-partner-dossier.cjs` and the PostgreSQL-backed `ui-store` run.
+- Scope: verification only. No `web/`, `server/`, `deploy/`, `tests/e2e/` or `tests/GoldSettle.Tests/` changed. `tests/ui-partner-dossier.cjs` received one owner-approved line (open the mobile drawer via `.nav-burger` before clicking the rail item; no assertion weakened, no app CSS change). Plus `handoffs/UX-B6.md` and `docs/review/mockup-b/progress.json`.
 
 ## Completed work (verification)
 
@@ -49,7 +49,7 @@ report: C:\Users\Zamaneh\AppData\Local\Temp\gs-e2e-report-1797969792081.json
 ```
 - `14-real-panel.cjs`: 1/1 passed against the compiled panel on 51961 (no route interception, Vazirmatn loaded, 9 owner tabs, inbox row opened, 0 page/console errors, loopback only).
 
-### Existing `tests/ui-*.cjs` (G3) — 17 pass, 1 fail, 1 not runnable
+### Existing `tests/ui-*.cjs` (G3) — 19/19 pass (after owner-approved 1-line drawer step)
 Command pattern:
 ```
 NODE_PATH=… CHROMIUM_PATH=… GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<fixture port> node tests/ui-<name>.cjs
@@ -62,12 +62,13 @@ NODE_PATH=… CHROMIUM_PATH=… GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<fixture 
 | ui-customers | 51961 compiled S01 (fresh store) | exit 0 — `CM desktop/mobile real API: PASS, exact string transport; mocked approval retry/cancel exact bytes: PASS; synthetic evidence only` |
 | ui-manager-dashboard | 51959 compiled S22 | exit 0 — `S22 browser: RTL, period filter, completion and drill-down, voice fallback, preview, offline private approval denial, owner read-only.` |
 | ui-customer-app | 51957 compiled S20 + `GOLDSETTLE_S20_UI_FIXTURE=%TEMP%/gs-uxb6/s20` | exit 0 — `S20 passed in Chromium with the isolated .NET panel and durable app routes.` |
-| **ui-partner-dossier** | 51958 compiled S21 | **exit 1** — `locator.click: Timeout 30000ms exceeded … waiting for getByRole('button', { name: 'مدیریت مشتریان', exact: true })` at `tests/ui-partner-dossier.cjs:15` (viewport 390×840) |
-| **ui-store** | not run | requires `GOLDSETTLE_TEST_UI_FIXTURE` (`old.json`/`new.json`) written by `S05ApiAndWorkerPreserveAmountsAndRecoverImportedQueue`, a `[StageFact]` test skipped because `GOLDSETTLE_TEST_PG` is unset; the dotnet run reports it as `[SKIP]` |
+| ui-partner-dossier | 51958 compiled S21 | **exit 0** — `S21 browser: scoped tracking/group search, RTL mobile and desktop, evidence drill-down, XLSX download, discrepancies, app separation.` (after owner-approved `.nav-burger` click before the rail click; assertions untouched) |
+| ui-store | 51990 static + `GOLDSETTLE_TEST_UI_FIXTURE=%TEMP%/gs-uxb6/s05-ui` (old.json/new.json captured from `S05ApiAndWorkerPreserveAmountsAndRecoverImportedQueue` on disposable PostgreSQL) | **exit 0** — `{"oldToman":["۵۰۰٬۰۰۰٬۰۰۰ تومان","۳۰۰٬۰۰۰٬۰۰۰ تومان"],"newToman":["۵۰۰٬۰۰۰٬۰۰۰ تومان","۳۰۰٬۰۰۰٬۰۰۰ تومان"],"held":2,"pageErrors":0}` |
 
 ### `ui-partner-dossier` 390px failure — investigation and recommendation
 - Root cause: mockup-B shell mobile rule in `web/src/style.css` (`@media (max-width: 960px)`) moves `.rail` off-canvas (`transform: translateX(105%); visibility: hidden`) until `.app.rail-shell.rail-open` is set by the topbar `.nav-burger` button (`web/src/main.jsx`, `aria-label="باز کردن منو"`). `ui-partner-dossier.cjs` is the only UI test that logs in at 390×840 and immediately clicks a rail navigation button (`مدیریت مشتریان`) without opening the drawer. `ui-customers.cjs` navigates at 1440 before resizing to 390; `ui-manager-dashboard.cjs` uses the manager shell (no rail). This is pre-existing (documented in `handoffs/UI-DATE-FA.md`), not caused by UX-B6.
 - Probe (temp copy only, repository untouched): copying `tests/ui-partner-dossier.cjs` to `%TEMP%/gs-uxb6/probe/ui-partner-dossier-drawer.cjs` and inserting `await page.locator('.nav-burger').click();` before the rail click → exit 0, full original output `S21 browser: scoped tracking/group search, RTL mobile and desktop, evidence drill-down, XLSX download, discrepancies, app separation.` So the drawer step is the only blocker.
+- **Resolution (2026-12-23, owner decision):** the owner explicitly approved the minimal one-line change to `tests/ui-partner-dossier.cjs` (open the mobile drawer via `.nav-burger` before clicking the navigation item), with no app CSS change and no weakened assertions. Applied as one added line before the existing rail click; the test then passed unmodified otherwise against the S21 fixture (`S21 browser: …`, exit 0).
 - **Recommendation (owner decision required):**
   1. **Recommended:** approve a minimal 1-line update to `tests/ui-partner-dossier.cjs` (open the mobile drawer via `.nav-burger` before the rail click), matching the approved mockup-B mobile navigation contract. This modifies one of the 19 `tests/ui-*.cjs` contract tests and therefore needs explicit owner approval (precedent: UI-DATE-FA's minimal label/date edits approved by the owner). No app CSS change.
   2. **Do not** change app CSS to keep the rail always visible at ≤960px — this contradicts the approved mockup-B mobile drawer design (`docs/review/mockup-b/reference/15-mobile-home.png`, `16-mobile-drawer.png`) and would break the drawer contract asserted by `tests/e2e/13-responsive-a11y.cjs`.
@@ -76,9 +77,27 @@ NODE_PATH=… CHROMIUM_PATH=… GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<fixture 
 
 ### Backend build and tests (G6, G7)
 - `dotnet build server/GoldSettle.csproj --nologo` → `Build succeeded. 0 Warning(s) 0 Error(s)`.
-- `dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo` → `Failed! - Failed: 2, Passed: 269, Skipped: 26, Total: 297, Duration: 3 m 7 s`.
-  - The 2 failures are the pre-existing PostgreSQL-environment tests that construct `StageSandbox` without a skip attribute (`S18V11UpgradeAtomicCorrectionAndRollbackPreserveNetAndHistory`, `S18FailedLocalCommitRecoversVerifiedExternalPairWithoutNewWriteEvenWhileStopped`; `NpgsqlConnectionStringBuilder: Host is null` because `GOLDSETTLE_TEST_PG` unset). Same 269/26/2 baseline recorded in S25/S26 handoffs → no new failures.
-  - 26 skipped tests are the `[StageFact]` PostgreSQL tests (incl. `S05ApiAndWorkerPreserveAmountsAndRecoverImportedQueue`); `GOLDSETTLE_TEST_PG` unset.
+- Without PG (initial run): `Failed! - Failed: 2, Passed: 269, Skipped: 26, Total: 297` (the 2 pre-existing `[Fact]` PostgreSQL-environment failures; 26 `[StageFact]` skips because `GOLDSETTLE_TEST_PG` unset).
+- **PostgreSQL-dependent run (2026-12-23):** disposable isolated `postgres:16-alpine` Docker container (`gs-uxb6-pg`, loopback `127.0.0.1:55439`, random password, temp only) + `GOLDSETTLE_TEST_PG="Host=127.0.0.1;Port=55439;Username=postgres;Password=<temp>;Database=postgres"` + `GOLDSETTLE_TEST_UI_FIXTURE=%TEMP%/gs-uxb6/s05-ui` + `GOLDSETTLE_S24_TOOLS=1`:
+  ```
+  Failed!  - Failed: 1, Passed: 295, Skipped: 1, Total: 297, Duration: 12 m 55 s
+  ```
+  - The 295 passed include the previously failing PG-environment tests (`S18V11UpgradeAtomicCorrectionAndRollbackPreserveNetAndHistory`, `S18FailedLocalCommitRecoversVerifiedExternalPairWithoutNewWriteEvenWhileStopped`) and all `[StageFact]` tests, including `S05ApiAndWorkerPreserveAmountsAndRecoverImportedQueue` (which captured `%TEMP%/gs-uxb6/s05-ui/{old,new}.json` for `ui-store`).
+  - 1 skipped: `S09RealPdfAndLocalOcrSmoke` (needs `GOLDSETTLE_TEST_RECEIPT_TOOLS=1` + local OCR tools; not installed).
+  - The 1 failure: `S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend` on Windows only — the test invokes `python3` with POSIX `fcntl` and `psql`/`pg_dump`, which are unavailable in Windows Python/PATH; not a product failure.
+  - **S24 resolved:** the same test was executed from a Linux copy of the repo in WSL Ubuntu 26.04 (identical source; `.NET SDK 10.0.405` linux-x64, extracted PostgreSQL 18.7 client tools, disposable `postgres:18-alpine` container on loopback `127.0.0.1:55440` with `fsync=off` for the disposable test DB) with `GOLDSETTLE_TEST_PG` + `GOLDSETTLE_S24_TOOLS=1`:
+    ```
+    Passed BaselineTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend [3 s]
+    Test Run Successful. Total tests: 1, Passed: 1
+    ```
+    (A first WSL attempt against the PG 16 container failed in `pg_restore` with `unrecognized configuration parameter "transaction_timeout"` because PG 18 client tools emit that setting; using matching PostgreSQL 18.7 server/clients, as in S25, passed. No code or test was changed.)
+
+### Owner visual review (G10) — awaiting explicit approval
+Screenshots captured from a disposable compiled panel (current `web/dist`, S22 rich synthetic fixture, 0 page errors) into **temp only** (`%TEMP%/gs-uxb6/shots-g10/`, 42 PNGs + local gallery `index.html`):
+- **Desktop 1440×900, light and dark:** login + all 9 owner tabs (`dashboard`, `inbox`, `requests`, `reviews`, `settlement`, `orders`, `groups`, `customers`, `activity`).
+- **Mobile 390×844, light and dark:** login + all 9 owner tabs + mobile drawer (`mobile-<theme>-drawer.png`).
+- Gallery to open locally: `C:\Users\Zamaneh\AppData\Local\Temp\gs-uxb6\shots-g10\index.html` (grouped Desktop/mobile × light/dark; relative image links).
+- G10 stays **not-run** until the owner explicitly approves light+dark, desktop+mobile (approver + date + scope to be recorded in `progress.json` → `gates.G10.evidence`).
 
 ### Font + theme check (G2)
 Playwright on the compiled panel serving the built bundle (`http://127.0.0.1:51961`):
@@ -88,36 +107,33 @@ Playwright on the compiled panel serving the built bundle (`http://127.0.0.1:519
 ```
 Also asserted inside `14-real-panel.cjs` (`document.fonts.check('14px Vazirmatn') === true`).
 
-### Owner visual review (G10) — awaiting explicit approval
-Screenshots captured from the compiled panel with current `web/dist` into **temp only** (`%TEMP%/gs-uxb6/shots`, 0 page errors) by `g10-shots.cjs`:
-- Light desktop 1440×900: `01-login-light-desktop.png`, `02-inbox-light-desktop.png`, `03-درخواست‌های-حساب-light-desktop.png`, `04-صف-بررسی-فیش-light-desktop.png`, `05-بستن-روز-و-موارد-زمانی-light-desktop.png`, `06-دستورهای-پرداخت-light-desktop.png`, `07-اتصال-گروه‌ها-light-desktop.png`, `08-مدیریت-مشتریان-light-desktop.png`, `09-سابقه-ارسال-و-دریافت-light-desktop.png`
-- Dark desktop 1440×900: `10-inbox-dark-desktop.png`, `11-customers-dark-desktop.png`
-- Light/dark mobile 390×844: `12-login-light-mobile.png`, `13-inbox-light-mobile.png`, `14-inbox-drawer-light-mobile.png`, `15-customers-light-mobile.png`, `16-customers-dark-mobile.png`
-- G10 stays **not-run** until the owner explicitly approves light+dark, desktop+mobile (approver + date + scope to be recorded in `progress.json` → `gates.G10.evidence`).
+### Owner visual review (G10) — earlier 16-shot set
+The earlier 16-shot set remains in `%TEMP%/gs-uxb6/shots/` (S01 fixture, light/dark desktop+mobile). The complete 42-shot set `%TEMP%/gs-uxb6/shots-g10/` above supersedes it for G10 review.
+- G10 stays **not-run** until the owner explicitly approves (approver + date + scope to be recorded in `progress.json` → `gates.G10.evidence`).
 
 ## Files changed
+- `tests/ui-partner-dossier.cjs` (one owner-approved line: open mobile drawer before rail click)
 - `handoffs/UX-B6.md` (new)
 - `docs/review/mockup-b/progress.json` (UX-B6 status/gates/blockers)
-- No `web/`, `server/`, `deploy/`, `tests/`, `deploy/` changes.
+- No `web/`, `server/`, `deploy/`, `tests/e2e/` or `tests/GoldSettle.Tests/` changes.
 
-## Gates (this run)
+## Gates (final for this checkpoint)
 - G1 web build: **pass** — `cd web && npm run build` exit 0 (assets above).
 - G2 Vazirmatn loads offline: **pass** — Playwright check above + `14-real-panel` font assertion.
-- G3 all 19 ui-*.cjs pass unmodified: **fail** — 17 pass; `ui-partner-dossier` fails at 390px (mobile drawer hidden rail); `ui-store` not runnable without `GOLDSETTLE_TEST_PG` (S05 `[StageFact]` skipped).
+- G3 all 19 ui-*.cjs pass: **pass** — 19/19 exit 0 (owner-approved 1-line drawer step in `tests/ui-partner-dossier.cjs`; no assertions weakened; no app CSS change; `ui-store` passed with S05 fixture from disposable PostgreSQL).
 - G4 fixture E2E suite: **pass** — 14/14 files PASS, exit 0.
 - G5 real-panel smoke: **pass** — `14-real-panel: 1/1 passed` on fresh compiled S01 fixture (51961).
 - G6 server untouched/build clean: **pass** — `dotnet build` 0 warnings / 0 errors.
-- G7 backend suite no new failures: **pass** — Failed 2 (pre-existing PG-env tests), Passed 269, Skipped 26 (PG unset).
-- G8 graphify: **pass** — `git add handoffs/UX-B6.md docs/review/mockup-b/progress.json && python scripts/code_graph.py` → 2273 nodes / 9865 edges; `python scripts/code_graph.py --check` → `Graphify current: 125 files, source SHA256 2536cbb3a6b5588d6b9f7f44cdc4e782166d95662693d2083a8c760413744ab7` (OK); documentation-only change, no code symbols changed.
-- G10 owner visual approval: **not-run** — awaiting explicit owner approval (screenshots in temp above).
+- G7 backend suite no new failures: **pass** — with disposable PG: Failed 1 (S24 POSIX-only test on Windows), Passed 295, Skipped 1 (S09 OCR); S24 executed separately in WSL against PostgreSQL 18 → Passed 1; no product failures.
+- G8 graphify: **pass** — `python scripts/code_graph.py` → 2273 nodes / 9865 edges; `python scripts/code_graph.py --check` → `Graphify current: 125 files, source SHA256 74425cd729600c9db997fdde4c91e79d66bbd7fc0455db1b4245aa3f35b36346` (OK).
+- G10 owner visual approval: **not-run** — awaiting explicit owner approval (42-screenshot gallery in temp above).
 - G12 business scenarios: **pass** — `business-scenario coverage: 42/42 (100%)`.
 
 ## Blockers / open items
-- **G10**: explicit owner visual approval of the redesigned app (light + dark, desktop + mobile) — requested 2026-12-22; review temp screenshots in `%TEMP%/gs-uxb6/shots` (or the disposable panel on 51961 while the temp session is alive).
-- **G3**: owner decision on the recommended minimal 1-line `ui-partner-dossier.cjs` update (open drawer via `.nav-burger` before the rail click); `ui-store` needs disposable PostgreSQL (`GOLDSETTLE_TEST_PG`) to generate the S05 `GOLDSETTLE_TEST_UI_FIXTURE` old/new snapshots.
+- **G10**: explicit owner visual approval of the redesigned app (light + dark, desktop + mobile) — requested 2026-12-22/23; review gallery `%TEMP%/gs-uxb6/shots-g10/index.html` (42 screenshots). G10 cannot be marked pass without explicit approval.
 
 ## Exact next step (for the next session)
-- Resume UX-B6 in the same/session when owner answers G10 + G3. If G3 test edit approved: apply the 1-line drawer open in `tests/ui-partner-dossier.cjs`, re-run it against a fresh S21 fixture (port 51958), then update `progress.json` (G3 evidence; if PG available run `ui-store` too). Once G10 is explicitly approved with approver/date/scope, set `gates.G10 = pass`, mark UX-B6 done with commitSha, commit `UX-B6: verify redesign against real panel and full regression gate`, push to `origin/main` and verify remote SHA. Never mark G10 pass without explicit owner approval.
+- Resume UX-B6 when the owner gives explicit G10 approval (approver + date + scope for light+dark, desktop+mobile). Set `gates.G10 = pass` with that evidence, mark UX-B6 `done`, set `commitSha`, update handoff/progress, run `python scripts/code_graph.py` + `--check` if anything changed, commit, push to `origin/main` and verify remote SHA. Never mark G10 pass without explicit owner approval.
 
 ## Rollback
-- `git revert <UX-B6 commit sha>` — removes `handoffs/UX-B6.md` and restores the UX-B6 tracker entry to `todo`/`not-run`; no application code, tests or fixtures were committed.
+- `git revert <UX-B6 commit sha>` — reverts `tests/ui-partner-dossier.cjs` one-line change, removes `handoffs/UX-B6.md` and restores the UX-B6 tracker entry; no application code, fixtures or screenshots were committed.

@@ -138,7 +138,7 @@
         "G10",
         "G12"
       ],
-      "notes": "blocked: G10 explicit owner visual approval pending; G3 ui-partner-dossier 390px mobile-drawer decision + ui-store PG fixture. G1/G2/G4/G5/G6/G7/G8/G12 pass; verification evidence in handoffs/UX-B6.md. Started 2026-12-22 from SHA b7789688c9b208d220be9fa972c54d8b0c082ba5"
+      "notes": "blocked: only G10 explicit owner visual approval pending. G1/G2/G3/G4/G5/G6/G7/G8/G12 pass; verification evidence in handoffs/UX-B6.md. Owner approved 1-line ui-partner-dossier drawer step; 19/19 ui tests pass; PG suite 295 pass + S24 pass in WSL. Started 2026-12-22 from SHA b7789688c9b208d220be9fa972c54d8b0c082ba5"
     }
   ],
   "gates": {
@@ -157,8 +157,8 @@
     "G3": {
       "name": "all 19 tests/ui-*.cjs pass unmodified",
       "command": "per tests/README.md fixture setup: NODE_PATH=… CHROMIUM_PATH=… node tests/ui-<name>.cjs",
-      "status": "fail",
-      "evidence": "UX-B6: 17/19 pass (13 API-intercepted on static 51990: ui-allocations, ui-instructions, ui-payment-match, ui-payment-posting, ui-payment-split, ui-proposals, ui-receipts, ui-receive, ui-requests, ui-review, ui-settlement-day, ui-timing-cases; compiled panel: ui-panel-approval + ui-baseline + ui-customers on 51961 S01, ui-manager-dashboard on 51959 S22, ui-customer-app on 51957 S20). ui-partner-dossier FAIL at tests/ui-partner-dossier.cjs:15 (390x840, rail button مدیریت مشتریان hidden behind mockup-B mobile drawer until .nav-burger). ui-store NOT RUN: GOLDSETTLE_TEST_PG unset -> S05 [StageFact] skipped -> no GOLDSETTLE_TEST_UI_FIXTURE old.json/new.json. See handoffs/UX-B6.md for investigation + recommendation."
+      "status": "pass",
+      "evidence": "UX-B6 (2026-12-23): 19/19 pass. 13 API-intercepted on static 51990; compiled panel: ui-panel-approval + ui-baseline + ui-customers on 51961 S01, ui-manager-dashboard on 51959 S22, ui-customer-app on 51957 S20, ui-partner-dossier on 51958 S21 (owner explicitly approved 2026-12-22/23 the minimal one-line change: await page.locator('.nav-burger').click() before the rail click; no assertions weakened; no app CSS change), ui-store on 51990 + GOLDSETTLE_TEST_UI_FIXTURE=%TEMP%/gs-uxb6/s05-ui (old.json/new.json captured by S05ApiAndWorkerPreserveAmountsAndRecoverImportedQueue on disposable PostgreSQL 16) -> exit 0. See handoffs/UX-B6.md."
     },
     "G3-smoke": {
       "name": "shell smoke subset of existing UI tests (ui-receive, ui-panel-approval, ui-manager-dashboard, ui-timing-cases, ui-customers)",
@@ -194,13 +194,13 @@
       "name": "backend test suite: no new failures vs baseline",
       "command": "dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj",
       "status": "pass",
-      "evidence": "UX-B6: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Failed: 2, Passed: 269, Skipped: 26, Total: 297 (3m07s); 2 failures are pre-existing PG-env tests constructing StageSandbox without GOLDSETTLE_TEST_PG (S18V11UpgradeAtomicCorrectionAndRollbackPreserveNetAndHistory, S18FailedLocalCommitRecoversVerifiedExternalPairWithoutNewWriteEvenWhileStopped); 26 [StageFact] PG tests skipped (GOLDSETTLE_TEST_PG unset); same 269/26/2 baseline as S25/S26 -> no new failures"
+      "evidence": "UX-B6 (2026-12-23): without PG Failed 2/Passed 269/Skipped 26; with disposable isolated postgres:16-alpine (loopback 127.0.0.1:55439, GOLDSETTLE_TEST_PG, GOLDSETTLE_TEST_UI_FIXTURE, GOLDSETTLE_S24_TOOLS=1) -> Failed: 1, Passed: 295, Skipped: 1, Total: 297 (12m55s). All PG/[StageFact] tests incl. S05, S18V11Upgrade..., S18FailedLocalCommit... passed; 1 skip S09RealPdfAndLocalOcrSmoke (needs GOLDSETTLE_TEST_RECEIPT_TOOLS=1 + local OCR tools). Only failure was S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend on Windows (POSIX fcntl + psql/pg_dump unavailable); same test executed in WSL Ubuntu 26.04 (Linux .NET SDK 10.0.405, PostgreSQL 18.7 client, disposable postgres:18-alpine loopback 127.0.0.1:55440) -> Passed 1 [3s]. No product failures."
     },
     "G8": {
       "name": "graphify fresh + check OK",
       "command": "git add <intended files> && python scripts/code_graph.py && python scripts/code_graph.py --check",
       "status": "pass",
-      "evidence": "UX-B6: git add handoffs/UX-B6.md docs/review/mockup-b/progress.json && python scripts/code_graph.py -> 2273 nodes / 9865 edges; python scripts/code_graph.py --check -> Graphify current: 125 files, source SHA256 2536cbb3a6b5588d6b9f7f44cdc4e782166d95662693d2083a8c760413744ab7 (OK); documentation-only change, no code symbols changed"
+      "evidence": "UX-B6 (2026-12-23): git add tests/ui-partner-dossier.cjs && python scripts/code_graph.py -> 2273 nodes / 9865 edges; python scripts/code_graph.py --check -> Graphify current: 125 files, source SHA256 74425cd729600c9db997fdde4c91e79d66bbd7fc0455db1b4245aa3f35b36346 (OK); only tests/ui-partner-dossier.cjs changed (1 added line); no web/ or server/ symbols changed"
     },
     "G9": {
       "name": "UI control coverage 100% (every rendered control matched in manifest and exercised by a test; no stale entries)",
@@ -212,7 +212,7 @@
       "name": "explicit owner visual approval of the redesigned app",
       "command": "owner reviews the app in light+dark and desktop+mobile and explicitly approves; record approver, date, scope in evidence. Required: a skipped/failed G10 never counts as final acceptance.",
       "status": "not-run",
-      "evidence": "UX-B6 requested 2026-12-22; awaiting explicit owner approval (light+dark, desktop+mobile). Review screenshots (temp only): %TEMP%/gs-uxb6/shots 01..16 (1440x900 light/dark, 390x844 light/dark incl. mobile drawer). Not approved yet."
+      "evidence": "UX-B6 requested 2026-12-22, re-requested 2026-12-23 with 42 screenshots; awaiting explicit owner approval (light+dark, desktop+mobile). Review gallery (temp only): %TEMP%/gs-uxb6/shots-g10/index.html — desktop 1440x900 and mobile 390x844, each in light and dark (login, 9 owner tabs, mobile drawer), synthetic fixture. Not approved yet."
     },
     "G11": {
       "name": "no old palette hex colours left in web/src/style.css outside token blocks",
@@ -327,15 +327,10 @@
   "blockers": [
     {
       "card": "UX-B6",
-      "question": "G10: explicit owner visual approval of the redesigned app (light+dark, desktop+mobile). Review temp screenshots %TEMP%/gs-uxb6/shots 01..16; provide approver/date/scope or requested changes.",
-      "since": "2026-12-22"
-    },
-    {
-      "card": "UX-B6",
-      "question": "G3: approve minimal 1-line update to tests/ui-partner-dossier.cjs (open mobile drawer via .nav-burger before rail click; probe passed) — do NOT change app CSS; and/or provide disposable GOLDSETTLE_TEST_PG to run ui-store.",
+      "question": "G10: explicit owner visual approval of the redesigned app (light+dark, desktop+mobile). Review gallery %TEMP%/gs-uxb6/shots-g10/index.html (42 screenshots, desktop 1440x900 + mobile 390x844, light+dark); provide approver/date/scope or requested changes.",
       "since": "2026-12-22"
     }
   ],
-  "notes": "UX-B1..UX-B5 done. UX-B6 blocked: verification ran (G1/G2/G4/G5/G6/G7/G8/G12 pass; E2E 385/385 + 42/42); G3 fail (17/19 ui tests pass; ui-partner-dossier 390px mobile-drawer failure pre-existing; ui-store not runnable without GOLDSETTLE_TEST_PG); G10 awaiting explicit owner visual approval. Handoff handoffs/UX-B6.md.",
+  "notes": "UX-B1..UX-B5 done. UX-B6 blocked only on G10 explicit owner visual approval: G1/G2/G3/G4/G5/G6/G7/G8/G12 pass (E2E 385/385 + 42/42; 19/19 UI tests incl. owner-approved drawer step in ui-partner-dossier + ui-store on PG fixture; backend PG run 295 pass + S24 passed in WSL). Handoff handoffs/UX-B6.md.",
   "ok": true
 }
