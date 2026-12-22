@@ -2,7 +2,7 @@
 
 - Date: 2026-12-22
 - Starting SHA: e14723fd9404cced655c5aad78fbbda52a435bc5
-- Commit: `<UI-DATE-FA commit sha>` — `UI-DATE-FA: show all UI dates in Persian with Gregorian ISO API values`
+- Commit: `adea1015a3e3b180b57b0c47b1da22608e85280e` — `UI-DATE-FA: show all UI dates in Persian with Gregorian ISO API values`
 - Status: done
 
 ## Completed work
