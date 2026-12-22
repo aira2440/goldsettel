@@ -2,7 +2,7 @@
 
 - Date: 2026-12-22
 - Starting SHA: 425357dac37ab29160dea8dda2b37f12633966c8
-- Commit: 425357d+ (see follow-up tracker update for exact SHA) — `UX-B1: bundle Vazirmatn font and mockup-B design tokens`
+- Commit: d40b9dc808a63843b8d98e8642a0107f11c853be — `UX-B1: bundle Vazirmatn font and mockup-B design tokens`
 - Status: done
 
 ## Completed work

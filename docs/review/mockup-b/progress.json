@@ -44,7 +44,7 @@
       "dependsOn": [],
       "handoff": "handoffs/UX-B1.md",
       "commitMessage": "UX-B1: bundle Vazirmatn font and mockup-B design tokens",
-      "commitSha": null,
+      "commitSha": "d40b9dc808a63843b8d98e8642a0107f11c853be",
       "acceptanceGates": [
         "G1",
         "G2"
