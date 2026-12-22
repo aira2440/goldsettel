@@ -93,7 +93,7 @@
       ],
       "handoff": "handoffs/UX-B4.md",
       "commitMessage": "UX-B4: add fixture-driven E2E harness and control manifest checker",
-      "commitSha": null,
+      "commitSha": "fae187a760173173776873ef67210846ff7d7e3d",
       "acceptanceGates": [
         "G4-harness"
       ],

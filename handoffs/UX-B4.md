@@ -2,7 +2,7 @@
 
 - Date: 2026-12-22
 - Starting SHA: 348f6cf28dfd8dfd86dd456c2774e14bd9c30e7f
-- Commit: `<UX-B4 commit sha>` — `UX-B4: add fixture-driven E2E harness and control manifest checker`
+- Commit: `fae187a760173173776873ef67210846ff7d7e3d` — `UX-B4: add fixture-driven E2E harness and control manifest checker`
 - Status: done
 
 ## Completed work
