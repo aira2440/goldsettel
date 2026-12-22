@@ -23,6 +23,7 @@ internal sealed record PilotSettings
     public Dictionary<string, string> ReceiveBanks { get; init; } = new(StringComparer.Ordinal);
     public ManagerPolicySettings ManagerPolicy { get; init; } = new();
     public SettlementDaySettings SettlementDays { get; init; } = new();
+    public ManagerReportSettings ManagerReports { get; init; } = new();
     public long[] SummaryRecipients { get; init; } = [];
     public bool MockPostingEnabled { get; init; }
     public PaymentMatchingSettings PaymentMatching { get; init; } = new();
@@ -193,6 +194,10 @@ internal sealed record PilotSettings
             customer != customer.Trim() || customer.Length > 128) ||
             AllocationCustomers.Distinct(StringComparer.Ordinal).Count() != AllocationCustomers.Length)
             throw new PilotException("کدهای مشتریان تخصیص در تنظیمات خصوصی معتبر نیستند.");
+        if (ManagerReports is null || (ManagerReports.Recipients ?? []).Any(id =>
+                (ManagerReports.Recipients ?? []).Count(value => value == id) != 1 || AppAccount.IsChannel(id) ||
+                !Staff.Any(account => account.TelegramId == id && account.Role is StaffRole.Owner or StaffRole.Manager)))
+            throw new PilotException("گیرندگان گزارش روزانهٔ مدیر باید کارکنان مجاز مالک یا مدیر بدون تکرار باشند.");
         if (ManagerPolicy is null || ManagerPolicy.PreviewSeconds is <= 0 ||
             ManagerPolicy.SnapshotMaxAgeSeconds is <= 0 ||
             ManagerPolicy.SnapshotTimeoutSeconds is <= 0 or > 4_294_967 || // Maximum bounded .NET timer interval, in seconds.

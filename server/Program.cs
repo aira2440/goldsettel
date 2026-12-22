@@ -295,6 +295,8 @@ app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, M
 var policyReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager, StaffRole.Operator, StaffRole.Accountant);
 app.MapGet("/api/dashboard", (string? customer, DateOnly? from, DateOnly? to, string? metric, int? page, int? pageSize,
     HttpContext context, Pilot pilot) => pilot.Dashboard(Actor(context), customer, from, to, metric, page ?? 1, pageSize ?? 25)).WithMetadata(policyReaders);
+app.MapGet("/api/manager-reports", (DateOnly? day, HttpContext context, Pilot pilot) =>
+    pilot.ManagerReportView(Actor(context), day)).WithMetadata(new PanelAccess(false, StaffRole.Owner, StaffRole.Manager));
 var commandAccess = new PanelAccess(false, StaffRole.Manager);
 app.MapPost("/api/policies/text-preview", (ManagerCommandInput input, HttpContext context, Pilot pilot) =>
     pilot.PreviewManagerText(Actor(context), input)).WithMetadata(commandAccess);

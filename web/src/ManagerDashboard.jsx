@@ -14,7 +14,13 @@ const time = value => value ? new Date(value).toLocaleString('fa-IR', {timeZone:
 const periods = {
   outstanding:'دستورهای باز',partial:'تکمیل جزئی',cancelled:'لغوشده‌ها',unknown_time:'زمان نامشخص',
   late:'خارج از مهلت',turnover:'گردش تأییدشده',non_payment:'عدم واریز در بررسی',exception:'استثناهای باز',
-  incomplete_pair:'جفت‌های ناتمام',delivery:'تحویل خلاصه',operator:'اقدام‌های بررسی اپراتور'
+  incomplete_pair:'جفت‌های ناتمام',delivery:'تحویل خلاصه',operator:'اقدام‌های بررسی اپراتور',
+  duplicate_suspected:'فیش‌های مشکوک به تکراری',overpayment_surplus:'مازاد پرداخت',overdue:'بدهی سررسیدگذشته'
+};
+const reportPeriods = {
+  due:'سررسید',settled:'تسویه',outstanding:'مانده',partial:'تکمیل جزئی',paid:'پرداخت تأییدشده',
+  non_payment:'عدم واریز',timing_open:'موارد زمانی باز',incomplete_pair:'جفت ناتمام',
+  delivery_failure:'تحویل ناموفق',cancelled:'لغو',unknown_due:'سررسید نامشخص',unknown_timing:'زمان نامشخص'
 };
 const states = {
   pending:'در انتظار',claimed:'پذیرفته شده',awaitingEvidence:'در انتظار مدرک',decided:'در انتظار بستن',
@@ -23,7 +29,9 @@ const states = {
   verified:'تأییدشده',successful:'موفق طبق فیش',retry:'در انتظار تلاش دوباره',
   pending_credited:'اعتباردهی در انتظار وصول بانک',corrected:'اصلاح‌شده',reported_unpaid:'گزارش عدم واریز',
   unavailable:'زمان مدرک نامشخص',unknown_due:'سررسید نامشخص',review:'نیاز به بررسی',applied:'اعمال شده',
-  assign:'ارجاع',claim:'پذیرش',release:'آزادسازی',save_field:'ثبت فیلد',submit:'ارسال برای تطبیق'
+  assign:'ارجاع',claim:'پذیرش',release:'آزادسازی',save_field:'ثبت فیلد',submit:'ارسال برای تطبیق',
+  duplicate_payment:'تکراری تأییدشده',duplicate_digest:'فایل تکراری',possible_duplicate:'احتمال تکراری',
+  approved:'تأییدشده',sent:'ارسال‌شده',queued:'در صف'
 };
 const policyNames = ['','توقف تخصیص','توقف ثبت','پرداخت‌کنندهٔ انحصاری','اولویت','حد صریح','تمدید',
   'توقف اضطراری','رفع توقف اضطراری'];
@@ -113,6 +121,7 @@ function PolicyCommands({headers,request,refresh}) {
 export default function ManagerDashboard({headers,request}) {
   const [filter,setFilter]=useState({customer:'',from:'',to:'',metric:'',page:1});
   const [data,setData]=useState(null);
+  const [reports,setReports]=useState(null);
   const [error,setError]=useState('');
   const [reload,setReload]=useState(0);
   const authorization=headers.Authorization;
@@ -121,14 +130,23 @@ export default function ManagerDashboard({headers,request}) {
     const params=new URLSearchParams(Object.entries(filter).filter(([,value])=>value!==''));
     setData(null);
     setError('');
-    fetch('/api/dashboard?'+params,{headers:authorization?{Authorization:authorization}:{},
-      cache:'no-store',signal:controller.signal}).then(responseJson).then(setData).catch(error=>{
-        if(!controller.signal.aborted)setError(error.message);
-      });
+    const auth=authorization?{Authorization:authorization}:{};
+    setReports(null);
+    fetch('/api/dashboard?'+params,{headers:auth,cache:'no-store',signal:controller.signal}).then(responseJson).then(value=>{
+      setData(value);
+      if(value.role!=='owner'&&value.role!=='manager'){setReports([]);return;}
+      return fetch('/api/manager-reports',{headers:auth,cache:'no-store',signal:controller.signal}).then(responseJson)
+        .then(result=>setReports(result.reports||[])).catch(error=>{
+          if(!controller.signal.aborted)setReports([]);
+        });
+    }).catch(error=>{
+      if(!controller.signal.aborted)setError(error.message);
+    });
     return ()=>controller.abort();
   },[filter,authorization,reload]);
   const drill=metric=>setFilter({...filter,metric,page:1});
   const rate=value=>value.percent==null?'نامشخص':number.format(value.percent)+'٪';
+  const reportMetric=item=>(reportPeriods[item.key]??item.key)+' '+count(item.count)+(item.amountIrr==null?'':' · '+money(item.amountIrr));
   const refresh=()=>setReload(value=>value+1);
   return <div dir="rtl">
     <section className="panel padded">
@@ -160,7 +178,14 @@ export default function ManagerDashboard({headers,request}) {
           <article><span>گردش خالص تأییدشده</span><strong>{money(data.turnoverIrr)}</strong>
             <button type="button" onClick={()=>drill('turnover')}>پرداخت‌های گردش</button></article>
           <article><span>ماندهٔ دستور و رزرو باز</span><strong>{money(data.outstandingIrr)}</strong><span>رزرو {money(data.exposureIrr)}</span></article>
+          <article><span>فیش‌های مشکوک به تکراری</span><strong>{count(data.duplicateSuspected)}</strong>
+            <button type="button" onClick={()=>drill('duplicate_suspected')}>فیش‌های مشکوک به تکراری</button></article>
+          <article><span>مازاد پرداخت تأییدشده</span><strong>{money(data.overpaymentSurplusIrr)}</strong>
+            <button type="button" onClick={()=>drill('overpayment_surplus')}>مازاد پرداخت</button></article>
+          <article><span>بدهی سررسیدگذشته</span><strong>{money(data.overdueIrr)}</strong>
+            <button type="button" onClick={()=>drill('overdue')}>بدهی سررسیدگذشته</button></article>
         </div>
+        <p>موارد مشکوک به تکراری {count(data.duplicateSuspected)} · مازاد پرداخت {count(data.overpaymentSurplus)} مورد · بدهی سررسیدگذشته {count(data.overdue)} مورد</p>
         <p>اعتباردهیِ در انتظار وصول {money(data.creditedPendingIrr)} · وصول مستقل بانک {money(data.independentlyCollectedIrr)}</p>
         <p>پرداخت و ارسال در مهلت {rate(data.onTime)} · {count(data.onTime.completed)} از {count(data.onTime.total)} نمونهٔ دارای زمان</p>
         <div className="table"><table><thead><tr><th>تأخیر</th><th>نمونه</th><th>نامشخص</th><th>میانگین (ثانیه)</th><th>میانه (ثانیه)</th></tr></thead>
@@ -194,6 +219,22 @@ export default function ManagerDashboard({headers,request}) {
         </section>}
       </>}
     </section>
+    {data&&(data.role==='owner'||data.role==='manager')&&<section className="panel padded" aria-label="گزارش روزانهٔ مدیر">
+      <h2>گزارش روزانهٔ مدیر</h2>
+      {reports==null?<p role="status">در حال خواندن گزارش روزانه…</p>:
+        reports.length===0?<p>گزارشی برای نمایش ثبت نشده است.</p>:
+        <div className="table"><table>
+          <thead><tr><th>روز</th><th>گیرنده</th><th>دامنه</th><th>وضعیت</th><th>شاخص‌ها</th><th>زمان ثبت</th></tr></thead>
+          <tbody>{reports.map(item=><tr key={item.key}>
+            <td><bdi>{formatPersianDate(item.day)}</bdi></td>
+            <td><bdi>{count(item.recipient)}</bdi></td>
+            <td>{item.payload?.customers?.length?item.payload.customers.join('، '):'نامشخص'}</td>
+            <td>{states[item.status]??item.status}</td>
+            <td><ul>{(item.payload?.metrics??[]).map(metric=><li key={metric.key}>{reportMetric(metric)}</li>)}</ul></td>
+            <td>{time(item.queuedAt)}</td>
+          </tr>)}</tbody>
+        </table></div>}
+    </section>}
     {data?.commandAvailable&&<PolicyCommands headers={headers} request={request} refresh={refresh}/>}
   </div>;
 }

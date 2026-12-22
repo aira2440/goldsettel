@@ -109,6 +109,11 @@ function emptyDashboard(overrides = {}) {
     selectedIncomplete: 0,
     delivery: {},
     operatorActions: {},
+    duplicateSuspected: 0,
+    overpaymentSurplus: 0,
+    overpaymentSurplusIrr: '0',
+    overdue: 0,
+    overdueIrr: '0',
     metric: null,
     totalCases: 0,
     cases: [],
@@ -252,6 +257,9 @@ function createApi(options = {}) {
     }
     if (method === 'GET' && path === '/api/dashboard') {
       return ctx.json(config.dashboard ?? emptyDashboard({ role: config.role }));
+    }
+    if (method === 'GET' && path === '/api/manager-reports') {
+      return ctx.json({ reports: config.managerReports ?? [] });
     }
     if (method === 'GET' && path === '/api/customers') {
       return ctx.json(config.customers ?? { items: [], total: 0, page: 1, pageSize: 15 });

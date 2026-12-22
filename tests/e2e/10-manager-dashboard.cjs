@@ -93,6 +93,7 @@ function createDashboardApi(options = {}) {
           totalCases, cases
         });
       },
+      'GET /api/manager-reports': ctx => ctx.json({ reports: options.reports ?? [] }),
       'POST /api/policies/text-preview': ctx => {
         if (ctx.body.text === 'خطا') return ctx.json({ error: 'فرمان نامعتبر است.' }, 400);
         return ctx.json(previewResponse());
@@ -291,6 +292,49 @@ async function openOwnerDashboard(page) {
       const period = await waitForCall(api, 'GET', '/api/dashboard', call => call.query.customer === '21' && call.query.from === '2026-01-15');
       assert.equal(period.query.to, undefined);
 
+      h.assertClean(page);
+      await page.context().close();
+    });
+
+    await result.test('dashboard-gap-metrics-and-daily-report', async () => {
+      const dailyReport = {
+        key: 'report:2026-01-15:104', day: '2026-01-15', recipient: 104, recipientRole: 'manager', status: 'sent',
+        message: 901, queuedAt: '2026-01-15T14:30:00Z', text: 'گزارش روزانهٔ تسویهٔ 2026-01-15',
+        payload: {
+          day: '2026-01-15', scope: 'scoped', customers: ['12'],
+          metrics: [
+            { key: 'due', count: 50, amountIrr: '5000000490', ids: [] },
+            { key: 'outstanding', count: 2, amountIrr: '15', ids: ['49', '50'] }
+          ]
+        }
+      };
+      const api = createDashboardApi({
+        dashboard: dashboardBase({ duplicateSuspected: 2, overpaymentSurplus: 1, overpaymentSurplusIrr: '5000', overdue: 1, overdueIrr: '100' }),
+        reports: [dailyReport]
+      });
+      const page = await h.panelPage(browser, { fixture: api, baseUrl: staticServer.url });
+      await openOwnerDashboard(page);
+      const reportSection = page.getByRole('region', { name: 'گزارش روزانهٔ مدیر', exact: true });
+      await reportSection.getByRole('heading', { name: 'گزارش روزانهٔ مدیر', exact: true }).waitFor();
+      await reportSection.getByText('ارسال‌شده', { exact: true }).waitFor();
+      await reportSection.getByText('۱۴۰۴/۱۰/۲۵', { exact: true }).waitFor();
+      await reportSection.getByText('سررسید ۵۰ · ۵۰۰٬۰۰۰٬۰۴۹ تومان', { exact: true }).waitFor();
+      await reportSection.getByText('مانده ۲ · ۱٫۵ تومان', { exact: true }).waitFor();
+
+      const detail = page.getByRole('region', { name: 'جزئیات داشبورد', exact: true });
+      await page.getByRole('button', { name: 'فیش‌های مشکوک به تکراری', exact: true }).click();
+      await waitForCall(api, 'GET', '/api/dashboard', call => call.query.metric === 'duplicate_suspected');
+      await detail.getByRole('heading', { name: 'فیش‌های مشکوک به تکراری · ۲۵', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'مازاد پرداخت', exact: true }).click();
+      await waitForCall(api, 'GET', '/api/dashboard', call => call.query.metric === 'overpayment_surplus');
+      await detail.getByRole('heading', { name: 'مازاد پرداخت · ۲۵', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'بدهی سررسیدگذشته', exact: true }).click();
+      await waitForCall(api, 'GET', '/api/dashboard', call => call.query.metric === 'overdue');
+      await detail.getByRole('heading', { name: 'بدهی سررسیدگذشته · ۲۵', exact: true }).waitFor();
+      result.screen('dashboard:core');
+      await controls.crawlScreen(page, ['shell:owner', 'dashboard:core', 'panel:owner:dashboard', 'dashboard:metric-p1'], manifest, {
+        record: result.record
+      });
       h.assertClean(page);
       await page.context().close();
     });

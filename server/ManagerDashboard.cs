@@ -49,7 +49,8 @@ sealed partial class Pilot
         {
             if (from > to || page < 1 || pageSize is < 1 or > 100 ||
                 metric is not (null or "outstanding" or "partial" or "cancelled" or "unknown_time" or "late" or "turnover" or
-                    "non_payment" or "exception" or "incomplete_pair" or "delivery" or "operator"))
+                    "non_payment" or "exception" or "incomplete_pair" or "delivery" or "operator" or
+                    "duplicate_suspected" or "overpayment_surplus" or "overdue"))
                 throw new PilotException("فیلتر یا صفحهٔ داشبورد نامعتبر است.");
             if (actor.Role is not (StaffRole.Owner or StaffRole.Manager or StaffRole.Operator or StaffRole.Accountant))
                 throw new ScopeDenied();
@@ -158,11 +159,76 @@ sealed partial class Pilot
                 else cases.Add(new("late", payment.Id, "review", payment.InstructionId, At: source.SentAt));
             }
 
+            // Duplicate-suspected receipts use only stored records: duplicate_payment reviews,
+            // duplicate-digest uploads, and claims repeating an earlier claim's evidence or identity.
+            var duplicateSuspected = 0;
+            foreach (var row in sources.Values)
+            {
+                if (row.Status == "duplicate" && Period(TehranClock.Day(row.SentAt)))
+                {
+                    duplicateSuspected++;
+                    cases.Add(new("duplicate_suspected", row.Id.ToString(CultureInfo.InvariantCulture), "duplicate_digest",
+                        row.OrderId?.ToString(CultureInfo.InvariantCulture), At: row.SentAt));
+                }
+                foreach (var review in row.Reviews ?? [])
+                {
+                    if (review.Status != "duplicate_payment") continue;
+                    var at = review.History.LastOrDefault()?.At ?? row.SentAt;
+                    if (!InPeriod(at)) continue;
+                    duplicateSuspected++;
+                    cases.Add(new("duplicate_suspected", FormattableString.Invariant($"{row.Id}:{review.SlipId}"),
+                        "duplicate_payment", (review.OrderId ?? row.OrderId)?.ToString(CultureInfo.InvariantCulture), At: at));
+                }
+            }
+            var liveClaims = state.PaymentClaims
+                .Where(claim => orders.ContainsKey(StoreUnits.Id(claim.OrderId)) && claim.Invalidation is null)
+                .OrderBy(claim => claim.At).ThenBy(claim => claim.Id).ToArray();
+            for (var index = 0; index < liveClaims.Length; index++)
+            {
+                var claim = liveClaims[index];
+                if (!Period(claim.Identity.Day)) continue;
+                string? duplicate = null;
+                string? duplicateOf = null;
+                foreach (var earlier in liveClaims.Take(index))
+                {
+                    var composite = earlier.Identity == claim.Identity;
+                    var exact = earlier.Evidence.RegionDigest == claim.Evidence.RegionDigest ||
+                        earlier.Evidence.Digest == claim.Evidence.Digest && earlier.Evidence.Page == claim.Evidence.Page &&
+                        earlier.Evidence.Region == claim.Evidence.Region;
+                    var sameBankTransaction = earlier.Identity with
+                        { RequestId = claim.Identity.RequestId, AccountVersion = claim.Identity.AccountVersion,
+                            Label = claim.Identity.Label } == claim.Identity;
+                    var similar = earlier.Evidence.Similarity.Any(a => a is ulong x &&
+                        claim.Evidence.Similarity.Any(b => b is ulong y && BitOperations.PopCount(x ^ y) <= 5));
+                    if (composite && earlier.OrderId == claim.OrderId) { duplicate = "duplicate_payment"; duplicateOf = earlier.Id.ToString(); break; }
+                    if (exact || sameBankTransaction || similar) { duplicate = "possible_duplicate"; duplicateOf = earlier.Id.ToString(); break; }
+                }
+                if (duplicate is null) continue;
+                duplicateSuspected++;
+                cases.Add(new("duplicate_suspected", claim.Id.ToString(), duplicate,
+                    StoreUnits.Id(claim.OrderId), claim.Identity.AmountIrr.ToString(CultureInfo.InvariantCulture),
+                    Age(claim.At), claim.At, duplicateOf));
+            }
+            var overpaymentCount = 0;
+            var overpaymentAmount = BigInteger.Zero;
+            foreach (var claim in state.PaymentClaims)
+            {
+                if (!orders.ContainsKey(StoreUnits.Id(claim.OrderId)) || claim.Split?.Approval is not { } approval ||
+                    approval.Surplus.AmountIrr <= 0 || !InPeriod(approval.Audit.At)) continue;
+                overpaymentCount++;
+                overpaymentAmount += approval.Surplus.AmountIrr;
+                cases.Add(new("overpayment_surplus", approval.Surplus.Id.ToString(), "approved", StoreUnits.Id(claim.OrderId),
+                    approval.Surplus.AmountIrr.ToString(CultureInfo.InvariantCulture), Age(approval.Audit.At), approval.Audit.At, "split_surplus"));
+            }
+
             var completeOrders = 0;
             var eligibleOrders = 0;
             var cancelled = 0;
             var partial = 0;
             var unknownDue = 0;
+            var overdue = 0;
+            var overdueIrr = BigInteger.Zero;
+            var today = TehranClock.Day(now);
             var assigned = BigInteger.Zero;
             var applied = BigInteger.Zero;
             var outstanding = BigInteger.Zero;
@@ -194,9 +260,17 @@ sealed partial class Pilot
                     var status = net > 0 ? "partial" : "unpaid";
                     outstanding += remaining;
                     if (net > 0) partial++;
+                    var dueAt = TehranClock.At(due.Value, TehranClock.Cutoff);
                     cases.Add(new("outstanding", id, status, id, remaining.ToString(CultureInfo.InvariantCulture),
-                        Age(TehranClock.At(due.Value, TehranClock.Cutoff))));
+                        Age(dueAt)));
                     if (net > 0) cases.Add(new("partial", id, status, id, net.ToString(CultureInfo.InvariantCulture)));
+                    if (due.Value < today)
+                    {
+                        overdue++;
+                        overdueIrr += remaining;
+                        cases.Add(new("overdue", id, status, id, remaining.ToString(CultureInfo.InvariantCulture),
+                            Age(dueAt), dueAt));
+                    }
                 }
                 if (shares.TryGetValue(order.Id, out var share)) exposure += OpenHold(share);
             }
@@ -258,6 +332,9 @@ sealed partial class Pilot
                 outstandingIrr = outstanding.ToString(CultureInfo.InvariantCulture),
                 exposureIrr = exposure.ToString(CultureInfo.InvariantCulture),
                 cancelled, partial, unknownDue, unknownTiming, selectedExceptions, selectedIncomplete, selectedNonPayment,
+                duplicateSuspected, overpaymentSurplus = overpaymentCount,
+                overpaymentSurplusIrr = overpaymentAmount.ToString(CultureInfo.InvariantCulture),
+                overdue, overdueIrr = overdueIrr.ToString(CultureInfo.InvariantCulture),
                 onTime = DashboardPercent(onTime, knownTiming), customerDelay = Delay([.. customerDelay], selectedPayments),
                 serverDelay = Delay([.. serverDelay], selectedPayments),
                 delivery = deliveries.GroupBy(row => row.Status).ToDictionary(group => group.Key, group => group.Count()),

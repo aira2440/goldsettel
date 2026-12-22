@@ -215,6 +215,7 @@ internal static class LegacyStage
                 .Select(x => new StoreOutbox { BusinessKey = $"order:{x.Id}:cancel", OrderId = x.Id, Quarantined = true, Status = "held" }))
             .Concat(state.Entries.Select(x => new StoreOutbox { BusinessKey = $"entry:{x.MessageId}", EntryId = x.MessageId, Quarantined = true, Status = "held" }))
             .Concat(state.DayNotices.Select(x => new StoreOutbox { BusinessKey = x.Key, Quarantined = true, Status = "held" }))
+            .Concat(state.ManagerReports.Select(x => new StoreOutbox { BusinessKey = x.Key, Quarantined = true, Status = "held" }))
             .Concat(RuntimeStore.PostingOutbox(state, quarantine: true)));
         // The old cursor does not prove which update IDs were observed. Never fabricate them.
         if (state.TelegramEnvelopes.Count > 0)
@@ -233,7 +234,9 @@ internal static class LegacyStage
                 state.DayClosures, state.DayNotices.Select(x =>
                     x.Status is "queued" or "sending" ? x with { Status = "held" } : x).ToList(),
                 state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports, state.CustomerProfiles, state.CustomerChanges, state.Representatives, state.Discoveries, state.RepresentativeChanges,
-                state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions), Json),
+                state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions,
+                state.ManagerReports.Select(x =>
+                    x.Status is "queued" or "sending" or "retry" ? x with { Status = "held" } : x).ToList()), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();

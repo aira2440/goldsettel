@@ -56,6 +56,7 @@ sealed record PilotState
     public List<AllocationReservation> Allocations { get; init; } = [];
     public List<DayClosure> DayClosures { get; init; } = [];
     public List<DayNotice> DayNotices { get; init; } = [];
+    public List<ManagerReport> ManagerReports { get; init; } = [];
     public List<DateOnly> ReminderDays { get; init; } = [];
     public List<TimingCase> TimingCases { get; init; } = [];
     public List<PaymentClaim> PaymentClaims { get; init; } = [];
@@ -109,6 +110,7 @@ sealed partial class Pilot : IDisposable
                 !settings.Staff.Any(actor => actor.TelegramId == id && actor.Role is StaffRole.Owner or StaffRole.Operator))))
             throw new PilotException("مجوز تأیید تقسیم باید به کارکنان پنل با دسترسی بررسی فیش داده شود.");
         settlementDays = settings.SettlementDays;
+        managerReports = settings.ManagerReports ?? new();
         managerSettings = settings.ManagerPolicy;
         managerCommandsEnabled = settings.ManagerCommandsEnabled;
         allocationEnabled = settings.AllocationEnabled;
@@ -171,6 +173,9 @@ sealed partial class Pilot : IDisposable
             for (var index = 0; index < state.DayNotices.Count; index++)
                 if (state.DayNotices[index].Status == "sending")
                     state.DayNotices[index] = state.DayNotices[index] with { Status = "unknown" };
+            for (var index = 0; index < state.ManagerReports.Count; index++)
+                if (state.ManagerReports[index].Status == "sending")
+                    state.ManagerReports[index] = state.ManagerReports[index] with { Status = "unknown" };
             for (int i = 0; i < state.Orders.Count; i++)
             {
                 var order = state.Orders[i];
@@ -449,6 +454,7 @@ sealed partial class Pilot : IDisposable
             copy.Messages.RemoveAll(row => !CanRead(actor, row));
             copy.DayClosures.Clear();
             copy.DayNotices.Clear();
+            copy.ManagerReports.Clear();
             copy.ReminderDays.Clear();
             copy.TimingCases.RemoveAll(item => !evidence.Contains(item.MessageId));
             var caseIds = copy.TimingCases.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);

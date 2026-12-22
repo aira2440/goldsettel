@@ -82,6 +82,7 @@ sealed partial class Pilot
         {
             state.DayClosures.Add(closure);
             QueueDayNotices(day, "close", ids);
+            QueueManagerReports(day, now);
             for (var index = 0; index < state.TimingCases.Count; index++)
             {
                 var item = state.TimingCases[index];
@@ -113,6 +114,7 @@ sealed partial class Pilot
             var day = TehranClock.Day(now);
             if (settlementDays.AutomaticCloseDays?.Contains(day) == true && now >= TehranClock.At(day, TehranClock.Cutoff))
                 CloseSettlementDayCore(day, now, owner, "برنامهٔ روزهای صریح در تنظیمات خصوصی");
+            if (ManagerReportsPending(day, now)) SaveSecurity(() => QueueManagerReports(day, now));
             if (settlementDays.ReminderAt is not { } remind || Closed(day) ||
                 now < TehranClock.At(day, remind) || now >= TehranClock.At(day, TehranClock.Cutoff) ||
                 settlementDays.AutomaticCloseDays?.Contains(day) != true) return;

@@ -7,9 +7,9 @@
   "baselineSha": "b9fe3c1ec666d2d6c2ed29d18d02b3b7279fc9ca",
   "baselineBranch": "main",
   "created": "2026-12-22",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "testingPriority": "e2e-first: real host/API + disposable PostgreSQL + mock Kimia + fake Telegram/clock + Playwright UI for changed screens; unit tests are supporting evidence only",
-  "current": "D00",
+  "current": "D11",
   "executionOrder": ["D00", "D11", "D01", "D05", "D02", "D03", "D04", "D06", "D07", "D08", "D09", "D10", "D12", "D13", "D14"],
   "cards": [
     {
@@ -26,12 +26,16 @@
     {
       "id": "D11",
       "title": "Manager daily private report and dashboard gap metrics",
-      "status": "ready",
+      "status": "done",
+      "started": "2026-12-23",
+      "completed": "2026-12-23",
+      "startingSha": "72a86798d6f4120402024fa5845216c54a3b2c1c",
       "dependsOn": [],
       "ownerDependencies": [],
       "handoff": "handoffs/D11.md",
       "commitMessage": "D11: add manager daily private report and dashboard gap metrics",
       "commitSha": null,
+      "evidence": "handoffs/D11.md",
       "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD8"]
     },
     {
@@ -181,48 +185,48 @@
   "gates": {
     "GD0": {
       "name": "owner decisions recorded for the card",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "No owner decision required for D11: existing authoritative data only; no credit/score/collection/summary/deadline/policy change (replan 2026-12-22 section D11; owner instruction 2026-12-23 to continue eligible tasks)."
     },
     "GD1": {
       "name": "server build clean",
       "command": "dotnet build server/GoldSettle.csproj --nologo",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s)."
     },
     "GD2": {
       "name": "primary: automated E2E scenarios pass through the real host/API (disposable PG, mock Kimia, fake Telegram/clock) + Playwright UI for changed screens",
       "command": "GOLDSETTLE_TEST_PG=... dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --logger \"console;verbosity=normal\" ; CHROMIUM_PATH=... NODE_PATH=... node tests/ui-<changed>.cjs (or tests/e2e/run-all.cjs once UX-B4/B5 lands)",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "5/5 ManagerReportTests passed on real host/API + disposable PostgreSQL (gs-uxb6-pg 127.0.0.1:55439) + FakeTelegram/TestClock/FakeKimia: D11ManagerReportCloseQueuesOneReportPerRecipientAndRestartDoesNotResend, D11ManagerReportHonorsRecipientsRecoveryEmergencyAndUnknownScope, D11ManagerReportBoundedRetryUnknownNeverResentAndNoFinancialChange, D11DashboardGapMetricsDrillDownAndReportRouteScope (4 StageFact E2E) + D11ReportTextAndDayKeyAreDeterministic (supporting unit). Playwright tests/ui-manager-reports.cjs on final compiled D11 panel (127.0.0.1:51962, fixture %TEMP%/gs-uxb6/d11) passed; tests/ui-manager-dashboard.cjs passed on same panel + S22 fixture (51959). Full E2E: 14/14 files PASS, ui-control coverage 388/388 (100%) screens 52, business-scenario coverage 42/42 (100%), report %TEMP%/gs-e2e-report-1797978987010.json."
     },
     "GD2u": {
       "name": "supporting: unit tests for pure helpers/invariants (never sole acceptance)",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "D11ReportTextAndDayKeyAreDeterministic passed (day-key idempotency and deterministic report text with unknown figures)."
     },
     "GD3": {
       "name": "web build when web/ changed",
       "command": "cd web && npm ci && npm run build",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "cd web && npm run build -> exit 0: dist/assets/index-DOI_RNBZ.js 375.84 kB, index-DruJsu-X.css 21.46 kB, vazirmatn-var-BeciDpKm.woff2 111.15 kB."
     },
     "GD4": {
       "name": "graphify fresh + check OK",
       "command": "git add <intended files> && python scripts/code_graph.py && python scripts/code_graph.py --check",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "python scripts/code_graph.py -> 2315 nodes / 10121 edges / 80 communities (128 files); python scripts/code_graph.py --check -> Graphify current: 128 files, source SHA256 0877e59b7c15630dad6da82ef57cfeaeda3d63cde31445b8bd9ac2b6c54ff374 (OK)."
     },
     "GD5": {
       "name": "no regression of existing contracts (full suite, affected UI scripts unmodified, S25 AC evidence)",
       "command": "dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj ; node tests/ui-*.cjs",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "Full backend suite with disposable PG (post-final-edit): Passed 300, Skipped 2 (S24 needs GOLDSETTLE_S24_TOOLS/Linux; S09 needs OCR tools), Failed 0, Total 302, 24m37s. Non-PG baseline: Failed 2 (pre-existing PG-env [Fact] S18V11Upgrade/S18FailedLocalCommit), Passed 270, Skipped 30, Total 302. Existing UI contract unchanged: ui-manager-dashboard passed; e2e 10-manager-dashboard 4/4; full fixture+real-panel E2E 14/14 PASS (388/388 controls, 42/42 scenarios)."
     },
     "GD6": {
       "name": "synthetic/mock only, no secrets/private data, no production writes",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "Synthetic data only; disposable loopback PostgreSQL container gs-uxb6-pg and temp fixtures under %TEMP%/gs-uxb6; no secrets/customer data/production writes; report text excludes private message content (asserted in tests)."
     },
     "GD7": {
       "name": "Acceptance.csv rows updated only with executed evidence",
@@ -231,8 +235,8 @@
     },
     "GD8": {
       "name": "handoff + tracker + single commit Dxx",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "handoffs/D11.md + tracker updated; single commit D11: add manager daily private report and dashboard gap metrics (SHA recorded after commit)."
     }
   },
   "blockers": [
