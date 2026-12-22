@@ -60,7 +60,7 @@
       ],
       "handoff": "handoffs/UX-B2.md",
       "commitMessage": "UX-B2: grouped navy rail navigation, topbar and settlement-chain ribbon",
-      "commitSha": null,
+      "commitSha": "429ef2c5e65f4eea5cd36fae27f7e2f51fc97445",
       "acceptanceGates": [
         "G1",
         "G2",
