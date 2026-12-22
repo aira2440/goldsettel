@@ -34,7 +34,7 @@
       "ownerDependencies": [],
       "handoff": "handoffs/D11.md",
       "commitMessage": "D11: add manager daily private report and dashboard gap metrics",
-      "commitSha": null,
+      "commitSha": "e46e2f353c9a9ff88e01840549757122f7e95876",
       "evidence": "handoffs/D11.md",
       "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD8"]
     },
@@ -236,7 +236,7 @@
     "GD8": {
       "name": "handoff + tracker + single commit Dxx",
       "status": "pass",
-      "evidence": "handoffs/D11.md + tracker updated; single commit D11: add manager daily private report and dashboard gap metrics (SHA recorded after commit)."
+      "evidence": "handoffs/D11.md + tracker updated; single commit D11: add manager daily private report and dashboard gap metrics = e46e2f353c9a9ff88e01840549757122f7e95876; SHA record commit follows (same convention as UX-B5)."
     }
   },
   "blockers": [
