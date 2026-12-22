@@ -9,7 +9,7 @@ Fill this sheet after reviewing `Settlement_Discovery_v0.9_FA.docx` (draft v0.9)
 
 | Ref | Topic | Current approved behavior | Discovery v0.9 position | Owner decision | Date |
 |---|---|---|---|---|---|
-| C-01 | Creditor summary content | 6-field allowlist only: instruction ID, amount+unit, bank time, status, bank, validated tracking (S19/AGENTS) | Ch 11/BR-20: also cumulative received and remaining | | |
+| C-01 | Creditor summary content | 6-field allowlist only: instruction ID, amount+unit, bank time, status, bank, validated tracking (S19/AGENTS) | Ch 11/BR-20: also cumulative received and remaining | keep current — 6-field allowlist unchanged (S19/AGENTS); Discovery cumulative/remaining not adopted | 2026-12-22 |
 | C-02 | Non-collection reversal | Operator report (PAYA/SATNA) → Kimia correction pair; dashboard nets original to 0 (same order outstanding again) | Ch 11/BR-18: after proof + reversal document, apply as **new current debt** referencing prior operation; historical obligation not reopened/deleted; any accepted receipt | | |
 | C-03 | Payment deadline / calendar | Fixed 18:00 Tehran cutoff; explicit close-days list; holiday = operator review | OI-01: configurable deadline (18/19/20 examples), introduction deadline, reminders; Ganjineh working calendar | | |
 | C-04 | Manager commands | Strict structured text template preview → policy preview/approval; voice transcription is evidence only (no policy creation) | Ch 3/14/18: v1 financial commands only as structured panel settings; smart text/voice later/out; voice command out of v1 | | |
