@@ -108,7 +108,7 @@
       ],
       "handoff": "handoffs/UX-B5.md",
       "commitMessage": "UX-B5: E2E scenario suites for every screen and role",
-      "commitSha": null,
+      "commitSha": "d47b2031afbd660e2eaf437ad4d28c06a74eee2f",
       "acceptanceGates": [
         "G4",
         "G9",

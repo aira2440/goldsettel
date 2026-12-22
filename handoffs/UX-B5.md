@@ -2,7 +2,7 @@
 
 - Date: 2026-12-22
 - Starting SHA: 5058bbd207158c5e6b5a70eb2360ed2630260beb (checkpoint pushed mid-card: a6d24d76db46a044d5812c7edd925e4e549da563)
-- Commit: `pending (recorded in the follow-up SHA commit)` — `UX-B5: E2E scenario suites for every screen and role`
+- Commit: `d47b2031afbd660e2eaf437ad4d28c06a74eee2f` — `UX-B5: E2E scenario suites for every screen and role`
 - Status: done (gates G4, G5, G8, G9, G12 evidence below; UX-B6 remains for full L3 regression + G10 owner approval)
 - Scope: `tests/e2e/*` only; no `web/`, `server/`, `deploy/` or `tests/ui-*.cjs` change.
 
