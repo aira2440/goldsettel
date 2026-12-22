@@ -119,7 +119,7 @@
     {
       "id": "UX-B6",
       "title": "Real-panel smoke + full regression gate + final verification",
-      "status": "todo",
+      "status": "blocked",
       "dependsOn": [
         "UX-B5"
       ],
@@ -138,7 +138,7 @@
         "G10",
         "G12"
       ],
-      "notes": "next card"
+      "notes": "blocked: G10 explicit owner visual approval pending; G3 ui-partner-dossier 390px mobile-drawer decision + ui-store PG fixture. G1/G2/G4/G5/G6/G7/G8/G12 pass; verification evidence in handoffs/UX-B6.md. Started 2026-12-22 from SHA b7789688c9b208d220be9fa972c54d8b0c082ba5"
     }
   ],
   "gates": {
@@ -146,19 +146,19 @@
       "name": "web build",
       "command": "cd web && npm ci && npm run build",
       "status": "pass",
-      "evidence": "cd web && npm run build (UX-B3) -> exit 0; dist/assets/index-DruJsu-X.css 21.46 kB, index-D4_OKuxr.js 366.56 kB, vazirmatn-var-BeciDpKm.woff2 111.15 kB"
+      "evidence": "UX-B6: cd web && npm run build -> exit 0 (1.09s); dist/index.html 0.57 kB, assets/index-DruJsu-X.css 21.46 kB, assets/index-DZweUSSo.js 372.36 kB, assets/vazirmatn-var-BeciDpKm.woff2 111.15 kB"
     },
     "G2": {
       "name": "Vazirmatn loads offline in built app",
       "command": "browser/Playwright: document.fonts.check('14px Vazirmatn') === true and body font-family starts with Vazirmatn on web/dist",
       "status": "pass",
-      "evidence": "Playwright on web/dist: document.fonts.check('14px Vazirmatn')===true; body font starts Vazirmatn; light/dark tokens apply"
+      "evidence": "UX-B6 Playwright on compiled panel serving built web/dist (127.0.0.1:51961): document.fonts.check('14px Vazirmatn')===true; body font-family 'Vazirmatn, IRANSansX, IRANSans, ...'; dark toggle -> html[data-theme=dark], body bg rgb(15, 19, 26), ink rgb(236, 232, 221); also asserted in 14-real-panel.cjs"
     },
     "G3": {
       "name": "all 19 tests/ui-*.cjs pass unmodified",
       "command": "per tests/README.md fixture setup: NODE_PATH=… CHROMIUM_PATH=… node tests/ui-<name>.cjs",
-      "status": "not-run",
-      "evidence": ""
+      "status": "fail",
+      "evidence": "UX-B6: 17/19 pass (13 API-intercepted on static 51990: ui-allocations, ui-instructions, ui-payment-match, ui-payment-posting, ui-payment-split, ui-proposals, ui-receipts, ui-receive, ui-requests, ui-review, ui-settlement-day, ui-timing-cases; compiled panel: ui-panel-approval + ui-baseline + ui-customers on 51961 S01, ui-manager-dashboard on 51959 S22, ui-customer-app on 51957 S20). ui-partner-dossier FAIL at tests/ui-partner-dossier.cjs:15 (390x840, rail button مدیریت مشتریان hidden behind mockup-B mobile drawer until .nav-burger). ui-store NOT RUN: GOLDSETTLE_TEST_PG unset -> S05 [StageFact] skipped -> no GOLDSETTLE_TEST_UI_FIXTURE old.json/new.json. See handoffs/UX-B6.md for investigation + recommendation."
     },
     "G3-smoke": {
       "name": "shell smoke subset of existing UI tests (ui-receive, ui-panel-approval, ui-manager-dashboard, ui-timing-cases, ui-customers)",
@@ -170,7 +170,7 @@
       "name": "fixture E2E suite passes",
       "command": "NODE_PATH=… CHROMIUM_PATH=… node tests/e2e/run-all.cjs",
       "status": "pass",
-      "evidence": "NODE_PATH=<temp playwright> CHROMIUM_PATH=chrome node tests/e2e/run-all.cjs -> exit 0; 13 fixture suites + 14-real-panel PASS; 41 tests; ui-control 385/385 (100%) screens 51; business-scenario 41/42 without real env (14 skipped); with GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51957 -> PASS 14-real-panel.cjs; business-scenario 42/42 (100%)"
+      "evidence": "UX-B6: GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51961 node tests/e2e/run-all.cjs -> exit 0; 14 files PASS (01-login-roles..14-real-panel); 41 tests passed; ui-control 385/385 (100%) screens 52; business-scenario 42/42 (100%); report %TEMP%/gs-e2e-report-1797969792081.json"
     },
     "G4-harness": {
       "name": "harness smoke: runner starts static server + a skeleton scenario passes; checkManifest rejects an empty manifest",
@@ -182,25 +182,25 @@
       "name": "real-panel smoke 14-real-panel.cjs passes",
       "command": "GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<port> node tests/e2e/run-all.cjs",
       "status": "pass",
-      "evidence": "GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51957 (disposable compiled panel-app with current web/dist, synthetic fixture owner/staff 101/messages) node tests/e2e/14-real-panel.cjs -> 14-real-panel: 1/1 passed; 14-real-panel in run-all PASS; rail+ribbon+Vazirmatn font loaded, all 9 owner tabs visited, inbox row opened, 0 page/console errors, no non-loopback request. UX-B6 must re-run against its own documented fixture and record full ui regression + G10."
+      "evidence": "UX-B6: fresh disposable compiled panel-app (Release publish + current web/dist in wwwroot; S01 synthetic fixture %TEMP%/gs-uxb6/s01, owner/staff 101, 1 message) GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51961 node tests/e2e/run-all.cjs -> PASS 14-real-panel.cjs; 14-real-panel: 1/1 passed; Vazirmatn loaded, all 9 owner tabs, inbox row opened, 0 page/console errors, loopback only (no route interception)"
     },
     "G6": {
       "name": "server untouched (build clean)",
       "command": "dotnet build server/GoldSettle.csproj --nologo",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "UX-B6: dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s) (server/ untouched by this card)"
     },
     "G7": {
       "name": "backend test suite: no new failures vs baseline",
       "command": "dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj",
-      "status": "not-run",
-      "evidence": ""
+      "status": "pass",
+      "evidence": "UX-B6: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Failed: 2, Passed: 269, Skipped: 26, Total: 297 (3m07s); 2 failures are pre-existing PG-env tests constructing StageSandbox without GOLDSETTLE_TEST_PG (S18V11UpgradeAtomicCorrectionAndRollbackPreserveNetAndHistory, S18FailedLocalCommitRecoversVerifiedExternalPairWithoutNewWriteEvenWhileStopped); 26 [StageFact] PG tests skipped (GOLDSETTLE_TEST_PG unset); same 269/26/2 baseline as S25/S26 -> no new failures"
     },
     "G8": {
       "name": "graphify fresh + check OK",
       "command": "git add <intended files> && python scripts/code_graph.py && python scripts/code_graph.py --check",
       "status": "pass",
-      "evidence": "python scripts/code_graph.py -> 2273 nodes / 9865 edges; python scripts/code_graph.py --check -> Graphify current: 125 files, source SHA256 2536cbb3a6b5588d6b9f7f44cdc4e782166d95662693d2083a8c760413744ab7 (OK)"
+      "evidence": "UX-B6: git add handoffs/UX-B6.md docs/review/mockup-b/progress.json && python scripts/code_graph.py -> 2273 nodes / 9865 edges; python scripts/code_graph.py --check -> Graphify current: 125 files, source SHA256 2536cbb3a6b5588d6b9f7f44cdc4e782166d95662693d2083a8c760413744ab7 (OK); documentation-only change, no code symbols changed"
     },
     "G9": {
       "name": "UI control coverage 100% (every rendered control matched in manifest and exercised by a test; no stale entries)",
@@ -212,7 +212,7 @@
       "name": "explicit owner visual approval of the redesigned app",
       "command": "owner reviews the app in light+dark and desktop+mobile and explicitly approves; record approver, date, scope in evidence. Required: a skipped/failed G10 never counts as final acceptance.",
       "status": "not-run",
-      "evidence": ""
+      "evidence": "UX-B6 requested 2026-12-22; awaiting explicit owner approval (light+dark, desktop+mobile). Review screenshots (temp only): %TEMP%/gs-uxb6/shots 01..16 (1440x900 light/dark, 390x844 light/dark incl. mobile drawer). Not approved yet."
     },
     "G11": {
       "name": "no old palette hex colours left in web/src/style.css outside token blocks",
@@ -224,7 +224,7 @@
       "name": "business scenario coverage 100% (all 42 scenarios BS-01..BS-42 of plan §3.4 exercised and passing)",
       "command": "node tests/e2e/run-all.cjs → report line 'business-scenario coverage: 42/42 (100%)'",
       "status": "pass",
-      "evidence": "GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51957 node tests/e2e/run-all.cjs -> \"business-scenario coverage: 42/42 (100%)\" (BS-01..BS-41 in 01..13-*.cjs, BS-42 in 14-real-panel.cjs); without real env run-all skips 14 and prints 41/42 (documented)"
+      "evidence": "UX-B6: GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51961 node tests/e2e/run-all.cjs -> \"business-scenario coverage: 42/42 (100%)\" (BS-01..BS-41 in 01..13-*.cjs, BS-42 in 14-real-panel.cjs; report gs-e2e-report-1797969792081.json); without real env run-all skips 14 and prints 41/42 (documented)"
     }
   },
   "coverage": {
@@ -321,10 +321,21 @@
         ]
       },
       "status": "pass",
-      "evidence": "gs-e2e-report-1797967943789.json (business-scenario coverage: 42/42 (100%) with GOLDSETTLE_E2E_REAL=1)"
+      "evidence": "gs-e2e-report-1797969792081.json (business-scenario coverage: 42/42 (100%) with GOLDSETTLE_E2E_REAL=1; UX-B6 re-run)"
     }
   },
-  "blockers": [],
-  "notes": "UX-B1..UX-B5 done; UX-B6 next (real-panel smoke re-run, all 19 tests/ui-*.cjs unmodified gate incl. ui-partner-dossier 390px decision, G10 explicit owner visual approval, final gates). UX-B5: tests/e2e/01..14 + manifest 385 controls (100%) + 42/42 scenarios with real env; handoffs/UX-B5.md. Persian date requirement implemented as UI-DATE-FA (handoffs/UI-DATE-FA.md).",
+  "blockers": [
+    {
+      "card": "UX-B6",
+      "question": "G10: explicit owner visual approval of the redesigned app (light+dark, desktop+mobile). Review temp screenshots %TEMP%/gs-uxb6/shots 01..16; provide approver/date/scope or requested changes.",
+      "since": "2026-12-22"
+    },
+    {
+      "card": "UX-B6",
+      "question": "G3: approve minimal 1-line update to tests/ui-partner-dossier.cjs (open mobile drawer via .nav-burger before rail click; probe passed) — do NOT change app CSS; and/or provide disposable GOLDSETTLE_TEST_PG to run ui-store.",
+      "since": "2026-12-22"
+    }
+  ],
+  "notes": "UX-B1..UX-B5 done. UX-B6 blocked: verification ran (G1/G2/G4/G5/G6/G7/G8/G12 pass; E2E 385/385 + 42/42); G3 fail (17/19 ui tests pass; ui-partner-dossier 390px mobile-drawer failure pre-existing; ui-store not runnable without GOLDSETTLE_TEST_PG); G10 awaiting explicit owner visual approval. Handoff handoffs/UX-B6.md.",
   "ok": true
 }
