@@ -1,0 +1,70 @@
+/* GoldSettle — Mockup B design tokens (authoritative copy for the real app).
+   Source: docs/review/mockup/src/b.css lines 1-62 (approved navy & gold palette, 2026-12-22).
+   In web/src/style.css: prepend the @font-face below, then paste this block unchanged.
+
+   Font for the real app (Vite bundles the file, works offline):
+   @font-face{font-family:"Vazirmatn";src:url("./assets/fonts/vazirmatn-var.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+   Font source file: docs/review/mockup/src/fonts/vazirmatn-var.woff2 (111,152 bytes, SIL OFL)
+*/
+/* Version B — «دفتر طلا» (Gold Ledger): warm ivory paper, royal navy band, gold rules.
+   Grouped side-rail navigation, a live settlement-chain ribbon, and document-like cards. */
+:root {
+  --font-body: "Vazirmatn", "IRANSansX", "IRANSans", "Segoe UI", Tahoma, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --gap-stack: 18px; --r-card: 16px; --r-input: 11px; --r-btn: 999px;
+  --bg: #f4f1ea; --surface: #fffdf9; --surface-2: #f8f5ee; --paper-strip: #f1ece1; --field: #fffefb;
+  --ink: #1e2430; --muted: #6b7383; --line: #e2dccf; --line-strong: #cbc3b2;
+  --accent: #1e3155; --accent-hover: #162540; --accent-soft: #e8edf5; --accent-line: #bfcbdd; --on-accent: #f8f5ec;
+  --gold: #b9903f; --gold-soft: #f3e7cd;
+  --ok: #2a6b50; --ok-soft: #e1f0e7; --warn: #8c5a12; --warn-soft: #fbf0d8; --danger: #a3342c; --danger-soft: #fbe8e3; --danger-line: #eec7bf;
+  --neutral-soft: #ece7db; --neutral-ink: #5f6674;
+  --th-bg: #f1ece2; --row-hover: #faf8f2; --sel-bg: #f2ead8;
+  --band: #0e1728; --band-2: #16233a; --band-ink: #f2ead6; --band-muted: #b3bfd0;
+  --hero-bg: linear-gradient(135deg, #fffdf9 0%, #f2ede1 100%); --hero-ink: #1e2430; --hero-muted: #6b7383; --hero-line: #ddd5c3; --hero-hover: #eee8d9;
+  --code-bg: #efeade; --avatar-bg: #e9e2cf; --avatar-ink: #8a6a2a;
+  --focus: #b9903f; --backdrop: rgba(12, 16, 24, .58);
+  --tg-header: #16233a; --tg-header-ink: #f2ead6; --tg-bg: #f0ede6; --tg-out: #dde6f2; --tg-in: #fffdf9;
+  --login-bg: radial-gradient(circle at 80% 0%, #25395a 0%, transparent 55%), linear-gradient(160deg, #16233a, #0b1220);
+  --card-shadow: 0 1px 2px rgba(20, 26, 40, .06), 0 10px 26px -18px rgba(20, 26, 40, .35); --modal-shadow: 0 24px 60px rgba(8, 12, 20, .38);
+  --topbar-bg: rgba(255, 253, 249, .88);
+  --login-shadow: 0 26px 70px rgba(0, 0, 0, .4);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131a; --surface: #171c26; --surface-2: #1e2431; --paper-strip: #1c212d; --field: #12161e;
+    --ink: #ece8dd; --muted: #a3acba; --line: #2c3442; --line-strong: #3e4859;
+    --accent: #8fb0e0; --accent-hover: #a7c3ec; --accent-soft: #1a2740; --accent-line: #2e4366; --on-accent: #0b1526;
+    --gold: #d8b16a; --gold-soft: #362c1a;
+    --ok: #8dd2b4; --ok-soft: #18352b; --warn: #e7bd7a; --warn-soft: #3a2c17; --danger: #f0a39a; --danger-soft: #3d211c; --danger-line: #5e2f29;
+    --neutral-soft: #242a36; --neutral-ink: #bcc5d2;
+    --th-bg: #1a202b; --row-hover: #1a202b; --sel-bg: #24304a;
+    --band: #0a101b; --band-2: #121c2e; --band-ink: #efe5cf; --band-muted: #93a3ba;
+    --hero-bg: linear-gradient(135deg, #171c26 0%, #1f2532 100%); --hero-ink: #ece8dd; --hero-muted: #a3acba; --hero-line: #333c4c; --hero-hover: #232a38;
+    --code-bg: #1e2431; --avatar-bg: #362c1a; --avatar-ink: #d8b16a;
+    --focus: #d8b16a; --backdrop: rgba(0, 0, 0, .65);
+    --tg-header: #142034; --tg-header-ink: #efe5cf; --tg-bg: #131821; --tg-out: #1c2d48; --tg-in: #1e2431;
+    --login-bg: radial-gradient(circle at 80% 0%, #1e3155 0%, transparent 55%), linear-gradient(160deg, #0e1727, #060a12);
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, .4); --modal-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+    --topbar-bg: rgba(23, 28, 38, .88);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131a; --surface: #171c26; --surface-2: #1e2431; --paper-strip: #1c212d; --field: #12161e;
+  --ink: #ece8dd; --muted: #a3acba; --line: #2c3442; --line-strong: #3e4859;
+  --accent: #8fb0e0; --accent-hover: #a7c3ec; --accent-soft: #1a2740; --accent-line: #2e4366; --on-accent: #0b1526;
+  --gold: #d8b16a; --gold-soft: #362c1a;
+  --ok: #8dd2b4; --ok-soft: #18352b; --warn: #e7bd7a; --warn-soft: #3a2c17; --danger: #f0a39a; --danger-soft: #3d211c; --danger-line: #5e2f29;
+  --neutral-soft: #242a36; --neutral-ink: #bcc5d2;
+  --th-bg: #1a202b; --row-hover: #1a202b; --sel-bg: #24304a;
+  --band: #0a101b; --band-2: #121c2e; --band-ink: #efe5cf; --band-muted: #93a3ba;
+  --hero-bg: linear-gradient(135deg, #171c26 0%, #1f2532 100%); --hero-ink: #ece8dd; --hero-muted: #a3acba; --hero-line: #333c4c; --hero-hover: #232a38;
+  --code-bg: #1e2431; --avatar-bg: #362c1a; --avatar-ink: #d8b16a;
+  --focus: #d8b16a; --backdrop: rgba(0, 0, 0, .65);
+  --tg-header: #142034; --tg-header-ink: #efe5cf; --tg-bg: #131821; --tg-out: #1c2d48; --tg-in: #1e2431;
+  --login-bg: radial-gradient(circle at 80% 0%, #1e3155 0%, transparent 55%), linear-gradient(160deg, #0e1727, #060a12);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, .4); --modal-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+  --topbar-bg: rgba(23, 28, 38, .88);
+  color-scheme: dark;
+}
