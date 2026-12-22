@@ -30,5 +30,5 @@
   {"id": "S23", "requires": ["S04", "S18B"], "status": "done"},
   {"id": "S24", "requires": ["S19"], "status": "done"},
   {"id": "S25", "requires": ["S11", "S20", "S22", "S23", "S24"], "status": "done"},
-  {"id": "S26", "requires": ["S25"], "status": "todo"}
+  {"id": "S26", "requires": ["S25"], "status": "done"}
 ]

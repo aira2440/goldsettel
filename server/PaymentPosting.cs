@@ -124,6 +124,7 @@ sealed partial class Pilot
     internal async Task ProcessPosting(Guid id, CancellationToken ct)
     {
         (string Payer, KimiaDue Due)? due = null;
+        Guid? shadow = null;
         lock (gate)
         {
             ct.ThrowIfCancellationRequested();
@@ -143,8 +144,21 @@ sealed partial class Pilot
             }
             if (prior is null && (claim.FinancialState != "unposted" || CurrentOrdinaryPayment(id, recheckPolicy: true) is null))
                 return;
-            if (PostingAllocation(claim) is { } allocation)
+            // S26 staged release: stop holds new accounting writes (intake continues);
+            // a disabled group posting stage blocks this group; shadow records the
+            // decision with the same guards and never writes a posting or calls Kimia.
+            var order = state.Orders.SingleOrDefault(item => item.Id == claim.OrderId);
+            var releaseChat = order?.PayerChat ?? order?.ReceiverChat;
+            var postingStage = releaseChat is long releaseChatId ? ReleaseStageState(releaseChatId, "posting") : "enabled";
+            if (prior is null && (ReleaseStopActive || postingStage == "disabled")) return;
+            if (prior is null && postingStage == "shadow") shadow = claim.Id;
+            else if (PostingAllocation(claim) is { } allocation)
                 due = (allocation.Order.Payer, new(allocation.Reservation.Due, KimiaAsset.Cash));
+        }
+        if (shadow is Guid shadowPayment)
+        {
+            await RecordShadowPosting(shadowPayment, ct);
+            return;
         }
 
         // A recovery lookup can proceed even without a balance. Only new external writes require eligibility.
@@ -165,6 +179,51 @@ sealed partial class Pilot
                 SavePosting(claim, operation);
             }
             AdvancePosting(claim, operation, balance, ct);
+        }
+    }
+
+    private async Task RecordShadowPosting(Guid id, CancellationToken ct)
+    {
+        (AllocationReservation Reservation, AllocationShare Share, Order Order)? allocation;
+        lock (gate) allocation = PostingAllocation(state.PaymentClaims.Single(item => item.Id == id));
+        if (allocation is not { } current)
+        {
+            lock (gate)
+            {
+                var claim = state.PaymentClaims.SingleOrDefault(item => item.Id == id);
+                var order = claim is null ? null : state.Orders.SingleOrDefault(item => item.Id == claim.OrderId);
+                if (claim is not null && order is not null)
+                    SaveSecurity(() => RecordShadowDecision("posting", $"payment:{id:N}", order.PayerChat ?? 0,
+                        order.Payer, "hold", "allocation_unavailable"));
+            }
+            return;
+        }
+        var balance = (await ReadBalance(current.Order.Payer, new(current.Reservation.Due, KimiaAsset.Cash), ct)).Snapshot;
+        lock (gate)
+        {
+            var claim = state.PaymentClaims.SingleOrDefault(item => item.Id == id);
+            if (claim is null) return;
+            var chat = current.Order.PayerChat ?? 0;
+            if (CurrentOrdinaryPayment(id, recheckPolicy: true) is not { } ordinary)
+            {
+                SaveSecurity(() => RecordShadowDecision("posting", $"payment:{id:N}", chat, current.Order.Payer,
+                    "hold", "eligibility_changed"));
+                return;
+            }
+            var operation = new PostingOperation(id, ordinary.OperationKey, ordinary.OrderId, ordinary.PlanId,
+                ordinary.AmountIrr, current.Order.Payer, current.Order.Receiver, ordinary.PortionId);
+            var reason = PostingGuard(claim, operation, current, balance, ignoreRelease: true);
+            SaveSecurity(() =>
+            {
+                RecordShadowDecision("posting", $"payment:{id:N}", chat, current.Order.Payer,
+                    reason is null ? "would_post" : "hold", reason ?? "eligible");
+                if (reason is null && current.Order.ReceiverChat is long receiverChat &&
+                    ReleaseStageState(receiverChat, "summary") == "shadow" &&
+                    (summaryRecipients.Contains(receiverChat) || AppSummaryPermitted(receiverChat)) &&
+                    Bound(receiverChat, current.Order.Receiver, current.Order.ReceiverBinding))
+                    RecordShadowDecision("summary", $"payment:{id:N}", receiverChat, current.Order.Receiver,
+                        "would_send", "summary_authorized");
+            });
         }
     }
 
@@ -277,13 +336,21 @@ sealed partial class Pilot
         (partial ? pair.RefB == "" : !string.IsNullOrWhiteSpace(pair.RefB) && pair.RefA != pair.RefB);
 
     private string? PostingGuard(PaymentClaim claim, PostingOperation operation,
-        (AllocationReservation Reservation, AllocationShare Share, Order Order) allocation, KimiaSnapshot? balance)
+        (AllocationReservation Reservation, AllocationShare Share, Order Order) allocation, KimiaSnapshot? balance,
+        bool ignoreRelease = false)
     {
         var (reservation, share, order) = allocation;
         var request = state.ReceiveRequests.Single(item => item.Id == reservation.RequestId);
         var now = clock.GetUtcNow();
         var revision = request.Revisions[^1];
         var (policies, _) = EffectiveRequestPolicies(new(order.Receiver, revision.Due, request.Id), now);
+        if (!ignoreRelease)
+        {
+            if (ReleaseStopActive) return "release_stopped";
+            var releaseStage = order.PayerChat is long releaseChat ? ReleaseStageState(releaseChat, "posting") : "enabled";
+            if (releaseStage == "disabled") return "release_posting_disabled";
+            if (releaseStage == "shadow") return "release_posting_shadow";
+        }
         if (EmergencyStopped() || policies.Any(policy => policy.Rule.Action == PolicyAction.StopPosting))
             return "posting_stopped";
         if (operation.OriginalKey is not null) return claim.BankConflict ? "bank_confirmation_conflict" : null;

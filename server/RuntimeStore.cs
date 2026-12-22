@@ -146,6 +146,9 @@ internal sealed class RuntimeStore : IDisposable
             PaymentClaims = projection?.PaymentClaims ?? [],
             Postings = projection?.Postings ?? [],
             NonPaymentReports = projection?.NonPaymentReports ?? [],
+            ReleaseFlags = projection?.ReleaseFlags ?? [],
+            ReleaseEvents = projection?.ReleaseEvents ?? [],
+            ShadowDecisions = projection?.ShadowDecisions ?? [],
             Groups = projection?.Groups ?? db.Channels.AsNoTracking().ToList().Select(x => new Group(x.CustomerId, Number(x.Id), x.Title, members.Where(m => m.ChannelId == x.Id).Select(m => Number(m.UserId)).ToList())).OrderBy(x => x.Customer).ToList(),
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => StoreUnits.ReadOrder(x, Decode<Order>(x.Evidence))).ToList(),
@@ -215,7 +218,8 @@ internal sealed class RuntimeStore : IDisposable
             checkpoint.BotId = state.Bot is long b ? Id(b) : null;
             checkpoint.MediaProjection = Encode(state.MediaReferences);
             checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations,
-                state.DayClosures, state.DayNotices, state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports, state.CustomerProfiles, state.CustomerChanges, state.Representatives, state.Discoveries, state.RepresentativeChanges));
+                state.DayClosures, state.DayNotices, state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports, state.CustomerProfiles, state.CustomerChanges, state.Representatives, state.Discoveries, state.RepresentativeChanges,
+                state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();

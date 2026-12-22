@@ -210,6 +210,7 @@ sealed partial class Pilot
             var source = "operator";
             string? before = item.Status, after = null, field = null;
             PaymentMatchCheck? match = null;
+            (string Output, string Reason)? shadowMatch = null;
             if (action == "claim")
             {
                 if (active || !HasReviewCapacity(actor, now)) throw new ReviewConflict();
@@ -283,6 +284,12 @@ sealed partial class Pilot
                                 claim.Evidence.MessageId == row.Id && claim.Evidence.SlipId == item.SlipId))
                                 throw new ReviewConflict();
                             match = CheckPaymentMatch(actor, row, item, selected.Slip, revalidating: true);
+                            if (ReleaseStageState(row.ChatId, "matching") == "shadow")
+                            {
+                                shadowMatch = (match.Result.Reasons.Length == 0 ? "would_match" : "hold",
+                                    match.Result.Reasons.FirstOrDefault() ?? "eligible");
+                                match = match with { Result = match.Result with { Reasons = ["release_shadow_recorded"], PaymentId = null } };
+                            }
                             item = item with { Status = match.Result.Reasons.FirstOrDefault() switch
                             {
                                 null => "matched",
@@ -329,6 +336,8 @@ sealed partial class Pilot
             var prior = row.Reviews ?? [];
             SaveSecurity(() =>
             {
+                if (shadowMatch is { } shadow)
+                    RecordShadowDecision("matching", $"message:{row.Id}", row.ChatId, row.Customer, shadow.Output, shadow.Reason);
                 if (action is "save_field" or "confirm_depositor" or "approve_substitute" or "reject")
                     InvalidatePaymentClaims(row.Id, saved.SlipId, action + (field is null ? "" : ":" + field),
                         audit.Actor, now, version);

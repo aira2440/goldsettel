@@ -7,5 +7,5 @@
   "dataPath": "/var/lib/goldsettle/pilot",
   "panel": { "port": 5182 },
   "ollama": { "port": 12434 },
-  "mockPostingEnabled": true
+  "mockPostingEnabled": false
 }

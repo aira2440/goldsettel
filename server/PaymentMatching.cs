@@ -223,6 +223,7 @@ sealed partial class Pilot
             MatchComparison? comparison = null) =>
             new(new(order, [reason], bankStatus.Item1, CollectionUnknown, missing ?? [], PolicyVersion, matching.Version,
                 payment, effective?.Value, effective?.Label, candidates, comparison));
+        if (ReleaseStageState(row.ChatId, "matching") == "disabled") return Stop("release_matching_disabled");
         if (!matching.Enabled || EmergencyStopped()) return Stop("matching_disabled");
         if (row.Edited || row.Quarantined || !JobPermitted(row) || slip is null || MatchEvidence(row, item, slip) is not { } pixels)
             return Stop("evidence_required", ["slip"]);
@@ -385,6 +386,14 @@ sealed partial class Pilot
             var reviewer = MatchReviewer(row, item, proposal.ReviewVersion);
             if (reviewer is null) return null;
             var check = CheckPaymentMatch(reviewer, row, item, slip, proposal, revalidating: true);
+            if (ReleaseStageState(row.ChatId, "matching") == "shadow")
+            {
+                SaveSecurity(() => RecordShadowDecision("matching", $"message:{row.Id}", row.ChatId, row.Customer,
+                    check.Result.Reasons.Length == 0 ? "would_match" : "hold",
+                    check.Result.Reasons.FirstOrDefault() ?? "eligible"));
+                return check.Result.PaymentId is not null ? check.Result :
+                    check.Result.Reasons.Length == 0 ? check.Result with { Reasons = ["release_shadow_recorded"] } : check.Result;
+            }
             if (check.Result.Reasons.Length != 0 || check.Result.PaymentId is not null) return check.Result;
             PaymentClaim? claim = null;
             SaveSecurity(() => claim = ClaimMatch(item, check, clock.GetUtcNow(), caseId));

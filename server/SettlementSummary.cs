@@ -73,6 +73,26 @@ sealed partial class Pilot
             if (index < 0) return false;
             op = state.Postings[index];
             var job = op.Delivery!;
+            // S26 staged release: a stopped release and disabled summary hold the
+            // summary without sending; shadow records the would-send decision and holds.
+            var releaseStage = ReleaseStageState(job.Recipient, "summary");
+            if (ReleaseStopActive || releaseStage == "disabled")
+            {
+                SaveSecurity(() => HoldSummary(op));
+                return true;
+            }
+            if (releaseStage == "shadow")
+            {
+                var wouldSend = AuthorizedSummary(op, job);
+                SaveSecurity(() =>
+                {
+                    HoldSummary(op);
+                    RecordShadowDecision("summary", $"payment:{op.PaymentId:N}", job.Recipient, op.Receiver,
+                        wouldSend is null ? "hold" : "would_send",
+                        wouldSend is null ? "summary_not_authorized" : "summary_authorized");
+                });
+                return true;
+            }
             if (AuthorizedSummary(op, job) is not { } summary)
             {
                 SaveSecurity(() => HoldSummary(op));

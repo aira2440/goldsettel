@@ -69,6 +69,9 @@ sealed record PilotState
     public List<TelegramEnvelope> TelegramEnvelopes { get; init; } = [];
     public List<TelegramWork> MediaReferences { get; init; } = [];
     public List<TelegramWork> PendingTelegram { get; init; } = [];
+    public List<ReleaseFlag> ReleaseFlags { get; init; } = [];
+    public List<ReleaseEvent> ReleaseEvents { get; init; } = [];
+    public List<ShadowDecision> ShadowDecisions { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
@@ -431,6 +434,12 @@ sealed partial class Pilot : IDisposable
                 }
             }
             copy.Activity.RemoveAll(item => item.Kind.StartsWith("dossier_", StringComparison.Ordinal));
+            if (!IsOwner(actor.TelegramId))
+            {
+                copy.ReleaseFlags.Clear();
+                copy.ReleaseEvents.Clear();
+                copy.ShadowDecisions.Clear();
+            }
             if (IsOwner(actor.TelegramId)) return copy;
             copy.ReceiveRequests.RemoveAll(request => !copy.Messages.Any(row => row.Id == request.MessageId && ReviewScope(actor, row)));
             copy.Orders.RemoveAll(order => !CanRead(actor, order));
@@ -573,6 +582,11 @@ sealed partial class Pilot : IDisposable
             if (AppAccount.IsChannel(chat) || group is null || binding is null || !CustomerActive(binding.Customer) || configuredOwner is null || state.Owner != configuredOwner ||
                 (!IsOwner(sender) && SenderDisposition(chat, sender) != "received")) return null;
             if (state.Messages.Any(x => x.ChatId == chat && x.MessageId == message)) return null;
+            if (ReleaseStageState(chat, "intake") == "disabled")
+            {
+                SaveSecurity(() => Log("release_intake_blocked", chat, message, "stage=intake;state=disabled"));
+                return null;
+            }
             var order = state.Orders.FirstOrDefault(x => !x.Quarantined && x.PayerChat == chat && x.PayerBinding == binding.Version && reply is long replyId && x.MatchesInstructionReply(replyId));
             var question = state.Activity.LastOrDefault(x => x.Kind == "question" && x.Chat == chat && x.Message == reply);
             var questionSource = question?.RelatedSourceId is int sourceId

@@ -148,6 +148,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = "تطبیق نسخهٔ بازیابی یا نتیجهٔ ثبت کامل نیست." });
     }
+    catch (ReleaseConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "تأیید مدیر، تصمیم انتشار، تطبیق مغایرت یا اثرانگشت وضعیت برای این عملیات کامل نیست." });
+    }
     catch (PilotException error)
     {
         if (context.Response.HasStarted) throw;
@@ -497,6 +503,28 @@ app.MapPost("/api/question", async (QuestionInput input, HttpContext context, Pi
     catch (TelegramFailure problem) { throw new PilotException(problem.Message); }
 }).WithMetadata(reviewSensitive, new PanelOperation("ارسال پرسش به گروه"));
 app.MapPost("/api/demo", (Pilot pilot) => pilot.AddOfflineSample()).WithMetadata(owner);
+var releaseReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager, StaffRole.Operator, StaffRole.Accountant);
+var releaseManagers = new PanelAccess(false, StaffRole.Manager);
+app.MapGet("/api/release/status", (HttpContext context, Pilot pilot) =>
+    pilot.ReleaseStatus(Actor(context))).WithMetadata(releaseReaders);
+app.MapPost("/api/release/flags", (ReleaseFlagInput input, HttpContext context, Pilot pilot) =>
+    pilot.RequestReleaseFlag(Actor(context), input)).WithMetadata(new PanelAccess(false, StaffRole.Owner, StaffRole.Manager, StaffRole.Operator));
+app.MapPost("/api/release/flags/{id:guid}/approve", (Guid id, ReleaseApprovalInput input, HttpContext context, Pilot pilot) =>
+    pilot.ApproveReleaseFlag(Actor(context), id, input)).WithMetadata(releaseManagers);
+app.MapPost("/api/release/flags/{id:guid}/reject", (Guid id, ReleaseApprovalInput input, HttpContext context, Pilot pilot) =>
+    pilot.RejectReleaseFlag(Actor(context), id, input)).WithMetadata(releaseManagers);
+app.MapPost("/api/release/stop", (ReleaseStopInput input, HttpContext context, Pilot pilot) =>
+    pilot.StopRelease(Actor(context), input)).WithMetadata(new PanelAccess(false, StaffRole.Owner, StaffRole.Manager));
+app.MapPost("/api/release/resume", (ReleaseResumeInput input, HttpContext context, Pilot pilot) =>
+    pilot.ResumeRelease(Actor(context), input)).WithMetadata(releaseManagers);
+app.MapPost("/api/release/rollback", (ReleaseRollbackInput input, HttpContext context, Pilot pilot) =>
+    pilot.RollbackRelease(Actor(context), input)).WithMetadata(releaseManagers);
+app.MapPost("/api/release/decisions", (ReleaseDecisionInput input, HttpContext context, Pilot pilot) =>
+    pilot.RecordReleaseDecision(Actor(context), input)).WithMetadata(releaseManagers);
+app.MapPost("/api/release/shadow/{id:guid}/compare", (Guid id, ShadowReferenceInput input, HttpContext context, Pilot pilot) =>
+    pilot.CompareShadowDecision(Actor(context), id, input)).WithMetadata(releaseReaders);
+app.MapPost("/api/release/shadow/{id:guid}/resolve", (Guid id, ShadowResolutionInput input, HttpContext context, Pilot pilot) =>
+    pilot.ResolveShadowDiscrepancy(Actor(context), id, input)).WithMetadata(new PanelAccess(false, StaffRole.Owner, StaffRole.Manager));
 app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
     pilot.WithMessage<IResult>(Actor(context), id, pilot.OriginalFile))
     .WithMetadata(reviewSensitive, new PanelOperation("دریافت مدرک"));

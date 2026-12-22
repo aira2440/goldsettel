@@ -15,7 +15,8 @@ sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Grou
     List<PostingOperation>? Postings = null, List<NonPaymentReport>? NonPaymentReports = null,
     List<CustomerProfile>? CustomerProfiles = null, List<CustomerChange>? CustomerChanges = null,
     List<CustomerRepresentative>? Representatives = null, List<GroupDiscovery>? Discoveries = null,
-    List<RepresentativeChange>? RepresentativeChanges = null);
+    List<RepresentativeChange>? RepresentativeChanges = null,
+    List<ReleaseFlag>? ReleaseFlags = null, List<ReleaseEvent>? ReleaseEvents = null, List<ShadowDecision>? ShadowDecisions = null);
 
 sealed class ScopeDenied : Exception;
 

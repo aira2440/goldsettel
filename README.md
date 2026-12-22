@@ -87,3 +87,5 @@ uv tool run --from graphifyy==0.9.131 graphify query "Pilot"
 ## استقرار و بازیابی
 
 [راهنمای سرویس، پشتیبان رمزگذاری‌شده و بازیابی](deploy/README.md)
+
+[راهنمای اجرای سایه، پرچم‌های مرحله‌ای و انتشار محدود](docs/release-runbook.md)
