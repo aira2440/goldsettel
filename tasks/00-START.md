@@ -24,3 +24,15 @@ Start S01 and S02 as baseline and regression checks. Telegram intake is owner-co
 - From the actual project root run dotnet build server/GoldSettle.csproj, dotnet test on the relevant test projects and the applicable React build (npm ci then npm run build inside web when a lockfile exists). Discover equivalent paths if needed. No test project or zero tests is not a pass. Add regression tests for changed behavior. Verify current and prior consumers of changed DTOs.
 - For schema changes include forward migration, dry run on a copy, row/count reconciliation, compatibility and safe recovery. Gate dispatch during cutover. For non-schema work explicitly state no migration. Stop writes and reconcile if previous code would bypass a new guard.
 - Deliver a Persian handoff with changed paths, migration steps, actual commands, pass/fail/skipped counts, expected versus observed results, remaining risks, rollback rehearsal and downstream contract changes. Separate fake, sandbox, owner-reported and directly observed evidence. Never start another task.
+
+
+## Settlement Discovery v0.9 reconciliation (2026-12-22, post-MVP planning)
+
+`Settlement_Discovery_v0.9_FA.docx` (draft for owner review) was compared with the implementation and this plan. The **32 MVP cards in `progress.json` are unchanged** — S26 remains the next MVP card and P01 remains blocked. Discovery gaps and conflicts are tracked separately in:
+
+- `docs/review/2026-12-22-discovery-v0.9-gap-analysis.md` — chapter/BR-01…BR-24/OI-01…OI-27 matrix and conflicts C-01…C-12;
+- `docs/review/2026-12-22-discovery-v0.9-sonnet-replan.md` — Sonnet-ready decision-gated cards D00…D14;
+- `docs/review/discovery-v0.9/progress.json` — separate tracker; only D11 is `ready`, the rest are blocked/deferred;
+- `docs/review/discovery-v0.9/OWNER-DECISIONS.md` — Gate D00; a blocked card cannot start until its OI/conflict is answered.
+
+Verification priority for this workstream: **automated end-to-end testing over unit testing** — real host/API + disposable PostgreSQL + mock Kimia + fake Telegram/clock + Playwright UI for changed screens; unit tests are supporting evidence only. Do not start a blocked card and do not reuse the MVP selector for this workstream.

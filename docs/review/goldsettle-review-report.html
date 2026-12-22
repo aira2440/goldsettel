@@ -93,11 +93,12 @@ footer { grid-column: 1 / -1; border-top: 1px solid var(--line); margin-top: 12p
 
 <div class="wrap">
   <header class="hero">
-    <span class="eyebrow">GoldSettle · Managerial Report · 2026-12-21</span>
-    <h1>Code review, fix plan and panel UX proposal</h1>
-    <p class="lede">A review of the full GoldSettle mock-MVP codebase at commit <code>f076151</code>, the prioritised defects with a Sonnet-ready fix plan, and a selection-first panel redesign proposal for member discovery and role assignment. No application code was changed in this review.</p>
+    <span class="eyebrow">GoldSettle · Managerial Report · 2026-12-21 · updated 2026-12-22</span>
+    <h1>Code review, fix plan, panel UX proposal and Discovery v0.9 reconciliation</h1>
+    <p class="lede">A review of the full GoldSettle mock-MVP codebase at commit <code>f076151</code> (HEAD now <code>b9fe3c1</code>), the prioritised defects with a Sonnet-ready fix plan, a selection-first panel redesign proposal, and — added 2026-12-22 — the gap analysis and decision-gated Sonnet re-plan against <code>Settlement_Discovery_v0.9_FA</code>. No application code was changed in this review.</p>
     <div class="meta">
       <span class="pill">Baseline f076151 (S25 done)</span>
+      <span class="pill">HEAD b9fe3c1 · Discovery v0.9 update 2026-12-22</span>
       <span class="pill">Build: 0 warnings / 0 errors</span>
       <span class="pill">Tests re-run: no (env needed)</span>
       <span class="pill">Server 10.6k lines · Web 1.9k lines</span>
@@ -114,6 +115,7 @@ footer { grid-column: 1 / -1; border-top: 1px solid var(--line); margin-top: 12p
     <a href="#decisions">7. Decisions requested</a>
     <a href="#risks">8. Risks &amp; assumptions</a>
     <a href="#next">9. Suggested next steps</a>
+    <a href="#discovery">10. Discovery v0.9 reconciliation (2026-12-22)</a>
   </nav>
 
   <main>
@@ -128,6 +130,7 @@ footer { grid-column: 1 / -1; border-top: 1px solid var(--line); margin-top: 12p
       </div>
       <p style="margin-top:12px">The two high findings both sit in financial-control paths: an HTTP approval for split payments that cannot succeed through the production Telegram approval adapter (F-01), and a policy window bug where a newer, shorter policy can hide an older, still-active stop policy (F-02). Both are small, local fixes with clear regression tests. The medium findings are read-path writes during recovery hold (F-03), an unvalidated contiguous-ID invariant on load (F-04), and an unthrottled write per unauthorised Telegram message (F-05).</p>
       <div class="note">Recommendation: approve Batch A (F-02, F-01) now as a dedicated fix task separate from S26. Defer F-08 performance work unless the owner reopens performance acceptance (currently waived for S25).</div>
+      <div class="note"><b>Update 2026-12-22 — Settlement Discovery v0.9:</b> a gap analysis against the draft discovery document (20 chapters, 24 business rules, 27 open items) is in section 10 below. The 32-card MVP tracker is unchanged (31/32 done, S26 next); the discovery workstream is tracked separately and is decision-gated. Only card <b>D11</b> is ready without new owner policy decisions.</div>
     </section>
 
     <section id="scope">
@@ -311,7 +314,128 @@ footer { grid-column: 1 / -1; border-top: 1px solid var(--line); margin-top: 12p
       </ol>
       <div class="note">Files created by this review: <code>docs/review/2026-12-21-code-review-fix-plan.md</code>, <code>docs/review/2026-12-21-panel-member-ux-proposal.md</code>, and this local HTML report. No source file was modified.</div>
     </section>
+    <section id="discovery">
+      <h2>10. Settlement Discovery v0.9 reconciliation (2026-12-22)</h2>
+      <p>Sources: <code>Settlement_Discovery_v0.9_FA.docx</code> (authoritative text) and its PDF (35 pages), compared against <code>server/</code>, <code>web/</code>, tests, <code>progress.json</code>, task cards, handoffs and the current UX-B plan at HEAD <code>b9fe3c1</code>. The discovery document is a <b>draft v0.9 for owner review</b>: it distinguishes «مبنای شناخت» (agreed basis), «پیشنهاد» (proposal) and «استعلام» (open item). Nothing in this update changes application code or an owner-approved decision.</p>
+      <div class="tiles">
+        <div class="tile"><div class="n">20</div><div class="l">Discovery chapters reviewed</div></div>
+        <div class="tile med"><div class="n">24</div><div class="l">Business rules BR-01…BR-24</div></div>
+        <div class="tile med"><div class="n">27</div><div class="l">Open items OI-01…OI-27</div></div>
+        <div class="tile high"><div class="n">12</div><div class="l">Conflicts C-01…C-12 with owner decisions</div></div>
+        <div class="tile low"><div class="n">1</div><div class="l">Card ready now (D11); rest blocked/deferred</div></div>
+      </div>
+
+      <h3>10.1 What already exists (verified work preserved)</h3>
+      <p>Telegram intake/identity binding; versioned account-introduction requests (IBAN mod-97, card, bank-evidence approval, freeze/increase/destination change); bilateral allocation/reservation with race-safe capacities and policy versioning; instruction dispatch/cancellation; fixed 18:00 Tehran boundary and cross-day timing cases; receipt OCR/evidence/duplicate/visual-similarity controls; split overpayment approval + surplus record; PAYA/SATNA non-payment report + mock-Kimia correction; opaque two-document mock Kimia with lookup-before-retry; 6-field creditor summary allowlist; customer dossier/export; dashboard drill-down; customer app; recovery/deployment. S25 functional acceptance: 25/25 AC, 291 tests. <b>Not re-run in this review</b> (code-reading only).</p>
+
+      <h3>10.2 Biggest missing capabilities (gaps)</h3>
+      <ul>
+        <li><b>Trade &amp; obligation domain (Ch 5–6, BR-02/03/04):</b> no <code>Trade</code> or <code>Obligation</code> entity; no direction/inside-outside classification; no moznea/weight calculation (coefficient 4.331802, 750-gold grams); no Ganjineh trade-ID dedupe; no registrant ≠ approver flow; no auto-posting approved trades to mock Kimia; no post-approval cancel flow.</li>
+        <li><b>Allocation engine v2 (Ch 8, BR-10):</b> manager-selected criteria/order, versioned settings, editable preview, bipartite multi-account coverage (A/B example) and free-balance re-run are missing (current planner is per-request greedy largest-capacity first).</li>
+        <li><b>End-of-day carry-over &amp; reallocation (Ch 9, BR-11/12):</b> partial obligation transfer to next day, next-day run, deficit/surplus company-account actions, reallocation of unpaid remainder with in-flight check are missing; cutoff fixed at 18:00; no Ganjineh calendar.</li>
+        <li><b>Receipt multi-obligation (BR-14):</b> one receipt maps to one order; overage becomes ordinary+extra split, not multiple obligation shares.</li>
+        <li><b>Collection, reversal, surplus (Ch 10–11, BR-16/17/18):</b> no positive collection confirmation; non-payment is a Kimia correction pair that nets the original to zero (same order outstanding again) and only for PAYA/SATNA; no surplus disposition workflow.</li>
+        <li><b>Credit &amp; netting (Ch 7/12, BR-06/07/22):</b> no credit ceiling/consumption, no netting, no creditworthiness score (credit stays unknown by owner decision).</li>
+        <li><b>Authority &amp; queue (Ch 4/13, BR-21):</b> no amount ceilings per role/operation or supervisor tier; queue claim/lease/transfer/return/escalation exists, long-stop threshold open.</li>
+        <li><b>Ganjineh (Ch 4/15):</b> staff identity is local <code>settings.staff</code>, calendar is fixed Tehran, no Ganjineh user/calendar/identity merge; S04 app identity BLOCKED.</li>
+        <li><b>Manager reports (Ch 14, BR-23):</b> panel dashboard exists; no scheduled daily private Telegram report; no credit/behavior section; explicit duplicate/overpayment/overdue metrics missing.</li>
+        <li><b>Productization (Ch 3/15/18):</b> settlement/OCR core still coupled to gold/Tehran constants; outage table only partially mapped.</li>
+      </ul>
+
+      <h3>10.3 Business rules BR-01…BR-24</h3>
+      <p>Legend: <b>OK</b> implemented · <b>Partial</b> · <b>Missing</b> · <b>Conflict</b> with owner-approved decision · <b>Open</b> proposal/OI only.</p>
+      <div class="tw"><table>
+        <thead><tr><th>Rule</th><th>Requirement</th><th>Status</th><th>Evidence / gap</th></tr></thead>
+        <tbody>
+          <tr><td>BR-01</td><td>Unique customer; membership/type/channel independent</td><td>Partial</td><td>Kimia-code profile; no Ganjineh membership merge; no trade type</td></tr>
+          <tr><td>BR-02</td><td>Only explicit trade announcement; staff validates type/direction; registrant cannot approve own</td><td>Missing</td><td>No trade flow (D01)</td></tr>
+          <tr><td>BR-03</td><td>External trade auto-posted to Kimia after approval; Ganjineh ID kept; no duplicate</td><td>Missing</td><td>No trade posting/dedupe (D01)</td></tr>
+          <tr><td>BR-04</td><td>Moznea amount/unit; 750-gold weight 2 decimals; gram price</td><td>Missing</td><td>No moznea/weight code (D01, OI-25)</td></tr>
+          <tr><td>BR-05</td><td>Third-party/multiple accounts; introducer ≠ owner; no unilateral cancel</td><td>OK</td><td><code>ReceiveRequests.cs</code>; S12 tests</td></tr>
+          <tr><td>BR-06</td><td>Introduced amount leaves netting; introduction doesn’t reduce debt</td><td>Partial</td><td>Request capacity held; netting absent (D08)</td></tr>
+          <tr><td>BR-07</td><td>Netting of free portion by agreement/authorized decision</td><td>Missing/Open</td><td>No netting (OI-16)</td></tr>
+          <tr><td>BR-08</td><td>Shared allocation engine across routes; no duplicate obligation/balance</td><td>OK</td><td>S20 four-route convergence test</td></tr>
+          <tr><td>BR-09</td><td>Reserve + posted ≤ free capacity both sides; no double subtraction</td><td>OK</td><td><code>Allocations.cs</code>; S14 PG race, S17-FIX</td></tr>
+          <tr><td>BR-10</td><td>Manager criteria/order; preview/edit/confirm; versioned run rationale</td><td>Partial</td><td>Policies versioned; greedy planner; no criteria/order/edit (D02)</td></tr>
+          <tr><td>BR-11</td><td>Next-day transfer at obligation/partial level; active holds protected</td><td>Missing</td><td>Close day only (D03)</td></tr>
+          <tr><td>BR-12</td><td>Deadline expiry doesn’t auto-cancel/release; reallocation with in-flight check</td><td>Partial</td><td>No release; full cancel only; no partial reallocation (D04)</td></tr>
+          <tr><td>BR-13</td><td>Original receipt preserved; unknown field not guessed; unreadable → queue</td><td>OK</td><td>Evidence/uncertainty; AC14</td></tr>
+          <tr><td>BR-14</td><td>One receipt settles multiple obligations of one customer, per-obligation shares</td><td>Missing</td><td>One claim ↔ one order (D05)</td></tr>
+          <tr><td>BR-15</td><td>Tracking primary duplicate criterion; probable duplicates reviewed</td><td>OK</td><td><code>PaymentMatching.cs</code>; S17 tests</td></tr>
+          <tr><td>BR-16</td><td>Readability, acceptance/posting, collection independent; PAYA/SATNA timing</td><td>Partial/Conflict</td><td>No positive collection; pending counts as paid per owner decision (C-08)</td></tr>
+          <tr><td>BR-17</td><td>Partial payment actual amount; overpayment/wrong destination not auto-settled</td><td>Partial</td><td>Split approval + surplus record; no disposition (D06)</td></tr>
+          <tr><td>BR-18</td><td>Non-collection + reversal document = new debt referencing prior operation</td><td>Conflict</td><td>Current correction pair reopens same order (C-02); PAYA/SATNA only</td></tr>
+          <tr><td>BR-19</td><td>Two linked documents; verify both before success</td><td>OK</td><td>Opaque pair + both lookups; S18/S23</td></tr>
+          <tr><td>BR-20</td><td>Receipts sent with amount, cumulative, remaining; no debtor identity</td><td>Conflict/Partial</td><td>6-field allowlist lacks cumulative/remaining (C-01); recipient recheck OK</td></tr>
+          <tr><td>BR-21</td><td>Shared queue; one reviewer; return/release; long-stop warning</td><td>OK/Open</td><td>Lease/transfer/return/escalate; threshold OI-09</td></tr>
+          <tr><td>BR-22</td><td>Manager sets credit; score never auto-changes credit</td><td>Open</td><td>Credit absent, unknown; no invented score (C-05, D08)</td></tr>
+          <tr><td>BR-23</td><td>Users/calendar from Ganjineh; panel-only v1 commands; panel + private Telegram reports</td><td>Conflict/Partial</td><td>Local staff/clock (C-06); no daily manager report; text/voice scope (C-04)</td></tr>
+          <tr><td>BR-24</td><td>No delete/rewrite of financial/audit records; corrections with prior reference</td><td>OK</td><td>Append-only audit/history; correction pair</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>10.4 Conflicts with owner-approved decisions (must be answered)</h3>
+      <div class="tw"><table>
+        <thead><tr><th>Ref</th><th>Conflict</th><th>Current default</th><th>Discovery v0.9</th></tr></thead>
+        <tbody>
+          <tr><td>C-01</td><td>Creditor summary content</td><td>6-field allowlist only</td><td>Also cumulative received + remaining (BR-20)</td></tr>
+          <tr><td>C-02</td><td>Non-collection reversal</td><td>Kimia correction pair; same order outstanding again; PAYA/SATNA only</td><td>New current debt with reference to prior operation; any accepted receipt</td></tr>
+          <tr><td>C-03</td><td>Payment deadline / calendar</td><td>Fixed 18:00 Tehran; explicit close days</td><td>Configurable 18/19/20, introduction deadline, Ganjineh calendar (OI-01)</td></tr>
+          <tr><td>C-04</td><td>Manager commands</td><td>Strict text preview + voice transcript evidence</td><td>Panel structured settings only in v1; voice/text smart commands later/out</td></tr>
+          <tr><td>C-05</td><td>Credit score</td><td>None; unknown/null</td><td>Score+risk model with approved formula (OI-22)</td></tr>
+          <tr><td>C-06</td><td>Users/roles/calendar source</td><td>Local <code>settings.staff</code>; Tehran clock</td><td>Ganjineh users and calendar (S04 BLOCKED)</td></tr>
+          <tr><td>C-07</td><td>WhatsApp</td><td>Listed as external BLOCKED route</td><td>Removed; not even future planned</td></tr>
+          <tr><td>C-08</td><td>Pending PAYA/SATNA timing</td><td>Counts as paid if controls pass</td><td>Asks owner to confirm effect time (OI-05)</td></tr>
+          <tr><td>C-09</td><td>Role tiers &amp; ceilings</td><td>5 roles + independent Telegram approval; no ceilings</td><td>کارشناس/سرپرست/مدیر with sample amount ceilings (OI-10)</td></tr>
+          <tr><td>C-10</td><td>Customer group members</td><td>Leave = flag + notification; no bot admin</td><td>Owner-only member control proposal (OI-11)</td></tr>
+          <tr><td>C-11</td><td>Capacity/performance targets</td><td>Deferred &amp; unverified (S25 waiver)</td><td>1,000 groups / 5,000 receipts / 20 parallel / 10–60 s / ≥80% auto</td></tr>
+          <tr><td>C-12</td><td>Onboarding migration</td><td>Legacy pilot data only</td><td>Base data/groups/credit/balances/open obligations (OI-23)</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>10.5 Proposed decision-gated workstream (separate from MVP tracker)</h3>
+      <div class="tw"><table>
+        <thead><tr><th>Card</th><th>Scope</th><th>Status</th><th>Blockers</th></tr></thead>
+        <tbody>
+          <tr><td>D00</td><td>Owner decision sheet (C-01…C-12, OI-01…OI-27)</td><td>awaiting-owner</td><td>Owner fills <code>OWNER-DECISIONS.md</code></td></tr>
+          <tr><td><b>D11</b></td><td>Manager daily private Telegram report + panel; dashboard gap metrics (duplicate/surplus/overdue) from existing data</td><td class="ok"><b>ready</b></td><td>None (no credit/score/collection changes)</td></tr>
+          <tr><td>D01</td><td>Trade &amp; obligation core + moznea conversion + approval ≠ registrant + Ganjineh-ID dedupe + mock Kimia trade posting</td><td>blocked-owner</td><td>OI-25, OI-15</td></tr>
+          <tr><td>D05</td><td>Receipt multi-obligation application</td><td>blocked-prereq</td><td>D01</td></tr>
+          <tr><td>D02</td><td>Allocation engine v2 (criteria/order, preview edit, bipartite coverage, re-run)</td><td>blocked-prereq</td><td>D01, OI-26</td></tr>
+          <tr><td>D03</td><td>End-of-day carry-over + configurable deadlines + calendar adapter</td><td>blocked-prereq</td><td>D01/D02, OI-01/02 + external calendar</td></tr>
+          <tr><td>D04</td><td>Reallocation of unpaid remainder with in-flight check</td><td>blocked-prereq</td><td>D03, OI-04</td></tr>
+          <tr><td>D06</td><td>Collection, reversal &amp; surplus disposition</td><td>blocked-owner</td><td>OI-05, OI-06, C-02</td></tr>
+          <tr><td>D07</td><td>Creditor summary content &amp; masking</td><td>blocked-owner</td><td>C-01, OI-08</td></tr>
+          <tr><td>D08</td><td>Credit ceiling, consumption &amp; netting</td><td>blocked-owner</td><td>OI-13/16/22, C-05</td></tr>
+          <tr><td>D09</td><td>Authority matrix &amp; queue long-stop</td><td>blocked-owner</td><td>OI-09/10/12, C-09</td></tr>
+          <tr><td>D10</td><td>Ganjineh adapters, identity merge &amp; onboarding migration</td><td>blocked-external</td><td>Ganjineh API (S04 BLOCKED), OI-11/12/23</td></tr>
+          <tr><td>D12</td><td>Productization separation &amp; out-of-scope register</td><td>deferred</td><td>C-07, post-pilot</td></tr>
+          <tr><td>D13</td><td>Configurable receipt auto-accept</td><td>deferred</td><td>OI-26</td></tr>
+          <tr><td>D14</td><td>NFR capacity validation</td><td>deferred</td><td>C-11 (owner waived load testing)</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>10.6 Testing policy (owner priority, 2026-12-22)</h3>
+      <div class="note"><b>Automated end-to-end testing is the primary acceptance evidence for every discovery card</b> — through the real application host/API with disposable PostgreSQL, mock Kimia, fake Telegram transport and fake clock, plus Playwright UI checks for every changed screen. Unit tests are supporting/defense-in-depth only and can never satisfy a card gate. If E2E cannot run (missing PG/Playwright), the card stays open with the blocker recorded. Existing <code>tests/ui-*.cjs</code> and S25 E2E evidence remain regression gates.</div>
+
+      <h3>10.7 Files created/updated by this review (no source code changed)</h3>
+      <ul>
+        <li><code>docs/review/2026-12-22-discovery-v0.9-gap-analysis.md</code> — full chapter/BR/OI matrix, conflicts, evidence index.</li>
+        <li><code>docs/review/2026-12-22-discovery-v0.9-sonnet-replan.md</code> — binding Sonnet plan: precedence, card specs, E2E-first gates, stop conditions, traceability.</li>
+        <li><code>docs/review/discovery-v0.9/{README.md,progress.json,KICKOFF-PROMPT.md,OWNER-DECISIONS.md}</code> — protocol, machine tracker, copy-ready prompt, owner decision sheet.</li>
+        <li><code>tasks/00-START.md</code> + <code>tasks/Backlog.csv</code> — discovery pointer and planning rows; <code>progress.json</code> (32 MVP cards) and <code>tasks/Acceptance.csv</code> unchanged.</li>
+        <li>This local HTML report (section 10). <b>Preserved:</b> staged UX-B3 work (<code>web/src/style.css</code>, <code>handoffs/UX-B3.md</code>, <code>docs/review/mockup-b/progress.json</code>) untouched; note that UX-B3 is marked done with <code>commitSha: null</code> and needs its commit before UX-B4.</li>
+      </ul>
+
+      <h3>10.8 Recommended next steps</h3>
+      <ol>
+        <li>Owner fills <code>docs/review/discovery-v0.9/OWNER-DECISIONS.md</code> (at minimum C-01…C-12 and the OIs listed for D11/D01).</li>
+        <li>Decide priority: MVP gate S26 · UX-B3 commit + UX-B4…B6 · review fix Batches B/C · discovery D11.</li>
+        <li>Hand <code>docs/review/discovery-v0.9/KICKOFF-PROMPT.md</code> + the re-plan to Sonnet in a fresh session; Sonnet starts only a <code>ready</code> card and stops on any blocked card.</li>
+        <li>Real Kimia (P01), Ganjineh access, live Telegram test and load validation remain external/blocked gates — never pass them on mock evidence.</li>
+      </ol>
+    </section>
   </main>
 
-  <footer>Prepared 2026-12-21 · GoldSettle mock-MVP review · source baseline f076151 · Persian UI terms preserved · This report contains no secrets or customer data.</footer>
+  <footer>Prepared 2026-12-21 · Updated 2026-12-22 with Settlement Discovery v0.9 reconciliation · GoldSettle mock-MVP review · source baseline f076151 · current HEAD b9fe3c1 · Persian UI terms preserved · This report contains no secrets or customer data.</footer>
 </div>

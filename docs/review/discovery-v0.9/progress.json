@@ -1,0 +1,253 @@
+{
+  "$comment": "Progress tracker for Settlement Discovery v0.9 alignment. Separate from MVP progress.json and docs/review/mockup-b/progress.json. Read docs/review/discovery-v0.9/README.md before working. A card may be done only when every gate listed in its gates array is 'pass' (skipped never counts), its E2E scenarios exist and passed through the real host/API (plus Playwright UI where a screen changed), handoffs/Dxx.md contains real output, and commitSha is set. Owner decisions gate any card with non-empty ownerDependencies; do not start such a card until docs/review/discovery-v0.9/OWNER-DECISIONS.md contains the answer.",
+  "plan": "docs/review/2026-12-22-discovery-v0.9-sonnet-replan.md",
+  "gapAnalysis": "docs/review/2026-12-22-discovery-v0.9-gap-analysis.md",
+  "ownerDecisions": "docs/review/discovery-v0.9/OWNER-DECISIONS.md",
+  "kickoffPrompt": "docs/review/discovery-v0.9/KICKOFF-PROMPT.md",
+  "baselineSha": "b9fe3c1ec666d2d6c2ed29d18d02b3b7279fc9ca",
+  "baselineBranch": "main",
+  "created": "2026-12-22",
+  "updated": "2026-12-22",
+  "testingPriority": "e2e-first: real host/API + disposable PostgreSQL + mock Kimia + fake Telegram/clock + Playwright UI for changed screens; unit tests are supporting evidence only",
+  "current": "D00",
+  "executionOrder": ["D00", "D11", "D01", "D05", "D02", "D03", "D04", "D06", "D07", "D08", "D09", "D10", "D12", "D13", "D14"],
+  "cards": [
+    {
+      "id": "D00",
+      "title": "Owner decision sheet (C-01..C-12, OI-01..OI-27)",
+      "status": "awaiting-owner",
+      "dependsOn": [],
+      "ownerDependencies": ["C-01..C-12", "OI-01..OI-27"],
+      "handoff": null,
+      "commitMessage": null,
+      "commitSha": null,
+      "gates": ["GD0"]
+    },
+    {
+      "id": "D11",
+      "title": "Manager daily private report and dashboard gap metrics",
+      "status": "ready",
+      "dependsOn": [],
+      "ownerDependencies": [],
+      "handoff": "handoffs/D11.md",
+      "commitMessage": "D11: add manager daily private report and dashboard gap metrics",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD8"]
+    },
+    {
+      "id": "D01",
+      "title": "Trade and obligation core with moznea conversion",
+      "status": "blocked-owner",
+      "dependsOn": ["D00"],
+      "ownerDependencies": ["OI-25", "OI-15"],
+      "handoff": "handoffs/D01.md",
+      "commitMessage": "D01: add trade and obligation domain with moznea conversion",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D05",
+      "title": "Receipt multi-obligation application",
+      "status": "blocked-prereq",
+      "dependsOn": ["D01"],
+      "ownerDependencies": [],
+      "handoff": "handoffs/D05.md",
+      "commitMessage": "D05: apply one receipt to multiple obligations of one customer",
+      "commitSha": null,
+      "gates": ["GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D02",
+      "title": "Allocation engine v2 (criteria, preview edit, bipartite coverage, re-run)",
+      "status": "blocked-prereq",
+      "dependsOn": ["D01"],
+      "ownerDependencies": ["OI-26"],
+      "handoff": "handoffs/D02.md",
+      "commitMessage": "D02: manager-configurable allocation criteria and multi-account planning",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D03",
+      "title": "End-of-day carry-over and configurable deadlines",
+      "status": "blocked-prereq",
+      "dependsOn": ["D01", "D02"],
+      "ownerDependencies": ["OI-01", "OI-02"],
+      "handoff": "handoffs/D03.md",
+      "commitMessage": "D03: carry-over selection and configurable settlement deadline",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D04",
+      "title": "Reallocation of unpaid remainder",
+      "status": "blocked-prereq",
+      "dependsOn": ["D03"],
+      "ownerDependencies": ["OI-04"],
+      "handoff": "handoffs/D04.md",
+      "commitMessage": "D04: reallocate unpaid remainder with in-flight payment check",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D06",
+      "title": "Collection, reversal and surplus disposition",
+      "status": "blocked-owner",
+      "dependsOn": ["D01", "D05"],
+      "ownerDependencies": ["OI-05", "OI-06", "C-02"],
+      "handoff": "handoffs/D06.md",
+      "commitMessage": "D06: independent collection, reversal-as-new-debt and surplus disposition",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D07",
+      "title": "Creditor summary content and masking policy",
+      "status": "blocked-owner",
+      "dependsOn": [],
+      "ownerDependencies": ["C-01", "OI-08"],
+      "handoff": "handoffs/D07.md",
+      "commitMessage": "D07: extend creditor summary content and masking policy",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D08",
+      "title": "Credit ceiling, consumption and netting",
+      "status": "blocked-owner",
+      "dependsOn": ["D01"],
+      "ownerDependencies": ["OI-13", "OI-16", "OI-22", "C-05"],
+      "handoff": "handoffs/D08.md",
+      "commitMessage": "D08: add credit ceiling, consumption and netting",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D09",
+      "title": "Authority matrix and queue long-stop",
+      "status": "blocked-owner",
+      "dependsOn": [],
+      "ownerDependencies": ["OI-09", "OI-10", "OI-12", "C-09"],
+      "handoff": "handoffs/D09.md",
+      "commitMessage": "D09: role authority ceilings, second approval and queue long-stop",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D10",
+      "title": "Ganjineh adapters, identity merge and onboarding migration",
+      "status": "blocked-external",
+      "dependsOn": ["D01"],
+      "ownerDependencies": ["OI-11", "OI-12", "OI-23", "C-06", "C-12"],
+      "handoff": "handoffs/D10.md",
+      "commitMessage": "D10: integrate Ganjineh users, calendar and customer identity adapters",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D12",
+      "title": "Productization separation and out-of-scope register",
+      "status": "deferred",
+      "dependsOn": ["D10"],
+      "ownerDependencies": ["C-07"],
+      "handoff": "handoffs/D12.md",
+      "commitMessage": "D12: separate settlement/OCR core from gold-specific adapters",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD8"]
+    },
+    {
+      "id": "D13",
+      "title": "Configurable receipt auto-accept policy",
+      "status": "deferred",
+      "dependsOn": ["D05", "D02"],
+      "ownerDependencies": ["OI-26"],
+      "handoff": "handoffs/D13.md",
+      "commitMessage": "D13: configurable receipt auto-accept policy",
+      "commitSha": null,
+      "gates": ["GD0", "GD1", "GD2", "GD3", "GD4", "GD5", "GD6", "GD7", "GD8"]
+    },
+    {
+      "id": "D14",
+      "title": "NFR capacity validation",
+      "status": "deferred",
+      "dependsOn": [],
+      "ownerDependencies": ["C-11"],
+      "handoff": "handoffs/D14.md",
+      "commitMessage": "D14: capacity validation benchmarks",
+      "commitSha": null,
+      "gates": ["GD0", "GD2", "GD4", "GD6", "GD8"]
+    }
+  ],
+  "gates": {
+    "GD0": {
+      "name": "owner decisions recorded for the card",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "GD1": {
+      "name": "server build clean",
+      "command": "dotnet build server/GoldSettle.csproj --nologo",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "GD2": {
+      "name": "primary: automated E2E scenarios pass through the real host/API (disposable PG, mock Kimia, fake Telegram/clock) + Playwright UI for changed screens",
+      "command": "GOLDSETTLE_TEST_PG=... dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --logger \"console;verbosity=normal\" ; CHROMIUM_PATH=... NODE_PATH=... node tests/ui-<changed>.cjs (or tests/e2e/run-all.cjs once UX-B4/B5 lands)",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "GD2u": {
+      "name": "supporting: unit tests for pure helpers/invariants (never sole acceptance)",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "GD3": {
+      "name": "web build when web/ changed",
+      "command": "cd web && npm ci && npm run build",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "GD4": {
+      "name": "graphify fresh + check OK",
+      "command": "git add <intended files> && python scripts/code_graph.py && python scripts/code_graph.py --check",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "GD5": {
+      "name": "no regression of existing contracts (full suite, affected UI scripts unmodified, S25 AC evidence)",
+      "command": "dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj ; node tests/ui-*.cjs",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "GD6": {
+      "name": "synthetic/mock only, no secrets/private data, no production writes",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "GD7": {
+      "name": "Acceptance.csv rows updated only with executed evidence",
+      "status": "not-run",
+      "evidence": ""
+    },
+    "GD8": {
+      "name": "handoff + tracker + single commit Dxx",
+      "status": "not-run",
+      "evidence": ""
+    }
+  },
+  "blockers": [
+    "D00: owner has not answered C-01..C-12 and OI-01..OI-27 (see OWNER-DECISIONS.md)",
+    "D01: OI-25 (moznea rounding/duplicate identity) and OI-15 (post-approval edit/cancel) unanswered",
+    "D02: OI-26 (limits, criteria, re-run limits) unanswered",
+    "D03/D04: OI-01, OI-02, OI-04 unanswered; Ganjineh calendar access absent (S04 BLOCKED)",
+    "D06: OI-05, OI-06 and conflict C-02 unresolved",
+    "D07: conflict C-01 and OI-08 unresolved",
+    "D08: OI-13, OI-16, OI-22 and conflict C-05 unresolved",
+    "D09: OI-09, OI-10, OI-12 and conflict C-09 unresolved",
+    "D10: Ganjineh API/sandbox unavailable (S04 BLOCKED); OI-11, OI-12, OI-23 open",
+    "Separate track note: UX-B3 staged uncommitted (commitSha null); commit required before UX-B4",
+    "Separate track note: review fix Batches B and C still open"
+  ],
+  "notes": "Planning review 2026-12-22. Only D11 is ready after owner plan approval. E2E-first verification mandated by owner 2026-12-22. Preserve MVP progress.json (S26 next), mock-B tracker, and staged UX-B3 files.",
+  "ok": true
+}
