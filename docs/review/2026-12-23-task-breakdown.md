@@ -1,8 +1,10 @@
-# GoldSettle — Sonnet Task Breakdown (Revision 3.2 — Q01 findings planning correction, 2026-12-23)
+# GoldSettle — Sonnet Task Breakdown (Revision 3.3 — 2026-12-24 owner decisions Q-03/Q-04 + Mockup-B UI audit corrective cards)
+
+> **Revision 3.3 (2026-12-24):** (1) Owner decision **Q-04/OI-25** recorded — decimal **Half-up** rounding to two decimal places for all gold-weight calculations regardless of buy/sell direction (10.124 → 10.12 g; 10.125 → 10.13 g; 10.126 → 10.13 g), full calculation precision until the final rounding step; supersedes earlier customer-favoring wording. `D01B` acceptance criteria updated in this file and `D01B` unblocked (status `ready`, dependency `D01A` done). (2) Owner decision **Q-03/OI-14** recorded — Kimia is the authoritative source of customer balances when Kimia, Ganjineh and the settlement system disagree; reconciliation owner and exact as-of rule remain explicitly open (no policy invented). (3) Added Mockup-B UI/UX corrective cards `UXC1`–`UXC5` from `docs/review/2026-12-24-mockup-b-implementation-audit.md` + `docs/review/2026-12-24-mockup-b-ui-corrective-plan.md`, ordered after `C10U` in Phase 1. (4) Readiness reconciled: `U01`–`U03`, `C10B`, `D01B` → `ready`; `E04`–`E06` → `blocked-owner` (open owner gates) while prerequisites remain unmet. No implementation started; docs only.
 
 > **Revision 3.2 (2026-12-23):** two targeted planning corrections only, no approved decision changed and no implementation started: (1) added `C10A`, `C10B`, `C10U` for the approved 2026-12-21 C-10/OI-11 member-discovery baseline that Q01 verified as missing; (2) `E01` is ordered before `U01`–`U03` and is now a `dependsOn` prerequisite of `U01`–`U03`, every UI card (`*U`) and `E02`–`E06`, so no UI card may use a fixture-intercepted test as `G3` acceptance.
 
-Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.2). Every card is one Sonnet session. **No card may start before Q-00 approval and its own `dependsOn` + `G0` gates are satisfied.** Each card must produce its own per-task gate evidence in `docs/review/2026-12-23-task-tracker.json` (`G0`…`G7`, see plan §0).
+Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.3). Every card is one Sonnet session. **No card may start before Q-00 approval and its own `dependsOn` + `G0` gates are satisfied.** Each card must produce its own per-task gate evidence in `docs/review/2026-12-23-task-tracker.json` (`G0`…`G7`, see plan §0).
 
 ## Common conventions (apply to every card)
 
@@ -150,6 +152,46 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Acceptance:** web build, L3-real pass, existing UI tests, graphify/check.
 - **Stop:** Q-17 spec not recorded or E01 not done → stop; do not ship a fixture-mocked test as G3.
 
+### UXC1 — Login and access-state UX fixes (audit G-01, G-02, G-06)
+- **Status:** ready (depends on T00 + E01, both done; approved Mockup-B baseline — no new policy/screen). **Plan:** `docs/review/2026-12-24-mockup-b-ui-corrective-plan.md` §UXC1; audit `docs/review/2026-12-24-mockup-b-implementation-audit.md` G-01/G-02/G-06.
+- **Files:** `web/src/main.jsx`, `web/src/style.css`, `tests/e2e-real/30-login-access-states.cjs` (new L3-real), `tests/GoldSettle.Tests/RealE2EFixture.cs` (only if a synthetic support token is needed; test-only), `handoffs/UXC1.md`.
+- **Steps:** (1) wrong submitted token → inline `.error` with `role="alert"` inside `.login-card` («کلید دسترسی پنل معتبر نیست.»), stays login, no data; clear on success; keep label/name/type/length/button unchanged; (2) `!state` non-manager role (support) → explicit non-access card in `.login-wrap/.login-card` («نقش پشتیبان به صفحه‌های پنل دسترسی ندارد.») with `support:'پشتیبان'`; manager branch and authz unchanged; (3) `.login-card { border-radius: 20px }` per DESIGN-REFERENCE §3.3.
+- **E2E (L3-real, mandatory G3):** `30-login-access-states.cjs` — `E2E-UXC1-1` wrong token alert + stays login + correct token works; `E2E-UXC1-2` synthetic support token shows non-access message, no data/rail; `E2E-UXC1-3` computed radius 20px light/dark 1440/390, no overflow/errors.
+- **Acceptance:** web/server build clean; L3-real pass; `ui-baseline`, `ui-panel-approval`, `e2e/01-login-roles`, `e2e/13-responsive-a11y`, full backend suite; graphify/check; manifest control coverage unchanged.
+- **Stop:** any label/input/auth behavior change required → stop and report.
+
+### UXC2 — Dashboard navigation active state, metric balance and period action layout (audit G-03, G-04, G-05)
+- **Status:** ready (T00 + E01 done; approved baseline). **Plan:** corrective plan §UXC2; audit G-03/G-04/G-05.
+- **Files:** `web/src/ManagerDashboard.jsx`, `web/src/style.css`, `tests/e2e-real/31-dashboard-controls.cjs` (new L3-real), `handoffs/UXC2.md`.
+- **Steps:** (1) `<nav aria-label="جزئیات داشبورد">` buttons get `aria-pressed={data.metric===metric}` + active class styled with accent text / `--accent-soft` / gold underline (light+dark); (2) 7-tile dashboard `.metrics` balanced with no empty trailing desktop cell (modifier class, e.g. last tile spans remaining columns), 2-col mobile unchanged; (3) «اعمال بازه» placed in an aligned action row/full-row cell instead of an orphan grid cell; values/labels/ids unchanged.
+- **E2E (L3-real, mandatory G3):** `31-dashboard-controls.cjs` — `E2E-UXC2-1` active state exactly one clicked button + detail updates (owner + manager); `E2E-UXC2-2` 7 tiles balanced at 1440, 2-col at 390, no overflow; `E2E-UXC2-3` period form submit aligned at 1440/1024/768/390, filter behavior unchanged.
+- **Acceptance:** builds; L3-real; `ui-manager-dashboard`, `ui-manager-reports`, `e2e/10-manager-dashboard`, full backend suite; graphify/check.
+- **Stop:** would change report data/API → stop.
+
+### UXC3 — Customer and dossier filter grid alignment (audit G-07)
+- **Status:** ready (T00 + E01 done; approved baseline). **Plan:** corrective plan §UXC3; audit G-07.
+- **Files:** `web/src/style.css`, class-only hooks in `web/src/Customers.jsx`/`web/src/PartnerDossier.jsx` if needed, `tests/e2e-real/32-customer-filters.cjs` (new L3-real), `tests/GoldSettle.Tests/RealE2EFixture.cs` (only if synthetic customers/dossier rows are needed), `handoffs/UXC3.md`.
+- **Steps:** replace fixed 3-col `.cm-filters` with a responsive grid that balances 4–5 field filter forms (customers list 5; dossier 4; history/audit 4–5), equal widths/heights on desktop, 2-col ≤700, 1-col narrow phone, no overflow at 390; no label/name changes.
+- **E2E (L3-real, mandatory G3):** `32-customer-filters.cjs` — `E2E-UXC3-1` real customers list filter boxes balanced at 1440 without orphan cells/unequal widths; dossier 4-filter row balanced; 390 no overflow; real filter query still applies.
+- **Acceptance:** builds; L3-real; `ui-customers`, `ui-partner-dossier`, `e2e/09-customers`, full backend suite; graphify/check.
+- **Stop:** change would require renaming controls/manifest → stop.
+
+### UXC4 — Typography, page container, base elements and reduced motion (audit G-08, G-09, G-10)
+- **Status:** ready (T00 + E01 done; approved baseline). **Plan:** corrective plan §UXC4; audit G-08/G-09/G-10.
+- **Files:** `web/src/style.css`, `tests/e2e-real/33-visual-tokens.cjs` (new L3-real), `handoffs/UXC4.md`.
+- **Steps:** (1) `h1`/`h2` font-weight 800; (2) content container max-width 1320px, padding 26px 24px 84px, mobile 16px 14px 96px (per DESIGN-REFERENCE §3.3; preserve min-width/overflow rules); (3) `.empty` centered muted per base.css, intentional list styling/readability, and `@media (prefers-reduced-motion: reduce)` disabling transitions/animations.
+- **E2E (L3-real, mandatory G3):** `33-visual-tokens.cjs` — `E2E-UXC4-1` weights 800; `E2E-UXC4-2` container computed 1320px/padding at 1440 and mobile + overflow sweep all visible tabs/roles at 1440/1024/768/390; `E2E-UXC4-3` empty alignment, list styles, reduced-motion transition none.
+- **Acceptance:** builds; L3-real; all `tests/ui-*.cjs`, `e2e/12-states-and-errors`, `e2e/13-responsive-a11y`, full backend suite; graphify/check; temp screenshots only.
+- **Stop:** existing UI test fails → do not weaken it; stop and report.
+
+### UXC5 — Action button variants and Persian label coverage (audit G-11, G-12)
+- **Status:** ready (T00 + E01 done; approved baseline). **Plan:** corrective plan §UXC5; audit G-11/G-12.
+- **Files:** `web/src/style.css`, `web/src/main.jsx`, `web/src/Customers.jsx`, `web/src/PartnerDossier.jsx` (class-only), `tests/e2e-real/34-labels-and-actions.cjs` (new L3-real), `handoffs/UXC5.md`.
+- **Steps:** (1) add `.danger` and `.sm` button variants per base.css/b.css; apply classes only to destructive actions and dense row/table actions (optional `className` prop on `Button` helper); labels/names/types/onClick unchanged; (2) extend `labels` in `main.jsx` for every unmapped server activity kind (enumerate `grep -rhoE 'Log\("[a-z_]+"' server/*.cs`; includes `allocation_reserved`, `authorization_denied`, `customer_sender`, `group_discovery`, `group_member`, `group_migrate`, `group_revoke`, `intake_quarantine`, `manual_import`, `media_failure`, `media_retry`, `membership_change`, `owner_bootstrap`, `receipt_analysis`, `recovery_resumed`, `recovery_started`, `release_*`, `sensitive_approval`, `settlement_close`, `summary_follow_up`, `trade`, `trade_review`, `app_*`) with Persian labels, keep unknown fallback; no server change; (3) ReviewQueue placeholder `unassigned` → «بدون مسئول» (keep `name="owner"`).
+- **E2E (L3-real, mandatory G3):** `34-labels-and-actions.cjs` — `E2E-UXC5-1` danger computed colors + compact heights + unchanged accessible names on Groups/Orders/Customers; `E2E-UXC5-2` seeded activity rows with previously unmapped kinds show Persian labels, review placeholder «بدون مسئول», light/dark, no console/page errors.
+- **Acceptance:** builds; L3-real; all `tests/ui-*.cjs`, `e2e/03-inbox`, `05-orders`, `06-reviews`, `08-groups`, `09-customers`, manifest coverage unchanged, full backend suite; graphify/check.
+- **Stop:** required label rename of an asserted control → keep old label and stop/report.
+
 ---
 
 ## Phase 2 — Trade / obligation foundation
@@ -168,22 +210,22 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Rollback:** revert; additive schema only; stop server, restore previous binary on same DB only after backup/verification.
 - **Stop:** identity semantics beyond opaque Ganjineh ID/ Kimia code unclear; direction/kind owner definitions ambiguous; schema conflict.
 
-### D01B — Moznea valuation *(blocked-owner Q-04 remainder: exact half-centigram rounding rule only)*
-- **Depends/gate:** D01A + owner answer Q-04 remainder (rounding rule only; coefficient/precision/identity approved by B-03). **Files:** `server/Trades.cs`, `tests/GoldSettle.Tests/TradeTests.cs`, `handoffs/D01B.md`.
+### D01B — Moznea valuation *(Q-04/OI-25 approved 2026-12-24: decimal Half-up to 2 dp, regardless of buy/sell)*
+- **Depends/gate:** D01A (done) + Q-04/OI-25 **approved 2026-12-24** (recorded in `docs/review/discovery-v0.9/OWNER-DECISIONS.md` §E and `docs/review/2026-12-23-decision-list.md` §2/§5; coefficient/precision/identity approved by B-03). **Files:** `server/Trades.cs`, `tests/GoldSettle.Tests/TradeTests.cs`, `handoffs/D01B.md`.
 - **Interfaces/state:** `POST /api/trades/{id:guid}/valuation` computes/stores `MozneaIrr`, `WeightGramsX100`, `WeightState`, `FormulaVersion`; transition `approved → valued`; requires unit/amount/moznea; missing/zero/unknown rejected, never guessed; preserve original Ganjineh trade ID; similar announcements without proof of identity → human review (B-03).
-- **Steps:** implement pure conversion using documented coefficient **4.331802** for 750 gold weight, full calculation precision and two decimal places (owner B-03, p.9; test vector 20e9 toman @ 100e6 toman → 866.36 g from documented example); apply the exact rounding mode only after Q-04 remainder is answered; store raw inputs + computed values + formula version; no obligation/posting.
-- **E2E (L2):** `E2E-D01B-1` owner-approved vectors/boundary half-hundredth cases; `E2E-D01B-2` missing/zero/unknown rejected; `E2E-D01B-3` restart persistence; no financial side effect.
+- **Steps:** implement pure conversion using documented coefficient **4.331802** for 750 gold weight (owner B-03, p.9; test vector 20e9 toman @ 100e6 toman → 866.36 g from documented example); **preserve full calculation precision (decimal) until the final rounding step**; apply **decimal Half-up rounding to two decimal places for all gold-weight calculations, regardless of buy/sell direction** (owner Q-04/OI-25, 2026-12-24; supersedes the earlier customer-favoring wording). Mandatory boundary vectors: `10.124 → 10.12 g`, `10.125 → 10.13 g`, `10.126 → 10.13 g` for both directions; e.g. `10.125`-type midpoint must round away from zero (`MidpointRounding.AwayFromZero`, not banker's rounding), and no intermediate rounding before the final step. Underlying type must avoid binary floating-point drift (decimal or scaled integer). Store raw inputs + computed values + formula version; no obligation/posting.
+- **E2E (L2):** `E2E-D01B-1` owner-approved vectors including `10.124 → 10.12`, `10.125 → 10.13`, `10.126 → 10.13` in both buy and sell directions, other half-hundredth boundaries, and full-precision intermediate cases; `E2E-D01B-2` missing/zero/unknown rejected; `E2E-D01B-3` restart persistence; no financial side effect.
 - **Commands:** common + filter `TradeTests`.
-- **Stop:** Q-04 rounding-rule remainder blank or ambiguous → stop before editing.
+- **Stop:** rounding rule changes/ambiguous (must be decimal Half-up 2 dp, all directions, full precision until final rounding) → stop before editing; never implement customer-favoring rounding.
 
 ### D01C — Obligation creation + mock-Kimia trade posting
-- **Depends/gate:** D01A + D01B + Q-04 rounding rule recorded. **Files:** `server/Trades.cs`, `server/FakeKimia.cs`/`Kimia.cs` (opaque op extension only if needed; no internal journal), `server/Program.cs`, `server/Authorization.cs`/stores (Obligation list/schema bump), tests `TradeTests.cs`, `handoffs/D01C.md`.
+- **Depends/gate:** D01A (done) + D01B + Q-04 rounding rule recorded (approved 2026-12-24: decimal Half-up 2 dp, all directions, full precision until final rounding). **Files:** `server/Trades.cs`, `server/FakeKimia.cs`/`Kimia.cs` (opaque op extension only if needed; no internal journal), `server/Program.cs`, `server/Authorization.cs`/stores (Obligation list/schema bump), tests `TradeTests.cs`, `handoffs/D01C.md`.
 - **Interfaces/records:** `record Obligation(Guid Id, Guid SourceTradeId, string Customer, string Side /* receivable|payable */, long OriginalIrr, long OpenIrr, DateOnly Due, string Status, long Version)`; routes `POST /api/trades/{id:guid}/obligation` (only `valued`), `POST /api/trades/{id:guid}/post` (only after obligation; stable key `trade:{id}:post:{version}`), `GET /api/obligations?customer=`.
 - **State transitions:** `valued → obligation_created → posting_pending → posted | unknown | failed`; lookup-before-retry; opaque RefA/RefB; retry policy existing pattern; no real Kimia; no funds transfer; no posting for draft/pending/rejected/unvalued; duplicate call idempotent; Ganjineh ID opaque.
 - **Steps:** persist obligations; mock posting operation; recovery; add to dossier/API; audit.
 - **E2E (L2):** `E2E-D01C-1` register→approve→value→obligation→post with FakeKimia, two refs, state once; `E2E-D01C-2` partial/unknown lookup recovery; `E2E-D01C-3` restart no duplicate; `E2E-D01C-4` no non-loopback; unauthorized post 403; `E2E-D01C-5` obligation side/open amount correct.
 - **Commands:** common + filter `TradeTests`.
-- **Stop:** posting trigger/opaque contract unclear; Q-04 rounding rule not recorded; any real-Kimia requirement.
+- **Stop:** posting trigger/opaque contract unclear; any real-Kimia requirement; D01B not done (Q-04 is recorded but valuation must exist first).
 
 ### D01D — Post-approval trade edit/cancel *(blocked-owner Q-05 remainder: post-approval/posting authority only)*
 - **Depends/gate:** D01C + Q-05 remainder (draft edit/reject before approval is approved B-04). **Files:** `server/Trades.cs`, allocation/posting guards, `server/Program.cs`, tests, `handoffs/D01D.md`.
@@ -195,15 +237,15 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 
 ## Phase 3 — Credit & netting
 
-### D08A1 — Credit ceiling config + consumption ledger API *(blocked-owner Q-03 remainder / OI-14: final reconciliation authority)*
-- **Depends/gate:** D01C + Q-03 remainder (Kimia is documented reference for documents/balances B-01; final reconciliation authority/as-of rule when systems disagree open). **Files:** new `server/Credit.cs`; `SecurityProjection` trailing optionals (`CreditCeilings`, `CreditEvents`?); stores schema bump; `Program.cs`; tests `CreditTests.cs`; `handoffs/D08A1.md`.
+### D08A1 — Credit ceiling config + consumption ledger API *(blocked-owner Q-03 remainder / OI-14: reconciliation owner + exact as-of rule; Kimia is authoritative balance source when systems disagree, approved 2026-12-24)*
+- **Depends/gate:** D01C + Q-03 remainder. **Kimia is the authoritative source of customer balances when Kimia, Ganjineh and the settlement system disagree (owner Q-03/OI-14, 2026-12-24, `OWNER-DECISIONS.md` §E); the reconciliation owner and exact as-of rule are NOT yet approved and remain explicitly open — do not invent them.** **Files:** new `server/Credit.cs`; `SecurityProjection` trailing optionals (`CreditCeilings`, `CreditEvents`?); stores schema bump; `Program.cs`; tests `CreditTests.cs`; `handoffs/D08A1.md`.
 - **Interfaces/records:**
   - `record CreditCeiling(string Customer, long CeilingIrr, long Version, long ApprovedBy, DateTimeOffset ApprovedAt, string? Reason = null)`; `record CreditView(string Customer, long? CeilingIrr, long? ConsumedIrr, long? RemainingIrr, string Source, DateTimeOffset? AsOf, string? UnknownReason, CreditCeiling[] History)`.
   - `GET /api/customers/{id:guid}/credit`; `POST /api/customers/{id:guid}/credit-ceiling/preview` (`CreditCeilingInput{AmountIrr, ExpectedVersion, Reason}`), `POST .../credit-ceiling/confirm` (owner/manager + independent approval; reuse existing policy preview/approval pattern).
-- **Steps:** set ceiling only by approved action with audit/version; compute consumption from valid outstanding obligations/receipts/collections across both channels without double-counting using the recorded Q-03 reconciliation rule (Kimia is the documented financial reference for documents/balances B-01; do not assume a new internal ledger is authoritative and do not sum conflicting snapshots); reservations/account introductions never counted; unknown/missing source → null consumed/remaining (never 0/unlimited); no score; no enforcement yet; `MinimumCreditIrr` untouched.
-- **E2E (L2):** `E2E-D08A1-1` set ceiling via approved flow; consumption across two channels no double count; `E2E-D08A1-2` reservation/introduction doesn't reduce debt; `E2E-D08A1-3` unknown returns null; `E2E-D08A1-4` history/audit; `E2E-D08A1-5` unauthorized 403; `E2E-D08A1-6` restart/migration.
+- **Steps:** set ceiling only by approved action with audit/version; compute consumption from valid outstanding obligations/receipts/collections across both channels without double-counting using the recorded Q-03 reconciliation rule (Kimia is the **authoritative source of customer balances** when Kimia, Ganjineh and the settlement system disagree — owner 2026-12-24; do not assume a new internal ledger is authoritative and do not sum conflicting snapshots; the reconciliation owner and exact as-of rule remain open and must be recorded in `docs/review/2026-12-23-ui-specs.md`/decision list before implementation); reservations/account introductions never counted; unknown/missing source → null consumed/remaining (never 0/unlimited); no score; no enforcement yet; `MinimumCreditIrr` untouched.
+- **E2E (L2):** `E2E-D08A1-1` set ceiling via approved flow; consumption across two channels no double count; `E2E-D08A1-2` reservation/introduction doesn't reduce debt; `E2E-D08A1-3` unknown returns null; `E2E-D08A1-4` history/audit; `E2E-D08A1-5` unauthorized 403; `E2E-D08A1-6` restart/migration; `E2E-D08A1-7` disagreement case follows Kimia as authoritative source (per approved Q-03) — only after reconciliation owner + as-of rule are recorded.
 - **Commands:** common + filter `CreditTests`.
-- **Stop:** Q-03 remainder unanswered → stop; never guess reconciliation authority, as-of rule, balance source or formula.
+- **Stop:** Q-03 remainder (reconciliation owner + exact as-of rule) unanswered → stop; never guess the reconciliation owner, as-of rule or formula, and never invent a source other than Kimia as authoritative.
 
 ### D08A2 — Credit enforcement (debt-increasing vs debt-reducing) *(blocked-prereq on D08A1; classification approved by owner B-02, 2026-12-23)*
 - **Depends/gate:** D08A1 + classification recorded by owner B-02 (no open owner gate). **Files:** `server/Credit.cs`, `server/Allocations.cs` (eligibility integration), `server/Trades.cs`/obligation creation path, tests `CreditTests.cs`, `handoffs/D08A2.md`.

@@ -45,6 +45,11 @@
     "C10A",
     "C10B",
     "C10U",
+    "UXC1",
+    "UXC2",
+    "UXC3",
+    "UXC4",
+    "UXC5",
     "D01A",
     "D01B",
     "D01C",
@@ -515,7 +520,7 @@
         "E01"
       ],
       "ownerGate": "plan approval",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/U01.md",
       "commitSha": null,
       "gates": {
@@ -561,7 +566,7 @@
         "E01"
       ],
       "ownerGate": "plan approval",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/U02.md",
       "commitSha": null,
       "gates": {
@@ -607,7 +612,7 @@
         "E01"
       ],
       "ownerGate": "plan approval",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/U03.md",
       "commitSha": null,
       "gates": {
@@ -697,7 +702,7 @@
         "C10A"
       ],
       "ownerGate": "plan approval (approved C-10/OI-11 baseline; Q-15 permissions detail not decided)",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/C10B.md",
       "commitSha": null,
       "gates": {
@@ -832,8 +837,8 @@
       "dependsOn": [
         "D01A"
       ],
-      "ownerGate": "Q-04 remainder: exact half-centigram rounding rule only (coefficient 4.331802/precision/identity approved B-03)",
-      "status": "blocked-owner",
+      "ownerGate": "Q-04/OI-25 approved 2026-12-24: decimal Half-up rounding to 2 dp for all gold-weight calculations regardless of buy/sell direction; preserve full precision until final rounding; supersedes customer-favoring wording (OWNER-DECISIONS.md section E)",
+      "status": "ready",
       "handoff": "handoffs/D01B.md",
       "commitSha": null,
       "gates": {
@@ -878,7 +883,7 @@
         "D01A",
         "D01B"
       ],
-      "ownerGate": "plan approval; Q-04 rounding rule recorded (via D01B)",
+      "ownerGate": "plan approval; Q-04 rounding rule recorded 2026-12-24 (via D01B)",
       "status": "blocked-prereq",
       "handoff": "handoffs/D01C.md",
       "commitSha": null,
@@ -1104,7 +1109,7 @@
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "Q-03 remainder / OI-14: final reconciliation authority when systems disagree (Kimia documented reference B-01; no internal ledger assumed authoritative)",
+      "ownerGate": "Q-03 remainder / OI-14: reconciliation owner + exact as-of rule when systems disagree (Kimia is authoritative source of customer balances, approved 2026-12-24; OWNER-DECISIONS.md section E)",
       "status": "blocked-owner",
       "handoff": "handoffs/D08A1.md",
       "commitSha": null,
@@ -2335,7 +2340,7 @@
         "E01"
       ],
       "ownerGate": "Q-07/Q-08 remainders",
-      "status": "blocked-prereq",
+      "status": "blocked-owner",
       "handoff": "handoffs/E04.md",
       "commitSha": null,
       "gates": {
@@ -2384,7 +2389,7 @@
         "E01"
       ],
       "ownerGate": "Q-09/Q-10/Q-11 remainders",
-      "status": "blocked-prereq",
+      "status": "blocked-owner",
       "handoff": "handoffs/E05.md",
       "commitSha": null,
       "gates": {
@@ -2431,7 +2436,7 @@
         "E01"
       ],
       "ownerGate": "Q-14 remainder",
-      "status": "blocked-prereq",
+      "status": "blocked-owner",
       "handoff": "handoffs/E06.md",
       "commitSha": null,
       "gates": {
@@ -2860,10 +2865,240 @@
           "evidence": ""
         }
       }
+    },
+    {
+      "id": "UXC1",
+      "title": "Login and access-state UX fixes (G-01, G-02, G-06)",
+      "dependsOn": [
+        "T00",
+        "E01"
+      ],
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
+      "status": "ready",
+      "handoff": "handoffs/UXC1.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "UXC2",
+      "title": "Dashboard navigation active state, metric balance and period action layout (G-03, G-04, G-05)",
+      "dependsOn": [
+        "T00",
+        "E01"
+      ],
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
+      "status": "ready",
+      "handoff": "handoffs/UXC2.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "UXC3",
+      "title": "Customer and dossier filter grid alignment (G-07)",
+      "dependsOn": [
+        "T00",
+        "E01"
+      ],
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
+      "status": "ready",
+      "handoff": "handoffs/UXC3.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "UXC4",
+      "title": "Typography, page container, base elements and reduced motion (G-08, G-09, G-10)",
+      "dependsOn": [
+        "T00",
+        "E01"
+      ],
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
+      "status": "ready",
+      "handoff": "handoffs/UXC4.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "UXC5",
+      "title": "Action button variants and Persian label coverage (G-11, G-12)",
+      "dependsOn": [
+        "T00",
+        "E01"
+      ],
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
+      "status": "ready",
+      "handoff": "handoffs/UXC5.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
     }
   ],
-  "updated": "2026-12-23",
-  "revision": "3.1",
+  "updated": "2026-12-24",
+  "revision": "3.3",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -2883,6 +3118,12 @@
       "date": "2026-12-23",
       "ref": "Q01 findings",
       "summary": "Added C10A/C10B/C10U for the approved 2026-12-21 C-10/OI-11 member-discovery baseline; E01 is now ordered before U01-U03 and is a dependsOn prerequisite of U01-U03, every UI card (*U) and E02-E06.",
+      "scope": "planning-docs-only; no implementation"
+    },
+    {
+      "date": "2026-12-24",
+      "ref": "Q-03/OI-14, Q-04/OI-25, Mockup-B UI audit, readiness reconciliation",
+      "summary": "Recorded Q-04/OI-25 decimal Half-up 2 dp all-direction rounding (D01B ready); recorded Q-03/OI-14 (Kimia authoritative balance source; reconciliation owner + exact as-of rule stay open; D08A1 still blocked-owner). Added UXC1-UXC5 Mockup-B UI audit corrective cards after C10U (dependsOn T00+E01, ready, approved design baseline). Readiness reconciled from done dependencies + recorded owner gates: U01-U03, C10B, D01B ready; E04-E06 blocked-owner (open owner gates).",
       "scope": "planning-docs-only; no implementation"
     }
   ]
