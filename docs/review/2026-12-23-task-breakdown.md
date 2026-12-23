@@ -1,6 +1,8 @@
-# GoldSettle — Sonnet Task Breakdown (Revision 3.1 — owner clarification pass B-01…B-19, 2026-12-23)
+# GoldSettle — Sonnet Task Breakdown (Revision 3.2 — Q01 findings planning correction, 2026-12-23)
 
-Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.1). Every card is one Sonnet session. **No card may start before Q-00 approval and its own `dependsOn` + `G0` gates are satisfied.** Each card must produce its own per-task gate evidence in `docs/review/2026-12-23-task-tracker.json` (`G0`…`G7`, see plan §0).
+> **Revision 3.2 (2026-12-23):** two targeted planning corrections only, no approved decision changed and no implementation started: (1) added `C10A`, `C10B`, `C10U` for the approved 2026-12-21 C-10/OI-11 member-discovery baseline that Q01 verified as missing; (2) `E01` is ordered before `U01`–`U03` and is now a `dependsOn` prerequisite of `U01`–`U03`, every UI card (`*U`) and `E02`–`E06`, so no UI card may use a fixture-intercepted test as `G3` acceptance.
+
+Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.2). Every card is one Sonnet session. **No card may start before Q-00 approval and its own `dependsOn` + `G0` gates are satisfied.** Each card must produce its own per-task gate evidence in `docs/review/2026-12-23-task-tracker.json` (`G0`…`G7`, see plan §0).
 
 ## Common conventions (apply to every card)
 
@@ -15,7 +17,8 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
   - Commit message `<ID>: <summary>`; push to `origin/main`; verify remote SHA and handoff visibility (G7). If push fails, task stays open.
 - **Rollback (all cards):** source rollback = `git revert <task sha>` (or restore previous binary) with service stopped; schema changes are additive/forward-only — preserve new tables, do not drop historical rows in production; for disposable test DBs delete the disposable database only. Record the card-specific rollback note in `handoffs/<ID>.md`.
 - **Do not** implement code from a blocked/owner-open item, invent policy/numeric values, touch MVP/historical trackers, or skip tests. If a required tool/PG/Playwright is unavailable, stop with blocker recorded.
-- **UI cards (`*U`)** require owner UI approval (Q-17) recorded as `G0` before any code; they must add their spec to `docs/review/2026-12-23-ui-specs.md` first if not already approved. Reuse mockup-B shell/tokens (`web/src/style.css`), Vazirmatn, RTL, light/dark, Persian dates via `PersianDateInput`/`persianDate.js`, existing nav patterns, and preserve existing selectors.
+- **UI cards (`*U`, and C10U)** require owner UI approval (Q-17) recorded as `G0` before any code; they must add their spec to `docs/review/2026-12-23-ui-specs.md` first if not already approved. Reuse mockup-B shell/tokens (`web/src/style.css`), Vazirmatn, RTL, light/dark, Persian dates via `PersianDateInput`/`persianDate.js`, existing nav patterns, and preserve existing selectors.
+- **`E01` is a hard prerequisite of every UI card (`*U`, `C10U`) and of `E02`–`E06`.** `G3` must be executed with the `tests/e2e-real/` harness (real Chromium → real compiled panel → real API host → disposable PostgreSQL, no `/api/**` interception, DB/API assertions). Fixture-intercepted `tests/e2e/01…13-*.cjs` and mocked `tests/ui-*.cjs` are supplementary L1 only and cannot satisfy `G3`. Do not start a `*U` card while `E01` is not `done`.
 
 ---
 
@@ -48,6 +51,14 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 ---
 
 ## Phase 1 — Remediation and evidence infrastructure
+
+### E01 — Real browser→API→PostgreSQL E2E harness + baseline journey
+- **Owner gate:** plan approval. **Prerequisite for:** `U01`–`U03`, every `*U` card, `C10U`, and `E02`–`E06` (none of them may start before this card is `done`). **Files:** `tests/e2e-real/lib/harness.cjs`, `tests/e2e-real/lib/seed.cjs`, `tests/e2e-real/01-baseline-login-dashboard-report.cjs`, `tests/GoldSettle.Tests/RealE2EFixture.cs` (fixture generator gated by `GOLDSETTLE_REAL_E2E_FIXTURE`), `tests/README.md`, `handoffs/E01.md`.
+- **Steps:** build harness to generate temp config + synthetic staff tokens, create/reuse disposable PostgreSQL database (`GOLDSETTLE_TEST_PG`), seed synthetic state via real public APIs or test-only generator (never production backdoor), publish/start real server on loopback with `web/dist` in wwwroot, launch Chromium, **do not intercept `/api/**`**, assert real API calls hit loopback server and DB persists; baseline journey login→dashboard→D11 report→role switch; fail on console/page/non-loopback errors; write report JSON to temp.
+- **E2E (L3-real):** `E2E-E01-1` baseline journey passes against real API+PG; a deliberate DB-less/unreachable server fails the test (proves not fixture/mocked).
+- **Commands:** common + `dotnet test ... --filter "FullyQualifiedName~RealE2E"` (fixture), then `node tests/e2e-real/01-baseline-login-dashboard-report.cjs` with env (`GOLDSETTLE_TEST_PG`, `NODE_PATH`, `CHROMIUM_PATH`).
+- **Acceptance:** harness + baseline pass; zero `page.route` on `/api/**`; no secrets/fixtures committed; docs updated; graphify/check (test code tracked). The fixture-UI suite `tests/e2e/01…13-*.cjs` stays L1 supplementary; after E01 every UI card (`*U`, `C10U`) and `E02`–`E06` must run its `G3` against this harness.
+- **Stop:** cannot create disposable PG or spawn server → record blocker; do not fall back to fixture UI.
 
 ### F01 — F-03: read-only GET must not persist under RecoveryHeld
 - **Owner gate:** Q-02 (approve batch B). **Files:** `server/RuntimeStore.cs`, `server/PartnerDossier.cs`, maybe `server/TransactionalStore.cs`, `tests/GoldSettle.Tests/ReviewFixTests.cs` (new or RecoveryTests.cs), `handoffs/F01.md`.
@@ -82,29 +93,62 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Acceptance:** test + existing offline tests green; graphify/check.
 
 ### U01 — CustomerApp payment labels for `successful`/`corrected`
-- **Owner gate:** plan approval. **Files:** `web/src/CustomerApp.jsx`, `tests/ui-customer-app.cjs`, maybe `tests/e2e/11-customer-app.cjs`, `handoffs/U01.md`.
+- **Depends:** `E01` (done). **Owner gate:** plan approval. **Files:** `web/src/CustomerApp.jsx`, `tests/e2e-real/20-customer-app-labels.cjs` (new L3-real script on the E01 harness), `tests/ui-customer-app.cjs` (L1 supplementary only), `handoffs/U01.md`.
 - **Steps:** add explicit Persian labels for `successful` and `corrected` using existing S21 vocabulary; no fallback raw enum; keep markup/names; assert labels in UI test.
-- **E2E (L3 UI; baseline fixture acceptable for this small UI card but must also add a real-browser smoke in E01 harness once available):** `E2E-U01-1` payment statuses render Persian labels, no raw enum.
+- **E2E (L3-real, mandatory G3):** `E2E-U01-1` real Chromium → real panel → real API host → disposable PG: payment statuses render the Persian labels for `successful` and `corrected` (no raw enum), persisted status read back from the real API. The fixture-intercepted `tests/e2e/11-customer-app.cjs` / `tests/ui-customer-app.cjs` remain supplementary L1 evidence only.
 - **Acceptance:** web build, UI test, existing customer app tests; graphify/check.
 
 ### U02 — CustomerApp min/max Persian-digit normalization
-- **Files:** `web/src/CustomerApp.jsx`, `tests/ui-customer-app.cjs`, `handoffs/U02.md`.
+- **Depends:** `E01` (done). **Owner gate:** plan approval. **Files:** `web/src/CustomerApp.jsx`, `tests/e2e-real/21-customer-app-digits.cjs` (L3-real on the E01 harness), `tests/ui-customer-app.cjs` (L1 supplementary), `handoffs/U02.md`.
 - **Steps:** normalize Persian/Arabic-Indic digits for `minimum`/`maximum` same helper as `count`; validation unchanged; API contract unchanged.
-- **E2E:** `E2E-U02-1` `۱۲۳`/`١٢٣` → payload `123`; non-digits rejected.
+- **E2E (L3-real, mandatory G3):** `E2E-U02-1` `۱۲۳`/`١٢٣` entered in the real panel → payload `123` stored/read back via real API + PG; non-digits rejected with the API contract unchanged.
 - **Acceptance:** web build + UI tests.
 
 ### U03 — Persistent manager-policy confirmation notice
-- **Files:** `web/src/ManagerDashboard.jsx`, `tests/ui-manager-dashboard.cjs`, `handoffs/U03.md`.
+- **Depends:** `E01` (done). **Owner gate:** plan approval. **Files:** `web/src/ManagerDashboard.jsx`, `tests/e2e-real/22-manager-policy-notice.cjs` (L3-real on the E01 harness), `tests/ui-manager-dashboard.cjs` (L1 supplementary), `handoffs/U03.md`.
 - **Steps:** keep success notice visible after reload/refresh until dismissed/navigation; preserve two confirm calls (null then approval header, identical body).
-- **E2E:** `E2E-U03-1` notice visible after reload; existing dashboard UI contracts unchanged.
+- **E2E (L3-real, mandatory G3):** `E2E-U03-1` notice remains visible after a real reload against the real API/PG; existing dashboard UI contracts unchanged.
 
-### E01 — Real browser→API→PostgreSQL E2E harness + baseline journey
-- **Owner gate:** plan approval. **Files:** `tests/e2e-real/lib/harness.cjs`, `tests/e2e-real/lib/seed.cjs`, `tests/e2e-real/01-baseline-login-dashboard-report.cjs`, `tests/GoldSettle.Tests/RealE2EFixture.cs` (fixture generator gated by `GOLDSETTLE_REAL_E2E_FIXTURE`), `tests/README.md`, `handoffs/E01.md`.
-- **Steps:** build harness to generate temp config + synthetic staff tokens, create/reuse disposable PostgreSQL database (`GOLDSETTLE_TEST_PG`), seed synthetic state via real public APIs or test-only generator (never production backdoor), publish/start real server on loopback with `web/dist` in wwwroot, launch Chromium, **do not intercept `/api/**`**, assert real API calls hit loopback server and DB persists; baseline journey login→dashboard→D11 report→role switch; fail on console/page/non-loopback errors; write report JSON to temp.
-- **E2E (L3-real):** `E2E-E01-1` baseline journey passes against real API+PG; a deliberate DB-less/unreachable server fails the test (proves not fixture/mocked).
-- **Commands:** common + `dotnet test ... --filter "FullyQualifiedName~RealE2E"` (fixture), then `node tests/e2e-real/01-baseline-login-dashboard-report.cjs` with env (`GOLDSETTLE_TEST_PG`, `NODE_PATH`, `CHROMIUM_PATH`).
-- **Acceptance:** harness + baseline pass; zero `page.route` on `/api/**`; no secrets/fixtures committed; docs updated; graphify/check (test code tracked).
-- **Stop:** cannot create disposable PG or spawn server → record blocker; do not fall back to fixture UI.
+### C10A — Member observation model + `chat_member` intake + `/member` enrollment fallback (approved 2026-12-21 C-10/OI-11 baseline)
+- **Owner gate:** plan approval (Q-00); baseline owner decision 2026-12-21 recorded in `docs/review/discovery-v0.9/OWNER-DECISIONS.md` C-10/OI-11 and `docs/review/2026-12-21-sonnet-implementation-spec.md` Part 2. No new policy.
+- **Source spec:** `docs/review/2026-12-21-sonnet-implementation-spec.md` §2.1 (T-MEM-1) and `docs/review/2026-12-21-panel-member-ux-proposal.md` §2. Approved rules: leave = flag + operator notification only, **no auto-revoke**; bot admin is **not** required; only `Operator`/`Accountant` are assignable from the member picker.
+- **Files:** new `server/GroupMembers.cs` (partial `Pilot`); `server/Authorization.cs` (`SecurityProjection` trailing optional `List<GroupMemberObservation>? GroupMembers = null, List<GroupMemberEvent>? GroupMemberEvents = null`); `server/Pilot.cs` (`PilotState` lists; `BootstrapMemberObservations()` after `BootstrapRepresentatives()`); `server/RuntimeStore.cs`/`server/TransactionalStore.cs` (`Restore`/`Save`/`LegacyStage.Import`, `CurrentSchemaVersion` 14 → **15**); `server/Telegram.cs` (`Poll` `allowed_updates` adds `"chat_member"`, `"my_chat_member"`; `Handle` records member updates before message extraction and observes message senders; private `/member <code>` with forwarded/edited guards); `deploy/README.md` (schema note); `tests/GoldSettle.Tests/GroupMemberTests.cs`; `handoffs/C10A.md`.
+- **Interfaces/records (append trailing; do not reorder existing fields):**
+  - `sealed record GroupMemberObservation(long ChatId, long UserId, string? FirstName, string? LastName, string? Username, bool IsBot, string Source /* message|chat_member|admin|enrollment|legacy_grant */, DateTimeOffset FirstSeen, DateTimeOffset LastSeen, DateTimeOffset? JoinedAt, DateTimeOffset? LeftAt, int MessageCount, string Status /* present|left|unknown */, DateTimeOffset? FlaggedAt = null, long? AcknowledgedBy = null, DateTimeOffset? AcknowledgedAt = null);`
+  - `sealed record GroupMemberEvent(Guid Id, long ChatId, long UserId, string Kind /* joined|left */, DateTimeOffset At, long? AcknowledgedBy = null, DateTimeOffset? AcknowledgedAt = null);`
+- **Rules:** `chat.id` must be a connected group (`ActiveBinding` not null) and the actor must not be a bot (`userId > 0`); status mapping `member|administrator|creator|restricted` → `present`, `left|kicked` → `left`; on present→left set `Status="left"`, `LeftAt`, `FlaggedAt`, append a `left` event and `Log("group_member", chat, null, "user=...;kind=left")`, and **never touch** `Group.Roles`, `Group.Members`, `Representatives`, `Staff` or `CustomerProfiles`; left/unknown→present sets `present`, clears flag/ack, appends `joined`; same status only refreshes names/`LastSeen`; `ObserveSender` upserts `Source="message"` and increments `MessageCount`; startup bootstrap merges existing `Group.Members`, staff with a bound group, `CustomerProfile.TelegramUserId` and representative memberships as `Source="legacy_grant"`, idempotent per `(ChatId, UserId)`. `/member <code>` uses an in-memory 5-minute one-use code created by owner-only `StartMemberEnrollment` (chat must have an active binding); enrolment records an observation and **grants nothing**; ignored when edited or forwarded (`forward_origin`/`forward_date`/`via_bot`). All writes run inside the existing `capturing` boundary so the envelope and observation commit in one save; never call `Save()` directly from these methods.
+- **E2E (L2):** `E2E-C10A-1` `chat_member` join then leave via real Telegram provider + fake Telegram → observation `left` with `FlaggedAt`, one `left` event, `Group.Roles`/`Staff` untouched (no auto-revoke); `E2E-C10A-2` message from an unauthorized sender creates an observation but no role/sender access; `E2E-C10A-3` `chat_member` for an unconnected chat or a bot is ignored; `E2E-C10A-4` `/member <code>` one-use, 5-minute expiry, grants nothing, rejected when edited/forwarded; `E2E-C10A-5` schema 14→15 upgrade/restart keeps all rows (JSON and `[StageFact]` PostgreSQL); `E2E-C10A-6` existing S02/S06 message tests stay green.
+- **Commands:** common + `dotnet test ... --filter "FullyQualifiedName~GroupMember|FullyQualifiedName~Intake|FullyQualifiedName~Stage"`.
+- **Acceptance:** all E2E pass; additive schema 15; no role/access change from observation or leave; regression; graphify/check.
+- **Stop:** identity semantics or a Telegram update shape unclear → stop; never auto-revoke, never add a bot-admin requirement, never grant from observation.
+
+### C10B — Owner/operator member APIs + leave flag/notification + restricted role assignment (approved C-10/OI-11 baseline)
+- **Depends/gate:** C10A + plan approval (Q-00; Q-15 member-management permissions detail stays open and is **not** invented here).
+- **Files:** `server/GroupMembers.cs` (new partial), `server/Program.cs` (routes + `/api/state` `memberAlerts`), `server/Pilot.cs` (`Allow` role guard), `tests/GoldSettle.Tests/GroupMemberTests.cs`, `handoffs/C10B.md`.
+- **Interfaces/routes (all authenticated bearer):**
+  - `GET /api/groups/{chatId}/members?search=&status=&page=&pageSize=` — `PanelAccess(false, Owner, Operator)`; owner any connected group, operator only groups where `HasRole(actor, chatId)`; returns `{ chatId, refreshedAt?, items: [{ userId, firstName, lastName, username, isBot, status, source, firstSeen, lastSeen, joinedAt, leftAt, messageCount, flaggedAt, role, staffRole, customerId?, customerCode?, representativeStatus?, senderAccess }], total, note }`; sort present, left, name; `note` explains observation-only coverage; no envelope content.
+  - `POST /api/groups/{chatId}/members/refresh` — owner; calls `telegram.Call("getChatAdministrators", new { chat_id = chatId })`, merges admins as `Source="admin"`, `Status="present"`; Telegram failure → 400 safe `PilotException`, never 500.
+  - `POST /api/groups/{chatId}/members/{userId}/role` — `ownerSensitive` + `PanelOperation("تعیین نقش عضو")`; body `{ role: 1|2|null }`; **reject Manager/Support/Owner with 400** in `Pilot.AssignMemberRole`; delegates to existing `Allow` through `WithPanelApproval` (independent Telegram approval required).
+  - `POST /api/groups/{chatId}/members/{userId}/sender-access` — `ownerSensitive` + `PanelOperation("دسترسی فرستنده")`; body `{ enabled: bool }`; delegates to existing `SetCustomerSender` through `WithPanelApproval`.
+  - `GET /api/member-events?unacknowledged=true` — `PanelAccess(false, Owner, Operator)`; group-scoped events newest first (`id, chatId, userId, displayName, kind, at, acknowledgedAt, acknowledgedBy`).
+  - `POST /api/member-events/{id:guid}/ack` — group-scoped like above; sets `AcknowledgedAt`/`AcknowledgedBy`, idempotent, 403 out of scope.
+  - `POST /api/groups/{chatId}/members/{userId}/customer-link` — owner; sets `CustomerProfile.TelegramUserId` only via existing edit rules + `expectedVersion`; never creates a customer.
+  - `POST /api/groups/{chatId}/members/{userId}/representative` — owner; body `RepresentativeDraft` (groups default `[chatId]`); creates PENDING representative; grant stays on the existing `/representatives/{repId}/grant` approval.
+  - `POST /api/groups/{chatId}/member-enrollment` — owner; returns `{ code, expires, command: "/member <code>" }`.
+  - `/api/state`: add `memberAlerts = pilot.UnacknowledgedMemberAlertCount(actor)` (integer count only; no names) for owner/operator.
+- **Rules:** `Allow` and `AssignMemberRole` accept only `StaffRole.Operator` or `StaffRole.Accountant` (null removes); Manager/Support/Owner rejected fail-closed; observation ≠ authorization (no role/access change without explicit owner action + existing independent approval); existing `ownerSensitive`/`WithPanelApproval`/version/audit paths reused, no second approval path.
+- **E2E (L2):** `E2E-C10B-1` role assignment through the real `TelegramSensitiveApproval` (403 challenge → private `/approve` → exact body 200, replay 403, `role:3`/`role:4` → 400, operator token 403); `E2E-C10B-2` `sender-access` same approval flow; `E2E-C10B-3` owner/operator scope on `GET members` (operator without group role 403, with role 200, accountant 403); `E2E-C10B-4` leave event → operator sees unacknowledged event and `/api/state` `memberAlerts == 1`, ack → 0; `E2E-C10B-5` customer-link bumps customer version and representative is created PENDING only (no grant); `E2E-C10B-6` refresh merges synthetic admins from `FakeTelegram` and returns 400 on Telegram failure.
+- **Commands:** common + `dotnet test ... --filter "FullyQualifiedName~GroupMember"`.
+- **Acceptance:** all E2E pass; no role/access change without approval; leave never revokes; regression; graphify/check.
+- **Stop:** Q-15 permissions/member-management detail is needed → stop and ask; do not invent permission rules beyond the recorded 2026-12-21 baseline.
+
+### C10U — Member picker + operator leave notification UI (Q-17 UI approval)
+- **Depends:** C10B + E01 (done) + Q-17 UI spec approval (the 2026-12-21 member-discovery UX baseline is approved; record the exact screen spec/G0 in `docs/review/2026-12-23-ui-specs.md` before coding).
+- **Files:** `web/src/main.jsx` (new `GroupMembers` component in the «اتصال گروه‌ها» tab + nav badge/bell from `memberAlerts`), `web/src/Customers.jsx` (member picker in the representative form and customer Telegram-ID field), `web/src/ManagerDashboard.jsx` (helper pickers), `tests/e2e-real/23-group-members.cjs` (L3-real on the E01 harness), `tests/ui-group-members.cjs` (L1 supplementary), existing UI tests, `handoffs/C10U.md`.
+- **UI spec:** member table per group (name, `@username`, numeric id `<bdi>` with copy, status chip حاضر/خارج‌شده/نیازمند بررسی, last seen, current role/customer link); role `<select>` limited to اپراتور (1), حسابدار (2), بدون نقش (""); sender-access control; «اتصال به مشتری…» picker limited to existing customer profiles; representative form picking a member then review→ثبت (PENDING); operator bell/count from `data.memberAlerts` and «علامت‌گذاری بررسی‌شده» ack; empty-state text that the bot only sees members who posted or whose membership event was received, with `/member` fallback; RTL/dark/mobile; existing selectors preserved.
+- **E2E (L3-real, mandatory G3):** `E2E-C10U-1` real Chromium → real panel → real API host → disposable PG: owner picks an observed member, assigns Operator through the real approval dialog, sees the role persisted after reload; `E2E-C10U-2` role select offers only Operator/Accountant (never Manager/Support/Owner); `E2E-C10U-3` leave event shows the operator notification/badge and ack clears it; `E2E-C10U-4` existing UI contracts and `tests/ui-customers.cjs` stay green.
+- **Acceptance:** web build, L3-real pass, existing UI tests, graphify/check.
+- **Stop:** Q-17 spec not recorded or E01 not done → stop; do not ship a fixture-mocked test as G3.
 
 ---
 
@@ -170,7 +214,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** classification B-02 conflicts with implementation requirements or unknown handling would auto-approve → stop; collection confirmation must never re-apply financial effect.
 
 ### D08AU — Credit dossier UI (UI approval Q-17)
-- **Depends:** D08A2 + Q-17 UI spec approval. **Files:** `web/src/PartnerDossier.jsx` (or customers screen per approved spec), `tests/e2e-real/02-credit-dossier.cjs`, existing UI tests, `handoffs/D08AU.md`.
+- **Depends:** D08A2 + E01 + Q-17 UI spec approval. **Files:** `web/src/PartnerDossier.jsx` (or customers screen per approved spec), `tests/e2e-real/02-credit-dossier.cjs`, existing UI tests, `handoffs/D08AU.md`.
 - **UI spec required:** credit section in dossier: ceiling, consumed, remaining, unknown badge, source/as-of, history, manager set-ceiling dialog with preview/approval; no score; existing tabs/classes preserved; RTL/dark/mobile.
 - **E2E (L3-real):** browser→real API→PG set ceiling, view consumption, unknown badge; unauthorized role hides controls; persisted after reload.
 
@@ -182,7 +226,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** Q-12 evidence format blank → stop.
 
 ### D08BU — Netting UI (Q-17)
-- **Depends:** D08B1 + Q-17. **Files:** new screen per approved spec (likely `web/src/Netting.jsx` + nav), `tests/e2e-real/03-netting.cjs`, handoff.
+- **Depends:** D08B1 + E01 + Q-17. **Files:** new screen per approved spec (likely `web/src/Netting.jsx` + nav), `tests/e2e-real/03-netting.cjs`, handoff.
 - **UI spec:** proposal builder free portions, agreement evidence, approval state, preserved rows read-only; reuse shell/tokens.
 - **E2E (L3-real):** full proposal→agreement→approval→applied via real API/PG; unauthorized controls hidden.
 
@@ -205,7 +249,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** ambiguous share posting order; no partial fix.
 
 ### D05U — Multi-obligation shares UI (Q-17)
-- **Depends:** D05A2 + Q-17. **Files:** review/posting screen components (likely `web/src/ReviewQueue`/`PaymentMatch` components in `main.jsx`), `tests/e2e-real/04-multi-obligation.cjs`, existing UI tests, handoff.
+- **Depends:** D05A2 + E01 + Q-17. **Files:** review/posting screen components (likely `web/src/ReviewQueue`/`PaymentMatch` components in `main.jsx`), `tests/e2e-real/04-multi-obligation.cjs`, existing UI tests, handoff.
 - **UI spec:** shares table with obligation IDs/amounts/total; total = gross; existing controls preserved.
 - **E2E (L3-real):** browser shows 3 shares from real API/PG; existing UI contracts pass.
 
@@ -234,7 +278,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** numerical limits/thresholds missing or edit semantics not defined by approved criteria → stop.
 
 ### D02BU — Allocation preview/edit UI (Q-17)
-- **Depends:** D02B2 + Q-17. **Files:** allocation UI component(s) in `web/src/`, `tests/e2e-real/05-allocation-preview.cjs`, existing `tests/ui-allocations.cjs`, handoff.
+- **Depends:** D02B2 + E01 + Q-17. **Files:** allocation UI component(s) in `web/src/`, `tests/e2e-real/05-allocation-preview.cjs`, existing `tests/ui-allocations.cjs`, handoff.
 - **UI spec:** criteria-order panel, plan table with reasons/remaining/version, editable shares, conflict messages, re-run button; preserve existing controls; RTL/dark/mobile.
 - **E2E (L3-real):** browser preview/edit/confirm against real API/PG; conflict display; existing allocation UI tests pass.
 
@@ -256,7 +300,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** deficit/surplus required by acceptance → stop and defer.
 
 ### D03U — Carry-over UI (Q-17)
-- **Depends:** D03A2 + Q-17. **Files:** settlement-day screen component, `tests/e2e-real/06-carry-over.cjs`, existing `ui-settlement-day.cjs`, handoff.
+- **Depends:** D03A2 + E01 + Q-17. **Files:** settlement-day screen component, `tests/e2e-real/06-carry-over.cjs`, existing `ui-settlement-day.cjs`, handoff.
 - **UI spec:** day selector, obligation rows, partial amount input (Persian digits), totals, locked indicator, preview/confirm; fixed cutoff shown unchanged.
 - **E2E (L3-real):** select partial/full, preview/confirm through real API/PG; totals/locks; existing UI tests pass.
 
@@ -274,7 +318,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** over-collection disposition not approved → flag only, do not auto-post.
 
 ### D04U — Reallocation UI (Q-17)
-- **Depends:** D04B + Q-17. **Files:** new/extended screen, `tests/e2e-real/07-reallocation.cjs`, handoff.
+- **Depends:** D04B + E01 + Q-17. **Files:** new/extended screen, `tests/e2e-real/07-reallocation.cjs`, handoff.
 - **UI spec:** original/replacement link, remainder, in-flight evidence field/confirmation, over-collection alert; roles per Q-08.
 - **E2E (L3-real):** proposal→confirm via real API/PG; link/alert visible; unauthorized hidden.
 
@@ -290,7 +334,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** Q-09 evidence/role/objection-period remainder blank → stop.
 
 ### D06AU — Collection UI (Q-17)
-- **Depends:** D06A1 + Q-17. **Files:** screen per spec, real-browser E2E, handoff.
+- **Depends:** D06A1 + E01 + Q-17. **Files:** screen per spec, real-browser E2E, handoff.
 - **UI spec:** collection status/evidence form, role-aware controls, audit/history.
 - **E2E (L3-real):** confirm/object via real API/PG; existing payment screens pass.
 
@@ -302,7 +346,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** Q-10 options/authority remainder blank → stop.
 
 ### D06BU — Surplus disposition UI (Q-17)
-- **Depends:** D06B1 + Q-17. **Files:** split/disposition screen, real-browser E2E, handoff.
+- **Depends:** D06B1 + E01 + Q-17. **Files:** split/disposition screen, real-browser E2E, handoff.
 - **UI spec:** surplus amount, approved option selection, target obligation, evidence/reason, confirm approval status.
 - **E2E (L3-real):** disposition flow via real API/PG; existing split UI tests pass.
 
@@ -317,7 +361,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** Q-11 precise redaction policy blank or owner requests cumulative/remaining without reversing C-01 → stop.
 
 ### D07U — Masking settings/preview UI (Q-17)
-- **Depends:** D07A + Q-17. **Files:** settings screen/preview, real-browser E2E, handoff.
+- **Depends:** D07A + E01 + Q-17. **Files:** settings screen/preview, real-browser E2E, handoff.
 - **UI spec:** policy selector, preview masked copy, original-untouched indicator, owner-only.
 - **E2E (L3-real):** change policy, preview, verify recipient payload; existing UI tests pass.
 
@@ -334,7 +378,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** warning duration (Q-14 remainder) blank → stop.
 
 ### D09U — Authority/queue UI (Q-17)
-- **Depends:** D09A + D09B + Q-17. **Files:** settings/queue screens, real-browser E2E, handoff.
+- **Depends:** D09A + D09B + E01 + Q-17. **Files:** settings/queue screens, real-browser E2E, handoff.
 - **UI spec:** authority table (approved values only), second-approval flag, queue threshold/escalation selector, audit display.
 - **E2E (L3-real):** configure rules/threshold via UI against real API/PG; queue warning visible; existing UI tests pass.
 
@@ -342,30 +386,30 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 
 ## Phase 9 — Cross-workstream acceptance (real browser→API→PG)
 
-Each card runs against `E01` harness, uses no `/api/**` interception, and asserts API/DB state. Cards are test-only; any product defect stops the card and opens a follow-up task.
+Each card depends on `E01` (done), runs against the `E01` harness (`tests/e2e-real/`), uses no `/api/**` interception, and asserts API/DB state. Cards are test-only; any product defect stops the card and opens a follow-up task.
 
 ### E02 — XE2E-01 trade→obligation→credit→settlement
-- **Depends:** D01C, D08A2, D05A2, D08AU (and UI cards in journey). **Files:** `tests/e2e-real/10-cross-trade-credit-settlement.cjs`, report fixture, `handoffs/E02.md`.
+- **Depends:** D01C, D08A2, D05A2, D08AU, E01 (and UI cards in journey). **Files:** `tests/e2e-real/10-cross-trade-credit-settlement.cjs`, report fixture, `handoffs/E02.md`.
 - **Scenario:** register trade (operator UI)→second staff approves via real private approval→valuation/obligation→credit dossier shows ceiling/consumption→receipt matched/posted→balance reduces; assert draft zero obligation, self-approval rejected, one Kimia pair, Persian dates/RTL/no console errors.
 - **Stop:** missing prerequisite UI approval or feature; defect found → record, do not patch product here.
 
 ### E03 — XE2E-02 over-ceiling customer repayment
-- **Depends:** D08A2. **Files:** `tests/e2e-real/11-cross-over-ceiling-repayment.cjs`, handoff.
+- **Depends:** D08A2, E01. **Files:** `tests/e2e-real/11-cross-over-ceiling-repayment.cjs`, handoff.
 - **Scenario:** seed/consume above ceiling; real UI/API posts repayment/receipt; assert debt-reducing succeeds and consumption reduces; assert new debt-increasing action blocked/review per B-02; no false block of repayment.
 - **Stop:** classification missing → blocked.
 
 ### E04 — XE2E-03 allocation v2→carry-over→reallocation
-- **Depends:** D02B2, D03A2, D04B + UIs. **Files:** `tests/e2e-real/12-cross-allocation-carry-reallocation.cjs`, handoff.
+- **Depends:** D02B2, D03A2, D04B, E01 + UIs. **Files:** `tests/e2e-real/12-cross-allocation-carry-reallocation.cjs`, handoff.
 - **Scenario:** A/B coverage preview/edit/confirm→partial carry-over→next-day run→reallocate unpaid remainder with in-flight check→both pay, over-collection flagged; assert links/history/no auto-release.
 - **Stop:** any prerequisite blocked (Q-07/Q-08 remainders).
 
 ### E05 — XE2E-04 receipt→multi-obligation→collection→surplus/masking
-- **Depends:** D05A2, D06A1, D06B1, D07A + UIs. **Files:** `tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs`, handoff.
+- **Depends:** D05A2, D06A1, D06B1, D07A, E01 + UIs. **Files:** `tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs`, handoff.
 - **Scenario:** 3-obligation shares→collection→surplus disposition→recipient message masked/allowlist; assert one pair, shares sum gross, original unchanged, no cumulative/remaining (unless C-01 reversed).
 - **Stop:** any Q-09/Q-10/Q-11 remainder blank.
 
 ### E06 — XE2E-05 authority/second approval/queue + S26 release regression
-- **Depends:** D09A, D09B, D09U. **Files:** `tests/e2e-real/14-cross-authority-queue-release.cjs`, handoff.
+- **Depends:** D09A, D09B, D09U, E01. **Files:** `tests/e2e-real/14-cross-authority-queue-release.cjs`, handoff.
 - **Scenario:** above-ceiling action triggers real second-approval; queue long-stop warning/escalation; S26 release stop/resume/rollback still works through real UI/API; assert no production/real Kimia.
 - **Stop:** Q-14 remainder (actual staff roles/ceilings/warning duration) unanswered.
 

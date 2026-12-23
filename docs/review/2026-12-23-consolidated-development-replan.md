@@ -1,7 +1,8 @@
-# GoldSettle — Consolidated Development Replan — Revision 3.1 (Sonnet-ready; owner clarification pass B-01…B-19, 2026-12-23)
+# GoldSettle — Consolidated Development Replan — Revision 3.2 (Sonnet-ready; rev 3.1 owner clarification pass B-01…B-19 + Q01 findings planning correction, 2026-12-23)
 
 - **Date:** 2026-12-23
 - **Status:** Revision 3.1 applies the owner clarification pass B-01…B-19 to the 2026-12-23 review plan. **Planning only; nothing in this plan is implementation-ready until the owner approves it (Q-00).**
+- **Planning correction 2026-12-23 (Q01 findings):** added `C10A`, `C10B`, `C10U` for the approved 2026-12-21 C-10/OI-11 member-discovery baseline; `E01` is ordered before `U01`–`U03` and is a `dependsOn` prerequisite of every UI card (`*U`) and `E02`–`E06`. No approved decision changed; no implementation started.
 - **Primary requirements source:** `Settlement_Discovery_v0.9_FA.docx` (draft v0.9, 899 non-empty paragraphs, Ch 1–20, BR-01…BR-24, OI-01…OI-27). Owner decisions override it.
 - **Binding companion files:**
   - `docs/review/2026-12-23-task-breakdown.md` — one card per Sonnet session, with exact files, interfaces, state transitions, steps, E2E scenarios, acceptance commands, rollback and stop conditions.
@@ -38,7 +39,7 @@
 | Phase | Theme | Tasks (authoritative order) | Entry gate |
 |---|---|---|---|
 | 0 | Truth & governance | `T00`, `T01` | Owner approves revision 3 |
-| 1 | Safe remediation + evidence infrastructure | `Q01`, `F01`…`F05`, `U01`…`U03`, `E01` | Plan approval; `F01`…`F05` also need Q-02 approval |
+| 1 | Safe remediation + evidence infrastructure | `Q01`, `E01`, `F01`…`F05`, `U01`…`U03`, `C10A`, `C10B`, `C10U` | Plan approval; `F01`…`F05` also need Q-02 approval; `C10U` also needs Q-17; every `*U` card and `E02`–`E06` needs `E01` done |
 | 2 | Trade / obligation foundation | `D01A`, `D01B`*, `D01C`, `D01D`* | `D01A` plan approval; * owner answers |
 | 3 | Credit & netting | `D08A1`, `D08A2`, `D08AU`, `D08B1`, `D08BU` | `D01C`, OI-14, credit classification decision |
 | 4 | Receipt multi-obligation | `D05A1`, `D05A2`, `D05U` | `D01C` |
@@ -50,7 +51,7 @@
 | 10 | Ganjineh / external | `D10` | External contract + C-06/C-12/OI-23 |
 | Deferred | Kept-current conflicts, waivers, backlog | `D03A3`, `D03B`, `D06C`, `D07C`, `D08C`, `D12`, `D13`, `D14`, `S26B` | see §7 |
 
-`*` blocked-owner. All UI cards (`*U`) additionally require owner UI/UX approval (Q-17).
+`*` blocked-owner. All UI cards (`*U`) additionally require owner UI/UX approval (Q-17) and `E01` done for L3-real browser E2E. `C10A`/`C10B`/`C10U` implement the approved 2026-12-21 C-10/OI-11 member-discovery baseline (observation model + `chat_member` intake + `/member` fallback; owner/operator APIs, leave flag + operator notification/ack, Operator/Accountant-only role assignment; member picker + notification UI). Q-15 permissions/member-management detail remains open for `D10`/external and is not decided by these cards.
 
 ## 2. Authoritative execution order and readiness
 
@@ -61,52 +62,55 @@ Order is exactly the tracker `order` array. Status values: `ready-after-plan-app
 | 1 | T00 | Record existing + new decisions; activate tracker | — | Q-00 plan approval; records already-approved decisions | blocked-owner (plan) |
 | 2 | T01 | Doc/README/stale-prompt reconciliation | T00 | — | blocked-prereq |
 | 3 | Q01 | BR/OI/decision/finding → task/evidence register | T00 | — | blocked-prereq |
-| 4 | F01 | F-03: read-only GET / RecoveryHeld | T00 | Q-02 approve batch B | blocked-owner |
-| 5 | F02 | F-04: contiguous ID validation | T00 | Q-02 | blocked-owner |
-| 6 | F03 | F-05: Telegram unauthorized-write throttle | T00 | Q-02 approve batch C | blocked-owner |
-| 7 | F04 | F-06: constant-time owner code | T00 | Q-02 | blocked-owner |
-| 8 | F05 | F-07: injected clock in AddOfflineSample | T00 | Q-02 | blocked-owner |
-| 9 | U01 | CustomerApp labels `successful`/`corrected` | T00 | plan approval | ready-after-plan-approval |
-| 10 | U02 | CustomerApp min/max Persian digits | T00 | plan approval | ready-after-plan-approval |
-| 11 | U03 | Persistent manager-policy confirmation | T00 | plan approval | ready-after-plan-approval |
-| 12 | E01 | Real browser→API→PG E2E harness + baseline journey | T00 | plan approval | ready-after-plan-approval |
-| 13 | D01A | Trade registration/approval (no obligation/posting) | T00 | plan approval | ready-after-plan-approval |
-| 14 | D01B | Moznea valuation | D01A | **Q-04 remainder: exact half-centigram rounding rule only** | blocked-owner |
-| 15 | D01C | Obligation creation + mock-Kimia trade posting | D01A, D01B | plan approval; Q-04 rounding rule recorded (via D01B) | blocked-prereq |
-| 16 | D01D | Post-approval trade edit/cancel | D01C | **Q-05 remainder: post-approval/posting edit-cancel authority only** | blocked-owner |
-| 17 | D05A1 | Multi-obligation receipt share model/matching | D01C | plan approval | blocked-prereq |
-| 18 | D05A2 | Multi-obligation posting/recheck/duplicate guards | D05A1 | plan approval | blocked-prereq |
-| 19 | D05U | Multi-obligation shares UI | D05A2 | UI approval (Q-17) | blocked-owner |
-| 20 | D08A1 | Credit ceiling config + consumption ledger API | D01C | **Q-03 remainder / OI-14: final reconciliation authority when systems disagree** | blocked-owner |
-| 21 | D08A2 | Credit enforcement (increase vs reduce) | D08A1 | classification approved by owner B-02 (2026-12-23); no open owner gate | blocked-prereq |
-| 22 | D08AU | Credit dossier UI | D08A2 | UI approval (Q-17) | blocked-owner |
-| 23 | D08B1 | Manual free-portion netting backend | D01C, D08A1 | **Q-12 remainder: agreement-evidence format only** | blocked-owner |
-| 24 | D08BU | Netting UI | D08B1 | UI approval (Q-17) | blocked-owner |
-| 25 | D02A | Allocation criteria settings + preview reasons | D01C | **Q-07 remainder: numerical limits and thresholds only** | blocked-owner |
-| 26 | D02B1 | Bipartite planner backend | D02A | Q-07 remainder | blocked-owner |
-| 27 | D02B2 | Manual preview edit + stale versions + free-balance re-run | D02B1 | Q-07 remainder | blocked-owner |
-| 28 | D02BU | Allocation preview/edit UI | D02B2 | UI approval (Q-17) | blocked-owner |
-| 29 | D03A1 | Carry-over selection backend (no deadline change) | D01C | plan approval | blocked-prereq |
-| 30 | D03A2 | Next-day allocation run | D03A1, D02B1 | plan approval | blocked-prereq |
-| 31 | D03U | Carry-over UI | D03A2 | UI approval (Q-17) | blocked-owner |
-| 32 | D04A | Reallocation proposal/auth/in-flight check | D03A2 | **Q-08 remainder: authority + acceptable in-flight evidence** | blocked-owner |
-| 33 | D04B | Reallocation execution/link/over-collection/concurrency | D04A | Q-08 remainder | blocked-owner |
-| 34 | D04U | Reallocation UI | D04B | UI approval (Q-17) | blocked-owner |
-| 35 | D06A1 | Positive collection confirmation backend | D01C, D05A2 | **Q-09 remainder: evidence, responsible role, objection period** | blocked-owner |
-| 36 | D06AU | Collection UI | D06A1 | UI approval (Q-17) | blocked-owner |
-| 37 | D06B1 | Surplus disposition backend | D01C, D05A2 | **Q-10 remainder: approved disposition options and decision authority** | blocked-owner |
-| 38 | D06BU | Surplus disposition UI | D06B1 | UI approval (Q-17) | blocked-owner |
-| 39 | D07A | Receipt masking copy backend | — | **Q-11 remainder: precise redaction policy only (existing controls continue)** | blocked-owner |
-| 40 | D07U | Masking policy UI | D07A | UI approval (Q-17) | blocked-owner |
-| 41 | D09A | Authority ceilings + second approval backend | — | **Q-14 remainder: actual staff roles + numerical authority ceilings (sample table NOT approved)** | blocked-owner |
-| 42 | D09B | Queue long-stop backend | — | **Q-14 remainder: warning duration** | blocked-owner |
-| 43 | D09U | Authority/queue UI | D09A, D09B | UI approval (Q-17) | blocked-owner |
-| 44 | D10 | Ganjineh adapters/identity/migration | D01C | external + Q-15 remainder (permissions/member management); migration deferred B-14 | blocked-external |
-| 45 | E02 | XE2E: trade→obligation→credit→settlement | D01C, D08A2, D05A2 | plan approval | blocked-prereq |
-| 46 | E03 | XE2E: over-ceiling customer can still repay | D08A2 | plan approval | blocked-prereq |
-| 47 | E04 | XE2E: allocation v2→carry-over→reallocation | D02B2, D03A2, D04B | Q-07/Q-08 remainders | blocked-prereq |
-| 48 | E05 | XE2E: receipt→multi-obligation→collection→surplus/masking | D05A2, D06A1, D06B1, D07A | Q-09/Q-10/Q-11 remainders | blocked-prereq |
-| 49 | E06 | XE2E: authority/second approval/queue + S26 release regression | D09A, D09B | Q-14 remainder | blocked-prereq |
+| 4 | E01 | Real browser→API→PG E2E harness + baseline journey | T00 | plan approval | ready-after-plan-approval |
+| 5 | F01 | F-03: read-only GET / RecoveryHeld | T00 | Q-02 approve batch B | blocked-owner |
+| 6 | F02 | F-04: contiguous ID validation | T00 | Q-02 | blocked-owner |
+| 7 | F03 | F-05: Telegram unauthorized-write throttle | T00 | Q-02 approve batch C | blocked-owner |
+| 8 | F04 | F-06: constant-time owner code | T00 | Q-02 | blocked-owner |
+| 9 | F05 | F-07: injected clock in AddOfflineSample | T00 | Q-02 | blocked-owner |
+| 10 | U01 | CustomerApp labels `successful`/`corrected` | T00, E01 | plan approval | blocked-prereq |
+| 11 | U02 | CustomerApp min/max Persian digits | T00, E01 | plan approval | blocked-prereq |
+| 12 | U03 | Persistent manager-policy confirmation | T00, E01 | plan approval | blocked-prereq |
+| 13 | C10A | Member observation model + chat_member intake + /member enrollment fallback | T00 | plan approval | ready-after-plan-approval |
+| 14 | C10B | Owner/operator member APIs + leave flag/notification + restricted role assignment | C10A | plan approval (approved C-10/OI-11 baseline; Q-15 permissions detail not decided) | blocked-prereq |
+| 15 | C10U | Member picker + operator leave notification UI | C10B, E01 | UI approval (Q-17; approved member-discovery UX baseline 2026-12-21) | blocked-owner |
+| 16 | D01A | Trade registration/approval (no obligation/posting) | T00 | plan approval | ready-after-plan-approval |
+| 17 | D01B | Moznea valuation | D01A | **Q-04 remainder: exact half-centigram rounding rule only** | blocked-owner |
+| 18 | D01C | Obligation creation + mock-Kimia trade posting | D01A, D01B | plan approval; Q-04 rounding rule recorded (via D01B) | blocked-prereq |
+| 19 | D01D | Post-approval trade edit/cancel | D01C | **Q-05 remainder: post-approval/posting edit-cancel authority only** | blocked-owner |
+| 20 | D05A1 | Multi-obligation receipt share model/matching | D01C | plan approval | blocked-prereq |
+| 21 | D05A2 | Multi-obligation posting/recheck/duplicate guards | D05A1 | plan approval | blocked-prereq |
+| 22 | D05U | Multi-obligation shares UI | D05A2, E01 | UI approval (Q-17) | blocked-owner |
+| 23 | D08A1 | Credit ceiling config + consumption ledger API | D01C | **Q-03 remainder / OI-14: final reconciliation authority when systems disagree** | blocked-owner |
+| 24 | D08A2 | Credit enforcement (increase vs reduce) | D08A1 | classification approved by owner B-02 (2026-12-23); no open owner gate | blocked-prereq |
+| 25 | D08AU | Credit dossier UI | D08A2, E01 | UI approval (Q-17) | blocked-owner |
+| 26 | D08B1 | Manual free-portion netting backend | D01C, D08A1 | **Q-12 remainder: agreement-evidence format only** | blocked-owner |
+| 27 | D08BU | Netting UI | D08B1, E01 | UI approval (Q-17) | blocked-owner |
+| 28 | D02A | Allocation criteria settings + preview reasons | D01C | **Q-07 remainder: numerical limits and thresholds only** | blocked-owner |
+| 29 | D02B1 | Bipartite planner backend | D02A | Q-07 remainder | blocked-owner |
+| 30 | D02B2 | Manual preview edit + stale versions + free-balance re-run | D02B1 | Q-07 remainder | blocked-owner |
+| 31 | D02BU | Allocation preview/edit UI | D02B2, E01 | UI approval (Q-17) | blocked-owner |
+| 32 | D03A1 | Carry-over selection backend (no deadline change) | D01C | plan approval | blocked-prereq |
+| 33 | D03A2 | Next-day allocation run | D03A1, D02B1 | plan approval | blocked-prereq |
+| 34 | D03U | Carry-over UI | D03A2, E01 | UI approval (Q-17) | blocked-owner |
+| 35 | D04A | Reallocation proposal/auth/in-flight check | D03A2 | **Q-08 remainder: authority + acceptable in-flight evidence** | blocked-owner |
+| 36 | D04B | Reallocation execution/link/over-collection/concurrency | D04A | Q-08 remainder | blocked-owner |
+| 37 | D04U | Reallocation UI | D04B, E01 | UI approval (Q-17) | blocked-owner |
+| 38 | D06A1 | Positive collection confirmation backend | D01C, D05A2 | **Q-09 remainder: evidence, responsible role, objection period** | blocked-owner |
+| 39 | D06AU | Collection UI | D06A1, E01 | UI approval (Q-17) | blocked-owner |
+| 40 | D06B1 | Surplus disposition backend | D01C, D05A2 | **Q-10 remainder: approved disposition options and decision authority** | blocked-owner |
+| 41 | D06BU | Surplus disposition UI | D06B1, E01 | UI approval (Q-17) | blocked-owner |
+| 42 | D07A | Receipt masking copy backend | — | **Q-11 remainder: precise redaction policy only (existing controls continue)** | blocked-owner |
+| 43 | D07U | Masking policy UI | D07A, E01 | UI approval (Q-17) | blocked-owner |
+| 44 | D09A | Authority ceilings + second approval backend | — | **Q-14 remainder: actual staff roles + numerical authority ceilings (sample table NOT approved)** | blocked-owner |
+| 45 | D09B | Queue long-stop backend | — | **Q-14 remainder: warning duration** | blocked-owner |
+| 46 | D09U | Authority/queue UI | D09A, D09B, E01 | UI approval (Q-17) | blocked-owner |
+| 47 | D10 | Ganjineh adapters/identity/migration | D01C | external + Q-15 remainder (permissions/member management); migration deferred B-14 | blocked-external |
+| 48 | E02 | XE2E: trade→obligation→credit→settlement | D01C, D08A2, D05A2, E01 | plan approval | blocked-prereq |
+| 49 | E03 | XE2E: over-ceiling customer can still repay | D08A2, E01 | plan approval | blocked-prereq |
+| 50 | E04 | XE2E: allocation v2→carry-over→reallocation | D02B2, D03A2, D04B, E01 | Q-07/Q-08 remainders | blocked-prereq |
+| 51 | E05 | XE2E: receipt→multi-obligation→collection→surplus/masking | D05A2, D06A1, D06B1, D07A, E01 | Q-09/Q-10/Q-11 remainders | blocked-prereq |
+| 52 | E06 | XE2E: authority/second approval/queue + S26 release regression | D09A, D09B, D09U, E01 | Q-14 remainder | blocked-prereq |
 
 **Readiness contradictions resolved (updated after B-01…B-19):**
 - `D01C` does **not** run before `D01B`; coefficient/precision/identity are approved (B-03) and only the exact rounding rule (Q-04 remainder) remains before valuation.
@@ -119,6 +123,8 @@ Order is exactly the tracker `order` array. Status values: `ready-after-plan-app
 - `D08B1` remains blocked only on the agreement-evidence format (Q-12 remainder); all other netting rules are approved (B-10/OI-16).
 - Deferred decisions (score formula, retention/export, migration details, outage extras, real Kimia access) are kept out of the critical path; see decision list §6.
 - All UI cards are separate and blocked on Q-17; no screen is built inside a backend card.
+- **`E01` is ordered before `U01`–`U03` and is a `dependsOn` prerequisite of `U01`–`U03`, every `*U` card and `E02`–`E06`.** `G3` requires real browser→API→PostgreSQL evidence; fixture-intercepted `tests/e2e/01…13-*.cjs` are supplementary L1 only. A UI card cannot start before `E01` is done.
+- **`C10A` → `C10B` → `C10U`** implement the approved 2026-12-21 C-10/OI-11 baseline; `C10U` additionally depends on `E01` and Q-17. Q-15 permissions/member-management details remain open for `D10`/external and are not decided by these cards; no auto-revoke on leave; bot admin is not required.
 
 ## 3. Dependency resolutions (binding)
 
@@ -148,6 +154,8 @@ Order is exactly the tracker `order` array. Status values: `ready-after-plan-app
 - `D06A1/D06B1` depend on `D01C + D05A2` (multi-obligation receipt path); existing single-order correction-pair semantics remain unchanged.
 - `D02A` depends on `D01C` for obligation-aware planning; `D02B1/B2` on `D02A`.
 - `E02…E06` are real browser E2E acceptance cards; they run only after their feature prerequisites and may reveal bugs — they must not silently fix product code; if a defect is found, stop and record a follow-up task.
+- **`E01` prerequisite:** `E01` builds `tests/e2e-real/` and the baseline journey; `U01`–`U03`, every `*U` card and `E02`–`E06` depend on `E01` done. No fixture-intercepted test may satisfy `G3`.
+- **C-10/OI-11 member-discovery chain `C10A → C10B → C10U`:** `C10A` adds the additive `GroupMemberObservation`/`GroupMemberEvent` projection lists (schema bump 14 → next), `chat_member`/`my_chat_member` intake, sender observation, `/member` enrollment fallback and legacy bootstrap; `C10B` adds owner/operator member endpoints, Operator/Accountant-only role assignment through existing `Allow` + independent approval, leave flag + operator notification/ack and `memberAlerts`; `C10U` adds the approved panel member picker/notification UI. Leave never auto-revokes access; bot admin is not required; Q-15 permissions/member-management detail stays open and is not invented here.
 
 ## 4. Credit enforcement clarification (binding design; classification approved by owner B-02, 2026-12-23)
 
@@ -171,6 +179,7 @@ New `tests/e2e-real/` harness, modeled on the existing fixture generation and re
 - files: `tests/e2e-real/lib/harness.cjs` (starts/stops disposable server + PG DB, generates config with synthetic tokens, asserts no non-loopback requests, asserts zero intercepted `/api/**` requests), `tests/e2e-real/lib/seed.cjs` (seeds via public APIs or a test-only fixture generator gated by env, never a production backdoor), `tests/e2e-real/01-baseline-login-dashboard-report.cjs`, `tests/GoldSettle.Tests/RealE2EFixture.cs` (xunit fixture generator gated by `GOLDSETTLE_REAL_E2E_FIXTURE`, mirroring `CustomerAppTests` fixture generation).
 - baseline journey: login with synthetic staff key → dashboard renders from real API/PG → D11 manager report section shows seeded report → logout/role switch. Assertions hit real DB state via API reads.
 - commands/env documented in `tests/README.md`; Playwright/Chromium external as today; `GOLDSETTLE_TEST_PG` disposable only.
+- **`E01` is a prerequisite of `U01`–`U03`, every UI card (`*U`), and `E02`–`E06`.** No UI-card `G3` may use a fixture-intercepted test (`tests/e2e/01…13-*.cjs`) as acceptance; those remain supplementary L1. `E01` is next eligible in the tracker order.
 
 ### 5.3 Cross-workstream real browser→API→PG scenarios (cards `E02`…`E06`)
 | ID | Journey | Required interactions/assertions | Prerequisite |
@@ -242,7 +251,7 @@ Each E card runs the fixed commands in task breakdown §E, captures API/DB asser
 | OI-08 | Partially approved B-09 (original/no identity/6-field/existing controls); precise redaction policy open | Q-11 remainder → `D07A/U` |
 | OI-09 | Partially approved B-11 (shared queue/exclusive/return/release/audit); actual roles + warning duration open | Q-14 remainder → `D09B/U`, `D09A` |
 | OI-10 | Partially approved B-11 (existing roles/approval; sample table NOT approved); numerical ceilings open | Q-14 remainder → `D09A` |
-| OI-11 | Recorded baseline (leave flags, bot admin, roles); member-management details open (B-13) | Q-15 remainder → `D10`; keep representatives |
+| OI-11 | Recorded baseline (leave flag + operator notification, bot admin not required, Operator/Accountant roles); member-management details open (B-13) | `C10A`, `C10B`, `C10U` (Q-17 for UI); Q-15 remainder → `D10`; keep representatives |
 | OI-12 | Ganjineh users/calendar target architecture, keep local until authorized integration (B-13); member-management details open | Q-15 remainder → `D10` external |
 | OI-13 | Approved C-05 + B-02 consumption rules | T00 records; `D08A1/A2/AU` |
 | OI-14 | Kimia documented reference for documents/balances (B-01); final reconciliation authority when systems disagree open | Q-03 remainder → `D08A1`, `D08B1` |
@@ -272,7 +281,7 @@ Each E card runs the fixed commands in task breakdown §E, captures API/DB asser
 | C-07 | Answered B-17: WhatsApp removed from scope including future plans | T01 docs-only removal; no code |
 | C-08/OI-05 | Approved 2026-12-21 + B-07 (independence/no double effect) | T00 records; `D06A1` Q-09 remainder only |
 | C-09 | Partially answered B-11 (sample table NOT approved; keep existing roles) | Q-14 remainder (actual roles/ceilings) |
-| C-10/OI-11 | Approved 2026-12-21 + B-11 queue rules | T00 records; member-management Q-15 remainder |
+| C-10/OI-11 | Approved 2026-12-21 + B-11 queue rules | T00 records; `C10A`, `C10B`, `C10U` (Q-17 for UI); Q-15 remainder |
 | C-11 | Waived/deferred | verified S25; `D14` deferred |
 | C-12 | Deferred B-14 | `D10` external until integration/reconciliation confirmed |
 | Plan/E2E priority 2026-12-22 | Recorded | T00; E2E policy in §5 |
@@ -283,10 +292,10 @@ Each E card runs the fixed commands in task breakdown §E, captures API/DB asser
 | RV-01 approved credit/netting blocked by score | `D08A1/A2/AU`, `D08B1/BU` split from `D08C`; classification Q-06 closed by B-02 |
 | RV-02 decision ledger gaps | `T00` |
 | RV-03 old D03/D06/D07 contradict C-01..C-03 | rescope in §2/§7; deferred cards D03B/D06C/D07C |
-| RV-04 E2E mislabel | §5 evidence taxonomy; `Q01`, `E01`…`E06` |
+| RV-04 E2E mislabel | §5 evidence taxonomy; `Q01`, `E01` (prerequisite of every `*U` and `E02`–`E06`), `E02`…`E06` |
 | RV-05 missing discovery features | tasks D01…D10 mapped |
 | RV-06 F-03…F-07 open | `F01`…`F05` |
-| RV-07 UX-B5 defects | `U01`…`U03` |
+| RV-07 UX-B5 defects | `U01`…`U03` (depend on `E01`) |
 | RV-08 tracker/prompt stale | `T01`, new tracker/plan/kickoff |
 | RV-09 doc drift | `T01` |
 | RV-10 S26 follow-ups | `S26B` deferred/backlog |
@@ -315,7 +324,7 @@ Each E card runs the fixed commands in task breakdown §E, captures API/DB asser
 | C-06-integration | Ganjineh users/calendar integration implementation | B-13 target architecture; local kept | authorized Ganjineh integration |
 
 ## 9. Owner approval and decision list
-See `docs/review/2026-12-23-decision-list.md` (Revision 3.1). It separates documented rules (§1), approved owner decisions (§2), proposals (§3), genuinely unresolved decisions narrowed by B-01…B-19 (§4), answered questions removed from the list (§5), and deferred decisions kept out of the critical path (§6). **Plan approval (Q-00) is required before the next implementation session starts T00.** Until then all tracker tasks remain not started and the MVP history untouched.
+See `docs/review/2026-12-23-decision-list.md` (Revision 3.2). It separates documented rules (§1), approved owner decisions (§2), proposals (§3), genuinely unresolved decisions narrowed by B-01…B-19 (§4), answered questions removed from the list (§5), and deferred decisions kept out of the critical path (§6). **Plan approval (Q-00) is required before the next implementation session starts T00.** Until then all tracker tasks remain not started and the MVP history untouched.
 
 ## 10. Owner clarification pass B-01…B-19 — disposition summary
 

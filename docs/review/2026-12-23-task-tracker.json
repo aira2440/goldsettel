@@ -33,6 +33,7 @@
     "T00",
     "T01",
     "Q01",
+    "E01",
     "F01",
     "F02",
     "F03",
@@ -41,7 +42,9 @@
     "U01",
     "U02",
     "U03",
-    "E01",
+    "C10A",
+    "C10B",
+    "C10U",
     "D01A",
     "D01B",
     "D01C",
@@ -233,6 +236,51 @@
       "startingSha": "000ca7fe48dc34850884b1d00e1598ba53f7add1",
       "completed": "2026-12-23",
       "evidence": "handoffs/Q01.md"
+    },
+    {
+      "id": "E01",
+      "title": "Real browser-API-PG E2E harness + baseline journey",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "plan approval",
+      "status": "ready",
+      "handoff": "handoffs/E01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
     },
     {
       "id": "F01",
@@ -463,10 +511,11 @@
       "id": "U01",
       "title": "CustomerApp labels successful/corrected",
       "dependsOn": [
-        "T00"
+        "T00",
+        "E01"
       ],
       "ownerGate": "plan approval",
-      "status": "ready",
+      "status": "blocked-prereq",
       "handoff": "handoffs/U01.md",
       "commitSha": null,
       "gates": {
@@ -508,10 +557,11 @@
       "id": "U02",
       "title": "CustomerApp min/max Persian digits",
       "dependsOn": [
-        "T00"
+        "T00",
+        "E01"
       ],
       "ownerGate": "plan approval",
-      "status": "ready",
+      "status": "blocked-prereq",
       "handoff": "handoffs/U02.md",
       "commitSha": null,
       "gates": {
@@ -553,10 +603,11 @@
       "id": "U03",
       "title": "Persistent manager-policy confirmation",
       "dependsOn": [
-        "T00"
+        "T00",
+        "E01"
       ],
       "ownerGate": "plan approval",
-      "status": "ready",
+      "status": "blocked-prereq",
       "handoff": "handoffs/U03.md",
       "commitSha": null,
       "gates": {
@@ -595,14 +646,105 @@
       }
     },
     {
-      "id": "E01",
-      "title": "Real browser-API-PG E2E harness + baseline journey",
+      "id": "C10A",
+      "title": "Member observation model + chat_member intake + /member enrollment fallback",
       "dependsOn": [
         "T00"
       ],
       "ownerGate": "plan approval",
       "status": "ready",
-      "handoff": "handoffs/E01.md",
+      "handoff": "handoffs/C10A.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "C10B",
+      "title": "Owner/operator member APIs + leave flag/notification + restricted role assignment",
+      "dependsOn": [
+        "C10A"
+      ],
+      "ownerGate": "plan approval (approved C-10/OI-11 baseline; Q-15 permissions detail not decided)",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/C10B.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "C10U",
+      "title": "Member picker + operator leave notification UI",
+      "dependsOn": [
+        "C10B",
+        "E01"
+      ],
+      "ownerGate": "Q-17 UI approval (approved member-discovery UX baseline 2026-12-21; record exact spec G0 before coding)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C10U.md",
       "commitSha": null,
       "gates": {
         "G0": {
@@ -914,7 +1056,8 @@
       "id": "D05U",
       "title": "Multi-obligation shares UI",
       "dependsOn": [
-        "D05A2"
+        "D05A2",
+        "E01"
       ],
       "ownerGate": "Q-17 UI approval",
       "status": "blocked-owner",
@@ -1049,7 +1192,8 @@
       "id": "D08AU",
       "title": "Credit dossier UI",
       "dependsOn": [
-        "D08A2"
+        "D08A2",
+        "E01"
       ],
       "ownerGate": "Q-17 UI approval",
       "status": "blocked-owner",
@@ -1140,7 +1284,8 @@
       "id": "D08BU",
       "title": "Netting UI",
       "dependsOn": [
-        "D08B1"
+        "D08B1",
+        "E01"
       ],
       "ownerGate": "Q-17 UI approval",
       "status": "blocked-owner",
@@ -1320,7 +1465,8 @@
       "id": "D02BU",
       "title": "Allocation preview/edit UI",
       "dependsOn": [
-        "D02B2"
+        "D02B2",
+        "E01"
       ],
       "ownerGate": "Q-17 UI approval",
       "status": "blocked-owner",
@@ -1456,7 +1602,8 @@
       "id": "D03U",
       "title": "Carry-over UI",
       "dependsOn": [
-        "D03A2"
+        "D03A2",
+        "E01"
       ],
       "ownerGate": "Q-17 UI approval",
       "status": "blocked-owner",
@@ -1591,7 +1738,8 @@
       "id": "D04U",
       "title": "Reallocation UI",
       "dependsOn": [
-        "D04B"
+        "D04B",
+        "E01"
       ],
       "ownerGate": "Q-17 UI approval; Q-08 remainder",
       "status": "blocked-owner",
@@ -1682,7 +1830,8 @@
       "id": "D06AU",
       "title": "Collection UI",
       "dependsOn": [
-        "D06A1"
+        "D06A1",
+        "E01"
       ],
       "ownerGate": "Q-17 UI approval",
       "status": "blocked-owner",
@@ -1773,7 +1922,8 @@
       "id": "D06BU",
       "title": "Surplus disposition UI",
       "dependsOn": [
-        "D06B1"
+        "D06B1",
+        "E01"
       ],
       "ownerGate": "Q-17 UI approval",
       "status": "blocked-owner",
@@ -1861,7 +2011,8 @@
       "id": "D07U",
       "title": "Masking policy UI",
       "dependsOn": [
-        "D07A"
+        "D07A",
+        "E01"
       ],
       "ownerGate": "Q-17 UI approval",
       "status": "blocked-owner",
@@ -1993,7 +2144,8 @@
       "title": "Authority/queue UI",
       "dependsOn": [
         "D09A",
-        "D09B"
+        "D09B",
+        "E01"
       ],
       "ownerGate": "Q-17 UI approval; Q-14 remainder",
       "status": "blocked-owner",
@@ -2085,7 +2237,8 @@
       "dependsOn": [
         "D01C",
         "D08A2",
-        "D05A2"
+        "D05A2",
+        "E01"
       ],
       "ownerGate": "plan approval",
       "status": "blocked-prereq",
@@ -2130,7 +2283,8 @@
       "id": "E03",
       "title": "XE2E over-ceiling customer repayment",
       "dependsOn": [
-        "D08A2"
+        "D08A2",
+        "E01"
       ],
       "ownerGate": "plan approval",
       "status": "blocked-prereq",
@@ -2177,7 +2331,8 @@
       "dependsOn": [
         "D02B2",
         "D03A2",
-        "D04B"
+        "D04B",
+        "E01"
       ],
       "ownerGate": "Q-07/Q-08 remainders",
       "status": "blocked-prereq",
@@ -2225,7 +2380,8 @@
         "D05A2",
         "D06A1",
         "D06B1",
-        "D07A"
+        "D07A",
+        "E01"
       ],
       "ownerGate": "Q-09/Q-10/Q-11 remainders",
       "status": "blocked-prereq",
@@ -2271,7 +2427,8 @@
       "title": "XE2E authority/queue/release regression",
       "dependsOn": [
         "D09A",
-        "D09B"
+        "D09B",
+        "E01"
       ],
       "ownerGate": "Q-14 remainder",
       "status": "blocked-prereq",
@@ -2720,5 +2877,13 @@
     "quote": "I approve Q-00 for development replan revision 3.1.",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#C",
     "decisionList": "docs/review/2026-12-23-decision-list.md#5"
-  }
+  },
+  "corrections": [
+    {
+      "date": "2026-12-23",
+      "ref": "Q01 findings",
+      "summary": "Added C10A/C10B/C10U for the approved 2026-12-21 C-10/OI-11 member-discovery baseline; E01 is now ordered before U01-U03 and is a dependsOn prerequisite of U01-U03, every UI card (*U) and E02-E06.",
+      "scope": "planning-docs-only; no implementation"
+    }
+  ]
 }
