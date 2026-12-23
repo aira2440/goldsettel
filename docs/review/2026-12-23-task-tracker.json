@@ -2868,12 +2868,12 @@
     },
     {
       "id": "UXC1",
-      "title": "Login and access-state UX fixes (G-01, G-02, G-06)",
+      "title": "Login full composition per approved Mockup B (owner visual-quality concern) + access-state UX + explicit owner visual acceptance (G-01, G-02, G-06, G-13)",
       "dependsOn": [
         "T00",
         "E01"
       ],
-      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23) + owner login visual-quality instruction 2026-12-24: full login composition vs approved Mockup B (heading, hierarchy, spacing, branding, form/action layout), production-safe copy without fake role selection or auth change; explicit owner visual acceptance of side-by-side desktop/mobile light/dark screenshots required before done (GVIS; audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md)",
       "status": "ready",
       "handoff": "handoffs/UXC1.md",
       "commitSha": null,
@@ -3125,6 +3125,12 @@
       "ref": "Q-03/OI-14, Q-04/OI-25, Mockup-B UI audit, readiness reconciliation",
       "summary": "Recorded Q-04/OI-25 decimal Half-up 2 dp all-direction rounding (D01B ready); recorded Q-03/OI-14 (Kimia authoritative balance source; reconciliation owner + exact as-of rule stay open; D08A1 still blocked-owner). Added UXC1-UXC5 Mockup-B UI audit corrective cards after C10U (dependsOn T00+E01, ready, approved design baseline). Readiness reconciled from done dependencies + recorded owner gates: U01-U03, C10B, D01B ready; E04-E06 blocked-owner (open owner gates).",
       "scope": "planning-docs-only; no implementation"
+    },
+    {
+      "date": "2026-12-24",
+      "ref": "UXC1 addendum — owner login visual-quality concern (G-13)",
+      "summary": "Revised UXC1 only: full login composition vs approved Mockup B (branding, heading, hierarchy, spacing, form/action layout), adapt demo-only content to production-safe copy without fake role selection or auth change, require side-by-side desktop/mobile light/dark screenshots and explicit owner visual acceptance before done (GVIS). Added audit gap G-13; status remains ready; all other tasks/decisions/statuses unchanged. Docs only.",
+      "scope": "targeted planning-docs-only; no implementation"
     }
   ]
 }
