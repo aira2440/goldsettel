@@ -17,7 +17,8 @@ const TEST_PROJECT = path.join(REPO_ROOT, 'tests', 'GoldSettle.Tests', 'GoldSett
 
 const FIXTURE_TOKENS = Object.freeze({
   owner: 'a'.repeat(64),
-  manager: 'c'.repeat(64)
+  manager: 'c'.repeat(64),
+  customerApp: '2'.repeat(64)
 });
 
 function runDotnet(args, env) {

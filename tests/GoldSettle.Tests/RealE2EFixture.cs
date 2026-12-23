@@ -27,9 +27,15 @@ public sealed class RealE2EFixture
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly string OwnerToken = new('a', 64);
     private static readonly string ManagerToken = new('c', 64);
+    private static readonly string AppToken = new('2', 64);
     private const long OwnerId = 101;
     private const long ManagerId = 103;
     private const string SeededDay = "2026-01-15";
+    private const int AppOrderId = 1;
+    private const long AppChannelId = long.MaxValue - 12;
+    private static readonly Guid AppCustomerId = Guid.Parse("20260115-0000-0000-0000-000000000012");
+    private static readonly Guid AppSuccessfulPaymentId = Guid.Parse("20260115-0000-0000-0000-000000000101");
+    private static readonly Guid AppCorrectedPaymentId = Guid.Parse("20260115-0000-0000-0000-000000000102");
 
     internal static string TokenSha256(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
@@ -61,6 +67,17 @@ public sealed class RealE2EFixture
         var snapshotPath = Path.Combine(dataPath, "store.json");
         File.WriteAllText(snapshotPath, JsonSerializer.Serialize(Snapshot(), Json));
         var staged = LegacyStage.Import(target.ConnectionString, snapshotPath);
+        // Test-only fixture setup on this disposable goldsettle_stage_* database:
+        // activate the staged store and make the synthetic order visible to the
+        // customer-app read route (legacy-imported orders are quarantined by design).
+        using (var store = new RuntimeStore(target.ConnectionString, dataPath, activate: true, OwnerId)) { }
+        using (var store = new RuntimeStore(target.ConnectionString, dataPath, activate: false, OwnerId))
+        {
+            var state = store.Load();
+            var order = state.Orders.Single(item => item.Id == AppOrderId);
+            state.Orders[state.Orders.IndexOf(order)] = order with { Quarantined = false };
+            store.Save(state, dataPath);
+        }
 
         var port = FixturePort();
         var settings = new PilotSettings
@@ -76,6 +93,9 @@ public sealed class RealE2EFixture
                 new(OwnerId, StaffRole.Owner, TokenSha256(OwnerToken)),
                 new(ManagerId, StaffRole.Manager, TokenSha256(ManagerToken))
             ],
+            AppSimulationEnabled = true,
+            MockPostingEnabled = true,
+            AppAccounts = [new(AppCustomerId, "12", AppChannelId, 1, TokenSha256(AppToken))],
             ManagerPolicy = new(Scopes: new Dictionary<long, ManagerScope> { [ManagerId] = new(["12"]) }),
             ManagerReports = new(false, null, Array.Empty<long>())
         };
@@ -91,6 +111,7 @@ public sealed class RealE2EFixture
             database,
             ownerToken = OwnerToken,
             managerToken = ManagerToken,
+            appToken = AppToken,
             ownerId = OwnerId,
             managerId = ManagerId,
             reportDay = SeededDay,
@@ -98,6 +119,10 @@ public sealed class RealE2EFixture
             managerReportKey = "report:2026-01-15:103",
             customer = "12",
             dueAmountIrr = "8000000000",
+            appCustomer = "12",
+            appOrderId = AppOrderId,
+            appPaymentStatuses = new[] { "successful", "corrected" },
+            appPaymentIds = new[] { AppSuccessfulPaymentId.ToString(), AppCorrectedPaymentId.ToString() },
             stageSourceSha256 = staged.SourceSha256
         }, Json));
     }
@@ -155,10 +180,25 @@ public sealed class RealE2EFixture
             "DOC-D", "DOC-C", "21", "12", "pending"));
         state.PendingTelegram.Add(new(4, null, "", null));
         state.Activity.Add(new(at, "receive", -1201, 42, "synthetic"));
+        state.CustomerProfiles.Add(new(AppCustomerId, "12", null, "مشتری", "آزمایشی", null, "مشتری آزمایشی اپ",
+            null, null, null, "ACTIVE", "unavailable", true, at, null, at, null, 1));
+        state.PaymentClaims.Add(AppPayment(AppSuccessfulPaymentId, "successful", "successful", at));
+        state.PaymentClaims.Add(AppPayment(AppCorrectedPaymentId, "corrected", "verified", at));
         state.ManagerReports.Add(Report("report:2026-01-15:101", day, OwnerId, "owner", "all", [], at));
         state.ManagerReports.Add(Report("report:2026-01-15:103", day, ManagerId, "manager", "scoped", ["12"], at));
         return state;
     }
+
+    // Synthetic customer-app payment claim persisted with the given stored financial
+    // state so the real panel API returns it from PostgreSQL and the UI labels it.
+    private static PaymentClaim AppPayment(Guid id, string financialState, string bankStatus, DateTimeOffset at) =>
+        new(id, AppOrderId, Guid.Parse("20260115-0000-0000-0000-0000000000" + (financialState == "successful" ? "a1" : "a2")),
+            1, 1, "fixture", bankStatus, "tracking",
+            new(1, "synthetic-app-" + financialState, 1, 1, 1, new(0, 0, 1, 1),
+                "synthetic-digest-" + financialState, "synthetic-region-" + financialState, []),
+            new("بانک آزمایشی", "PAYA", "tracking", "SYNTHETIC-APP-" + (financialState == "successful" ? "0001" : "0002"),
+                new DateOnly(2026, 1, 15), new TimeOnly(17, 50), 1_000_000, 1, 1),
+            at, FinancialState: financialState);
 
     private static ManagerReport Report(string key, DateOnly day, long recipient, string role, string scope,
         string[] customers, DateTimeOffset at)

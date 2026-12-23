@@ -7,6 +7,7 @@ const labels = {
   cancelled: 'لغو شده', cancellationPending: 'در فرایند لغو', review: 'در صف بررسی',
   recorded: 'ثبت برای بررسی', verified: 'ثبت مالی تأیید شد', unverified: 'وصول بانکی تأیید نشده',
   reported_unpaid: 'عدم وصول گزارش شده', review_required: 'نیازمند بررسی',
+  successful: 'موفق', corrected: 'اصلاح تأییدشده',
   dispute: 'اعتراض', correction_requested: 'درخواست اصلاح', collection_claim: 'ادعای وصول',
   receipt_acknowledged: 'تأیید دریافت رسید'
 };

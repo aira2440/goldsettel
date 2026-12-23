@@ -520,41 +520,43 @@
         "E01"
       ],
       "ownerGate": "plan approval",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/U01.md",
       "commitSha": null,
+      "started": "2026-12-24",
+      "startingSha": "ed2c728da3a5823aa20c978044cfc0f458657a79",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = plan approval. dependsOn T00 and E01 are done; planApproved true (Q-00 owner approval 2026-12-23, docs/review/discovery-v0.9/OWNER-DECISIONS.md section C: \"I approve Q-00 for development replan revision 3.1.\"). Card adds two missing Persian labels (`successful`, `corrected`) to the existing CustomerApp labels map using existing S21 PartnerDossier vocabulary; no new screen/control/policy/auth change, so no new Q-17 owner gate. No policy invented; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). cd web && npm run build -> exit 0 (dist/assets/index-rb2JH-Fk.js 375.90 kB) with the two new labels."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "UI-label-only change in web/src/CustomerApp.jsx labels map; no server/API/schema/domain logic or auth change. The real host/API + disposable PostgreSQL contract for the changed screen is executed in G3 (E2E-U01-1 real browser->API->PG, stronger than L2) and the full backend suite in G4."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L3-real E2E-U01-1: NODE_PATH=... CHROMIUM_PATH=... GOLDSETTLE_TEST_PG=... node tests/e2e-real/20-customer-app-labels.cjs -> 20-customer-app-labels: 6/6 passed (real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL gs-u01-pg postgres:16-alpine 127.0.0.1:55451, zero /api/** interception; report JSON temp only). Steps: static-zero-api-interception (0 hits); start-real-panel-against-disposable-postgresql (store.postgres marker, owner /api/state 200, app /api/customer-app/me 200 simulated customer 12, /api/customer-app/orders/1 200 persisted statuses ['successful','corrected']); customer-app-login-real-api (RTL login with fixture app token, 'تعهدات من' + GS-1); payment-statuses-render-persian-labels (2 rows render 'موفق · وصول بانکی تأیید نشده' and 'اصلاح تأییدشده · وصول بانکی تأیید نشده' using S21 vocabulary; raw 'successful'/'corrected' absent from article and whole page; real assistant status API 200); real-loopback-api-zero-interception (2 calls GET /api/customer-app/me 200 and GET /api/customer-app/assistant 200, loopback, clean, 0 interception); postgresql-persists-across-panel-restart (restart -> statuses reload ['successful','corrected']). Negative/red check: with the labels fix temporarily reverted and web rebuilt, the script failed at payment-statuses-render-persian-labels with actual 'successful · وصول بانکی تأیید نشده' vs expected 'موفق · ...' (exit 1); fix restored and rebuilt. Fixture extended test-only in tests/GoldSettle.Tests/RealE2EFixture.cs (synthetic customer profile, app account token '2'*64, two PaymentClaims FinancialState successful/corrected, disposable store activation + non-quarantined synthetic order 1 via RuntimeStore; no production code/backdoor). E01 baseline regression on the extended fixture: 01-baseline-login-dashboard-report 8/8 passed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger console;verbosity=minimal -> Passed! Failed: 0, Passed: 313, Skipped: 2, Total: 315, Duration 3 m 32 s (pre-existing skips: S24 tool-gated, S09 OCR-tool-gated). Affected UI scripts: tests/e2e-real/01-baseline-login-dashboard-report.cjs -> 8/8 passed (L3-real regression on extended fixture); tests/e2e/11-customer-app.cjs -> 3/3 passed (L1 supplementary); tests/ui-customer-app.cjs against S20 fixture + isolated Release panel on 127.0.0.1:51957 -> 'S20 passed in Chromium with the isolated .NET panel and durable app routes.' exit 0 (L1 supplementary). node scripts/next.mjs -> 32/32 completed (MVP frozen)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files: python scripts/code_graph.py -> 2467 nodes, 10732 edges, 78 communities (137 files including new tests/e2e-real/20-customer-app-labels.cjs; modified web/src/CustomerApp.jsx, tests/e2e-real/lib/seed.cjs, tests/GoldSettle.Tests/RealE2EFixture.cs); python scripts/code_graph.py --check -> Graphify current: 137 files, source SHA256 6cf55297c7f9ea68603194ce69430fe6095e37122b08d4ff4c4c4443afd3af0b. graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fixture-only tokens ('a'*64 owner id 101, 'c'*64 manager id 103, '2'*64 customer-app account), synthetic customer 12 / order 1 / two synthetic payment claims; disposable PostgreSQL gs-u01-pg container removed after runs and no goldsettle* databases remain; no real customer data or secrets committed; no production writes; no real Telegram (empty token) and no real Kimia (mock PolicyFakeBalances only; P01 still blocked); no server/API/schema/auth change; 18:00 Tehran cutoff (C-03) and all invariants untouched; only the 6 intended files staged; unrelated untracked files not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/U01.md with real command output and evidence table; implementation commit recorded in commitSha by the follow-up SHA record commit (U01: add Persian labels for successful/corrected in CustomerApp); pushed to origin/main with remote SHA verified and handoffs/U01.md visible."
         }
       }
     },
