@@ -1,36 +1,13 @@
-# Kickoff prompt — GoldSettle Settlement Discovery v0.9 re-plan (Sonnet)
+# Kickoff prompt — SUPERSEDED (historical pointer)
 
-Copy the block below into a **fresh session** at `D:\Project\goldsettel` after the owner has filled `docs/review/discovery-v0.9/OWNER-DECISIONS.md` (or to start only D11 if the owner approved it).
+> **Superseded 2026-12-23 by `docs/review/2026-12-23-kickoff-prompt.md` (revision 3.1).** This old Discovery v0.9 kickoff prompt text is retained only as historical context; do not use it to select or start work.
 
-```text
-You are implementing the GoldSettle Settlement Discovery v0.9 re-plan in a fresh session.
-Work from files only; do not rely on conversation memory.
+The old prompt contained obsolete instructions (for example about uncommitted redesign files, the next MVP card, which discovery cards were ready, and push authorization). Those are contradicted by:
 
-Read in this order before touching anything:
-1. AGENTS.md
-2. docs/review/2026-12-22-discovery-v0.9-gap-analysis.md
-3. docs/review/2026-12-22-discovery-v0.9-sonnet-replan.md (binding plan)
-4. docs/review/discovery-v0.9/README.md
-5. docs/review/discovery-v0.9/progress.json
-6. docs/review/discovery-v0.9/OWNER-DECISIONS.md
+- `docs/review/2026-12-23-consolidated-development-replan.md` — binding plan, revision 3.1 (owner-approved Q-00, 2026-12-23);
+- `docs/review/2026-12-23-task-breakdown.md` — per-task cards;
+- `docs/review/2026-12-23-task-tracker.json` — authoritative per-task tracker with gate evidence (use this — or the MVP `progress.json` for its frozen history — not the old discovery `progress.json` for selection);
+- `docs/review/2026-12-23-kickoff-prompt.md` — copy-ready kickoff prompt for a fresh session;
+- `docs/review/discovery-v0.9/OWNER-DECISIONS.md` — verbatim owner decision ledger (§C approval / Q-00, §D B-01…B-19).
 
-Then:
-- Run `git status` and `git rev-parse HEAD`. Preserve all unrelated work. UX-B3 files are staged and uncommitted (web/src/style.css, handoffs/UX-B3.md, docs/review/mockup-b/progress.json) — do NOT revert, amend, or commit them. Do not change MVP progress.json (S26 is next for MVP and is NOT this workstream).
-- Pick exactly ONE card: the first card in progress.json order with status "ready", dependencies done, and every owner dependency answered in OWNER-DECISIONS.md. At planning time only D11 may be ready. If no card is ready, report that and stop.
-- Mark the card in-progress, create handoffs/<card>.md from tasks/HANDOFF.md, record starting SHA. Run `python scripts/code_graph.py` before editing.
-
-Testing priority (mandatory): automated END-TO-END testing is the primary acceptance evidence, more important than unit tests. For each card write the E2E scenario(s) FIRST through the real application host/API with disposable PostgreSQL (GOLDSETTLE_TEST_PG), mock Kimia (FakeKimia), fake Telegram transport and fake clock, asserting both expected results and prohibited side effects; add Playwright/Chromium UI checks for every screen the card changes (existing tests/ui-*.cjs pattern, or tests/e2e once UX-B4/B5 exists). Unit tests are supporting evidence only and never satisfy the gate. Do not downgrade the gate if PostgreSQL/Playwright is unavailable — record the blocker and keep the card open.
-
-Other rules:
-- Mock-only MVP: synthetic data, isolated tests, no production writes, no real customer messages, no secrets. Never touch the P01 real-Kimia gate, Ganjineh live integration, or unapproved policy.
-- Do not implement any card whose status is blocked-* or deferred, and never invent values for an open OI/conflict (C-01..C-12, OI-01..OI-27). If blocked, ask the single question on the card and stop.
-- Preserve existing invariants: integer IRR, explicit toman display, string IDs retaining zeros, Asia/Tehran dates, fixed 18:00 cutoff until OI-01 is answered, independent Telegram approval for sensitive actions, append-only audit, capacity/duplicate/uncertainty guards, current 6-field summary allowlist until C-01 is answered.
-- Add tests/UI/scenarios; run `dotnet build server/GoldSettle.csproj --nologo`, the full `dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj` (with disposable PG and OCR env when relevant), `cd web && npm ci && npm run build` if web changed, and affected UI scripts. Then stage intended files and run `python scripts/code_graph.py` followed by `python scripts/code_graph.py --check`; record source SHA256, nodes/edges and impact. Never commit graphify-out or fixtures.
-- Finish the ONE card: write the Persian handoff (tasks/HANDOFF.md format, real command output, expected vs observed, rollback path), update docs/review/discovery-v0.9/progress.json (card status, gate statuses, evidence, commitSha), commit implementation + E2E tests + handoff + tracker together as `Dxx: <message>`. Do not push unless authorized. Do not start a second card. Report the card ID, gates, branch/SHA, blockers, and stop.
-```
-
-## Notes for the owner
-
-- If you only want to start something before answering the full decision sheet: fill section C of `OWNER-DECISIONS.md` and approve **D11** (it uses only existing data and changes no policy).
-- Every other card stays blocked until its listed OI/conflict rows in `OWNER-DECISIONS.md` are filled.
-- The plan explicitly forbids changing the 32-card MVP tracker (`progress.json`) or the staged UX-B3 work.
+MVP `progress.json` is frozen at 32/32 done; the discovery `progress.json` tracker is historical/superseded. Real Kimia remains P01 blocked; mock-only and synthetic-data rules apply; the 18:00 Tehran cutoff is unchanged; every completed task is committed and pushed to `origin/main` and its remote SHA verified (AGENTS.md step 6).

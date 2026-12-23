@@ -90,9 +90,19 @@ python scripts/s25_acceptance.py "$s25_results/s25.trx" "$s25_results/acceptance
 
 Generate the report even after an unsuccessful test run when the TRX is available. The reporter requires all listed theory rows, returns nonzero for failed or missing coverage and excludes raw transport diagnostics. Test durations are trace context. Run the separate synthetic Chromium checks documented above and in the S25 handoff. Keep the TRX, browser fixtures and raw logs outside Git.
 
+## Evidence taxonomy (review plan revision 3.1, 2026-12-23)
+
+- **L1 — supplementary UI contract:** fixture-intercepted browser tests such as `tests/e2e/01..13-*.cjs` (and fixture-driven `tests/ui-*.cjs` that intercept `/api/**`) serve `web/dist` and answer API calls from synthetic fixtures. They prove UI contracts only and are **not** backend E2E acceptance.
+- **L2 — primary backend E2E:** real application host/API + disposable PostgreSQL (`GOLDSETTLE_TEST_PG`) + mock Kimia (`FakeKimia`) + fake Telegram/TestClock, for example the integration tests in `tests/GoldSettle.Tests`. Assert both observed results and prohibited side effects.
+- **L3 — real browser → API → PostgreSQL:** Playwright/Chromium against the real compiled panel and real API host backed by disposable PostgreSQL with no `/api/**` interception (the `GOLDSETTLE_E2E_REAL=1` real-panel smoke pattern and real-browser E2E scripts).
+- **Unit:** supporting evidence only; never the sole acceptance for a card.
+- **External:** real Kimia remains P01 blocked; nothing here counts as external acceptance.
+
+Authoritative plan/tracker/kickoff after 2026-12-23: `docs/review/2026-12-23-consolidated-development-replan.md`, `docs/review/2026-12-23-task-tracker.json`, `docs/review/2026-12-23-kickoff-prompt.md`. `tests/e2e/01..13-*.cjs` remain L1 supplementary only.
+
 ## E2E (Mockup B)
 
-Fixture-driven Playwright suite for the redesigned web panel (`tests/e2e/`). Layer L1 needs only Node, Playwright (resolvable via `NODE_PATH`), a Chromium executable (`CHROMIUM_PATH`) and the built bundle (`cd web && npm ci && npm run build`). It contacts no Telegram, Kimia or PostgreSQL endpoint: `tests/e2e/lib/harness.cjs` serves `web/dist` on `127.0.0.1` and answers every `/api/**` call from synthetic fixtures (`tests/e2e/lib/fixtures.cjs`). Only `'a'.repeat(64)` / `'1'.repeat(64)` fixture tokens are used; never commit fixtures, screenshots or real data.
+Fixture-driven Playwright suite for the redesigned web panel (`tests/e2e/`). This suite is **L1 supplementary UI-contract evidence only** (see Evidence taxonomy above); it is not backend E2E acceptance. Layer L1 needs only Node, Playwright (resolvable via `NODE_PATH`), a Chromium executable (`CHROMIUM_PATH`) and the built bundle (`cd web && npm ci && npm run build`). It contacts no Telegram, Kimia or PostgreSQL endpoint: `tests/e2e/lib/harness.cjs` serves `web/dist` on `127.0.0.1` and answers every `/api/**` call from synthetic fixtures (`tests/e2e/lib/fixtures.cjs`). Only `'a'.repeat(64)` / `'1'.repeat(64)` fixture tokens are used; never commit fixtures, screenshots or real data.
 
 ```sh
 cd web && npm ci && npm run build && cd ..

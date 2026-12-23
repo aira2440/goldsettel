@@ -26,13 +26,16 @@ Start S01 and S02 as baseline and regression checks. Telegram intake is owner-co
 - Deliver a Persian handoff with changed paths, migration steps, actual commands, pass/fail/skipped counts, expected versus observed results, remaining risks, rollback rehearsal and downstream contract changes. Separate fake, sandbox, owner-reported and directly observed evidence. Never start another task.
 
 
-## Settlement Discovery v0.9 reconciliation (2026-12-22, post-MVP planning)
+## Settlement Discovery v0.9 reconciliation (2026-12-22 historical; superseded by the 2026-12-23 review plan, revision 3.1)
 
-`Settlement_Discovery_v0.9_FA.docx` (draft for owner review) was compared with the implementation and this plan. The **32 MVP cards in `progress.json` are unchanged** — S26 remains the next MVP card and P01 remains blocked. Discovery gaps and conflicts are tracked separately in:
+`Settlement_Discovery_v0.9_FA.docx` (draft for owner review) was compared with the implementation. The 32 MVP cards in `progress.json` are all done (32/32; frozen historical evidence) and P01 remains blocked. The 2026-12-22 discovery workstream was superseded on 2026-12-23 by the owner-approved consolidated replan revision 3.1 (Q-00). Track all further work with:
 
-- `docs/review/2026-12-22-discovery-v0.9-gap-analysis.md` — chapter/BR-01…BR-24/OI-01…OI-27 matrix and conflicts C-01…C-12;
-- `docs/review/2026-12-22-discovery-v0.9-sonnet-replan.md` — Sonnet-ready decision-gated cards D00…D14;
-- `docs/review/discovery-v0.9/progress.json` — separate tracker; only D11 is `ready`, the rest are blocked/deferred;
-- `docs/review/discovery-v0.9/OWNER-DECISIONS.md` — Gate D00; a blocked card cannot start until its OI/conflict is answered.
+- `docs/review/2026-12-23-consolidated-development-replan.md` — binding plan (revision 3.1);
+- `docs/review/2026-12-23-task-breakdown.md` — per-task cards;
+- `docs/review/2026-12-23-task-tracker.json` — authoritative per-task tracker with gate evidence (use this for selection; do not reuse the MVP selector or the historical discovery `progress.json` for new work);
+- `docs/review/2026-12-23-decision-list.md` — documented rules, approved decisions, open owner gates and deferred items;
+- `docs/review/2026-12-23-kickoff-prompt.md` — copy-ready fresh-session prompt;
+- `docs/review/discovery-v0.9/OWNER-DECISIONS.md` — verbatim owner decision ledger (§C approval / Q-00; §D B-01…B-19);
+- historical only (not used for selection): `docs/review/2026-12-22-discovery-v0.9-gap-analysis.md`, `docs/review/2026-12-22-discovery-v0.9-sonnet-replan.md`, `docs/review/discovery-v0.9/progress.json` (superseded; D11 done).
 
-Verification priority for this workstream: **automated end-to-end testing over unit testing** — real host/API + disposable PostgreSQL + mock Kimia + fake Telegram/clock + Playwright UI for changed screens; unit tests are supporting evidence only. Do not start a blocked card and do not reuse the MVP selector for this workstream.
+Verification priority for this workstream: **automated end-to-end testing over unit testing** — real host/API + disposable PostgreSQL + mock Kimia + fake Telegram/clock + Playwright UI for changed screens; unit tests are supporting evidence only. The 2026-12-23 plan requires real browser→API→PostgreSQL E2E for changed screens and critical journeys; fixture UI tests are L1 supplementary only. Do not start a blocked card and do not reuse the MVP selector for new work.

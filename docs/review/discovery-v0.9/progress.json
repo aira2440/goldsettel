@@ -1,5 +1,5 @@
 {
-  "$comment": "Progress tracker for Settlement Discovery v0.9 alignment. Separate from MVP progress.json and docs/review/mockup-b/progress.json. Read docs/review/discovery-v0.9/README.md before working. A card may be done only when every gate listed in its gates array is 'pass' (skipped never counts), its E2E scenarios exist and passed through the real host/API (plus Playwright UI where a screen changed), handoffs/Dxx.md contains real output, and commitSha is set. Owner decisions gate any card with non-empty ownerDependencies; do not start such a card until docs/review/discovery-v0.9/OWNER-DECISIONS.md contains the answer.",
+  "$comment": "HISTORICAL/SUPERSEDED 2026-12-23: retained as historical evidence only; not used for task selection (authoritative tracker: docs/review/2026-12-23-task-tracker.json). Progress tracker for Settlement Discovery v0.9 alignment. Separate from MVP progress.json and docs/review/mockup-b/progress.json. Read docs/review/discovery-v0.9/README.md before working. A card may be done only when every gate listed in its gates array is 'pass' (skipped never counts), its E2E scenarios exist and passed through the real host/API (plus Playwright UI where a screen changed), handoffs/Dxx.md contains real output, and commitSha is set. Owner decisions gate any card with non-empty ownerDependencies; do not start such a card until docs/review/discovery-v0.9/OWNER-DECISIONS.md contains the answer.",
   "plan": "docs/review/2026-12-22-discovery-v0.9-sonnet-replan.md",
   "gapAnalysis": "docs/review/2026-12-22-discovery-v0.9-gap-analysis.md",
   "ownerDecisions": "docs/review/discovery-v0.9/OWNER-DECISIONS.md",
@@ -9,7 +9,11 @@
   "created": "2026-12-22",
   "updated": "2026-12-23",
   "testingPriority": "e2e-first: real host/API + disposable PostgreSQL + mock Kimia + fake Telegram/clock + Playwright UI for changed screens; unit tests are supporting evidence only",
-  "current": "D11",
+  "current": null,
+  "historical": true,
+  "supersededBy": "docs/review/2026-12-23-task-tracker.json",
+  "supersededOn": "2026-12-23",
+  "gatesNote": "Shared gates object below contains D11 pass evidence only; retained as historical evidence and must not be reused for any new task (the 2026-12-23 tracker stores per-task gate evidence inside each task entry).",
   "executionOrder": ["D00", "D11", "D01", "D05", "D02", "D03", "D04", "D06", "D07", "D08", "D09", "D10", "D12", "D13", "D14"],
   "cards": [
     {
@@ -240,19 +244,8 @@
       "evidence": "handoffs/D11.md + tracker updated; single commit D11: add manager daily private report and dashboard gap metrics = e46e2f353c9a9ff88e01840549757122f7e95876; SHA record commit follows (same convention as UX-B5)."
     }
   },
-  "blockers": [
-    "D00: owner has not answered C-01..C-12 and OI-01..OI-27 (see OWNER-DECISIONS.md)",
-    "D01: OI-25 (moznea rounding/duplicate identity) and OI-15 (post-approval edit/cancel) unanswered",
-    "D02: OI-26 (limits, criteria, re-run limits) unanswered",
-    "D03/D04: OI-01, OI-02, OI-04 unanswered (C-03 answered keep current 2026-12-23: fixed 18:00 Tehran cutoff + explicit close-days); Ganjineh calendar access absent (S04 BLOCKED)",
-    "D06: OI-05, OI-06 unanswered (C-02 answered keep current 2026-12-22 pending Kimia contract)",
-    "D07: OI-08 unresolved (C-01 answered keep current 2026-12-22)",
-    "D08: C-05, OI-13 and OI-16 answered 2026-12-23 (max-debt ceiling, manual free-portion netting); OI-22 governance approved but formula/weights/minimum sample size pending owner approval; D01 prerequisite not done; current explicit MinimumCreditIrr restriction is not an implemented maximum-debt ceiling; final balance data-source/reconciliation (OI-14) remains open",
-    "D09: OI-09, OI-10, OI-12 and conflict C-09 unresolved",
-    "D10: Ganjineh API/sandbox unavailable (S04 BLOCKED); OI-11, OI-12, OI-23 open",
-    "Separate track note: UX-B3 staged uncommitted (commitSha null); commit required before UX-B4",
-    "Separate track note: review fix Batches B and C still open"
-  ],
-  "notes": "Planning review 2026-12-22. Only D11 was ready after owner plan approval (done 2026-12-23). E2E-first verification mandated by owner 2026-12-22. Preserve MVP progress.json, mock-B tracker. Owner decisions 2026-12-23: C-01..C-04 keep current; C-05/OI-13 max-outstanding-debt credit model; OI-16 manual free-portion netting only; OI-22 governance rules approved (formula/weights/min sample pending); OI-14 financial data-source/reconciliation remains open.",
+  "blockers": [],
+  "blockersNote": "Cleared 2026-12-23: this tracker is historical/superseded; live blockers are tracked in docs/review/2026-12-23-task-tracker.json and docs/review/2026-12-23-decision-list.md.",
+  "notes": "HISTORICAL/SUPERSEDED 2026-12-23 (T01): new work uses docs/review/2026-12-23-task-tracker.json (planApproved true, T00 done). Planning review 2026-12-22. Only D11 was ready after owner plan approval (done 2026-12-23). E2E-first verification mandated by owner 2026-12-22. Preserve MVP progress.json, mock-B tracker. Owner decisions 2026-12-23: C-01..C-04 keep current; C-05/OI-13 max-outstanding-debt credit model; OI-16 manual free-portion netting only; OI-22 governance rules approved (formula/weights/min sample pending); OI-14 financial data-source/reconciliation remains open.",
   "ok": true
 }

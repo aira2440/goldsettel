@@ -143,43 +143,47 @@
         "T00"
       ],
       "ownerGate": "",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/T01.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No owner/UI gate for T01; dependsOn T00 is done; planApproved true (Q-00 owner approval 2026-12-23)."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only task; no server/web source changed; no build required."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only; no code/tests/E2E added or changed."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only; no screen changed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only; acceptance checks passed: target-file greps clean (no stale UX-B3-staged/S26-next claims, no WhatsApp in capabilities/S04), discovery progress.json + tracker JSON valid, node scripts/next.mjs reports 32/32 completed, no source/test diff."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Documentation-only edits do not require graphify regeneration (AGENTS.md); no source/test change to index."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Docs-only; no secrets/data/production writes; diff limited to the T01 listed docs + tracker + handoff; historical files preserved (MVP progress.json/Acceptance.csv, mockup-B tracker, discovery cards/gates untouched); P01 real Kimia remains blocked."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pending",
+          "evidence": "Handoff handoffs/T01.md written; commit and push to origin/main to be completed in this session."
         }
-      }
+      },
+      "started": "2026-12-23",
+      "startingSha": "bce758e33c596be91c339ee2834769a315cb60cc",
+      "completed": "2026-12-23",
+      "evidence": "handoffs/T01.md"
     },
     {
       "id": "Q01",
