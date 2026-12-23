@@ -522,7 +522,7 @@
       "ownerGate": "plan approval",
       "status": "done",
       "handoff": "handoffs/U01.md",
-      "commitSha": null,
+      "commitSha": "4846270c8edf1e5236517111ff4cecc12cc9c3aa",
       "started": "2026-12-24",
       "startingSha": "ed2c728da3a5823aa20c978044cfc0f458657a79",
       "gates": {
@@ -556,7 +556,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/U01.md with real command output and evidence table; implementation commit recorded in commitSha by the follow-up SHA record commit (U01: add Persian labels for successful/corrected in CustomerApp); pushed to origin/main with remote SHA verified and handoffs/U01.md visible."
+          "evidence": "Handoff handoffs/U01.md with real command output and evidence table; implementation commit 4846270c8edf1e5236517111ff4cecc12cc9c3aa (U01: add Persian labels for successful/corrected in CustomerApp); SHA record commit follows; pushed to origin/main with remote SHA verified and handoffs/U01.md visible."
         }
       }
     },
