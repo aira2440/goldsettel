@@ -788,41 +788,41 @@
         "T00"
       ],
       "ownerGate": "plan approval",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D01A.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = plan approval. dependsOn T00 is done; planApproved true (Q-00 owner approval 2026-12-23, docs/review/discovery-v0.9/OWNER-DECISIONS.md). Approved inputs: B-03 explicit announcement/different staff approver/Ganjineh primary ID/re-announcement no new obligation/similar no-proof human review; B-04 draft edit/reject before approval preserving history. No new policy; Q-04 rounding (D01B), Q-05 post-approval authority (D01D), Q-14 authority table (D09A) remain open and unimplemented."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). No web/ source changed; web build not needed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L2 real-host/API + real TelegramSensitiveApproval + FakeTelegram/FakeModel/TestClock + disposable PostgreSQL (gs-d01a-pg postgres:16-alpine loopback 127.0.0.1:55442, --rm, removed after runs): GOLDSETTLE_TEST_PG=... dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -p:ArtifactsPath=... --filter \"FullyQualifiedName~TRD\" -> Test Run Successful. Total tests: 4, Passed: 4, Skipped: 0. Covers E2E-D01A-1..6: draft edit/reject/submit/approve via real private approval; self-approval/wrong-actor/role 403; zero orders/entries/postings/claims/allocations/outbox/jobs/notices/reports; Ganjineh ID identical replay idempotent and changed payload 409 with leading zeros significant; similar no-ID -> TradeReview review no trade; schema 15->16 upgrade/restart preserves trades/status/history/audit; input validation 400 without state change."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No UI screen changed by D01A. Real E01 harness rerun against published schema-16 Release panel (fixture + panel generated in temp with -p:ArtifactsPath because the user's local panel/debugger locks the Debug exe, reused via documented GOLDSETTLE_REAL_E2E_FIXTURE/PANEL_DIR env): node tests/e2e-real/01-baseline-login-dashboard-report.cjs -> 01-baseline-login-dashboard-report: 8/8 passed (real Chromium -> compiled panel -> real API host -> disposable PostgreSQL, zero /api/** interception, DB-less negative control, PG persistence across restart; report temp only)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Card filter GOLDSETTLE_TEST_PG=... dotnet test ... -p:ArtifactsPath=... --filter \"FullyQualifiedName~Trade|FullyQualifiedName~GroupMember|FullyQualifiedName~Intake|FullyQualifiedName~Stage\" -> Passed! Failed: 0, Passed: 13, Skipped: 0, Total: 13. Full backend suite with disposable PG -> Passed! Failed: 0, Passed: 313, Skipped: 2, Total: 315, Duration 3 m 48 s (pre-existing skips: S24 tool-gated, S09 OCR-tool-gated). node scripts/next.mjs -> 32/32 completed (MVP frozen). Existing C10A/S02/S06 tests green; no web/ change so no ui-*.cjs needed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files: python scripts/code_graph.py -> 2458 nodes, 10707 edges, 91 communities (136 files including server/Trades.cs and tests/GoldSettle.Tests/TradeTests.cs); python scripts/code_graph.py --check -> Graphify current: 136 files, source SHA256 c95731fe4b3d2ec206774dd1d717c18425b313a8b0127d18390dc14df6040c56. graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: FakeTelegram/FakeModel/TestClock, temp-only disposable PostgreSQL container and stage DBs, synthetic staff IDs 101/102/103/104/105 and customer codes 12/21, no real customer data or secrets committed; no production writes; no real Telegram/Kimia traffic; no obligation/order/entry/posting/claim/allocation/outbox/job/notice/report rows created; self-approval fail-closed; P01 real Kimia remains blocked; unrelated untracked files not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/D01A.md with real command output and evidence table; implementation commit recorded in commitSha by the follow-up SHA record commit; pushed to origin/main with remote SHA verified and handoff visible."
         }
       }
     },

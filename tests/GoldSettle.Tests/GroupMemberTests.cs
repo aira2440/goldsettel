@@ -373,7 +373,7 @@ public sealed partial class BaselineTests
         finally { Directory.Delete(root, true); }
     }
 
-    // E2E-C10A-5 (PostgreSQL): schema 14 → 15 upgrade and restart keep all rows and observations.
+    // E2E-C10A-5 (PostgreSQL): schema 14 → current (16; D01A bumped 15 → 16) upgrade and restart keep all rows and observations.
     [StageFact]
     public void TMEM_V14PostgresUpgradeAndRestartKeepRows()
     {
@@ -404,8 +404,8 @@ public sealed partial class BaselineTests
         }
         using (var schema = new StoreDb(database.Connection))
         {
-            Assert.Equal(15, RuntimeStore.CurrentSchemaVersion);
-            Assert.Equal(15, schema.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(16, RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(16, schema.Checkpoints.Single().SchemaVersion);
             Assert.Contains("legacy_grant", schema.Checkpoints.Single().SecurityProjection!);
             Assert.Equal(4, schema.Inbox.Count());
             Assert.Single(schema.Orders);

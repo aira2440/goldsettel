@@ -154,6 +154,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = "تأیید مدیر، تصمیم انتشار، تطبیق مغایرت یا اثرانگشت وضعیت برای این عملیات کامل نیست." });
     }
+    catch (TradeConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "وضعیت، نسخه یا شناسهٔ گنجینهٔ معامله با درخواست سازگار نیست. معامله را دوباره بخوانید." });
+    }
     catch (PilotException error)
     {
         if (context.Response.HasStarted) throw;
@@ -530,6 +536,21 @@ app.MapPost("/api/release/shadow/{id:guid}/resolve", (Guid id, ShadowResolutionI
 app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
     pilot.WithMessage<IResult>(Actor(context), id, pilot.OriginalFile))
     .WithMetadata(reviewSensitive, new PanelOperation("دریافت مدرک"));
+var tradeReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager, StaffRole.Operator, StaffRole.Accountant);
+app.MapGet("/api/trades", (HttpContext context, Pilot pilot) => pilot.ListTrades(Actor(context))).WithMetadata(tradeReaders);
+app.MapGet("/api/trades/{id:guid}", (Guid id, HttpContext context, Pilot pilot) =>
+    pilot.GetTrade(Actor(context), id)).WithMetadata(tradeReaders);
+app.MapPost("/api/trades", (TradeDraft input, HttpContext context, Pilot pilot) =>
+    pilot.CreateTrade(Actor(context), input)).WithMetadata(review);
+app.MapPut("/api/trades/{id:guid}", (Guid id, TradeDraft input, HttpContext context, Pilot pilot) =>
+    pilot.EditTradeDraft(Actor(context), id, input)).WithMetadata(review);
+app.MapPost("/api/trades/{id:guid}/submit", (Guid id, TradeAction input, HttpContext context, Pilot pilot) =>
+    pilot.SubmitTrade(Actor(context), id, input)).WithMetadata(review);
+app.MapPost("/api/trades/{id:guid}/approve", (Guid id, TradeAction input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.ApproveTrade(Actor(context), id, input)))
+    .WithMetadata(reviewSensitive, new PanelOperation("تأیید معامله"));
+app.MapPost("/api/trades/{id:guid}/reject", (Guid id, TradeRejection input, HttpContext context, Pilot pilot) =>
+    pilot.RejectTrade(Actor(context), id, input)).WithMetadata(review);
 try { app.Run(); }
 catch (Exception error) when (settings.Operations.Managed)
 {

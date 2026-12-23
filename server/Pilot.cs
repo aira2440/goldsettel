@@ -75,6 +75,9 @@ sealed record PilotState
     public List<ShadowDecision> ShadowDecisions { get; init; } = [];
     public List<GroupMemberObservation> GroupMembers { get; init; } = [];
     public List<GroupMemberEvent> GroupMemberEvents { get; init; } = [];
+    public List<Trade> Trades { get; init; } = [];
+    public List<TradeChange> TradeChanges { get; init; } = [];
+    public List<TradeReview> TradeReviews { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
