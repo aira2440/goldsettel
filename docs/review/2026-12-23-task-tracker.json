@@ -5,7 +5,7 @@
   "decisionList": "docs/review/2026-12-23-decision-list.md",
   "kickoff": "docs/review/2026-12-23-kickoff-prompt.md",
   "created": "2026-12-23",
-  "planApproved": false,
+  "planApproved": true,
   "current": null,
   "mvpTrackerFrozen": true,
   "historicalTrackersNotForSelection": [
@@ -95,43 +95,46 @@
       "title": "Record existing + approved decisions; activate tracker",
       "dependsOn": [],
       "ownerGate": "Q-00 plan approval; record already-approved decisions in ledger (Q-01 is a recording action, not a new policy question)",
-      "status": "awaiting-plan-approval",
+      "status": "done",
       "handoff": "handoffs/T00.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-00 plan approval recorded — owner instruction 2026-12-23 (verbatim in docs/review/discovery-v0.9/OWNER-DECISIONS.md section C): \"I approve Q-00 for development replan revision 3.1.\" Q-01 recording action closed."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only task; no server/web source changed; no build required (task card T00 acceptance: no source/test diff)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only; no code/tests/E2E added or changed."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only; no screen changed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only; no source/test diff; acceptance check: tracker JSON valid and node scripts/next.mjs still reports 32/32 completed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only; AGENTS.md graphify rule: documentation-only edits do not require regeneration; no source/test change to index."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Docs-only; no secrets/private data/production writes. Diff limited to docs/review/discovery-v0.9/OWNER-DECISIONS.md, docs/review/2026-12-23-decision-list.md, docs/review/2026-12-23-task-tracker.json, handoffs/T00.md. Untracked .claude/, GoldSettle-Latest/, docs/review.rar and the independent review report were not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pending",
+          "evidence": "Handoff handoffs/T00.md written; commit and push to origin/main to be completed in this session."
         }
-      }
+      },
+      "evidence": "handoffs/T00.md",
+      "started": "2026-12-23",
+      "completed": "2026-12-23"
     },
     {
       "id": "T01",
@@ -140,7 +143,7 @@
         "T00"
       ],
       "ownerGate": "",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/T01.md",
       "commitSha": null,
       "gates": {
@@ -185,7 +188,7 @@
         "T00"
       ],
       "ownerGate": "",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/Q01.md",
       "commitSha": null,
       "gates": {
@@ -455,7 +458,7 @@
         "T00"
       ],
       "ownerGate": "plan approval",
-      "status": "awaiting-plan-approval",
+      "status": "ready",
       "handoff": "handoffs/U01.md",
       "commitSha": null,
       "gates": {
@@ -500,7 +503,7 @@
         "T00"
       ],
       "ownerGate": "plan approval",
-      "status": "awaiting-plan-approval",
+      "status": "ready",
       "handoff": "handoffs/U02.md",
       "commitSha": null,
       "gates": {
@@ -545,7 +548,7 @@
         "T00"
       ],
       "ownerGate": "plan approval",
-      "status": "awaiting-plan-approval",
+      "status": "ready",
       "handoff": "handoffs/U03.md",
       "commitSha": null,
       "gates": {
@@ -590,7 +593,7 @@
         "T00"
       ],
       "ownerGate": "plan approval",
-      "status": "awaiting-plan-approval",
+      "status": "ready",
       "handoff": "handoffs/E01.md",
       "commitSha": null,
       "gates": {
@@ -635,7 +638,7 @@
         "T00"
       ],
       "ownerGate": "plan approval",
-      "status": "awaiting-plan-approval",
+      "status": "ready",
       "handoff": "handoffs/D01A.md",
       "commitSha": null,
       "gates": {
@@ -2701,5 +2704,13 @@
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
     "decisionList": "docs/review/2026-12-23-decision-list.md",
     "summary": "Answered questions removed (Q-06, Q-13, Q-16 deferred, Q-18 deferred, Q-19, Q-20); remaining questions narrowed; deferred decisions kept out of critical path; no implementation started."
+  },
+  "planApproval": {
+    "decisionRef": "Q-00",
+    "approved": true,
+    "date": "2026-12-23",
+    "quote": "I approve Q-00 for development replan revision 3.1.",
+    "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#C",
+    "decisionList": "docs/review/2026-12-23-decision-list.md#5"
   }
 }
