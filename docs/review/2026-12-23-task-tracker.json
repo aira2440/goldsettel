@@ -790,7 +790,7 @@
       "ownerGate": "plan approval",
       "status": "done",
       "handoff": "handoffs/D01A.md",
-      "commitSha": null,
+      "commitSha": "4fb9b6a1dcbad3ec5600d1307683e8e41a5d013a",
       "gates": {
         "G0": {
           "status": "pass",
@@ -822,7 +822,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/D01A.md with real command output and evidence table; implementation commit recorded in commitSha by the follow-up SHA record commit; pushed to origin/main with remote SHA verified and handoff visible."
+          "evidence": "Handoff handoffs/D01A.md with real command output and evidence table; implementation commit 4fb9b6a1dcbad3ec5600d1307683e8e41a5d013a (D01A: add trade registration and approval without obligation or posting); SHA record commit follows; pushed to origin/main with remote SHA verified and handoff visible."
         }
       }
     },
