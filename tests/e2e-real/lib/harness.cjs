@@ -1,0 +1,350 @@
+'use strict';
+// E01 — real browser→API→PostgreSQL harness (L3-real).
+//
+// Starts a real compiled GoldSettle panel (dotnet publish + web/dist copied into
+// wwwroot) on a loopback port, backed by a disposable PostgreSQL database prepared
+// by tests/GoldSettle.Tests/RealE2EFixture.cs. Chromium drives the real panel and
+// every /api/** call reaches the real API host — page.route interception of /api/**
+// is forbidden and asserted to be zero at runtime and statically.
+//
+// Environment:
+//   GOLDSETTLE_TEST_PG          disposable PostgreSQL server with CREATE DATABASE access (required)
+//   NODE_PATH                   folder containing playwright (required by require('playwright'))
+//   CHROMIUM_PATH               Chromium/Chrome executable (optional; Playwright default otherwise)
+//   GOLDSETTLE_REAL_E2E_FIXTURE optional: reuse an already generated fixture directory
+//   GOLDSETTLE_REAL_E2E_PANEL_DIR optional: reuse an already published panel directory
+//   GOLDSETTLE_E2E_REAL_REPORT_DIR optional: where the JSON report is written (default OS temp)
+// Fixtures, databases and reports stay in the temp directory and are never committed.
+const { spawn, spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const seed = require('./seed.cjs');
+
+const REPO_ROOT = seed.REPO_ROOT;
+const DIST_ROOT = path.join(REPO_ROOT, 'web', 'dist');
+const SERVER_PROJECT = path.join(REPO_ROOT, 'server', 'GoldSettle.csproj');
+
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function assertLoopback(baseUrl) {
+  const url = new URL(baseUrl);
+  if (!['127.0.0.1', 'localhost'].includes(url.hostname)) {
+    throw new Error(`refusing non-loopback base URL: ${baseUrl}`);
+  }
+  return url;
+}
+
+function ensureDist() {
+  if (!fs.existsSync(path.join(DIST_ROOT, 'index.html'))) {
+    throw new Error(`web/dist/index.html not found at ${DIST_ROOT}; run "npm ci && npm run build" inside web/ first.`);
+  }
+}
+
+function pickPort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+function runDotnet(args) {
+  const result = spawnSync('dotnet', args, {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: process.env,
+    maxBuffer: 32 * 1024 * 1024
+  });
+  if (result.error) throw new Error(`dotnet ${args[0]} could not start: ${result.error.message}`);
+  if (result.status !== 0) {
+    throw new Error(`dotnet ${args.join(' ')} failed (exit ${result.status}).\n${result.stdout || ''}\n${result.stderr || ''}`);
+  }
+}
+
+function publishPanel(panelDir) {
+  ensureDist();
+  fs.mkdirSync(panelDir, { recursive: true });
+  runDotnet(['publish', SERVER_PROJECT, '--nologo', '-c', 'Release', '-o', panelDir]);
+  const wwwroot = path.join(panelDir, 'wwwroot');
+  fs.rmSync(wwwroot, { recursive: true, force: true });
+  fs.mkdirSync(wwwroot, { recursive: true });
+  fs.cpSync(DIST_ROOT, wwwroot, { recursive: true });
+}
+
+function serverCommand(panelDir) {
+  if (process.platform === 'win32') {
+    const exe = path.join(panelDir, 'GoldSettle.exe');
+    if (fs.existsSync(exe)) return { command: exe, args: [] };
+  }
+  return { command: 'dotnet', args: [path.join(panelDir, 'GoldSettle.dll')] };
+}
+
+function panelBinaryExists(panelDir) {
+  if (process.platform === 'win32' && fs.existsSync(path.join(panelDir, 'GoldSettle.exe'))) return true;
+  return fs.existsSync(path.join(panelDir, 'GoldSettle.dll'));
+}
+
+// Starts the real compiled panel on loopback and waits for /health/live (204).
+// Returns ready=false with exit info if the host fails to start (for example an
+// unreachable/missing database), which proves the panel is truly database-backed.
+async function startServer({ panelDir, configPath, port, timeoutMs = 90000 }) {
+  const { command, args } = serverCommand(panelDir);
+  const child = spawn(command, args, {
+    cwd: panelDir,
+    env: { ...process.env, GOLDSETTLE_CONFIG: configPath },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true
+  });
+  const output = { stdout: '', stderr: '' };
+  child.stdout.setEncoding('utf8');
+  child.stderr.setEncoding('utf8');
+  child.stdout.on('data', chunk => { output.stdout += chunk; });
+  child.stderr.on('data', chunk => { output.stderr += chunk; });
+  let exit = null;
+  const exited = new Promise(resolve => {
+    child.once('exit', (code, signal) => {
+      exit = { code, signal };
+      resolve(exit);
+    });
+  });
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const deadline = Date.now() + timeoutMs;
+  let ready = false;
+  while (Date.now() < deadline) {
+    if (exit) break;
+    try {
+      const response = await fetch(baseUrl + '/health/live', { signal: AbortSignal.timeout(2000) });
+      if (response.status === 204) { ready = true; break; }
+    } catch {
+      // Host not listening yet.
+    }
+    await delay(200);
+  }
+  const stop = async () => {
+    if (exit) return;
+    child.kill();
+    await Promise.race([exited, delay(5000)]);
+    if (!exit) {
+      try { child.kill('SIGKILL'); } catch { /* already gone */ }
+      await Promise.race([exited, delay(3000)]);
+    }
+  };
+  return {
+    baseUrl, port, ready, child, output, exited, stop,
+    get exit() { return exit; }
+  };
+}
+
+// Creates (or reuses) the temp fixture directory, disposable PostgreSQL database,
+// panel config and published panel. With an external GOLDSETTLE_REAL_E2E_FIXTURE the
+// caller owns cleanup; otherwise cleanup() drops the database and deletes the dir.
+async function createEnvironment() {
+  ensureDist();
+  const external = process.env.GOLDSETTLE_REAL_E2E_FIXTURE;
+  let root;
+  let owned;
+  if (external) {
+    root = path.resolve(external);
+    if (!fs.existsSync(path.join(root, 'fixture.json'))) {
+      throw new Error(`GOLDSETTLE_REAL_E2E_FIXTURE=${root} has no fixture.json; generate it with the RealE2E fixture test first.`);
+    }
+    owned = false;
+  } else {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-e2e-real-'));
+    owned = true;
+  }
+  let manifest;
+  if (fs.existsSync(path.join(root, 'fixture.json'))) {
+    manifest = seed.readManifest(root);
+  } else {
+    manifest = seed.generateFixture(root, await pickPort());
+  }
+  const configuredPanel = process.env.GOLDSETTLE_REAL_E2E_PANEL_DIR;
+  const panelDir = configuredPanel ? path.resolve(configuredPanel) : path.join(root, 'panel-app');
+  if (!panelBinaryExists(panelDir)) publishPanel(panelDir);
+  const port = manifest.panelPort;
+  const baseUrl = `http://127.0.0.1:${port}`;
+  return {
+    root, manifest, panelDir, owned, port, baseUrl,
+    startServer: (overrides = {}) => startServer({
+      panelDir,
+      configPath: overrides.configPath || manifest.configPath,
+      port: overrides.port || port,
+      timeoutMs: overrides.timeoutMs
+    }),
+    cleanup: async () => {
+      if (!owned) return null;
+      const dropped = seed.cleanupFixture(root);
+      try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+      catch (error) { console.error(`temp fixture removal failed: ${error.message}`); }
+      return dropped;
+    }
+  };
+}
+
+// Writes a config copy whose storeConnection points at a database that does not
+// exist on the disposable PostgreSQL server. The real host must refuse to start.
+function writeUnreachableConfig(env) {
+  const config = JSON.parse(fs.readFileSync(env.manifest.configPath, 'utf8'));
+  const connection = String(config.storeConnection || '');
+  if (!connection) throw new Error('fixture config has no storeConnection to break');
+  const missing = `goldsettle_missing_${Date.now().toString(36)}`;
+  config.storeConnection = connection.replace(/Database=[^;]+/i, `Database=${missing}`);
+  if (!config.storeConnection.includes(missing)) throw new Error('could not rewrite the database name in storeConnection');
+  const target = path.join(env.root, 'config-unreachable.json');
+  fs.writeFileSync(target, JSON.stringify(config, null, 2));
+  return target;
+}
+
+async function launch() {
+  const { chromium } = require('playwright');
+  return chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    headless: true,
+    args: ['--no-sandbox']
+  });
+}
+
+// Opens a browser page that talks only to the real loopback panel. No page.route
+// interception is installed; any attempt is recorded in interceptCalls and fails.
+async function openPanel(browser, baseUrl, options = {}) {
+  assertLoopback(baseUrl);
+  const context = await browser.newContext({
+    viewport: { width: options.width || 1440, height: options.height || 900 },
+    locale: 'fa-IR',
+    colorScheme: options.colorScheme || 'light'
+  });
+  const page = await context.newPage();
+  const state = {
+    baseUrl,
+    page,
+    context,
+    interceptCalls: [],
+    api: [],
+    failedResponses: [],
+    pageErrors: [],
+    consoleErrors: [],
+    nonLoopback: []
+  };
+  const route = page.route.bind(page);
+  page.route = (...args) => {
+    state.interceptCalls.push(String(args[0]));
+    return route(...args);
+  };
+  if (typeof page.routeFromHAR === 'function') {
+    const har = page.routeFromHAR.bind(page);
+    page.routeFromHAR = (...args) => {
+      state.interceptCalls.push(`routeFromHAR:${String(args[0])}`);
+      return har(...args);
+    };
+  }
+  page.on('pageerror', error => state.pageErrors.push(String(error.message)));
+  page.on('console', message => {
+    if (message.type() !== 'error') return;
+    const text = message.text();
+    state.consoleErrors.push({ network: /^Failed to load resource/i.test(text), text });
+  });
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (['data:', 'blob:', 'about:'].includes(url.protocol)) return;
+    if (!['127.0.0.1', 'localhost'].includes(url.hostname)) state.nonLoopback.push(request.url());
+  });
+  page.on('response', response => {
+    const url = new URL(response.url());
+    const request = response.request();
+    const record = {
+      method: request.method(),
+      path: url.pathname,
+      origin: url.origin,
+      status: response.status(),
+      hasAuth: Boolean(request.headers()['authorization'])
+    };
+    if (url.pathname.startsWith('/api/')) state.api.push(record);
+    if (response.status() >= 400) state.failedResponses.push(record);
+  });
+  return state;
+}
+
+async function waitForLogin(page) {
+  await page.getByLabel('کلید دسترسی پنل', { exact: true }).waitFor();
+}
+
+async function login(page, token) {
+  await page.getByLabel('کلید دسترسی پنل', { exact: true }).fill(token);
+  await page.getByRole('button', { name: 'ورود', exact: true }).click();
+}
+
+function allowedProbe(record) {
+  return record.method === 'GET' && record.path === '/api/state' && record.status === 401 && !record.hasAuth;
+}
+
+// Fails on any console/page error, failed response other than the expected
+// token-less GET /api/state 401 login probe, non-loopback request, or any attempt
+// to intercept /api/** via page.route.
+function assertClean(panel) {
+  const problems = [];
+  if (panel.interceptCalls.length) problems.push(`page.route interception registered: ${panel.interceptCalls.join(', ')}`);
+  if (panel.pageErrors.length) problems.push(`page errors: ${panel.pageErrors.join(' | ')}`);
+  const consoleIssues = panel.consoleErrors.filter(entry => !entry.network);
+  if (consoleIssues.length) problems.push(`console errors: ${consoleIssues.map(entry => entry.text).join(' | ')}`);
+  const unexpected = panel.failedResponses.filter(record => !allowedProbe(record));
+  if (unexpected.length) {
+    problems.push(`unexpected failed responses: ${unexpected.map(r => `${r.method} ${r.path} -> ${r.status}`).join(' | ')}`);
+  }
+  if (panel.nonLoopback.length) problems.push(`non-loopback requests: ${panel.nonLoopback.join(' | ')}`);
+  if (problems.length) throw new Error(problems.join('; '));
+}
+
+// Static guard: no script in tests/e2e-real/ may register a page.route for /api/**.
+function scanForApiRouteInterception() {
+  const dir = path.join(REPO_ROOT, 'tests', 'e2e-real');
+  const hits = [];
+  const walk = current => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.cjs')) {
+        const text = fs.readFileSync(full, 'utf8');
+        for (const match of text.matchAll(/\.(?:route|routeFromHAR)\([^\n]*/g)) {
+          if (/\/api/.test(match[0])) hits.push(`${path.relative(REPO_ROOT, full)}: ${match[0].trim()}`);
+        }
+      }
+    }
+  };
+  walk(dir);
+  return hits;
+}
+
+function writeReport(name, data) {
+  const dir = process.env.GOLDSETTLE_E2E_REAL_REPORT_DIR || path.join(os.tmpdir(), 'gs-e2e-real-reports');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${name}-${Date.now()}.json`);
+  fs.writeFileSync(file, JSON.stringify({ name, at: new Date().toISOString(), evidenceClass: 'L3-real', ...data }, null, 2));
+  return file;
+}
+
+module.exports = {
+  REPO_ROOT,
+  DIST_ROOT,
+  assertLoopback,
+  ensureDist,
+  pickPort,
+  publishPanel,
+  startServer,
+  createEnvironment,
+  writeUnreachableConfig,
+  launch,
+  openPanel,
+  waitForLogin,
+  login,
+  assertClean,
+  scanForApiRouteInterception,
+  writeReport,
+  apiRequest: seed.apiRequest,
+  FIXTURE_TOKENS: seed.FIXTURE_TOKENS
+};

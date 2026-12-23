@@ -244,41 +244,41 @@
         "T00"
       ],
       "ownerGate": "plan approval",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/E01.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = plan approval. dependsOn T00 is done; planApproved true. Q-00 owner approval 2026-12-23, verbatim owner instruction in docs/review/discovery-v0.9/OWNER-DECISIONS.md section C: \"I approve Q-00 for development replan revision 3.1.\""
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s). cd web && npm run build -> exit 0 (dist/assets/index-DOI_RNBZ.js 375.84 kB); no web source changed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Env-gated fixture generator tests/GoldSettle.Tests/RealE2EFixture.cs on disposable PostgreSQL (GOLDSETTLE_TEST_PG, gs-e01-pg postgres:16-alpine loopback 127.0.0.1:55441): creates disposable goldsettle_stage_* database, stages synthetic snapshot via LegacyStage.Import and activates through the real compiled host; GOLDSETTLE_REAL_E2E_FIXTURE=<temp> dotnet test --filter FullyQualifiedName~RealE2E -> Passed 2/2; cleanup drops only the recorded stage DB (2/2)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L3-real E2E-E01-1: node tests/e2e-real/01-baseline-login-dashboard-report.cjs (real Chromium -> real published panel -> real API host -> disposable PG, zero /api/** interception; runtime page.route override + static scan = 0) -> 8/8 passed in both auto-fixture and explicit GOLDSETTLE_REAL_E2E_FIXTURE flows. Steps: static-zero-api-interception, negative-control-db-less-server-refuses-to-start (ready=false, exit 3762504530), start-real-panel-against-disposable-postgresql, owner-login-real-api-dashboard, owner-d11-report-renders-seeded-reports (2 seeded reports, Persian date ۱۴۰۴/۱۰/۲۵, ۸۰۰٬۰۰۰٬۰۰۰ تومان, recipients ۱۰۱/۱۰۳), owner-assertions-real-loopback-api-zero-interception (all /api calls loopback), role-switch-reload-then-manager-login (manager sees only own report), postgresql-persists-across-panel-restart (store.json hidden, state+2 reports reloaded from PG). Report JSON in %TEMP%/gs-e2e-real-reports (temp only)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger console;verbosity=minimal -> Passed! Failed: 0, Passed: 302, Skipped: 2, Total: 304, Duration 3 m 33 s (skips: S24 tool-gated, S09 OCR-tool-gated; includes the 2 inert RealE2E fixture tests). node scripts/next.mjs still 32/32 completed. No screen changed so no tests/ui-*.cjs needed; tests/e2e/01..13 remain L1 supplementary."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files: python scripts/code_graph.py -> 2373 nodes, 10242 edges, 95 communities (132 files); python scripts/code_graph.py --check -> Graphify current: 132 files, source SHA256 7c6cd0406f77fb2422cba20f10b6f172f58e802f8cb98362302f642032050781. graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Test-only infrastructure: synthetic data only, fixture-only tokens ('a'*64 owner id 101, 'c'*64 manager id 103), empty Telegram token, mock Kimia, no secret/private data/fixtures/reports committed (temp dirs + dropped disposable stage DBs); no production writes; browser asserts loopback-only requests and zero /api interception; no server/web/schema change (schema v14). P01 real Kimia remains blocked."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/E01.md; implementation commit and SHA record commit recorded below; pushed to origin/main; remote SHA verified."
         }
       }
     },

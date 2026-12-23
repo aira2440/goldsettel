@@ -94,11 +94,34 @@ Generate the report even after an unsuccessful test run when the TRX is availabl
 
 - **L1 — supplementary UI contract:** fixture-intercepted browser tests such as `tests/e2e/01..13-*.cjs` (and fixture-driven `tests/ui-*.cjs` that intercept `/api/**`) serve `web/dist` and answer API calls from synthetic fixtures. They prove UI contracts only and are **not** backend E2E acceptance.
 - **L2 — primary backend E2E:** real application host/API + disposable PostgreSQL (`GOLDSETTLE_TEST_PG`) + mock Kimia (`FakeKimia`) + fake Telegram/TestClock, for example the integration tests in `tests/GoldSettle.Tests`. Assert both observed results and prohibited side effects.
-- **L3 — real browser → API → PostgreSQL:** Playwright/Chromium against the real compiled panel and real API host backed by disposable PostgreSQL with no `/api/**` interception (the `GOLDSETTLE_E2E_REAL=1` real-panel smoke pattern and real-browser E2E scripts).
+- **L3 — real browser → API → PostgreSQL:** Playwright/Chromium against the real compiled panel and real API host backed by disposable PostgreSQL with no `/api/**` interception (the `tests/e2e-real/` harness below; the `GOLDSETTLE_E2E_REAL=1` real-panel smoke is only a fixture-data smoke without PostgreSQL).
 - **Unit:** supporting evidence only; never the sole acceptance for a card.
 - **External:** real Kimia remains P01 blocked; nothing here counts as external acceptance.
 
 Authoritative plan/tracker/kickoff after 2026-12-23: `docs/review/2026-12-23-consolidated-development-replan.md`, `docs/review/2026-12-23-task-tracker.json`, `docs/review/2026-12-23-kickoff-prompt.md`. `tests/e2e/01..13-*.cjs` remain L1 supplementary only. Requirement/evidence traceability (per requirement, existing test name and evidence class): `docs/review/2026-12-23-requirements-traceability.md` (Q01, 2026-12-23).
+
+## Real browser → API → PostgreSQL harness (E01, `tests/e2e-real/`)
+
+**L3-real acceptance harness.** It publishes the real compiled panel (`dotnet publish server/GoldSettle.csproj -c Release`) with the current `web/dist` copied into its `wwwroot`, starts it on a loopback port backed by a **disposable PostgreSQL database**, and drives real Chromium against it. `/api/**` interception is forbidden: the harness records any `page.route` call and fails, and a static scan rejects `.route(...)`/`.routeFromHAR(...)` entries mentioning `/api` inside `tests/e2e-real/`. Every `/api/**` response must come from the loopback panel; console errors, page errors, non-loopback requests and any failed response other than the expected token-less `GET /api/state` 401 login probe fail the run. This suite is mandatory for every changed screen and critical journey (`G3`); `tests/e2e/01..13-*.cjs`, `14-real-panel.cjs` and fixture-mocked `tests/ui-*.cjs` stay L1 supplementary.
+
+Files:
+
+- `tests/GoldSettle.Tests/RealE2EFixture.cs` — test-only fixture generator, gated by `GOLDSETTLE_REAL_E2E_FIXTURE` (a private temp directory). Without the variable it is a no-op. It creates a disposable `goldsettle_stage_*` database on `GOLDSETTLE_TEST_PG`, writes a synthetic snapshot (no real customer data; one synthetic group/customer, messages, order/entry, two seeded D11 manager daily reports for owner and manager) and stages it through the existing `LegacyStage.Import` path, then writes `config.json` (synthetic fixture-only staff tokens: owner `'a'.repeat(64)` id 101, manager `'c'.repeat(64)` id 103, manager scope customer `12`, empty Telegram token, mock only) and `fixture.json`. `GOLDSETTLE_REAL_E2E_CLEANUP=1` drops only the `goldsettle_stage_*` database recorded in `fixture.json`.
+- `tests/e2e-real/lib/seed.cjs` — fixture generation/cleanup invocation (shared by harness/scripts) and `apiRequest()` for real public panel API calls with synthetic tokens.
+- `tests/e2e-real/lib/harness.cjs` — environment creation (temp fixture + disposable DB + published panel), loopback server start/stop and `/health/live` wait, Chromium page with runtime interception/console/page/loopback tracking, `assertClean()`, static interception scan and temp report JSON.
+- `tests/e2e-real/01-baseline-login-dashboard-report.cjs` — `E2E-E01-1` baseline journey: owner login → dashboard from the real API/PG → D11 manager report section shows the seeded reports (Persian date `۱۴۰۴/۱۰/۲۵`, amount, recipients) → reload/role switch to manager shows only the manager report → server restart with `data/store.json` hidden reloads the seeded state/reports from PostgreSQL → negative control: a config whose `storeConnection` names a missing database refuses to start (proves the green run is database-backed, not fixture/mocked).
+
+Commands (fixture, database and report stay in the OS temp directory; never commit them):
+
+```sh
+dotnet build server/GoldSettle.csproj --nologo
+(cd web && npm ci && npm run build)
+export GOLDSETTLE_TEST_PG="Host=127.0.0.1;Port=<port>;Username=postgres;Password=<temp>;Database=postgres"
+dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter "FullyQualifiedName~RealE2E"   # no-op without GOLDSETTLE_REAL_E2E_FIXTURE
+NODE_PATH="<folder containing playwright>" CHROMIUM_PATH="<path to chrome/chromium>" node tests/e2e-real/01-baseline-login-dashboard-report.cjs
+```
+
+`GOLDSETTLE_TEST_PG` must name a disposable PostgreSQL server with CREATE DATABASE access. When the node script runs without `GOLDSETTLE_REAL_E2E_FIXTURE`, it generates its own fixture (spawning the filtered RealE2E fixture test), publishes the panel in the temp directory and cleans up the database and temp directory on exit. To reuse a fixture generated upfront, set `GOLDSETTLE_REAL_E2E_FIXTURE=<private temp dir>` for both the fixture test and the node script (the caller then owns cleanup with `GOLDSETTLE_REAL_E2E_CLEANUP=1` and removing the directory). Optional: `GOLDSETTLE_REAL_E2E_PANEL_DIR` reuses a published panel directory; `GOLDSETTLE_E2E_REAL_REPORT_DIR` sets the report JSON directory (default `%TEMP%/gs-e2e-real-reports`). The report includes the scenario, steps, fixture port/database/stage source SHA-256, observed API paths, restart evidence and negative-control exit code. No secrets, fixtures, screenshots or reports are committed.
 
 ## E2E (Mockup B)
 

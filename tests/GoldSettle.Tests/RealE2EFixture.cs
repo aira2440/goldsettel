@@ -1,0 +1,178 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Npgsql;
+using Xunit;
+
+// E01 — real browser→API→PostgreSQL E2E fixture generator.
+//
+// Gated by GOLDSETTLE_REAL_E2E_FIXTURE (a private temporary directory outside the
+// repository). When set, this generator:
+//   1. creates a disposable goldsettle_stage_* database on the server named by
+//      GOLDSETTLE_TEST_PG (never a production database),
+//   2. writes a synthetic PilotState snapshot (no real customer data) and stages it
+//      with the existing LegacyStage.Import path,
+//   3. writes config.json for a real compiled panel backed by that database, with
+//      synthetic fixture-only staff tokens (owner 'a'*64, manager 'c'*64) and a
+//      seeded D11 manager daily report visible to owner and manager,
+//   4. writes fixture.json describing the temp instance.
+// Without the environment variable this test is a no-op, so normal test runs and the
+// default build stay inert. Run with GOLDSETTLE_REAL_E2E_CLEANUP=1 to drop the
+// disposable database recorded in fixture.json.
+public sealed class RealE2EFixture
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly string OwnerToken = new('a', 64);
+    private static readonly string ManagerToken = new('c', 64);
+    private const long OwnerId = 101;
+    private const long ManagerId = 103;
+    private const string SeededDay = "2026-01-15";
+
+    internal static string TokenSha256(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    [Fact]
+    public void RealE2EFixtureGeneratesSyntheticPanelStateAndDisposableDatabase()
+    {
+        if (Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_CLEANUP") == "1") return;
+        var directory = Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_FIXTURE");
+        if (string.IsNullOrWhiteSpace(directory)) return;
+        directory = Path.GetFullPath(directory);
+        var pg = Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_PG");
+        if (string.IsNullOrWhiteSpace(pg))
+            throw new InvalidOperationException("Set GOLDSETTLE_TEST_PG to a disposable PostgreSQL server with CREATE DATABASE access.");
+
+        Directory.CreateDirectory(directory);
+        var dataPath = Path.Combine(directory, "data");
+        Directory.CreateDirectory(dataPath);
+        var database = "goldsettle_stage_" + Guid.NewGuid().ToString("N");
+        var admin = new NpgsqlConnectionStringBuilder(pg) { Pooling = false };
+        var target = new NpgsqlConnectionStringBuilder(admin.ConnectionString) { Database = database, Pooling = false };
+        using (var connection = new NpgsqlConnection(admin.ConnectionString))
+        {
+            connection.Open();
+            using var create = new NpgsqlCommand($"CREATE DATABASE {database}", connection);
+            create.ExecuteNonQuery();
+        }
+
+        var snapshotPath = Path.Combine(dataPath, "store.json");
+        File.WriteAllText(snapshotPath, JsonSerializer.Serialize(Snapshot(), Json));
+        var staged = LegacyStage.Import(target.ConnectionString, snapshotPath);
+
+        var port = FixturePort();
+        var settings = new PilotSettings
+        {
+            DataPath = dataPath,
+            StoreConnection = target.ConnectionString,
+            ActivateStagedStore = true,
+            Panel = new(port),
+            Telegram = new(),
+            Ollama = new(),
+            Staff =
+            [
+                new(OwnerId, StaffRole.Owner, TokenSha256(OwnerToken)),
+                new(ManagerId, StaffRole.Manager, TokenSha256(ManagerToken))
+            ],
+            ManagerPolicy = new(Scopes: new Dictionary<long, ManagerScope> { [ManagerId] = new(["12"]) }),
+            ManagerReports = new(false, null, Array.Empty<long>())
+        };
+        var configPath = Path.Combine(directory, "config.json");
+        File.WriteAllText(configPath, JsonSerializer.Serialize(settings, Json));
+        File.WriteAllText(Path.Combine(directory, "fixture.json"), JsonSerializer.Serialize(new
+        {
+            root = directory,
+            configPath,
+            dataPath,
+            snapshotPath,
+            panelPort = port,
+            database,
+            ownerToken = OwnerToken,
+            managerToken = ManagerToken,
+            ownerId = OwnerId,
+            managerId = ManagerId,
+            reportDay = SeededDay,
+            reportKey = "report:2026-01-15:101",
+            managerReportKey = "report:2026-01-15:103",
+            customer = "12",
+            dueAmountIrr = "8000000000",
+            stageSourceSha256 = staged.SourceSha256
+        }, Json));
+    }
+
+    [Fact]
+    public void RealE2EFixtureDropsDisposableDatabase()
+    {
+        if (Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_CLEANUP") != "1") return;
+        var directory = Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_FIXTURE");
+        if (string.IsNullOrWhiteSpace(directory)) return;
+        var manifestPath = Path.Combine(Path.GetFullPath(directory), "fixture.json");
+        if (!File.Exists(manifestPath)) return;
+        using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
+        var database = manifest.RootElement.GetProperty("database").GetString();
+        if (database is null || !database.StartsWith("goldsettle_stage_", StringComparison.Ordinal) ||
+            !database.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'))
+            throw new InvalidOperationException("Refusing to drop a non-disposable database name.");
+        var pg = Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_PG");
+        if (string.IsNullOrWhiteSpace(pg))
+            throw new InvalidOperationException("Set GOLDSETTLE_TEST_PG for fixture cleanup.");
+        var admin = new NpgsqlConnectionStringBuilder(pg) { Pooling = false };
+        using var connection = new NpgsqlConnection(admin.ConnectionString);
+        connection.Open();
+        using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", connection);
+        drop.ExecuteNonQuery();
+    }
+
+    private static int FixturePort()
+    {
+        var configured = Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_PORT");
+        if (int.TryParse(configured, NumberStyles.None, CultureInfo.InvariantCulture, out var port) && port is >= 1024 and <= 65535)
+            return port;
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var chosen = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return chosen;
+    }
+
+    // Synthetic legacy-mode snapshot: one group/customer, a live message, a sample
+    // entry message, a pending queue row, one order/entry pair and two seeded D11
+    // manager daily reports (owner + manager). No real customer identifier or content.
+    private static PilotState Snapshot()
+    {
+        var at = DateTimeOffset.Parse("2026-01-15T17:55:00+03:30", CultureInfo.InvariantCulture);
+        var day = new DateOnly(2026, 1, 15);
+        var state = new PilotState { Owner = OwnerId, Offset = 0 };
+        state.Groups.Add(new("12", -1201, "گروه آزمایشی مصنوعی", [OwnerId]));
+        state.Messages.Add(new(1, -1201, 41, OwnerId, "12", "text", "دستور آزمایشی مصنوعی", at, "live", "ordered"));
+        state.Messages.Add(new(2, 0, 0, 0, "21", "photo", "سند آزمایشی مصنوعی", at, "sample", "booked"));
+        state.Messages.Add(new(3, 0, 0, 0, "21", "photo", "بررسی سند آزمایشی مصنوعی", at, "sample", "review"));
+        state.Messages.Add(new(4, -1201, 42, OwnerId, "12", "text", "پیام در صف آزمایشی مصنوعی", at, "live", "received"));
+        state.Orders.Add(new(1, "12", "21", "2026-01-15", 800_000_000, 300_000_000, "DEMO-0001", 1, -1201, null));
+        state.Entries.Add(new(2, 1, "TESTBANK", "MOCK", "00041", "2026-01-15", 300_000_000, "DEMO-0001",
+            "DOC-D", "DOC-C", "21", "12", "pending"));
+        state.PendingTelegram.Add(new(4, null, "", null));
+        state.Activity.Add(new(at, "receive", -1201, 42, "synthetic"));
+        state.ManagerReports.Add(Report("report:2026-01-15:101", day, OwnerId, "owner", "all", [], at));
+        state.ManagerReports.Add(Report("report:2026-01-15:103", day, ManagerId, "manager", "scoped", ["12"], at));
+        return state;
+    }
+
+    private static ManagerReport Report(string key, DateOnly day, long recipient, string role, string scope,
+        string[] customers, DateTimeOffset at)
+    {
+        var metrics = new[]
+        {
+            new ReportMetric("due", 1, "8000000000", ["1"]),
+            new ReportMetric("settled", 0, "0", []),
+            new ReportMetric("outstanding", 1, "5000000000", ["1"]),
+            new ReportMetric("partial", 1, "3000000000", ["1"]),
+            new ReportMetric("paid", 1, "3000000000", ["1"])
+        };
+        var payload = new ManagerReportPayload(day, scope, customers, metrics);
+        return new(key, day, recipient, role, "sent", 700, [new ReportAttempt(at, "sent")],
+            payload, payload.Text(), at);
+    }
+}
