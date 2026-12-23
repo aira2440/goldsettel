@@ -570,7 +570,7 @@
       "ownerGate": "plan approval",
       "status": "done",
       "handoff": "handoffs/U02.md",
-      "commitSha": null,
+      "commitSha": "98295e98981a15e4f45a97a740e1b2cbe6125c8d",
       "started": "2026-12-24",
       "startingSha": "6da0547170182b7bb5035cf901b7267cb4fe4d80",
       "completed": "2026-12-24",
@@ -605,7 +605,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/U02.md with real command output and evidence table; implementation commit recorded by the follow-up SHA record commit (U02: normalize Persian/Arabic-Indic digits for CustomerApp min/max); pushed to origin/main with remote SHA verified and handoffs/U02.md visible."
+          "evidence": "Handoff handoffs/U02.md with real command output and evidence table; implementation commit 98295e98981a15e4f45a97a740e1b2cbe6125c8d (U02: normalize Persian/Arabic-Indic digits for CustomerApp min/max); SHA record commit follows; pushed to origin/main with remote SHA verified and handoffs/U02.md visible."
         }
       }
     },
