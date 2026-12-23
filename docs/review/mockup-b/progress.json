@@ -15,9 +15,9 @@
     "docs/review/goldsettle-mockup-index.html"
   ],
   "created": "2026-12-22",
-  "updated": "2026-12-22",
-  "overallStatus": "in-progress",
-  "current": "UX-B6",
+  "updated": "2026-12-23",
+  "overallStatus": "done",
+  "current": null,
   "handoffDir": "handoffs",
   "executionOrder": [
     "UX-B1",
@@ -119,12 +119,12 @@
     {
       "id": "UX-B6",
       "title": "Real-panel smoke + full regression gate + final verification",
-      "status": "blocked",
+      "status": "done",
       "dependsOn": [
         "UX-B5"
       ],
       "handoff": "handoffs/UX-B6.md",
-      "commitMessage": "UX-B6: verify redesign against real panel and full regression gate",
+      "commitMessage": "UX-B6: complete redesign verification with owner G10 approval",
       "commitSha": null,
       "acceptanceGates": [
         "G1",
@@ -138,7 +138,7 @@
         "G10",
         "G12"
       ],
-      "notes": "blocked: only G10 explicit owner visual approval pending. G1/G2/G3/G4/G5/G6/G7/G8/G12 pass; verification evidence in handoffs/UX-B6.md. Owner approved 1-line ui-partner-dossier drawer step; 19/19 ui tests pass; PG suite 295 pass + S24 pass in WSL. Started 2026-12-22 from SHA b7789688c9b208d220be9fa972c54d8b0c082ba5"
+      "notes": "done: all gates pass including G10 explicit owner visual approval 2026-12-23 (light+dark, desktop+mobile, 42-screenshot gallery). G1/G2/G3/G4/G5/G6/G7/G8/G12 pass; verification evidence in handoffs/UX-B6.md. Owner approved 1-line ui-partner-dossier drawer step; 19/19 ui tests pass; PG suite 295 pass + S24 pass in WSL. Started 2026-12-22 from SHA b7789688c9b208d220be9fa972c54d8b0c082ba5"
     }
   ],
   "gates": {
@@ -211,8 +211,8 @@
     "G10": {
       "name": "explicit owner visual approval of the redesigned app",
       "command": "owner reviews the app in light+dark and desktop+mobile and explicitly approves; record approver, date, scope in evidence. Required: a skipped/failed G10 never counts as final acceptance.",
-      "status": "not-run",
-      "evidence": "UX-B6 requested 2026-12-22, re-requested 2026-12-23 with 42 screenshots; awaiting explicit owner approval (light+dark, desktop+mobile). Review gallery (temp only): %TEMP%/gs-uxb6/shots-g10/index.html — desktop 1440x900 and mobile 390x844, each in light and dark (login, 9 owner tabs, mobile drawer), synthetic fixture. Not approved yet."
+      "status": "pass",
+      "evidence": "Owner explicit visual approval 2026-12-23: approver = project owner (user); scope = redesigned app in light+dark, desktop 1440x900 + mobile 390x844, 42-screenshot gallery %TEMP%/gs-uxb6/shots-g10/index.html (login, 9 owner tabs, mobile drawer, synthetic fixture). Owner statement 2026-12-23: \"The UI/UX is approved.\""
     },
     "G11": {
       "name": "no old palette hex colours left in web/src/style.css outside token blocks",
@@ -324,13 +324,7 @@
       "evidence": "gs-e2e-report-1797969792081.json (business-scenario coverage: 42/42 (100%) with GOLDSETTLE_E2E_REAL=1; UX-B6 re-run)"
     }
   },
-  "blockers": [
-    {
-      "card": "UX-B6",
-      "question": "G10: explicit owner visual approval of the redesigned app (light+dark, desktop+mobile). Review gallery %TEMP%/gs-uxb6/shots-g10/index.html (42 screenshots, desktop 1440x900 + mobile 390x844, light+dark); provide approver/date/scope or requested changes.",
-      "since": "2026-12-22"
-    }
-  ],
-  "notes": "UX-B1..UX-B5 done. UX-B6 blocked only on G10 explicit owner visual approval: G1/G2/G3/G4/G5/G6/G7/G8/G12 pass (E2E 385/385 + 42/42; 19/19 UI tests incl. owner-approved drawer step in ui-partner-dossier + ui-store on PG fixture; backend PG run 295 pass + S24 passed in WSL). Handoff handoffs/UX-B6.md.",
+  "blockers": [],
+  "notes": "UX-B1..UX-B6 all done — mockup-B redesign + E2E migration complete. UX-B6 closed 2026-12-23 with G10 explicit owner visual approval (light+dark, desktop+mobile). Evidence in handoffs/UX-B6.md.",
   "ok": true
 }

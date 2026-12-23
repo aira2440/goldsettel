@@ -1,8 +1,9 @@
 # UX-B6 — Real-panel smoke + full regression gate + final verification
 
-- Date: 2026-12-22
+- Date: 2026-12-22 (closed 2026-12-23)
 - Starting SHA: `b7789688c9b208d220be9fa972c54d8b0c082ba5` (`origin/main`)
-- Card status: **blocked** — only **G10** (explicit owner visual approval) remains. G3 resolved after the owner-approved 1-line drawer step in `tests/ui-partner-dossier.cjs` and the PostgreSQL-backed `ui-store` run.
+- Commit: `pending (recorded in the follow-up SHA commit)` — `UX-B6: complete redesign verification with owner G10 approval`
+- Card status: **done** — all acceptance gates pass, including **G10** explicit owner visual approval recorded 2026-12-23. G3 resolved after the owner-approved 1-line drawer step in `tests/ui-partner-dossier.cjs` and the PostgreSQL-backed `ui-store` run.
 - Scope: verification only. No `web/`, `server/`, `deploy/`, `tests/e2e/` or `tests/GoldSettle.Tests/` changed. `tests/ui-partner-dossier.cjs` received one owner-approved line (open the mobile drawer via `.nav-burger` before clicking the rail item; no assertion weakened, no app CSS change). Plus `handoffs/UX-B6.md` and `docs/review/mockup-b/progress.json`.
 
 ## Completed work (verification)
@@ -92,12 +93,15 @@ NODE_PATH=… CHROMIUM_PATH=… GOLDSETTLE_TEST_PANEL=http://127.0.0.1:<fixture 
     ```
     (A first WSL attempt against the PG 16 container failed in `pg_restore` with `unrecognized configuration parameter "transaction_timeout"` because PG 18 client tools emit that setting; using matching PostgreSQL 18.7 server/clients, as in S25, passed. No code or test was changed.)
 
-### Owner visual review (G10) — awaiting explicit approval
+### Owner visual review (G10) — explicit owner approval received 2026-12-23
+- **Approver:** project owner (user)
+- **Date:** 2026-12-23
+- **Scope approved:** redesigned app in light + dark, desktop 1440×900 + mobile 390×844 — 42-screenshot gallery (`%TEMP%/gs-uxb6/shots-g10/index.html`): login, all 9 owner tabs, mobile drawer, synthetic fixture.
+- **Owner statement:** "The UI/UX is approved." — G10 is **pass**; no requested changes.
 Screenshots captured from a disposable compiled panel (current `web/dist`, S22 rich synthetic fixture, 0 page errors) into **temp only** (`%TEMP%/gs-uxb6/shots-g10/`, 42 PNGs + local gallery `index.html`):
 - **Desktop 1440×900, light and dark:** login + all 9 owner tabs (`dashboard`, `inbox`, `requests`, `reviews`, `settlement`, `orders`, `groups`, `customers`, `activity`).
 - **Mobile 390×844, light and dark:** login + all 9 owner tabs + mobile drawer (`mobile-<theme>-drawer.png`).
-- Gallery to open locally: `C:\Users\Zamaneh\AppData\Local\Temp\gs-uxb6\shots-g10\index.html` (grouped Desktop/mobile × light/dark; relative image links).
-- G10 stays **not-run** until the owner explicitly approves light+dark, desktop+mobile (approver + date + scope to be recorded in `progress.json` → `gates.G10.evidence`).
+- Gallery (temp only): `C:\Users\Zamaneh\AppData\Local\Temp\gs-uxb6\shots-g10\index.html`.
 
 ### Font + theme check (G2)
 Playwright on the compiled panel serving the built bundle (`http://127.0.0.1:51961`):
@@ -126,14 +130,14 @@ The earlier 16-shot set remains in `%TEMP%/gs-uxb6/shots/` (S01 fixture, light/d
 - G6 server untouched/build clean: **pass** — `dotnet build` 0 warnings / 0 errors.
 - G7 backend suite no new failures: **pass** — with disposable PG: Failed 1 (S24 POSIX-only test on Windows), Passed 295, Skipped 1 (S09 OCR); S24 executed separately in WSL against PostgreSQL 18 → Passed 1; no product failures.
 - G8 graphify: **pass** — `python scripts/code_graph.py` → 2273 nodes / 9865 edges; `python scripts/code_graph.py --check` → `Graphify current: 125 files, source SHA256 74425cd729600c9db997fdde4c91e79d66bbd7fc0455db1b4245aa3f35b36346` (OK).
-- G10 owner visual approval: **not-run** — awaiting explicit owner approval (42-screenshot gallery in temp above).
+- G10 owner visual approval: **pass** — owner explicit approval 2026-12-23 (approver: project owner; scope: light+dark, desktop 1440×900 + mobile 390×844, 42-screenshot gallery `%TEMP%/gs-uxb6/shots-g10/index.html`).
 - G12 business scenarios: **pass** — `business-scenario coverage: 42/42 (100%)`.
 
 ## Blockers / open items
-- **G10**: explicit owner visual approval of the redesigned app (light + dark, desktop + mobile) — requested 2026-12-22/23; review gallery `%TEMP%/gs-uxb6/shots-g10/index.html` (42 screenshots). G10 cannot be marked pass without explicit approval.
+- None. UX-B6 is done; all mockup-B cards UX-B1..UX-B6 are done (`overallStatus: done`).
 
 ## Exact next step (for the next session)
-- Resume UX-B6 when the owner gives explicit G10 approval (approver + date + scope for light+dark, desktop+mobile). Set `gates.G10 = pass` with that evidence, mark UX-B6 `done`, set `commitSha`, update handoff/progress, run `python scripts/code_graph.py` + `--check` if anything changed, commit, push to `origin/main` and verify remote SHA. Never mark G10 pass without explicit owner approval.
+- Mockup-B workstream is complete. Continue with the discovery D-workstream owner decisions (next: C-04 manager commands) or the review fix Batches B/C, once approved by the owner. UX-B6 is closed and requires no further action.
 
 ## Rollback
 - `git revert <UX-B6 commit sha>` — reverts `tests/ui-partner-dossier.cjs` one-line change, removes `handoffs/UX-B6.md` and restores the UX-B6 tracker entry; no application code, fixtures or screenshots were committed.
