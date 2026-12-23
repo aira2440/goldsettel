@@ -243,7 +243,7 @@
     "D00: owner has not answered C-01..C-12 and OI-01..OI-27 (see OWNER-DECISIONS.md)",
     "D01: OI-25 (moznea rounding/duplicate identity) and OI-15 (post-approval edit/cancel) unanswered",
     "D02: OI-26 (limits, criteria, re-run limits) unanswered",
-    "D03/D04: OI-01, OI-02, OI-04 unanswered; Ganjineh calendar access absent (S04 BLOCKED)",
+    "D03/D04: OI-01, OI-02, OI-04 unanswered (C-03 answered keep current 2026-12-23: fixed 18:00 Tehran cutoff + explicit close-days); Ganjineh calendar access absent (S04 BLOCKED)",
     "D06: OI-05, OI-06 unanswered (C-02 answered keep current 2026-12-22 pending Kimia contract)",
     "D07: OI-08 unresolved (C-01 answered keep current 2026-12-22)",
     "D08: OI-13, OI-16, OI-22 and conflict C-05 unresolved",
