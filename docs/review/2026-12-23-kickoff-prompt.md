@@ -11,7 +11,7 @@ Read in this order before touching anything:
 3. docs/review/2026-12-23-task-breakdown.md                      (the selected task's card)
 4. docs/review/2026-12-23-decision-list.md                       (documented rules §1, approved decisions §2, proposals §3, open owner gates §4, answered §5, deferred §6 — revision 3.4)
 5. docs/review/2026-12-23-task-tracker.json                      (authoritative tracker; per-task gate evidence — revision 3.4, 66 tasks)
-6. docs/review/discovery-v0.9/OWNER-DECISIONS.md                 (including §E owner decisions 2026-12-24: Q-03/OI-14 and Q-04/OI-25)
+6. docs/review/discovery-v0.9/OWNER-DECISIONS.md                 (including §E owner decisions 2026-12-24: Q-02, Q-03/OI-14 and Q-04/OI-25)
 7. tasks/HANDOFF.md and the selected task's existing handoff (if any)
 8. For the selected task only:
    - UI corrective cards UXC1–UXC5: docs/review/2026-12-24-mockup-b-implementation-audit.md + docs/review/2026-12-24-mockup-b-ui-corrective-plan.md + docs/review/mockup-b/DESIGN-REFERENCE.md
