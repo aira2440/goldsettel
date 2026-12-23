@@ -73,6 +73,8 @@ sealed record PilotState
     public List<ReleaseFlag> ReleaseFlags { get; init; } = [];
     public List<ReleaseEvent> ReleaseEvents { get; init; } = [];
     public List<ShadowDecision> ShadowDecisions { get; init; } = [];
+    public List<GroupMemberObservation> GroupMembers { get; init; } = [];
+    public List<GroupMemberEvent> GroupMemberEvents { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
@@ -167,6 +169,7 @@ sealed partial class Pilot : IDisposable
             }
             BootstrapCustomers(Customers.Concat(settings.AllocationCustomers));
             BootstrapRepresentatives();
+            BootstrapMemberObservations();
             if (state.Owner is null && configuredOwner is not null)
                 OwnerCode = settings.Operations.Managed ? settings.OwnerBootstrapCode : Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
             // A restart cannot prove an operation in flight was delivered.
@@ -273,6 +276,7 @@ sealed partial class Pilot : IDisposable
             if (next <= state.Offset || state.TelegramEnvelopes.Any(x => x.UpdateId == StoreUnits.Id(update))) return null;
             var before = Clone(state);
             var priorLinks = links.ToArray();
+            var priorEnrollments = memberEnrollments.ToArray();
             var priorApprovals = customerApprovals.ToArray();
             var priorCode = OwnerCode;
             try
@@ -285,6 +289,7 @@ sealed partial class Pilot : IDisposable
                     state = Clone(before);
                     links.Clear();
                     foreach (var link in priorLinks) links.Add(link.Key, link.Value);
+                    RestoreMemberEnrollments(priorEnrollments);
                     RestoreCustomerApprovals(priorApprovals);
                     OwnerCode = priorCode;
                     result = ("invalid", null);
@@ -301,6 +306,7 @@ sealed partial class Pilot : IDisposable
                 state = before;
                 links.Clear();
                 foreach (var link in priorLinks) links.Add(link.Key, link.Value);
+                RestoreMemberEnrollments(priorEnrollments);
                 RestoreCustomerApprovals(priorApprovals);
                 OwnerCode = priorCode;
                 throw;

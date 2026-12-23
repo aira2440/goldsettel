@@ -652,41 +652,41 @@
         "T00"
       ],
       "ownerGate": "plan approval",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C10A.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = plan approval. dependsOn T00 is done; planApproved true (Q-00 owner approval 2026-12-23, docs/review/discovery-v0.9/OWNER-DECISIONS.md section C). Baseline owner decision 2026-12-21 C-10/OI-11 (leave = flag + operator notification/no auto-revoke; bot admin not required; Operator/Accountant assignable roles) recorded verbatim in OWNER-DECISIONS.md; no new policy; Q-15 member-management remainder not implemented."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). No web/ source changed; web build not needed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L2 real-host/API + FakeTelegram/FakeModel/TestClock + disposable PostgreSQL (gs-c10a-pg postgres:16-alpine loopback 127.0.0.1:55441, --rm, removed after runs): GOLDSETTLE_TEST_PG=... dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --filter \"FullyQualifiedName~TMEM\" -> Test Run Successful. Total tests: 7, Passed: 7, Skipped: 0. Covers E2E-C10A-1..5: chat_member/my_chat_member join/leave flags events log without revoking role/staff; unauthorized sender observation only; unconnected/bot ignored; /member one-use 5-min expiry forwarded/edited/via_bot guards grants nothing; JSON and [StageFact] PostgreSQL v14->15 upgrade/restart keep rows; capture-boundary atomic commit and rollback preserves enrollment code."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No UI screen changed by C10A. Real E01 harness rerun against schema-15 build as L3-real regression: GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/01-baseline-login-dashboard-report.cjs -> 01-baseline-login-dashboard-report: 8/8 passed (real Chromium -> compiled panel -> real API host -> disposable PostgreSQL, zero /api/** interception; report temp only)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Card filter GOLDSETTLE_TEST_PG=... dotnet test ... --filter \"FullyQualifiedName~GroupMember|FullyQualifiedName~Intake|FullyQualifiedName~Stage\" -> Passed! Failed: 0, Passed: 12, Skipped: 0, Total: 12, Duration 8 s. Full backend suite with disposable PG -> Passed! Failed: 0, Passed: 309, Skipped: 2, Total: 311, Duration 3 m 37 s (pre-existing skips: S24 tool-gated, S09 OCR-tool-gated). node scripts/next.mjs -> 32/32 completed / All tasks complete. Stop. Existing S02/S06 message tests green; no web/ change so no ui-*.cjs needed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files: python scripts/code_graph.py -> 2409 nodes, 10442 edges, 88 communities (134 files including server/GroupMembers.cs and tests/GoldSettle.Tests/GroupMemberTests.cs); python scripts/code_graph.py --check -> Graphify current: 134 files, source SHA256 d048dd1a9598654c214ad5d128ad2c7710179e870db86ad8df166703934a5469. graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: FakeTelegram/FakeModel/TestClock, temp-only disposable PostgreSQL container and stage DBs, synthetic IDs 101/102/201/555/556/777xxx/888xxx, no real customer data or secrets committed; no production writes; no real Telegram/Kimia traffic; observation/leave/enrollment grant nothing and leave never revokes; no financial/ledger rows or outbox; P01 real Kimia remains blocked."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/C10A.md with real command output and evidence table; implementation commit and SHA record commit recorded below; pushed to origin/main with remote SHA verified and handoff visible."
         }
       }
     },

@@ -236,7 +236,8 @@ internal static class LegacyStage
                 state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports, state.CustomerProfiles, state.CustomerChanges, state.Representatives, state.Discoveries, state.RepresentativeChanges,
                 state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions,
                 state.ManagerReports.Select(x =>
-                    x.Status is "queued" or "sending" or "retry" ? x with { Status = "held" } : x).ToList()), Json),
+                    x.Status is "queued" or "sending" or "retry" ? x with { Status = "held" } : x).ToList(),
+                state.GroupMembers, state.GroupMemberEvents), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();

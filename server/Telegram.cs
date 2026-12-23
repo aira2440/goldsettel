@@ -270,7 +270,8 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
             {
                 var updates = await telegram.Call("getUpdates", new
                 {
-                    offset = pilot.TelegramOffset, timeout = 20, allowed_updates = new[] { "message", "edited_message" }
+                    offset = pilot.TelegramOffset, timeout = 20,
+                    allowed_updates = new[] { "message", "edited_message", "chat_member", "my_chat_member" }
                 }, ct);
                 if (updates.ValueKind != JsonValueKind.Array)
                     throw new TelegramFailure("پاسخ دریافت تلگرام قابل خواندن نیست.");
@@ -328,6 +329,8 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
     private (string Disposition, string? Reply) Handle(JsonElement update, out long? replyChat)
     {
         replyChat = null;
+        if (update.TryGetProperty("chat_member", out var chatMember)) { pilot.RecordChatMember(chatMember); return ("member-update", null); }
+        if (update.TryGetProperty("my_chat_member", out var myChatMember)) { pilot.RecordChatMember(myChatMember); return ("member-update", null); }
         var edited = update.TryGetProperty("edited_message", out var message);
         if (!edited && !update.TryGetProperty("message", out message)) return ("unsupported", null);
         if (!message.TryGetProperty("from", out var sender) || sender.GetProperty("is_bot").GetBoolean()
@@ -353,6 +356,11 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
                 pilot.RejectCommand(chat, user, id);
                 return ("approval-denied", null);
             }
+            if (command.Length == 2 && command[0] == "/member" &&
+                !message.TryGetProperty("forward_origin", out _) && !message.TryGetProperty("forward_date", out _) &&
+                !message.TryGetProperty("via_bot", out _) &&
+                pilot.EnrollMember(user, command[1].Trim(), String(sender, "first_name"), String(sender, "last_name"), String(sender, "username")))
+                return ("command", "عضویت شما برای بررسی مالک ثبت شد.");
             if (command.Length == 2 && command[0] == "/owner" && pilot.TryOwn(user, command[1].Trim()))
                 return ("command", "اپراتور ثبت شد. در پنل محلی برای هر مشتری کد اتصال بگیرید.");
             if (command.Length > 0 && command[0] == "/bind")
@@ -375,6 +383,8 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
             return ("private", null);
         }
         if (type is not ("group" or "supergroup")) return ("unsupported", null);
+        if (!edited)
+            pilot.ObserveSender(chat, user, String(sender, "first_name"), String(sender, "last_name"), String(sender, "username"), false);
         if (!edited && command.Length > 0 && command[0].StartsWith('/'))
         {
             var parts = command[0].Split('@', 2);
