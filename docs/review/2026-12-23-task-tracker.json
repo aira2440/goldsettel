@@ -97,7 +97,7 @@
       "ownerGate": "Q-00 plan approval; record already-approved decisions in ledger (Q-01 is a recording action, not a new policy question)",
       "status": "done",
       "handoff": "handoffs/T00.md",
-      "commitSha": null,
+      "commitSha": "edc8b62cbf17e5e4db2283c88c08a164cc5dbc70",
       "gates": {
         "G0": {
           "status": "pass",
@@ -128,8 +128,8 @@
           "evidence": "Docs-only; no secrets/private data/production writes. Diff limited to docs/review/discovery-v0.9/OWNER-DECISIONS.md, docs/review/2026-12-23-decision-list.md, docs/review/2026-12-23-task-tracker.json, handoffs/T00.md. Untracked .claude/, GoldSettle-Latest/, docs/review.rar and the independent review report were not staged."
         },
         "G7": {
-          "status": "pending",
-          "evidence": "Handoff handoffs/T00.md written; commit and push to origin/main to be completed in this session."
+          "status": "pass",
+          "evidence": "Handoff handoffs/T00.md; implementation commit edc8b62cbf17e5e4db2283c88c08a164cc5dbc70 (T00: record Q-00 approval and activate development tracker); SHA record commit follows; pushed to origin/main with remote SHA verified."
         }
       },
       "evidence": "handoffs/T00.md",
