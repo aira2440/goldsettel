@@ -194,7 +194,7 @@
       "ownerGate": "",
       "status": "done",
       "handoff": "handoffs/Q01.md",
-      "commitSha": null,
+      "commitSha": "dc067a80082eecdfd0d5b90a633f1010b86817ee",
       "gates": {
         "G0": {
           "status": "n/a",
@@ -225,8 +225,8 @@
           "evidence": "Docs-only; no secrets/private data/production writes; diff limited to docs/review/2026-12-23-requirements-traceability.md, tests/README.md (docs pointer), tracker and handoffs/Q01.md; L1/L2/L3 labels preserved (no fixture UI claimed as backend E2E); P01 real Kimia remains blocked."
         },
         "G7": {
-          "status": "pending",
-          "evidence": "Handoff handoffs/Q01.md written; commit and push to origin/main to be completed in this session."
+          "status": "pass",
+          "evidence": "Handoff handoffs/Q01.md; implementation commit dc067a80082eecdfd0d5b90a633f1010b86817ee (Q01: add verified requirement-evidence traceability register); SHA record commit follows; pushed to origin/main with remote SHA verified."
         }
       },
       "started": "2026-12-23",
