@@ -654,7 +654,7 @@
       "ownerGate": "plan approval",
       "status": "done",
       "handoff": "handoffs/C10A.md",
-      "commitSha": null,
+      "commitSha": "9ffc1f294316072f4bcc2f83dfb26df52d53e9f8",
       "gates": {
         "G0": {
           "status": "pass",
@@ -686,7 +686,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/C10A.md with real command output and evidence table; implementation commit and SHA record commit recorded below; pushed to origin/main with remote SHA verified and handoff visible."
+          "evidence": "Handoff handoffs/C10A.md with real command output and evidence table; implementation commit 9ffc1f294316072f4bcc2f83dfb26df52d53e9f8 (C10A: add member observation intake and enrollment fallback); SHA record commit follows; pushed to origin/main with remote SHA verified and handoff visible."
         }
       }
     },
