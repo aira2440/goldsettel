@@ -125,7 +125,7 @@
       ],
       "handoff": "handoffs/UX-B6.md",
       "commitMessage": "UX-B6: complete redesign verification with owner G10 approval",
-      "commitSha": null,
+      "commitSha": "0fab03bf5be5ccd1b3a0b9ce251c866166226157",
       "acceptanceGates": [
         "G1",
         "G2",

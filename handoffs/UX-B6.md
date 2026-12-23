@@ -2,7 +2,7 @@
 
 - Date: 2026-12-22 (closed 2026-12-23)
 - Starting SHA: `b7789688c9b208d220be9fa972c54d8b0c082ba5` (`origin/main`)
-- Commit: `pending (recorded in the follow-up SHA commit)` — `UX-B6: complete redesign verification with owner G10 approval`
+- Commit: `0fab03bf5be5ccd1b3a0b9ce251c866166226157` — `UX-B6: complete redesign verification with owner G10 approval`
 - Card status: **done** — all acceptance gates pass, including **G10** explicit owner visual approval recorded 2026-12-23. G3 resolved after the owner-approved 1-line drawer step in `tests/ui-partner-dossier.cjs` and the PostgreSQL-backed `ui-store` run.
 - Scope: verification only. No `web/`, `server/`, `deploy/`, `tests/e2e/` or `tests/GoldSettle.Tests/` changed. `tests/ui-partner-dossier.cjs` received one owner-approved line (open the mobile drawer via `.nav-burger` before clicking the rail item; no assertion weakened, no app CSS change). Plus `handoffs/UX-B6.md` and `docs/review/mockup-b/progress.json`.
 
