@@ -246,7 +246,7 @@
       "ownerGate": "plan approval",
       "status": "done",
       "handoff": "handoffs/E01.md",
-      "commitSha": null,
+      "commitSha": "8c84709ed87e942b066d69f292f0df04bdf8af78",
       "gates": {
         "G0": {
           "status": "pass",
@@ -278,7 +278,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/E01.md; implementation commit and SHA record commit recorded below; pushed to origin/main; remote SHA verified."
+          "evidence": "Handoff handoffs/E01.md; implementation commit 8c84709ed87e942b066d69f292f0df04bdf8af78 (E01: add real browser-API-PostgreSQL E2E harness and baseline journey); SHA record commit follows; pushed to origin/main with remote SHA verified."
         }
       }
     },
