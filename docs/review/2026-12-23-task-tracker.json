@@ -293,8 +293,8 @@
       "dependsOn": [
         "T00"
       ],
-      "ownerGate": "Q-02 approve batch B",
-      "status": "blocked-owner",
+      "ownerGate": "Q-02 approved 2026-12-24 (batch B): remediation batches B and C (F01–F05); preserve all business rules and security controls; F-08 deferred; real Kimia integration pending (OWNER-DECISIONS.md section E)",
+      "status": "ready",
       "handoff": "handoffs/F01.md",
       "commitSha": null,
       "gates": {
@@ -338,8 +338,8 @@
       "dependsOn": [
         "T00"
       ],
-      "ownerGate": "Q-02",
-      "status": "blocked-owner",
+      "ownerGate": "Q-02 approved 2026-12-24: remediation batches B and C (F01–F05); preserve all business rules and security controls; F-08 deferred; real Kimia integration pending (OWNER-DECISIONS.md section E)",
+      "status": "ready",
       "handoff": "handoffs/F02.md",
       "commitSha": null,
       "gates": {
@@ -383,8 +383,8 @@
       "dependsOn": [
         "T00"
       ],
-      "ownerGate": "Q-02 approve batch C",
-      "status": "blocked-owner",
+      "ownerGate": "Q-02 approved 2026-12-24 (batch C): remediation batches B and C (F01–F05); preserve all business rules and security controls; F-08 deferred; real Kimia integration pending (OWNER-DECISIONS.md section E)",
+      "status": "ready",
       "handoff": "handoffs/F03.md",
       "commitSha": null,
       "gates": {
@@ -428,8 +428,8 @@
       "dependsOn": [
         "T00"
       ],
-      "ownerGate": "Q-02",
-      "status": "blocked-owner",
+      "ownerGate": "Q-02 approved 2026-12-24: remediation batches B and C (F01–F05); preserve all business rules and security controls; F-08 deferred; real Kimia integration pending (OWNER-DECISIONS.md section E)",
+      "status": "ready",
       "handoff": "handoffs/F04.md",
       "commitSha": null,
       "gates": {
@@ -473,8 +473,8 @@
       "dependsOn": [
         "T00"
       ],
-      "ownerGate": "Q-02",
-      "status": "blocked-owner",
+      "ownerGate": "Q-02 approved 2026-12-24: remediation batches B and C (F01–F05); preserve all business rules and security controls; F-08 deferred; real Kimia integration pending (OWNER-DECISIONS.md section E)",
+      "status": "ready",
       "handoff": "handoffs/F05.md",
       "commitSha": null,
       "gates": {
@@ -3103,7 +3103,7 @@
     }
   ],
   "updated": "2026-12-24",
-  "revision": "3.3",
+  "revision": "3.4",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -3136,6 +3136,12 @@
       "ref": "UXC1 addendum — owner login visual-quality concern (G-13)",
       "summary": "Revised UXC1 only: full login composition vs approved Mockup B (branding, heading, hierarchy, spacing, form/action layout), adapt demo-only content to production-safe copy without fake role selection or auth change, require side-by-side desktop/mobile light/dark screenshots and explicit owner visual acceptance before done (GVIS). Added audit gap G-13; status remains ready; all other tasks/decisions/statuses unchanged. Docs only.",
       "scope": "targeted planning-docs-only; no implementation"
+    },
+    {
+      "date": "2026-12-24",
+      "ref": "Q-02 owner approval (remediation batches B and C, F01–F05)",
+      "summary": "Recorded verbatim owner Q-02 approval: remediation batches B and C (F01–F05), preserve all business rules and security controls, keep F-08 deferred and real Kimia integration pending. F01–F05 status blocked-owner -> ready (dependsOn T00 done; owner gate now recorded); no gate evidence reused or pre-filled. Revision 3.4; no implementation of F01–F05 in the U02 session.",
+      "scope": "planning-docs-only; no implementation"
     }
   ]
 }

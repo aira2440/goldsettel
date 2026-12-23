@@ -1,10 +1,12 @@
-# GoldSettle — Sonnet Task Breakdown (Revision 3.3 — 2026-12-24 owner decisions Q-03/Q-04 + Mockup-B UI audit corrective cards)
+# GoldSettle — Sonnet Task Breakdown (Revision 3.4 — 2026-12-24 owner Q-02 approval of F01–F05 + Q-03/Q-04 + Mockup-B UI audit corrective cards)
+
+> **Revision 3.4 (2026-12-24, docs only):** owner **Q-02 approved** verbatim in `OWNER-DECISIONS.md` §E: remediation batches B and C (`F01`–`F05`: F-03 GET/RecoveryHeld, F-04 contiguous IDs, F-05 Telegram unauthorized-write throttle, F-06 constant-time owner code, F-07 injected clock), preserving all business rules and security controls; F-08 stays deferred/backlog and real Kimia integration remains P01 pending. `F01`–`F05` owner gate updated and set `ready` (dependency `T00` done); no other card/decision/status changed. (Readiness at rev 3.4: `U01` and `U02` done 2026-12-24; `F01`–`F05`, `U03`, `C10B`, `UXC1`–`UXC5`, `D01B` ready.)
 
 > **Revision 3.3 (2026-12-24):** (1) Owner decision **Q-04/OI-25** recorded — decimal **Half-up** rounding to two decimal places for all gold-weight calculations regardless of buy/sell direction (10.124 → 10.12 g; 10.125 → 10.13 g; 10.126 → 10.13 g), full calculation precision until the final rounding step; supersedes earlier customer-favoring wording. `D01B` acceptance criteria updated in this file and `D01B` unblocked (status `ready`, dependency `D01A` done). (2) Owner decision **Q-03/OI-14** recorded — Kimia is the authoritative source of customer balances when Kimia, Ganjineh and the settlement system disagree; reconciliation owner and exact as-of rule remain explicitly open (no policy invented). (3) Added Mockup-B UI/UX corrective cards `UXC1`–`UXC5` from `docs/review/2026-12-24-mockup-b-implementation-audit.md` + `docs/review/2026-12-24-mockup-b-ui-corrective-plan.md`, ordered after `C10U` in Phase 1. (4) Readiness reconciled: `U01`–`U03`, `C10B`, `D01B` → `ready`; `E04`–`E06` → `blocked-owner` (open owner gates) while prerequisites remain unmet. No implementation started; docs only. **Addendum 2026-12-24:** `UXC1` revised for the owner's login-screen visual-quality concern — full login composition vs approved Mockup B (heading, hierarchy, spacing, branding, form/action layout), production-safe adaptation of demo-only content without fake role selection or auth change, side-by-side desktop/mobile light/dark screenshots and **explicit owner visual acceptance before done** (new audit gap `G-13`); all other cards/decisions/statuses unchanged.
 
 > **Revision 3.2 (2026-12-23):** two targeted planning corrections only, no approved decision changed and no implementation started: (1) added `C10A`, `C10B`, `C10U` for the approved 2026-12-21 C-10/OI-11 member-discovery baseline that Q01 verified as missing; (2) `E01` is ordered before `U01`–`U03` and is now a `dependsOn` prerequisite of `U01`–`U03`, every UI card (`*U`) and `E02`–`E06`, so no UI card may use a fixture-intercepted test as `G3` acceptance.
 
-Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.3). Every card is one Sonnet session. **No card may start before Q-00 approval and its own `dependsOn` + `G0` gates are satisfied.** Each card must produce its own per-task gate evidence in `docs/review/2026-12-23-task-tracker.json` (`G0`…`G7`, see plan §0).
+Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.4). Every card is one Sonnet session. **No card may start before Q-00 approval and its own `dependsOn` + `G0` gates are satisfied.** Each card must produce its own per-task gate evidence in `docs/review/2026-12-23-task-tracker.json` (`G0`…`G7`, see plan §0).
 
 ## Common conventions (apply to every card)
 
@@ -63,7 +65,7 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Stop:** cannot create disposable PG or spawn server → record blocker; do not fall back to fixture UI.
 
 ### F01 — F-03: read-only GET must not persist under RecoveryHeld
-- **Owner gate:** Q-02 (approve batch B). **Files:** `server/RuntimeStore.cs`, `server/PartnerDossier.cs`, maybe `server/TransactionalStore.cs`, `tests/GoldSettle.Tests/ReviewFixTests.cs` (new or RecoveryTests.cs), `handoffs/F01.md`.
+- **Owner gate:** Q-02 approved 2026-12-24 (batch B; owner instruction in `OWNER-DECISIONS.md` §E: «I approve Q-02: remediation batches B and C (F01–F05). Preserve all business rules and security controls. Keep F-08 deferred and real Kimia integration pending.»). **Files:** `server/RuntimeStore.cs`, `server/PartnerDossier.cs`, maybe `server/TransactionalStore.cs`, `tests/GoldSettle.Tests/ReviewFixTests.cs` (new or RecoveryTests.cs), `handoffs/F01.md`.
 - **Steps:** follow `docs/review/2026-12-21-code-review-fix-plan.md` §F-03: add `RuntimeStore.AppendAudit(Activity item, int expectedId)` single-row insert asserting id alignment, fail-closed/faulted on mismatch; rewrite `Pilot.DossierAudit` to return immediately if `RecoveryHeld`, use `AppendAudit` in relational mode, rollback-by-count in JSON; do not change general `Pilot.Save()` recovery behavior; verify next full save idempotency/alignment.
 - **State/interface:** no new API; GET `/api/customers`, `/api/state`, dossier/history paths must leave JSON bytes / relational projection/Orders/Inbox identical during hold.
 - **E2E (L2):** `E2E-F01-1` JSON recovery hold GET state/customers → 200, Activity count + store.json bytes unchanged; `E2E-F01-2` relational StageFact GET customers → exactly one Audit row, other row hashes unchanged; `E2E-F01-3` non-hold audit still recorded once.
@@ -71,26 +73,26 @@ Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md`
 - **Acceptance/rollback/stop:** tests green; full regression; graphify/check; revert commit on rollback. Stop if `AppendAudit` alignment cannot be guaranteed or recovery fixture cannot be reproduced.
 
 ### F02 — F-04: contiguous ID validation at load/import
-- **Owner gate:** Q-02. **Files:** `server/Pilot.cs`, `server/TransactionalStore.cs`, `tests/GoldSettle.Tests/ReviewFixTests.cs`/`StageTests.cs`, `handoffs/F02.md`.
+- **Owner gate:** Q-02 approved 2026-12-24 (`OWNER-DECISIONS.md` §E; preserve all business rules and security controls; F-08 deferred; real Kimia pending). **Files:** `server/Pilot.cs`, `server/TransactionalStore.cs`, `tests/GoldSettle.Tests/ReviewFixTests.cs`/`StageTests.cs`, `handoffs/F02.md`.
 - **Steps:** add `ValidateStateIdentity()` (messages/orders `Id > 0` and `Id == index + 1`) called in `Pilot` constructor after load before `BootstrapCustomers` (both JSON/relational); same check in `LegacyStage.Import` before inserts; no auto-renumber; Persian error message.
 - **E2E (L2):** `E2E-F02-1` JSON `[1,3]` refuses boot, `[1,2]` loads; `E2E-F02-2` legacy stage with gap rejected before writes.
 - **Commands:** common + filter `ReviewFix|Stage`.
 - **Acceptance/stop:** tests green; existing fixtures valid; stop if valid fixture fails — investigate, never loosen guard.
 
 ### F03 — F-05: throttle unauthorized Telegram audit writes
-- **Owner gate:** Q-02. **Files:** `server/Pilot.cs` (`RejectCommand`, `QuarantineTelegram`, map), Telegram/fake tests, `handoffs/F03.md`.
+- **Owner gate:** Q-02 approved 2026-12-24 (batch C; `OWNER-DECISIONS.md` §E; preserve all business rules and security controls; F-08 deferred; real Kimia pending). **Files:** `server/Pilot.cs` (`RejectCommand`, `QuarantineTelegram`, map), Telegram/fake tests, `handoffs/F03.md`.
 - **Steps:** per `(chat,user)` 60-second in-memory throttle for `authorization_denied` and `intake_quarantine` under `lock(gate)`; keep first event/window; bound map (>10,000 clear); authorized paths unchanged.
 - **E2E (L2):** `E2E-F03-1` 5 unauthorized commands in 1 min → 1 activity row; +61s → 2nd; `E2E-F03-2` same for quarantine photo; `E2E-F03-3` existing S02/S06 first-quarantine green.
 - **Commands:** common + filter Telegram/Intake/S06 tests.
 - **Acceptance/stop:** tests green; graphify/check. Stop if existing tests require a row per repeat → ask.
 
 ### F04 — F-06: constant-time owner bootstrap code
-- **Owner gate:** Q-02. **Files:** `server/Pilot.cs` (`TryOwn`), `handoffs/F04.md`.
+- **Owner gate:** Q-02 approved 2026-12-24 (`OWNER-DECISIONS.md` §E; preserve all business rules and security controls; F-08 deferred; real Kimia pending). **Files:** `server/Pilot.cs` (`TryOwn`), `handoffs/F04.md`.
 - **Steps:** exact `CryptographicOperations.FixedTimeEquals` on UTF-8 bytes with length mismatch false, per fix plan §F-06; existing S06 `/owner` tests unchanged.
 - **Acceptance:** S06 tests green; diff limited; graphify/check. Stop if any test depends on old comparison.
 
 ### F05 — F-07: injected clock in AddOfflineSample
-- **Owner gate:** Q-02. **Files:** `server/Pilot.cs` (`AddOfflineSample`), tests, `handoffs/F05.md`.
+- **Owner gate:** Q-02 approved 2026-12-24 (`OWNER-DECISIONS.md` §E; preserve all business rules and security controls; F-08 deferred; real Kimia pending). **Files:** `server/Pilot.cs` (`AddOfflineSample`), tests, `handoffs/F05.md`.
 - **Steps:** `var sent = clock.GetUtcNow();`; add test with fixed `TestClock` asserting sample messages `SentAt == clock.GetUtcNow()`.
 - **Acceptance:** test + existing offline tests green; graphify/check.
 

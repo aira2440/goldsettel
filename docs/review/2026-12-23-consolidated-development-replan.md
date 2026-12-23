@@ -1,7 +1,10 @@
-# GoldSettle — Consolidated Development Replan — Revision 3.3 (Sonnet-ready; rev 3.2 Q01 correction + 2026-12-24 Q-03/Q-04 owner decisions, Mockup-B UI audit and readiness reconciliation)
+# GoldSettle — Consolidated Development Replan — Revision 3.4 (Sonnet-ready; rev 3.2 Q01 correction + rev 3.3 Q-03/Q-04 + Mockup-B UI audit + rev 3.4 Q-02 remediation approval)
 
-- **Date:** 2026-12-24 (revision 3.3)
-- **Status:** Revision 3.1 applied the owner clarification pass B-01…B-19; revision 3.2 applied the Q01 findings planning correction. Plan approval Q-00 was granted 2026-12-23 (`planApproved: true` in the tracker). **Revision 3.3 (2026-12-24) is planning/docs only:** records owner decisions Q-03/OI-14 and Q-04/OI-25, adds the Mockup-B UI/UX audit + corrective cards `UXC1`–`UXC5`, and reconciles task readiness from actual dependencies and recorded owner gates. **Addendum 2026-12-24:** `UXC1` revised for the owner's login-screen visual-quality concern (full login composition vs approved Mockup B, production-safe adaptation of demo-only content without fake role selection or auth change, side-by-side desktop/mobile light/dark screenshots and explicit owner visual acceptance before done; new audit gap `G-13`). All other cards/decisions/statuses unchanged. No implementation started; no application code or test changed.
+- **Date:** 2026-12-24 (revision 3.4)
+- **Status:** Revision 3.1 applied the owner clarification pass B-01…B-19; revision 3.2 applied the Q01 findings planning correction. Plan approval Q-00 was granted 2026-12-23 (`planApproved: true` in the tracker). **Revision 3.3 (2026-12-24) is planning/docs only:** records owner decisions Q-03/OI-14 and Q-04/OI-25, adds the Mockup-B UI/UX audit + corrective cards `UXC1`–`UXC5`, and reconciles task readiness from actual dependencies and recorded owner gates. **Addendum 2026-12-24:** `UXC1` revised for the owner's login-screen visual-quality concern (full login composition vs approved Mockup B, production-safe adaptation of demo-only content without fake role selection or auth change, side-by-side desktop/mobile light/dark screenshots and explicit owner visual acceptance before done; new audit gap `G-13`). **Revision 3.4 (2026-12-24, docs only):** owner **Q-02 approved** verbatim in `OWNER-DECISIONS.md` §E — remediation batches B and C (`F01`–`F05`: F-03 GET/RecoveryHeld, F-04 contiguous IDs, F-05 Telegram throttle, F-06 constant-time owner code, F-07 injected clock), preserving all business rules and security controls; F-08 stays deferred/backlog and real Kimia integration remains P01 pending. `F01`–`F05` set `ready` (dependency `T00` done). `U01` and `U02` are done (2026-12-24). No other card/decision changed; no application code or test changed by this revision.
+- **Revision 3.4 changes (2026-12-24):**
+  - **Q-02 (approved):** owner approved remediation batches B and C (`F01`–`F05`), preserving all business rules and security controls; F-08 remains deferred/backlog; real Kimia remains P01 pending/blocked. `F01`–`F05` → `ready` (dependency `T00` done). Q-02 removed from open gates; recorded in `OWNER-DECISIONS.md` §E, decision list §2/§5.
+  - **Readiness after U01/U02 done:** `U01` (CustomerApp labels) and `U02` (CustomerApp min/max Persian digits) done 2026-12-24 with L3-real scripts `tests/e2e-real/20-customer-app-labels.cjs` (6/6) and `tests/e2e-real/21-customer-app-digits.cjs` (7/7). Task count **66**: done 8 (`T00`, `T01`, `Q01`, `E01`, `C10A`, `D01A`, `U01`, `U02`), ready 13 (`F01`–`F05`, `U03`, `C10B`, `UXC1`–`UXC5`, `D01B`), blocked-owner 27, blocked-prereq 8, blocked-external 1, deferred 9. Next eligible in tracker order: **F01**.
 - **Revision 3.3 changes (2026-12-24):**
   - **Q-04/OI-25 (approved):** decimal **Half-up** rounding to two decimal places for all gold-weight calculations, regardless of buy/sell direction (`10.124 → 10.12 g`; `10.125 → 10.13 g`; `10.126 → 10.13 g`), preserving full calculation precision until the final rounding step; supersedes the earlier customer-favoring wording. `D01B` acceptance criteria updated; `D01B` → `ready` (dependency `D01A` done).
   - **Q-03/OI-14 (partial):** **Kimia is the authoritative source of customer balances** when Kimia, Ganjineh and the settlement system disagree. The reconciliation owner and exact as-of rule are **not yet approved** and remain explicitly open — no policy invented. `D08A1` stays `blocked-owner` on that remainder; `D08B1` stays blocked on Q-12.
@@ -11,14 +14,15 @@
 - **Primary requirements source:** `Settlement_Discovery_v0.9_FA.docx` (draft v0.9, 899 non-empty paragraphs, Ch 1–20, BR-01…BR-24, OI-01…OI-27). Owner decisions override it.
 - **Binding companion files:**
   - `docs/review/2026-12-23-task-breakdown.md` — one card per Sonnet session, with exact files, interfaces, state transitions, steps, E2E scenarios, acceptance commands, rollback and stop conditions.
-  - `docs/review/2026-12-23-decision-list.md` — documented rules, approved owner decisions, proposals, genuinely unresolved owner decisions (narrowed), and deferred decisions kept out of the critical path (revision 3.3).
-  - `docs/review/2026-12-23-task-tracker.json` — authoritative machine-readable tracker; **per-task gate evidence** lives in each task entry (revision 3.3, 66 tasks).
-  - `docs/review/2026-12-23-kickoff-prompt.md` — copy-ready fresh-session prompt (revision 3.3).
+  - `docs/review/2026-12-23-decision-list.md` — documented rules, approved owner decisions, proposals, genuinely unresolved owner decisions (narrowed), and deferred decisions kept out of the critical path (revision 3.4).
+  - `docs/review/2026-12-23-task-breakdown.md` — one card per Sonnet session (revision 3.4).
+  - `docs/review/2026-12-23-task-tracker.json` — authoritative machine-readable tracker; **per-task gate evidence** lives in each task entry (revision 3.4, 66 tasks).
+  - `docs/review/2026-12-23-kickoff-prompt.md` — copy-ready fresh-session prompt (revision 3.4).
   - `docs/review/2026-12-23-independent-review-requirements-validation.md` — evidence-backed review report.
   - `docs/review/2026-12-24-mockup-b-implementation-audit.md` — Mockup-B implementation audit report (gaps G-01…G-13 incl. login-composition G-13 from the owner addendum; approved deviations distinguished).
   - `docs/review/2026-12-24-mockup-b-ui-corrective-plan.md` — Sonnet-ready corrective cards `UXC1`–`UXC5` (triaged to the audit gaps).
 - **Historical files preserved (not edited, not used for new selection):** MVP `progress.json` (32/32 done), `tasks/Acceptance.csv`, `tasks/S01…S26.md`, `handoffs/S*.md`, `docs/review/mockup-b/progress.json`, `docs/review/discovery-v0.9/progress.json`, `docs/review/2026-12-22-discovery-v0.9-sonnet-replan.md`.
-- **Code baseline:** `main` at `fb115f72e20277bef82f49e2acc70465b9b1fe98`, schema v16 (`RuntimeStore.CurrentSchemaVersion = 16`, D01A); 32/32 MVP done, S26 done, UX-B1…B6 done, UI-DATE-FA done, D11 done, **E01, C10A, D01A done** (real E2E harness `tests/e2e-real/` exists). The Mockup-B audit was performed against this baseline in isolated loopback panels without modifying app code/tests.
+- **Code baseline:** `main` at `de2a755799c84b1e95691d490552ae233a868d84` (U02 SHA record; remote verified), schema v16 (`RuntimeStore.CurrentSchemaVersion = 16`, D01A); 32/32 MVP done, S26 done, UX-B1…B6 done, UI-DATE-FA done, D11 done, **E01, C10A, D01A, U01, U02 done** (real E2E harness `tests/e2e-real/` with `20`/`21` L3-real scripts).
 
 ## 0. Authoritative rules and AGENTS reconciliation
 
@@ -46,7 +50,7 @@
 | Phase | Theme | Tasks (authoritative order) | Entry gate |
 |---|---|---|---|
 | 0 | Truth & governance | `T00`, `T01` | Owner approves revision 3 |
-| 1 | Safe remediation + evidence infrastructure | `Q01`, `E01`, `F01`…`F05`, `U01`…`U03`, `C10A`, `C10B`, `C10U`, `UXC1`…`UXC5` | Plan approval; `F01`…`F05` also need Q-02 approval; `C10U` also needs Q-17; `UXC1`–`UXC5` fix audit gaps against the approved mockup-B baseline (no new screen/policy); every `*U` card, `C10U` and `E02`–`E06` needs `E01` done (done) |
+| 1 | Safe remediation + evidence infrastructure | `Q01`, `E01`, `F01`…`F05`, `U01`…`U03`, `C10A`, `C10B`, `C10U`, `UXC1`…`UXC5` | Plan approval; `F01`…`F05` Q-02 approved 2026-12-24 (ready; F-08 deferred, real Kimia pending); `C10U` also needs Q-17; `UXC1`–`UXC5` fix audit gaps against the approved mockup-B baseline (no new screen/policy); every `*U` card, `C10U` and `E02`–`E06` needs `E01` done (done) |
 | 2 | Trade / obligation foundation | `D01A`, `D01B`, `D01C`, `D01D`* | `D01A` done; `D01B` Q-04 approved 2026-12-24 (ready); * `D01D` owner answer Q-05 |
 | 3 | Credit & netting | `D08A1`, `D08A2`, `D08AU`, `D08B1`, `D08BU` | `D01C`, OI-14, credit classification decision |
 | 4 | Receipt multi-obligation | `D05A1`, `D05A2`, `D05U` | `D01C` |
@@ -72,13 +76,13 @@ Order is exactly the tracker `order` array (reconciled 2026-12-24, revision 3.3)
 | 2 | T01 | Doc/README/stale-prompt reconciliation | T00 | — | done |
 | 3 | Q01 | BR/OI/decision/finding → task/evidence register | T00 | — | done |
 | 4 | E01 | Real browser→API→PG E2E harness + baseline journey | T00 | plan approval | done |
-| 5 | F01 | F-03: read-only GET / RecoveryHeld | T00 | Q-02 approve batch B | blocked-owner |
-| 6 | F02 | F-04: contiguous ID validation | T00 | Q-02 | blocked-owner |
-| 7 | F03 | F-05: Telegram unauthorized-write throttle | T00 | Q-02 approve batch C | blocked-owner |
-| 8 | F04 | F-06: constant-time owner code | T00 | Q-02 | blocked-owner |
-| 9 | F05 | F-07: injected clock in AddOfflineSample | T00 | Q-02 | blocked-owner |
-| 10 | U01 | CustomerApp labels `successful`/`corrected` | T00, E01 | plan approval | ready |
-| 11 | U02 | CustomerApp min/max Persian digits | T00, E01 | plan approval | ready |
+| 5 | F01 | F-03: read-only GET / RecoveryHeld | T00 | Q-02 approved 2026-12-24 (batch B) | ready |
+| 6 | F02 | F-04: contiguous ID validation | T00 | Q-02 approved 2026-12-24 | ready |
+| 7 | F03 | F-05: Telegram unauthorized-write throttle | T00 | Q-02 approved 2026-12-24 (batch C) | ready |
+| 8 | F04 | F-06: constant-time owner code | T00 | Q-02 approved 2026-12-24 | ready |
+| 9 | F05 | F-07: injected clock in AddOfflineSample | T00 | Q-02 approved 2026-12-24 | ready |
+| 10 | U01 | CustomerApp labels `successful`/`corrected` | T00, E01 | plan approval | done |
+| 11 | U02 | CustomerApp min/max Persian digits | T00, E01 | plan approval | done |
 | 12 | U03 | Persistent manager-policy confirmation | T00, E01 | plan approval | ready |
 | 13 | C10A | Member observation model + chat_member intake + /member enrollment fallback | T00 | plan approval | done |
 | 14 | C10B | Owner/operator member APIs + leave flag/notification + restricted role assignment | C10A | plan approval (approved C-10/OI-11 baseline; Q-15 permissions detail not decided) | ready |
@@ -310,7 +314,7 @@ Each E card runs the fixed commands in task breakdown §E, captures API/DB asser
 | RV-03 old D03/D06/D07 contradict C-01..C-03 | rescope in §2/§7; deferred cards D03B/D06C/D07C |
 | RV-04 E2E mislabel | §5 evidence taxonomy; `Q01`, `E01` (prerequisite of every `*U` and `E02`–`E06`), `E02`…`E06` |
 | RV-05 missing discovery features | tasks D01…D10 mapped |
-| RV-06 F-03…F-07 open | `F01`…`F05` |
+| RV-06 F-03…F-07 open | `F01`…`F05` ready (Q-02 approved 2026-12-24; not implemented yet); F-08 deferred/backlog |
 | RV-07 UX-B5 defects | `U01`…`U03` (depend on `E01`) |
 | RV-08 tracker/prompt stale | `T01`, new tracker/plan/kickoff |
 | RV-09 doc drift | `T01` |
