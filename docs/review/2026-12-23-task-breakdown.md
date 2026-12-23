@@ -1,0 +1,384 @@
+# GoldSettle — Sonnet Task Breakdown (Revision 3.1 — owner clarification pass B-01…B-19, 2026-12-23)
+
+Binding companion to `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.1). Every card is one Sonnet session. **No card may start before Q-00 approval and its own `dependsOn` + `G0` gates are satisfied.** Each card must produce its own per-task gate evidence in `docs/review/2026-12-23-task-tracker.json` (`G0`…`G7`, see plan §0).
+
+## Common conventions (apply to every card)
+
+- **Read first:** `AGENTS.md`, plan rev 3, this card, `docs/review/2026-12-23-decision-list.md`, `docs/review/discovery-v0.9/OWNER-DECISIONS.md`, the relevant existing tests/source.
+- **Common commands:**
+  - `python scripts/code_graph.py` (before editing; identify callers/tests)
+  - `dotnet build server/GoldSettle.csproj --nologo` (G1)
+  - `dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --logger "console;verbosity=normal"` with disposable `GOLDSETTLE_TEST_PG` (G2/G4); card-specific filter below.
+  - `cd web && npm ci && npm run build` if `web/` changed (G1).
+  - Playwright: `NODE_PATH=<folder with playwright> CHROMIUM_PATH=<chrome path> GOLDSETTLE_TEST_PG=<disposable pg> node <script>` (G3); never `page.route('**/api/**', …)` for L3-real.
+  - `git add <intended files> && python scripts/code_graph.py && python scripts/code_graph.py --check` (G5); record nodes/edges/source SHA256.
+  - Commit message `<ID>: <summary>`; push to `origin/main`; verify remote SHA and handoff visibility (G7). If push fails, task stays open.
+- **Rollback (all cards):** source rollback = `git revert <task sha>` (or restore previous binary) with service stopped; schema changes are additive/forward-only — preserve new tables, do not drop historical rows in production; for disposable test DBs delete the disposable database only. Record the card-specific rollback note in `handoffs/<ID>.md`.
+- **Do not** implement code from a blocked/owner-open item, invent policy/numeric values, touch MVP/historical trackers, or skip tests. If a required tool/PG/Playwright is unavailable, stop with blocker recorded.
+- **UI cards (`*U`)** require owner UI approval (Q-17) recorded as `G0` before any code; they must add their spec to `docs/review/2026-12-23-ui-specs.md` first if not already approved. Reuse mockup-B shell/tokens (`web/src/style.css`), Vazirmatn, RTL, light/dark, Persian dates via `PersianDateInput`/`persianDate.js`, existing nav patterns, and preserve existing selectors.
+
+---
+
+## Phase 0 — Governance and truth
+
+### T00 — Record existing + approved decisions; activate tracker (docs only)
+- **Why / requirement:** RV-02; OWNER-DECISIONS has blank rows for already-approved decisions (C-08/OI-05, C-10/OI-11, plan/E2E priority); new tracker must become authoritative without falsifying history.
+- **Owner gate:** Q-00 plan approval. Records already-approved decisions verbatim (Q-01 is a recording action, not a new question); B-01…B-19 clarifications are already recorded in `OWNER-DECISIONS.md` §D and decision list rev 3.1.
+- **Files:** `docs/review/discovery-v0.9/OWNER-DECISIONS.md`, `docs/review/2026-12-23-decision-list.md` (add `Recorded:` answer columns/links), `docs/review/2026-12-23-task-tracker.json` (set `planApproved: true`, statuses accordingly; no code/tests), `handoffs/T00.md`.
+- **Steps:**
+  1. Copy verbatim into OWNER-DECISIONS: C-08/OI-05 (pending PAYA/SATNA counts as paid if all controls pass; collection independent — `tasks/00-START.md`), C-10/OI-11 (leave flag + notification only; bot admin not required; assignable roles Operator/Accountant — S22/UX proposal), Section C plan approval and E2E-first priority (owner 2026-12-22). Use original dates; do not invent policy.
+  2. Record the owner’s Q-00 approval and every other answered Q with date/quote.
+  3. Update tracker only for completed docs/governance (no other task marked done).
+  4. Do **not** edit history: MVP `progress.json`, `tasks/Acceptance.csv`, old discovery `progress.json`, handoffs.
+- **Acceptance:** valid JSON; `node scripts/next.mjs` still `32/32 completed`; no source/test diff; diff limited to listed docs + handoff.
+- **Stop:** referenced decision text not found verbatim → stop and ask owner.
+
+### T01 — Doc / README / stale-prompt reconciliation (docs only)
+- **Depends:** T00. **Files:** `docs/review/discovery-v0.9/README.md`, `docs/review/discovery-v0.9/KICKOFF-PROMPT.md` (replace with pointer to new prompt), `docs/review/discovery-v0.9/progress.json` (mark historical, clear stale `current`/blockers/gates note; do not reuse shared gates), `tasks/00-START.md` (fix “S26 remains next MVP card” sentence), `tests/README.md` (evidence taxonomy L1/L2/L3-real; kickoff/plan pointer), `docs/capabilities.md` + `tasks/S04.md` WhatsApp removal (approved C-07/B-17), `handoffs/T01.md`.
+- **Steps:** replace stale prompt text with pointer; add “historical/superseded” banner to old discovery tracker/README; keep all decisions; clarify `tests/e2e` is L1 supplementary; no code.
+- **Acceptance:** grep finds no stale “UX-B3 staged”/“S26 next” claims; JSON valid; no source/test diff.
+- **Stop:** WhatsApp removal scope ambiguous → stop and ask; do not touch code paths (none exist).
+
+### Q01 — Requirement/evidence traceability register (docs only)
+- **Depends:** T00. **Files:** `docs/review/2026-12-23-requirements-traceability.md`, `tests/README.md` pointer, `handoffs/Q01.md`.
+- **Steps:** one table across BR-01…BR-24, OI-01…OI-27, C-01…C-12, 2026-12-21/23 owner decisions, RV-01…RV-13 → implementation file/test name/evidence class (L1/L2/L3/Unit)/verified/external/missing → responsible card or deferred ID. Cite only existing tests; mark missing. No test changes.
+- **Acceptance:** every row has a disposition; no claim that fixture UI is backend E2E.
+- **Stop:** unknown test → mark missing, do not guess.
+
+---
+
+## Phase 1 — Remediation and evidence infrastructure
+
+### F01 — F-03: read-only GET must not persist under RecoveryHeld
+- **Owner gate:** Q-02 (approve batch B). **Files:** `server/RuntimeStore.cs`, `server/PartnerDossier.cs`, maybe `server/TransactionalStore.cs`, `tests/GoldSettle.Tests/ReviewFixTests.cs` (new or RecoveryTests.cs), `handoffs/F01.md`.
+- **Steps:** follow `docs/review/2026-12-21-code-review-fix-plan.md` §F-03: add `RuntimeStore.AppendAudit(Activity item, int expectedId)` single-row insert asserting id alignment, fail-closed/faulted on mismatch; rewrite `Pilot.DossierAudit` to return immediately if `RecoveryHeld`, use `AppendAudit` in relational mode, rollback-by-count in JSON; do not change general `Pilot.Save()` recovery behavior; verify next full save idempotency/alignment.
+- **State/interface:** no new API; GET `/api/customers`, `/api/state`, dossier/history paths must leave JSON bytes / relational projection/Orders/Inbox identical during hold.
+- **E2E (L2):** `E2E-F01-1` JSON recovery hold GET state/customers → 200, Activity count + store.json bytes unchanged; `E2E-F01-2` relational StageFact GET customers → exactly one Audit row, other row hashes unchanged; `E2E-F01-3` non-hold audit still recorded once.
+- **Commands:** common + `dotnet test ... --filter "FullyQualifiedName~ReviewFix|FullyQualifiedName~Recovery"`.
+- **Acceptance/rollback/stop:** tests green; full regression; graphify/check; revert commit on rollback. Stop if `AppendAudit` alignment cannot be guaranteed or recovery fixture cannot be reproduced.
+
+### F02 — F-04: contiguous ID validation at load/import
+- **Owner gate:** Q-02. **Files:** `server/Pilot.cs`, `server/TransactionalStore.cs`, `tests/GoldSettle.Tests/ReviewFixTests.cs`/`StageTests.cs`, `handoffs/F02.md`.
+- **Steps:** add `ValidateStateIdentity()` (messages/orders `Id > 0` and `Id == index + 1`) called in `Pilot` constructor after load before `BootstrapCustomers` (both JSON/relational); same check in `LegacyStage.Import` before inserts; no auto-renumber; Persian error message.
+- **E2E (L2):** `E2E-F02-1` JSON `[1,3]` refuses boot, `[1,2]` loads; `E2E-F02-2` legacy stage with gap rejected before writes.
+- **Commands:** common + filter `ReviewFix|Stage`.
+- **Acceptance/stop:** tests green; existing fixtures valid; stop if valid fixture fails — investigate, never loosen guard.
+
+### F03 — F-05: throttle unauthorized Telegram audit writes
+- **Owner gate:** Q-02. **Files:** `server/Pilot.cs` (`RejectCommand`, `QuarantineTelegram`, map), Telegram/fake tests, `handoffs/F03.md`.
+- **Steps:** per `(chat,user)` 60-second in-memory throttle for `authorization_denied` and `intake_quarantine` under `lock(gate)`; keep first event/window; bound map (>10,000 clear); authorized paths unchanged.
+- **E2E (L2):** `E2E-F03-1` 5 unauthorized commands in 1 min → 1 activity row; +61s → 2nd; `E2E-F03-2` same for quarantine photo; `E2E-F03-3` existing S02/S06 first-quarantine green.
+- **Commands:** common + filter Telegram/Intake/S06 tests.
+- **Acceptance/stop:** tests green; graphify/check. Stop if existing tests require a row per repeat → ask.
+
+### F04 — F-06: constant-time owner bootstrap code
+- **Owner gate:** Q-02. **Files:** `server/Pilot.cs` (`TryOwn`), `handoffs/F04.md`.
+- **Steps:** exact `CryptographicOperations.FixedTimeEquals` on UTF-8 bytes with length mismatch false, per fix plan §F-06; existing S06 `/owner` tests unchanged.
+- **Acceptance:** S06 tests green; diff limited; graphify/check. Stop if any test depends on old comparison.
+
+### F05 — F-07: injected clock in AddOfflineSample
+- **Owner gate:** Q-02. **Files:** `server/Pilot.cs` (`AddOfflineSample`), tests, `handoffs/F05.md`.
+- **Steps:** `var sent = clock.GetUtcNow();`; add test with fixed `TestClock` asserting sample messages `SentAt == clock.GetUtcNow()`.
+- **Acceptance:** test + existing offline tests green; graphify/check.
+
+### U01 — CustomerApp payment labels for `successful`/`corrected`
+- **Owner gate:** plan approval. **Files:** `web/src/CustomerApp.jsx`, `tests/ui-customer-app.cjs`, maybe `tests/e2e/11-customer-app.cjs`, `handoffs/U01.md`.
+- **Steps:** add explicit Persian labels for `successful` and `corrected` using existing S21 vocabulary; no fallback raw enum; keep markup/names; assert labels in UI test.
+- **E2E (L3 UI; baseline fixture acceptable for this small UI card but must also add a real-browser smoke in E01 harness once available):** `E2E-U01-1` payment statuses render Persian labels, no raw enum.
+- **Acceptance:** web build, UI test, existing customer app tests; graphify/check.
+
+### U02 — CustomerApp min/max Persian-digit normalization
+- **Files:** `web/src/CustomerApp.jsx`, `tests/ui-customer-app.cjs`, `handoffs/U02.md`.
+- **Steps:** normalize Persian/Arabic-Indic digits for `minimum`/`maximum` same helper as `count`; validation unchanged; API contract unchanged.
+- **E2E:** `E2E-U02-1` `۱۲۳`/`١٢٣` → payload `123`; non-digits rejected.
+- **Acceptance:** web build + UI tests.
+
+### U03 — Persistent manager-policy confirmation notice
+- **Files:** `web/src/ManagerDashboard.jsx`, `tests/ui-manager-dashboard.cjs`, `handoffs/U03.md`.
+- **Steps:** keep success notice visible after reload/refresh until dismissed/navigation; preserve two confirm calls (null then approval header, identical body).
+- **E2E:** `E2E-U03-1` notice visible after reload; existing dashboard UI contracts unchanged.
+
+### E01 — Real browser→API→PostgreSQL E2E harness + baseline journey
+- **Owner gate:** plan approval. **Files:** `tests/e2e-real/lib/harness.cjs`, `tests/e2e-real/lib/seed.cjs`, `tests/e2e-real/01-baseline-login-dashboard-report.cjs`, `tests/GoldSettle.Tests/RealE2EFixture.cs` (fixture generator gated by `GOLDSETTLE_REAL_E2E_FIXTURE`), `tests/README.md`, `handoffs/E01.md`.
+- **Steps:** build harness to generate temp config + synthetic staff tokens, create/reuse disposable PostgreSQL database (`GOLDSETTLE_TEST_PG`), seed synthetic state via real public APIs or test-only generator (never production backdoor), publish/start real server on loopback with `web/dist` in wwwroot, launch Chromium, **do not intercept `/api/**`**, assert real API calls hit loopback server and DB persists; baseline journey login→dashboard→D11 report→role switch; fail on console/page/non-loopback errors; write report JSON to temp.
+- **E2E (L3-real):** `E2E-E01-1` baseline journey passes against real API+PG; a deliberate DB-less/unreachable server fails the test (proves not fixture/mocked).
+- **Commands:** common + `dotnet test ... --filter "FullyQualifiedName~RealE2E"` (fixture), then `node tests/e2e-real/01-baseline-login-dashboard-report.cjs` with env (`GOLDSETTLE_TEST_PG`, `NODE_PATH`, `CHROMIUM_PATH`).
+- **Acceptance:** harness + baseline pass; zero `page.route` on `/api/**`; no secrets/fixtures committed; docs updated; graphify/check (test code tracked).
+- **Stop:** cannot create disposable PG or spawn server → record blocker; do not fall back to fixture UI.
+
+---
+
+## Phase 2 — Trade / obligation foundation
+
+### D01A — Trade registration and approval (no obligation, no posting)
+- **Owner gate:** plan approval (Q-00). **Files:** new `server/Trades.cs`; `server/Authorization.cs` (`SecurityProjection` trailing optional `List<Trade>? Trades = null`); `server/RuntimeStore.cs`/`TransactionalStore.cs` (schema 15; Save/Restore/LegacyStage.Import); `server/Program.cs` routes; `tests/GoldSettle.Tests/TradeTests.cs`; `handoffs/D01A.md`.
+- **Interfaces/records:**
+  - `enum TradeDirection { CompanySale = 1, CompanyPurchase = 2 }`, `enum TradeKind { InsideGanjineh = 1, OutsideGanjineh = 2 }`.
+  - `record Trade(Guid Id, string Customer, TradeDirection Direction, TradeKind Kind, long AmountIrr, string Unit, long? MozneaIrr, string? WeightGramsX100, string? WeightState, string? GanjinehTradeId, string Source, string Status, long Version, long CreatedBy, long? ApprovedBy, DateTimeOffset CreatedAt, DateTimeOffset? ApprovedAt, string? RejectReason = null)`.
+  - Routes: `POST /api/trades` (`TradeDraft`), `GET /api/trades`/`GET /api/trades/{id:guid}`, `POST /api/trades/{id:guid}/submit`, `POST /api/trades/{id:guid}/approve` (sensitive approval), `POST /api/trades/{id:guid}/reject`.
+- **State transitions:** `draft → pending_approval → approved | rejected`; draft may be edited or rejected before approval (owner B-04, 2026-12-23, p.9) while preserving history; invalid transition 409; approval by same actor as creator rejected fail-closed; only authorized staff roles (existing `StaffAccount` scopes); `GanjinehTradeId` string normalized (no leading-zero loss) idempotent on identical payload, conflict on changed payload; missing ID + similar announcement → human review record, no trade approval/obligation.
+- **Steps:** implement records/state/projection/routes; append audit events; reject any `approve` with `ApprovedBy == CreatedBy`; no `Obligation`, no Kimia calls, no financial rows; add schema upgrade/restart test; validate input (positive IRR, amount/unit required, direction/kind required, no unknown units).
+- **E2E (L2):** `E2E-D01A-1` draft→edit/reject or submit→approve via real sensitive approval; `E2E-D01A-2` self-approval/unauthorized 403; `E2E-D01A-3` draft/pending/rejected zero obligations/financial rows/outbox; `E2E-D01A-4` same Ganjineh ID replay idempotent, changed payload conflict; `E2E-D01A-5` similar no-ID announcements → review no obligation; `E2E-D01A-6` restart/migration preserves trades.
+- **Commands:** common + filter `TradeTests`.
+- **Acceptance:** all E2E pass; no posting/obligation/financial effect; regression; graphify/check.
+- **Rollback:** revert; additive schema only; stop server, restore previous binary on same DB only after backup/verification.
+- **Stop:** identity semantics beyond opaque Ganjineh ID/ Kimia code unclear; direction/kind owner definitions ambiguous; schema conflict.
+
+### D01B — Moznea valuation *(blocked-owner Q-04 remainder: exact half-centigram rounding rule only)*
+- **Depends/gate:** D01A + owner answer Q-04 remainder (rounding rule only; coefficient/precision/identity approved by B-03). **Files:** `server/Trades.cs`, `tests/GoldSettle.Tests/TradeTests.cs`, `handoffs/D01B.md`.
+- **Interfaces/state:** `POST /api/trades/{id:guid}/valuation` computes/stores `MozneaIrr`, `WeightGramsX100`, `WeightState`, `FormulaVersion`; transition `approved → valued`; requires unit/amount/moznea; missing/zero/unknown rejected, never guessed; preserve original Ganjineh trade ID; similar announcements without proof of identity → human review (B-03).
+- **Steps:** implement pure conversion using documented coefficient **4.331802** for 750 gold weight, full calculation precision and two decimal places (owner B-03, p.9; test vector 20e9 toman @ 100e6 toman → 866.36 g from documented example); apply the exact rounding mode only after Q-04 remainder is answered; store raw inputs + computed values + formula version; no obligation/posting.
+- **E2E (L2):** `E2E-D01B-1` owner-approved vectors/boundary half-hundredth cases; `E2E-D01B-2` missing/zero/unknown rejected; `E2E-D01B-3` restart persistence; no financial side effect.
+- **Commands:** common + filter `TradeTests`.
+- **Stop:** Q-04 rounding-rule remainder blank or ambiguous → stop before editing.
+
+### D01C — Obligation creation + mock-Kimia trade posting
+- **Depends/gate:** D01A + D01B + Q-04 rounding rule recorded. **Files:** `server/Trades.cs`, `server/FakeKimia.cs`/`Kimia.cs` (opaque op extension only if needed; no internal journal), `server/Program.cs`, `server/Authorization.cs`/stores (Obligation list/schema bump), tests `TradeTests.cs`, `handoffs/D01C.md`.
+- **Interfaces/records:** `record Obligation(Guid Id, Guid SourceTradeId, string Customer, string Side /* receivable|payable */, long OriginalIrr, long OpenIrr, DateOnly Due, string Status, long Version)`; routes `POST /api/trades/{id:guid}/obligation` (only `valued`), `POST /api/trades/{id:guid}/post` (only after obligation; stable key `trade:{id}:post:{version}`), `GET /api/obligations?customer=`.
+- **State transitions:** `valued → obligation_created → posting_pending → posted | unknown | failed`; lookup-before-retry; opaque RefA/RefB; retry policy existing pattern; no real Kimia; no funds transfer; no posting for draft/pending/rejected/unvalued; duplicate call idempotent; Ganjineh ID opaque.
+- **Steps:** persist obligations; mock posting operation; recovery; add to dossier/API; audit.
+- **E2E (L2):** `E2E-D01C-1` register→approve→value→obligation→post with FakeKimia, two refs, state once; `E2E-D01C-2` partial/unknown lookup recovery; `E2E-D01C-3` restart no duplicate; `E2E-D01C-4` no non-loopback; unauthorized post 403; `E2E-D01C-5` obligation side/open amount correct.
+- **Commands:** common + filter `TradeTests`.
+- **Stop:** posting trigger/opaque contract unclear; Q-04 rounding rule not recorded; any real-Kimia requirement.
+
+### D01D — Post-approval trade edit/cancel *(blocked-owner Q-05 remainder: post-approval/posting authority only)*
+- **Depends/gate:** D01C + Q-05 remainder (draft edit/reject before approval is approved B-04). **Files:** `server/Trades.cs`, allocation/posting guards, `server/Program.cs`, tests, `handoffs/D01D.md`.
+- **Steps:** draft edit/reject before approval is approved (B-04, p.9) and must be covered; implement only owner-approved post-approval/posting transitions/authority; append-only history/version; block if active allocation/payment unless owner answer defines disposition; no silent delete; audit.
+- **E2E (L2):** owner-answer matrix (`E2E-D01D-1` pre-posting edit/cancel; post-posting; active allocation; prohibited transitions 409/403; history preserved; no duplicate financial effect).
+- **Stop:** Q-05 blank → stop.
+
+---
+
+## Phase 3 — Credit & netting
+
+### D08A1 — Credit ceiling config + consumption ledger API *(blocked-owner Q-03 remainder / OI-14: final reconciliation authority)*
+- **Depends/gate:** D01C + Q-03 remainder (Kimia is documented reference for documents/balances B-01; final reconciliation authority/as-of rule when systems disagree open). **Files:** new `server/Credit.cs`; `SecurityProjection` trailing optionals (`CreditCeilings`, `CreditEvents`?); stores schema bump; `Program.cs`; tests `CreditTests.cs`; `handoffs/D08A1.md`.
+- **Interfaces/records:**
+  - `record CreditCeiling(string Customer, long CeilingIrr, long Version, long ApprovedBy, DateTimeOffset ApprovedAt, string? Reason = null)`; `record CreditView(string Customer, long? CeilingIrr, long? ConsumedIrr, long? RemainingIrr, string Source, DateTimeOffset? AsOf, string? UnknownReason, CreditCeiling[] History)`.
+  - `GET /api/customers/{id:guid}/credit`; `POST /api/customers/{id:guid}/credit-ceiling/preview` (`CreditCeilingInput{AmountIrr, ExpectedVersion, Reason}`), `POST .../credit-ceiling/confirm` (owner/manager + independent approval; reuse existing policy preview/approval pattern).
+- **Steps:** set ceiling only by approved action with audit/version; compute consumption from valid outstanding obligations/receipts/collections across both channels without double-counting using the recorded Q-03 reconciliation rule (Kimia is the documented financial reference for documents/balances B-01; do not assume a new internal ledger is authoritative and do not sum conflicting snapshots); reservations/account introductions never counted; unknown/missing source → null consumed/remaining (never 0/unlimited); no score; no enforcement yet; `MinimumCreditIrr` untouched.
+- **E2E (L2):** `E2E-D08A1-1` set ceiling via approved flow; consumption across two channels no double count; `E2E-D08A1-2` reservation/introduction doesn't reduce debt; `E2E-D08A1-3` unknown returns null; `E2E-D08A1-4` history/audit; `E2E-D08A1-5` unauthorized 403; `E2E-D08A1-6` restart/migration.
+- **Commands:** common + filter `CreditTests`.
+- **Stop:** Q-03 remainder unanswered → stop; never guess reconciliation authority, as-of rule, balance source or formula.
+
+### D08A2 — Credit enforcement (debt-increasing vs debt-reducing) *(blocked-prereq on D08A1; classification approved by owner B-02, 2026-12-23)*
+- **Depends/gate:** D08A1 + classification recorded by owner B-02 (no open owner gate). **Files:** `server/Credit.cs`, `server/Allocations.cs` (eligibility integration), `server/Trades.cs`/obligation creation path, tests `CreditTests.cs`, `handoffs/D08A2.md`.
+- **Interfaces:** `enum CreditTransactionKind { DebtIncreasing, DebtReducing, Neutral }`; `CreditAssessment Assess(CreditView, CreditTransactionKind, long AmountIrr)` with flags `Allowed/Blocked/Review/Unknown`; operation→kind table in code must cite owner clarification B-02.
+- **Rules (owner B-02):** new debt increases consumption; repayment reduces it; reservations and account introductions do not reduce debt; an already-applied payment must not reduce the balance again when collection is confirmed (pp.9,10,16,19); unknown credit is not zero or unlimited. Debt-increasing checked `consumed + amount ≤ ceiling`; unknown → never auto-approve (review/block); debt-reducing (receipt/payment, repayment, collection confirmation, netting, debt-reducing corrections) **always allowed regardless of ceiling**, reduces consumption; neutral (draft, reservation per C-05, introduction, read) no check/no change. Never block repayment for over-ceiling customer.
+- **Steps:** implement classification table + assessment; integrate debt-increasing gates (trade obligation/allocations per mapping); leave existing `MinimumCreditIrr` separate; audit review outcomes; tests.
+- **E2E (L2):** `E2E-D08A2-1` over-ceiling new debt blocked/review per B-02; `E2E-D08A2-2` same customer repayment/receipt still posts and reduces consumption; `E2E-D08A2-3` unknown ceiling/consumption never auto-approves increase; `E2E-D08A2-4` reservation/introduction neutral; existing allocation tests green.
+- **Stop:** classification B-02 conflicts with implementation requirements or unknown handling would auto-approve → stop; collection confirmation must never re-apply financial effect.
+
+### D08AU — Credit dossier UI (UI approval Q-17)
+- **Depends:** D08A2 + Q-17 UI spec approval. **Files:** `web/src/PartnerDossier.jsx` (or customers screen per approved spec), `tests/e2e-real/02-credit-dossier.cjs`, existing UI tests, `handoffs/D08AU.md`.
+- **UI spec required:** credit section in dossier: ceiling, consumed, remaining, unknown badge, source/as-of, history, manager set-ceiling dialog with preview/approval; no score; existing tabs/classes preserved; RTL/dark/mobile.
+- **E2E (L3-real):** browser→real API→PG set ceiling, view consumption, unknown badge; unauthorized role hides controls; persisted after reload.
+
+### D08B1 — Manual free-portion netting backend *(blocked-owner Q-12 remainder: agreement-evidence format only)*
+- **Depends/gate:** D01C + D08A1 + Q-12 remainder (agreement-evidence format; other netting rules approved B-10/OI-16). **Files:** new `server/Netting.cs`; schema bump; `Program.cs`; tests `NettingTests.cs`; `handoffs/D08B1.md`.
+- **Interfaces/records:** `record NettingProposal(Guid Id, string Customer, NettingItem[] Items, string Status /* proposed|agreed|approved|applied|rejected */, long Version, ...)`; `NettingItem(Guid ObligationId, long FreeIrr, Guid? CounterObligationId)`; routes `POST /api/netting-proposals`, `GET /api/netting-proposals/{id}`, `POST .../{id}/agree` (both parties evidence per Q-12), `POST .../{id}/approve` (independent approval), `POST .../{id}/apply`.
+- **Rules:** only free portion; introduced amount excluded (BR-06); individual obligation rows preserved with netting reference; never auto-net overpayment against shortfall; both parties agreement + authorized approval required; idempotent; audit.
+- **E2E (L2):** `E2E-D08B1-1` introduced 400M + active instruction 250M → only 150M free; `E2E-D08B1-2` missing agreement/approval rejected; `E2E-D08B1-3` rows preserved; `E2E-D08B1-4` overpayment not auto-netted; `E2E-D08B1-5` idempotent/restart.
+- **Stop:** Q-12 evidence format blank → stop.
+
+### D08BU — Netting UI (Q-17)
+- **Depends:** D08B1 + Q-17. **Files:** new screen per approved spec (likely `web/src/Netting.jsx` + nav), `tests/e2e-real/03-netting.cjs`, handoff.
+- **UI spec:** proposal builder free portions, agreement evidence, approval state, preserved rows read-only; reuse shell/tokens.
+- **E2E (L3-real):** full proposal→agreement→approval→applied via real API/PG; unauthorized controls hidden.
+
+---
+
+## Phase 4 — Receipt multi-obligation
+
+### D05A1 — Multi-obligation share model and matching
+- **Depends:** D01C. **Files:** `server/PaymentMatching.cs`, `server/Authorization.cs`/stores (new `PaymentShares` list/schema bump), `server/Program.cs` (view DTO), tests `MultiObligationTests.cs`, `handoffs/D05A1.md`.
+- **Interfaces/records:** `record ObligationShare(Guid Id, Guid PaymentClaimId, Guid ObligationId, long AmountIrr, string Status)`; `PaymentClaim` optionally links multiple obligations (keep existing single-order path compatible); matching produces shares summing gross for one direct customer's obligations, rejects cross-customer.
+- **State transitions:** claim created with shares; each obligation open balance only updated on posting; over-total goes existing split path; duplicate/incomplete/name/timing guards preserved.
+- **Steps:** persist share records; adapt matching to choose multiple obligations of same customer when approved/necessary per existing selection rules; never reuse `SurplusCase`; validation sum=claim gross; one pair refs.
+- **E2E (L2):** `E2E-D05A1-1` 300M/500M/200M obligations vs 1,000M receipt → 3 shares sum gross; `E2E-D05A1-2` cross-customer rejected; `E2E-D05A1-3` existing single-obligation matching unchanged; `E2E-D05A1-4` duplicate no double consume.
+- **Stop:** obligation ordering/selection rule for multiple obligations not approved → stop and ask; do not invent.
+
+### D05A2 — Multi-obligation posting, recheck and duplicate guards
+- **Depends:** D05A1. **Files:** `server/PaymentPosting.cs`, `PaymentSplits.cs` (preserve), tests, `handoffs/D05A2.md`.
+- **Steps:** post one pair for receipt, apply shares to obligations once; recheck/timing/stop fail-closed; over-total split path; duplicate upload no double consumption; partial receipt applies actual accepted amount; preserve single-order regression.
+- **E2E (L2):** `E2E-D05A2-1` 3-share posting one pair balances once; `E2E-D05A2-2` over-total split; `E2E-D05A2-3` recheck/timing/stop fail-closed; `E2E-D05A2-4` duplicate; `E2E-D05A2-5` S17/S17A/S18 regressions.
+- **Stop:** ambiguous share posting order; no partial fix.
+
+### D05U — Multi-obligation shares UI (Q-17)
+- **Depends:** D05A2 + Q-17. **Files:** review/posting screen components (likely `web/src/ReviewQueue`/`PaymentMatch` components in `main.jsx`), `tests/e2e-real/04-multi-obligation.cjs`, existing UI tests, handoff.
+- **UI spec:** shares table with obligation IDs/amounts/total; total = gross; existing controls preserved.
+- **E2E (L3-real):** browser shows 3 shares from real API/PG; existing UI contracts pass.
+
+---
+
+## Phase 5 — Allocation v2
+
+### D02A — Allocation criteria settings + preview reasons *(blocked-owner Q-07 remainder: numerical limits/thresholds only)*
+- **Depends/gate:** D01C + Q-07 remainder (criteria selection/order and objective approved B-05). **Files:** new `server/AllocationSettings.cs`; `server/Allocations.cs`; `Program.cs`; schema; tests `AllocationCriteriaTests.cs`; `handoffs/D02A.md`.
+- **Interfaces:** `record AllocationCriteriaSettings(long Version, string[] CriteriaOrder, string UpdatedBy, DateTimeOffset UpdatedAt)`; routes `GET /api/allocation/settings`, `POST /api/allocation/settings/preview`, `POST /api/allocation/settings/confirm` (manager/owner + independent approval); `AllocationProposal` DTO gains `CriteriaVersion`, `Reasons`.
+- **State:** settings approved/versioned (manager selects criteria and their order; objective maximize coverage while minimizing payment count within approved criteria — B-05, pp.11–12); proposal preview shows criteria version/reasons/remaining; no manual edit yet.
+- **E2E (L2):** `E2E-D02A-1` settings approved/versioned; `E2E-D02A-2` preview reasons/remaining; `E2E-D02A-3` unauthorized 403; existing allocation tests green.
+- **Stop:** Q-07 numerical limits/thresholds not approved → stop for those fields; do not invent numbers.
+
+### D02B1 — Bipartite planner backend
+- **Depends:** D02A + Q-07 remainder. **Files:** `server/Allocations.cs`, new solver file `server/AllocationPlanner.cs`, tests, `handoffs/D02B1.md`.
+- **Interfaces:** replace greedy `PlanShares`/`Covered` path with solver honoring approved criteria order, capacities, slots, limits, priority/exclusive/stop policies; `POST /api/receive-requests/{id:int}/allocation-proposal` returns plan with per-share reasons; must cover A/B case.
+- **E2E (L2):** `E2E-D02B1-1` two 500M accounts, debtor A both/debtor B first → 1,000M coverage B→first/A→second; `E2E-D02B1-2` capacities/slots/limits respected; `E2E-D02B1-3` policy blocks preserved; `E2E-D02B1-4` PG concurrency one winner.
+- **Stop:** solver behavior conflicts with approved criteria/policy (B-05) or numerical limits (Q-07 remainder) → stop.
+
+### D02B2 — Preview manual edit, stale versions, free-balance re-run
+- **Depends:** D02B1 + Q-07 numerical-limits remainder. **Files:** `server/Allocations.cs`, `Program.cs`, tests, `handoffs/D02B2.md`.
+- **Approved rules (B-05):** preview and manual adjustment allowed; reruns use free balances only and preserve previous instructions (pp.11–12).
+- **Interfaces:** `POST /api/receive-requests/{id:int}/allocation-proposal/edit` (`AllocationEditInput{PlanId, Versions, EditedShares[]}`) validates both capacities/limits/policy version, returns conflicts 409; `POST /api/receive-requests/{id:int}/allocation-proposal` accepts optional `Rerun=true` on free balances; reservation stores edited plan; settings version with run.
+- **E2E (L2):** `E2E-D02B2-1` edit valid shares; `E2E-D02B2-2` over-capacity/stale version 409; `E2E-D02B2-3` rerun after new account uses free balance, preserves prior orders; `E2E-D02B2-4` concurrency; `E2E-D02B2-5` existing S14 tests green.
+- **Stop:** numerical limits/thresholds missing or edit semantics not defined by approved criteria → stop.
+
+### D02BU — Allocation preview/edit UI (Q-17)
+- **Depends:** D02B2 + Q-17. **Files:** allocation UI component(s) in `web/src/`, `tests/e2e-real/05-allocation-preview.cjs`, existing `tests/ui-allocations.cjs`, handoff.
+- **UI spec:** criteria-order panel, plan table with reasons/remaining/version, editable shares, conflict messages, re-run button; preserve existing controls; RTL/dark/mobile.
+- **E2E (L3-real):** browser preview/edit/confirm against real API/PG; conflict display; existing allocation UI tests pass.
+
+---
+
+## Phase 6 — End-of-day operations
+
+### D03A1 — Carry-over selection backend (no deadline change)
+- **Depends/gate:** D01C + plan approval. **Files:** new `server/CarryOver.cs`; schema; `Program.cs`; tests `CarryOverTests.cs`; `handoffs/D03A1.md`.
+- **Interfaces/records:** `record CarryOver(Guid Id, DateOnly FromDay, DateOnly ToDay, CarryOverItem[] Items, string Status /* selected|previewed|applied */, long Version)`; `CarryOverItem(Guid ObligationId, long AmountIrr)`; routes `POST /api/settlement-day/carry-over` (`CarryOverInput{Day, Items, Reason}`), `GET /api/settlement-day/carry-over?day=`.
+- **Rules:** select full/partial obligation not locked by active allocation; totals; idempotent; audit; no financial effect before next-day run; fixed 18:00 cutoff/close behavior unchanged; no OI-02 dependency; account introduction amount remains mandatory (B-12, p.10 fallback leaves obligations/due dates unresolved; obligation-level only).
+- **E2E (L2):** `E2E-D03A1-1` full/partial selection totals; `E2E-D03A1-2` active hold locked/not moved; `E2E-D03A1-3` repeat/restart idempotent; `E2E-D03A1-4` unauthorized; existing S16 tests green.
+- **Stop:** chosen scope requires a different account-introduction base rule (B-12 preserved) → stop; do not change cutoff.
+
+### D03A2 — Next-day allocation run
+- **Depends:** D03A1 + D02B1. **Files:** `server/CarryOver.cs`/`Allocations.cs` integration, `Program.cs`, tests, `handoffs/D03A2.md`.
+- **Interfaces:** `POST /api/settlement-day/carry-over/{id:guid}/preview` (uses planner on remaining allocatable obligations excluding carried parts), `POST .../confirm` (reserve/issue per existing approval; idempotent key `carry:{id}:run`); no company-account deficit/surplus (D03A3 deferred).
+- **E2E (L2):** `E2E-D03A2-1` next-day run excludes carried part; idempotent; `E2E-D03A2-2` no duplicate orders/notices; `E2E-D03A2-3` reservation atomic/concurrency; existing allocation/S16 green.
+- **Stop:** deficit/surplus required by acceptance → stop and defer.
+
+### D03U — Carry-over UI (Q-17)
+- **Depends:** D03A2 + Q-17. **Files:** settlement-day screen component, `tests/e2e-real/06-carry-over.cjs`, existing `ui-settlement-day.cjs`, handoff.
+- **UI spec:** day selector, obligation rows, partial amount input (Persian digits), totals, locked indicator, preview/confirm; fixed cutoff shown unchanged.
+- **E2E (L3-real):** select partial/full, preview/confirm through real API/PG; totals/locks; existing UI tests pass.
+
+### D04A — Reallocation proposal/authorization/in-flight check *(blocked-owner Q-08 remainder: authority + acceptable in-flight evidence)*
+- **Depends/gate:** D03A2 + Q-08 remainder (expiry/link/late-receipt/excess rules approved B-06). **Files:** new `server/Reallocation.cs`; schema; `Program.cs`; tests `ReallocationTests.cs`; `handoffs/D04A.md`.
+- **Interfaces/records:** `record Reallocation(Guid Id, int OriginalOrderId, string Status /* proposed|confirmed|applied|rejected */, long RemainingIrr, string ReplacementPayer, InFlightCheck? Check, long Version)`; `POST /api/orders/{id:int}/reallocation/proposal` (`ReallocationInput{RemainingIrr, ReplacementPayer, Reason, InFlightCheck}`), `GET /api/orders/{id:int}/reallocation`.
+- **Rules (B-06 approved):** deadline expiry never automatically cancels an instruction or releases reservations; unpaid remainder only; authorized decision and in-flight payment check required (role and acceptable evidence per Q-08 remainder); original/replacement instructions linked; late receipts and excess collection go to review (p.14); reason/audit; 409 on stale/version/in-flight missing.
+- **E2E (L2):** `E2E-D04A-1` proposal requires in-flight confirmation/authorized role; `E2E-D04A-2` remaining computation excludes paid; `E2E-D04A-3` 800/300/500 scenario setup; `E2E-D04A-4` expiry alone no release; unauthorized/stale 409/403.
+- **Stop:** Q-08 authority/evidence remainder blank → stop.
+
+### D04B — Reallocation execution, links, over-collection, concurrency
+- **Depends:** D04A + Q-08 remainder. **Files:** `server/Reallocation.cs`, `Allocations.cs`/`PaymentPosting.cs` guards, `Program.cs`, tests, `handoffs/D04B.md`.
+- **Interfaces:** `POST /api/orders/{id:int}/reallocation/confirm` (sensitive approval per Q-08) creates replacement order/link with idempotent key; late/post-reallocation receipt held; over-collection detection record `OverCollectionCase`; concurrent reallocation one winner.
+- **E2E (L2):** `E2E-D04B-1` full 800/300/500 both pay → extra 500 flagged independent exception, original+replacement linked; `E2E-D04B-2` late receipt after replacement held; `E2E-D04B-3` concurrent one winner; `E2E-D04B-4` existing full-cancel flows green.
+- **Stop:** over-collection disposition not approved → flag only, do not auto-post.
+
+### D04U — Reallocation UI (Q-17)
+- **Depends:** D04B + Q-17. **Files:** new/extended screen, `tests/e2e-real/07-reallocation.cjs`, handoff.
+- **UI spec:** original/replacement link, remainder, in-flight evidence field/confirmation, over-collection alert; roles per Q-08.
+- **E2E (L3-real):** proposal→confirm via real API/PG; link/alert visible; unauthorized hidden.
+
+---
+
+## Phase 7 — Collection & surplus
+
+### D06A1 — Collection confirmation backend *(blocked-owner Q-09 remainder: evidence, responsible role, objection period)*
+- **Depends/gate:** D01C + D05A2 + Q-09 remainder (independence/no double effect/PAYA-SATNA approved B-07/C-08). **Files:** new `server/Collection.cs`; schema; `Program.cs`; tests `CollectionTests.cs`; `handoffs/D06A1.md`.
+- **Interfaces/records:** `record CollectionRecord(Guid PaymentId, string Status /* unknown|confirmed|objected|reported_unpaid|corrected */, string? Evidence, long Actor, DateTimeOffset At, long Version)`; `POST /api/payments/{paymentId:guid}/collection`, `GET /api/payments/{paymentId:guid}/collection`; keep existing non-payment report/correction pair untouched.
+- **Rules (B-07/C-08 approved):** readability, acceptance/posting and bank collection are independent; collection confirmation must not apply the financial effect again (p.16); pending PAYA/SATNA treatment preserved; evidence, responsible role and objection/non-collection period per Q-09 remainder; append-only/audit; unauthorized 403.
+- **E2E (L2):** `E2E-D06A1-1` confirm/object flow per Q-09; `E2E-D06A1-2` independent of posting; `E2E-D06A1-3` existing S18B/S22 non-payment/correction unchanged; `E2E-D06A1-4` unauthorized.
+- **Stop:** Q-09 evidence/role/objection-period remainder blank → stop.
+
+### D06AU — Collection UI (Q-17)
+- **Depends:** D06A1 + Q-17. **Files:** screen per spec, real-browser E2E, handoff.
+- **UI spec:** collection status/evidence form, role-aware controls, audit/history.
+- **E2E (L3-real):** confirm/object via real API/PG; existing payment screens pass.
+
+### D06B1 — Surplus disposition backend *(blocked-owner Q-10 remainder: disposition options + decision authority)*
+- **Depends/gate:** D01C + D05A2 + Q-10 remainder (partial/no-auto-offset approved B-08). **Files:** `server/PaymentSplits.cs`, new disposition records/schema, `Program.cs`, tests, `handoffs/D06B1.md`.
+- **Interfaces:** `POST /api/payment-splits/{paymentId:guid}/disposition/preview`, `POST .../disposition/confirm`; options per owner answer (assign to another obligation of same customer, transfer, return) with approval/evidence/final reference; `SurplusCase` remains record-only until disposition.
+- **Rules (B-08 approved):** partial payments reduce balance by accepted amount; overpayments require independent authorized disposition; never auto-settle/auto-net surplus against shortage (p.17); approved options and decision authority per Q-10 remainder; audit; history preserved.
+- **E2E (L2):** `E2E-D06B1-1` each approved disposition path with audit/final ref; `E2E-D06B1-2` unauthorized rejected; `E2E-D06B1-3` existing split tests green; no auto-net.
+- **Stop:** Q-10 options/authority remainder blank → stop.
+
+### D06BU — Surplus disposition UI (Q-17)
+- **Depends:** D06B1 + Q-17. **Files:** split/disposition screen, real-browser E2E, handoff.
+- **UI spec:** surplus amount, approved option selection, target obligation, evidence/reason, confirm approval status.
+- **E2E (L3-real):** disposition flow via real API/PG; existing split UI tests pass.
+
+---
+
+## Phase 8 — Masking & authority
+
+### D07A — Receipt masking copy backend *(blocked-owner Q-11 remainder: precise redaction policy; existing controls continue per B-09)*
+- **Depends/gate:** Q-11 remainder (original preservation/no debtor identity/6-field summary/existing controls approved B-09; C-01 keep current). **Files:** new `server/SummaryMasking.cs`, `server/SettlementSummary.cs`/attachment rendering, `Program.cs`, settings schema, tests `SummaryMaskingTests.cs`, `handoffs/D07A.md`.
+- **Interfaces (B-09 approved baseline):** original receipts preserved; no debtor identity or internal information disclosed; six-field summary preserved; existing confidentiality controls remain until precise redaction policy is approved. `SummaryMaskingSettings(Mode = owner-selected)` in private settings; `GET/PUT /api/settings/summary-masking` owner-only + approval; render masked sendable copy per policy; original bytes unchanged; recipient messages never include original media/debtor identity/account details; **do not add cumulative/remaining (C-01)**.
+- **E2E (L2):** `E2E-D07A-1` masked copy conforms to Q-11 policy; `E2E-D07A-2` original bytes/hash unchanged; `E2E-D07A-3` 6-field allowlist regression S19/AC22 green; unauthorized 403.
+- **Stop:** Q-11 precise redaction policy blank or owner requests cumulative/remaining without reversing C-01 → stop.
+
+### D07U — Masking settings/preview UI (Q-17)
+- **Depends:** D07A + Q-17. **Files:** settings screen/preview, real-browser E2E, handoff.
+- **UI spec:** policy selector, preview masked copy, original-untouched indicator, owner-only.
+- **E2E (L3-real):** change policy, preview, verify recipient payload; existing UI tests pass.
+
+### D09A — Authority ceilings & second approval backend *(blocked-owner Q-14 remainder: actual staff roles + numerical ceilings; sample table NOT approved)*
+- **Depends/gate:** Q-14 remainder (queue/exclusive/return/release/audit defined B-11). **Files:** new `server/Authority.cs`, `SensitiveApproval.cs`/`ManagerPolicies.cs` integration, `Program.cs`, tests `AuthorityTests.cs`, `handoffs/D09A.md`.
+- **Interfaces/records:** `record AuthorityRule(StaffRole Role, string Operation, long? MinIrr, long? MaxIrr, bool SecondApproval)`; `GET /api/authority/rules`, `POST /api/authority/rules/preview|confirm` (owner/manager, independent approval); enforcement hook for receipt/trade/split/reallocation/posting/sensitive actions per owner table. No invented tiers/numbers.
+- **E2E (L2):** `E2E-D09A-1` above-ceiling escalates/requires second approver via real private-approval flow; `E2E-D09A-2` below ceiling unchanged; `E2E-D09A-3` unauthorized 403; existing authority tests green.
+- **Stop:** actual staff roles or numerical ceilings (Q-14 remainder) blank/ambiguous → stop; the discovery sample table is NOT approved; never invent numbers.
+
+### D09B — Queue long-stop warning/escalation backend *(blocked-owner Q-14 remainder: warning duration)*
+- **Depends/gate:** Q-14 remainder (warning duration; actual staff roles; shared queue/exclusive handling/return/release/audit defined B-11; independent of D09A). **Files:** `server/ReviewQueue.cs`, settings, `Program.cs` if read route, tests `ReviewQueueTests.cs`, `handoffs/D09B.md`.
+- **Interfaces:** `QueueLongStopSettings(int? WarningMinutes, long? EscalateTo?)` validated; evaluation on claimed cases; writes warning/escalation audit/notification using existing roles/notifications.
+- **E2E (L2):** `E2E-D09B-1` claimed case past threshold → configured warning/escalation + audit; `E2E-D09B-2` return/release lets another claim; existing review tests green.
+- **Stop:** warning duration (Q-14 remainder) blank → stop.
+
+### D09U — Authority/queue UI (Q-17)
+- **Depends:** D09A + D09B + Q-17. **Files:** settings/queue screens, real-browser E2E, handoff.
+- **UI spec:** authority table (approved values only), second-approval flag, queue threshold/escalation selector, audit display.
+- **E2E (L3-real):** configure rules/threshold via UI against real API/PG; queue warning visible; existing UI tests pass.
+
+---
+
+## Phase 9 — Cross-workstream acceptance (real browser→API→PG)
+
+Each card runs against `E01` harness, uses no `/api/**` interception, and asserts API/DB state. Cards are test-only; any product defect stops the card and opens a follow-up task.
+
+### E02 — XE2E-01 trade→obligation→credit→settlement
+- **Depends:** D01C, D08A2, D05A2, D08AU (and UI cards in journey). **Files:** `tests/e2e-real/10-cross-trade-credit-settlement.cjs`, report fixture, `handoffs/E02.md`.
+- **Scenario:** register trade (operator UI)→second staff approves via real private approval→valuation/obligation→credit dossier shows ceiling/consumption→receipt matched/posted→balance reduces; assert draft zero obligation, self-approval rejected, one Kimia pair, Persian dates/RTL/no console errors.
+- **Stop:** missing prerequisite UI approval or feature; defect found → record, do not patch product here.
+
+### E03 — XE2E-02 over-ceiling customer repayment
+- **Depends:** D08A2. **Files:** `tests/e2e-real/11-cross-over-ceiling-repayment.cjs`, handoff.
+- **Scenario:** seed/consume above ceiling; real UI/API posts repayment/receipt; assert debt-reducing succeeds and consumption reduces; assert new debt-increasing action blocked/review per B-02; no false block of repayment.
+- **Stop:** classification missing → blocked.
+
+### E04 — XE2E-03 allocation v2→carry-over→reallocation
+- **Depends:** D02B2, D03A2, D04B + UIs. **Files:** `tests/e2e-real/12-cross-allocation-carry-reallocation.cjs`, handoff.
+- **Scenario:** A/B coverage preview/edit/confirm→partial carry-over→next-day run→reallocate unpaid remainder with in-flight check→both pay, over-collection flagged; assert links/history/no auto-release.
+- **Stop:** any prerequisite blocked (Q-07/Q-08 remainders).
+
+### E05 — XE2E-04 receipt→multi-obligation→collection→surplus/masking
+- **Depends:** D05A2, D06A1, D06B1, D07A + UIs. **Files:** `tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs`, handoff.
+- **Scenario:** 3-obligation shares→collection→surplus disposition→recipient message masked/allowlist; assert one pair, shares sum gross, original unchanged, no cumulative/remaining (unless C-01 reversed).
+- **Stop:** any Q-09/Q-10/Q-11 remainder blank.
+
+### E06 — XE2E-05 authority/second approval/queue + S26 release regression
+- **Depends:** D09A, D09B, D09U. **Files:** `tests/e2e-real/14-cross-authority-queue-release.cjs`, handoff.
+- **Scenario:** above-ceiling action triggers real second-approval; queue long-stop warning/escalation; S26 release stop/resume/rollback still works through real UI/API; assert no production/real Kimia.
+- **Stop:** Q-14 remainder (actual staff roles/ceilings/warning duration) unanswered.
+
+---
+
+## Phase 10 — External
+
+### D10 — Ganjineh adapters, identity merge, onboarding migration *(blocked-external)*
+- **Gate:** authorized Ganjineh contract/sandbox + Q-15 remainder (permissions/member-management details). Ganjineh users/calendar are target architecture and current local implementation stays until authorized integration (B-13); migration scope is deferred until integration/reconciliation requirements are confirmed (B-14). **Files:** new `server/Ganjineh/` adapters/interfaces, `Customers.cs`, migration tooling, synthetic adapter tests, handoff.
+- **Interfaces:** `IStaffDirectory`, `ICalendar`, `IMembershipDirectory`, `OnboardingImport` dry-run/reconcile; no real integration without contract.
+- **E2E (L2 synthetic adapter):** mapped role permissions; calendar controls close/holiday without guessing; bazaar→Ganjineh link keeps one dossier/no duplicate balance/credit; import dry-run counts/hashes refuses partial/mismatch. **Real Ganjineh remains blocked.**
+
+---
+
+## Deferred cards (no implementation)
+`D03A3` company-account deficit/surplus (OI-17); `D03B` configurable deadline/calendar (C-03 keep current); `D06C` reversal-as-new-debt (C-02 keep current); `D07C` summary cumulative/remaining (C-01 keep current); `D08C` creditworthiness score (B-16 governance approved; formula/weights/min sample deferred); `D12` productization; `D13` auto-accept; `D14` NFR; `S26B` release-flags table/scoped activation/UI. Each is blocked until its listed owner/external condition is recorded.

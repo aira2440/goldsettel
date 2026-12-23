@@ -16,6 +16,25 @@ The selector and `progress.json` cover the mock-only MVP. Real Kimia integration
 
 The owner requested final acceptance without load testing. S25 retains AC01–AC25, functional concurrency, the Tehran cutoff boundary, outage and replay, security and financial safety, and applicable regressions. Load, stress, throughput, peak-volume and performance benchmarks are deferred and unverified. P01 and S26 remain separate gates.
 
+## Review-informed post-MVP workstream (2026-12-23, planning only until owner approval)
+
+The MVP `progress.json` is complete (32/32) and remains frozen as historical evidence; `node scripts/next.mjs` prints completion. Do not add MVP cards or modify completed handoffs, `tasks/Acceptance.csv` history, `docs/review/mockup-b/progress.json`, or `docs/review/discovery-v0.9/progress.json` history.
+
+The authoritative plan, task breakdown, decision list, tracker and kickoff prompt for the next implementation sessions are:
+
+- `docs/review/2026-12-23-consolidated-development-replan.md` (revision 3.1, binding scope/order/mapping; owner clarification pass B-01…B-19 applied)
+- `docs/review/2026-12-23-task-breakdown.md` (one card per Sonnet session)
+- `docs/review/2026-12-23-decision-list.md` (documented rules, approved decisions, proposals, genuinely open owner gates, deferred items)
+- `docs/review/2026-12-23-task-tracker.json` (authoritative tracker with per-task gate evidence)
+- `docs/review/2026-12-23-kickoff-prompt.md` (copy-ready fresh-session prompt)
+
+Rules for this workstream:
+1. Select exactly one task from the tracker in the plan's authoritative execution order. A task is `ready` only when `dependsOn` are `done`, its owner/UI gate is recorded in the decision list/OWNER-DECISIONS, and the plan is approved. Never start a blocked/deferred task.
+2. Per-task gates are recorded inside that task's tracker entry (`G0` owner/UI gate, `G1` build, `G2` L2 real host/API+PostgreSQL E2E, `G3` real browser→API→PostgreSQL E2E where the journey/screen is changed, `G4` regression, `G5` graphify fresh+`--check`, `G6` synthetic/mock safety, `G7` handoff + commit + push with verified remote SHA). Shared gate evidence from another task must never be reused.
+3. Real browser→API→PostgreSQL automated E2E is required for critical user journeys and every changed screen. Fixture-intercepted UI tests (`tests/e2e/01…13-*.cjs`) are supplementary UI-contract evidence only, never backend E2E acceptance. Unit tests are supporting only.
+4. The 18:00 Tehran cutoff remains unchanged (C-03 keep current). Real Kimia integration remains P01 and blocked. All mock-only safety rules above continue to apply. Preserve verified MVP/S26/UX-B1..B6/UI-DATE-FA/D11 work.
+5. Commit and push each completed task to `origin/main` and verify the remote SHA (same rule as step 6 above). Documentation-only tasks do not require graphify regeneration.
+
 ## Graphify for every coding session
 Before editing code, run `python scripts/code_graph.py` from the repository root.
 Use the report and symbol queries in [.codex/skills/graphify/SKILL.md](.codex/skills/graphify/SKILL.md)

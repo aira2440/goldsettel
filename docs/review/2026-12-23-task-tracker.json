@@ -1,0 +1,2705 @@
+{
+  "schema": "goldsettle-review-tracker-v3",
+  "plan": "docs/review/2026-12-23-consolidated-development-replan.md",
+  "breakdown": "docs/review/2026-12-23-task-breakdown.md",
+  "decisionList": "docs/review/2026-12-23-decision-list.md",
+  "kickoff": "docs/review/2026-12-23-kickoff-prompt.md",
+  "created": "2026-12-23",
+  "planApproved": false,
+  "current": null,
+  "mvpTrackerFrozen": true,
+  "historicalTrackersNotForSelection": [
+    "progress.json",
+    "docs/review/mockup-b/progress.json",
+    "docs/review/discovery-v0.9/progress.json"
+  ],
+  "evidenceLevels": {
+    "L2": "real host/API + disposable PG + mock Kimia/fake Telegram/TestClock",
+    "L3": "real browser -> real compiled panel -> real API host -> disposable PG; no /api/** interception",
+    "L1-supplementary": "fixture-intercepted UI contract tests",
+    "unit": "supporting only"
+  },
+  "gateDefinitions": {
+    "G0": "owner/UI gate recorded (quote + date, or n/a)",
+    "G1": "server build clean (web build when web changed)",
+    "G2": "L2 automated E2E real host/API + disposable PG + mocks",
+    "G3": "real browser-to-API-to-PostgreSQL E2E (changed screens/critical journeys)",
+    "G4": "regression full backend suite + affected UI scripts",
+    "G5": "graphify fresh + --check OK",
+    "G6": "synthetic/mock safety: no secrets/private data/production writes/non-loopback",
+    "G7": "handoff + tracker + commit + push + verified remote SHA"
+  },
+  "order": [
+    "T00",
+    "T01",
+    "Q01",
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "U01",
+    "U02",
+    "U03",
+    "E01",
+    "D01A",
+    "D01B",
+    "D01C",
+    "D01D",
+    "D05A1",
+    "D05A2",
+    "D05U",
+    "D08A1",
+    "D08A2",
+    "D08AU",
+    "D08B1",
+    "D08BU",
+    "D02A",
+    "D02B1",
+    "D02B2",
+    "D02BU",
+    "D03A1",
+    "D03A2",
+    "D03U",
+    "D04A",
+    "D04B",
+    "D04U",
+    "D06A1",
+    "D06AU",
+    "D06B1",
+    "D06BU",
+    "D07A",
+    "D07U",
+    "D09A",
+    "D09B",
+    "D09U",
+    "D10",
+    "E02",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "D03A3",
+    "D03B",
+    "D06C",
+    "D07C",
+    "D08C",
+    "D12",
+    "D13",
+    "D14",
+    "S26B"
+  ],
+  "tasks": [
+    {
+      "id": "T00",
+      "title": "Record existing + approved decisions; activate tracker",
+      "dependsOn": [],
+      "ownerGate": "Q-00 plan approval; record already-approved decisions in ledger (Q-01 is a recording action, not a new policy question)",
+      "status": "awaiting-plan-approval",
+      "handoff": "handoffs/T00.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "T01",
+      "title": "Doc/README/stale-prompt reconciliation",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/T01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "Q01",
+      "title": "Requirement/evidence traceability register",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/Q01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "F01",
+      "title": "F-03: read-only GET / RecoveryHeld",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "Q-02 approve batch B",
+      "status": "blocked-owner",
+      "handoff": "handoffs/F01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "F02",
+      "title": "F-04: contiguous ID validation",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "Q-02",
+      "status": "blocked-owner",
+      "handoff": "handoffs/F02.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "F03",
+      "title": "F-05: Telegram unauthorized-write throttle",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "Q-02 approve batch C",
+      "status": "blocked-owner",
+      "handoff": "handoffs/F03.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "F04",
+      "title": "F-06: constant-time owner code",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "Q-02",
+      "status": "blocked-owner",
+      "handoff": "handoffs/F04.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "F05",
+      "title": "F-07: injected clock in AddOfflineSample",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "Q-02",
+      "status": "blocked-owner",
+      "handoff": "handoffs/F05.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "U01",
+      "title": "CustomerApp labels successful/corrected",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "plan approval",
+      "status": "awaiting-plan-approval",
+      "handoff": "handoffs/U01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "U02",
+      "title": "CustomerApp min/max Persian digits",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "plan approval",
+      "status": "awaiting-plan-approval",
+      "handoff": "handoffs/U02.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "U03",
+      "title": "Persistent manager-policy confirmation",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "plan approval",
+      "status": "awaiting-plan-approval",
+      "handoff": "handoffs/U03.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "E01",
+      "title": "Real browser-API-PG E2E harness + baseline journey",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "plan approval",
+      "status": "awaiting-plan-approval",
+      "handoff": "handoffs/E01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D01A",
+      "title": "Trade registration/approval (no obligation/posting)",
+      "dependsOn": [
+        "T00"
+      ],
+      "ownerGate": "plan approval",
+      "status": "awaiting-plan-approval",
+      "handoff": "handoffs/D01A.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D01B",
+      "title": "Moznea valuation",
+      "dependsOn": [
+        "D01A"
+      ],
+      "ownerGate": "Q-04 remainder: exact half-centigram rounding rule only (coefficient 4.331802/precision/identity approved B-03)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D01B.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D01C",
+      "title": "Obligation creation + mock-Kimia trade posting",
+      "dependsOn": [
+        "D01A",
+        "D01B"
+      ],
+      "ownerGate": "plan approval; Q-04 rounding rule recorded (via D01B)",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/D01C.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D01D",
+      "title": "Post-approval trade edit/cancel",
+      "dependsOn": [
+        "D01C"
+      ],
+      "ownerGate": "Q-05 remainder: post-approval/posting amendment and cancellation authority only (draft edit/reject approved B-04)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D01D.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D05A1",
+      "title": "Multi-obligation receipt share model/matching",
+      "dependsOn": [
+        "D01C"
+      ],
+      "ownerGate": "plan approval",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/D05A1.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D05A2",
+      "title": "Multi-obligation posting/recheck/duplicate guards",
+      "dependsOn": [
+        "D05A1"
+      ],
+      "ownerGate": "plan approval",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/D05A2.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D05U",
+      "title": "Multi-obligation shares UI",
+      "dependsOn": [
+        "D05A2"
+      ],
+      "ownerGate": "Q-17 UI approval",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D05U.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D08A1",
+      "title": "Credit ceiling config + consumption ledger API",
+      "dependsOn": [
+        "D01C"
+      ],
+      "ownerGate": "Q-03 remainder / OI-14: final reconciliation authority when systems disagree (Kimia documented reference B-01; no internal ledger assumed authoritative)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D08A1.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D08A2",
+      "title": "Credit enforcement (increase vs reduce)",
+      "dependsOn": [
+        "D08A1"
+      ],
+      "ownerGate": "classification approved B-02 (2026-12-23); blocked only on D08A1",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/D08A2.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D08AU",
+      "title": "Credit dossier UI",
+      "dependsOn": [
+        "D08A2"
+      ],
+      "ownerGate": "Q-17 UI approval",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D08AU.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D08B1",
+      "title": "Manual free-portion netting backend",
+      "dependsOn": [
+        "D01C",
+        "D08A1"
+      ],
+      "ownerGate": "Q-12 remainder: agreement-evidence format only (other netting rules approved B-10/OI-16)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D08B1.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D08BU",
+      "title": "Netting UI",
+      "dependsOn": [
+        "D08B1"
+      ],
+      "ownerGate": "Q-17 UI approval",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D08BU.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D02A",
+      "title": "Allocation criteria settings + preview reasons",
+      "dependsOn": [
+        "D01C"
+      ],
+      "ownerGate": "Q-07 remainder: unresolved numerical limits and thresholds only (criteria model approved B-05)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D02A.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D02B1",
+      "title": "Bipartite planner backend",
+      "dependsOn": [
+        "D02A"
+      ],
+      "ownerGate": "Q-07 remainder",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D02B1.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D02B2",
+      "title": "Manual preview edit + stale versions + free-balance re-run",
+      "dependsOn": [
+        "D02B1"
+      ],
+      "ownerGate": "Q-07 remainder",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D02B2.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D02BU",
+      "title": "Allocation preview/edit UI",
+      "dependsOn": [
+        "D02B2"
+      ],
+      "ownerGate": "Q-17 UI approval",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D02BU.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D03A1",
+      "title": "Carry-over selection backend (no deadline change)",
+      "dependsOn": [
+        "D01C"
+      ],
+      "ownerGate": "plan approval",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/D03A1.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D03A2",
+      "title": "Next-day allocation run",
+      "dependsOn": [
+        "D03A1",
+        "D02B1"
+      ],
+      "ownerGate": "plan approval",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/D03A2.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D03U",
+      "title": "Carry-over UI",
+      "dependsOn": [
+        "D03A2"
+      ],
+      "ownerGate": "Q-17 UI approval",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D03U.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D04A",
+      "title": "Reallocation proposal/auth/in-flight check",
+      "dependsOn": [
+        "D03A2"
+      ],
+      "ownerGate": "Q-08 remainder: authority and acceptable in-flight evidence only (expiry/link/review rules approved B-06)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D04A.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D04B",
+      "title": "Reallocation execution/link/over-collection/concurrency",
+      "dependsOn": [
+        "D04A"
+      ],
+      "ownerGate": "Q-08 remainder",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D04B.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D04U",
+      "title": "Reallocation UI",
+      "dependsOn": [
+        "D04B"
+      ],
+      "ownerGate": "Q-17 UI approval; Q-08 remainder",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D04U.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D06A1",
+      "title": "Positive collection confirmation backend",
+      "dependsOn": [
+        "D01C",
+        "D05A2"
+      ],
+      "ownerGate": "Q-09 remainder: evidence, responsible role and objection period only (independence/no double effect/PAYA-SATNA approved B-07/C-08)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D06A1.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D06AU",
+      "title": "Collection UI",
+      "dependsOn": [
+        "D06A1"
+      ],
+      "ownerGate": "Q-17 UI approval",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D06AU.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D06B1",
+      "title": "Surplus disposition backend",
+      "dependsOn": [
+        "D01C",
+        "D05A2"
+      ],
+      "ownerGate": "Q-10 remainder: approved disposition options and decision authority only (partial/no auto-offset approved B-08)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D06B1.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D06BU",
+      "title": "Surplus disposition UI",
+      "dependsOn": [
+        "D06B1"
+      ],
+      "ownerGate": "Q-17 UI approval",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D06BU.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D07A",
+      "title": "Receipt masking copy backend",
+      "dependsOn": [],
+      "ownerGate": "Q-11 remainder: precise redaction policy only (existing confidentiality controls continue; B-09)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D07A.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D07U",
+      "title": "Masking policy UI",
+      "dependsOn": [
+        "D07A"
+      ],
+      "ownerGate": "Q-17 UI approval",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D07U.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D09A",
+      "title": "Authority ceilings + second approval backend",
+      "dependsOn": [],
+      "ownerGate": "Q-14 remainder: actual staff roles + numerical authority ceilings (sample table NOT approved; queue rules defined B-11)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D09A.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D09B",
+      "title": "Queue long-stop backend",
+      "dependsOn": [],
+      "ownerGate": "Q-14 remainder: warning duration (actual staff roles; B-11)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D09B.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D09U",
+      "title": "Authority/queue UI",
+      "dependsOn": [
+        "D09A",
+        "D09B"
+      ],
+      "ownerGate": "Q-17 UI approval; Q-14 remainder",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D09U.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D10",
+      "title": "Ganjineh adapters/identity/migration",
+      "dependsOn": [
+        "D01C"
+      ],
+      "ownerGate": "Q-15 remainder: permissions/member-management details + authorized external contract; migration deferred B-14",
+      "status": "blocked-external",
+      "handoff": "handoffs/D10.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "E02",
+      "title": "XE2E trade->obligation->credit->settlement",
+      "dependsOn": [
+        "D01C",
+        "D08A2",
+        "D05A2"
+      ],
+      "ownerGate": "plan approval",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/E02.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "E03",
+      "title": "XE2E over-ceiling customer repayment",
+      "dependsOn": [
+        "D08A2"
+      ],
+      "ownerGate": "plan approval",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/E03.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "E04",
+      "title": "XE2E allocation v2->carry-over->reallocation",
+      "dependsOn": [
+        "D02B2",
+        "D03A2",
+        "D04B"
+      ],
+      "ownerGate": "Q-07/Q-08 remainders",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/E04.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "E05",
+      "title": "XE2E receipt->multi-obligation->collection->surplus/masking",
+      "dependsOn": [
+        "D05A2",
+        "D06A1",
+        "D06B1",
+        "D07A"
+      ],
+      "ownerGate": "Q-09/Q-10/Q-11 remainders",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/E05.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "E06",
+      "title": "XE2E authority/queue/release regression",
+      "dependsOn": [
+        "D09A",
+        "D09B"
+      ],
+      "ownerGate": "Q-14 remainder",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/E06.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D03A3",
+      "title": "Company-account deficit/surplus",
+      "dependsOn": [],
+      "ownerGate": "OI-17/company contract",
+      "status": "deferred",
+      "handoff": "handoffs/D03A3.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D03B",
+      "title": "Configurable deadline/reminders/Ganjineh calendar",
+      "dependsOn": [],
+      "ownerGate": "owner reverses C-03 + OI-01",
+      "status": "deferred",
+      "handoff": "handoffs/D03B.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D06C",
+      "title": "Reversal-as-new-debt",
+      "dependsOn": [],
+      "ownerGate": "owner reverses C-02 + P01/OI-17",
+      "status": "deferred",
+      "handoff": "handoffs/D06C.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D07C",
+      "title": "Creditor summary cumulative/remaining",
+      "dependsOn": [],
+      "ownerGate": "owner reverses C-01",
+      "status": "deferred",
+      "handoff": "handoffs/D07C.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D08C",
+      "title": "Creditworthiness score",
+      "dependsOn": [],
+      "ownerGate": "deferred: formula/weights/sample (B-16); governance approved; not on critical path",
+      "status": "deferred",
+      "handoff": "handoffs/D08C.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D12",
+      "title": "Productization separation",
+      "dependsOn": [
+        "D10"
+      ],
+      "ownerGate": "deferred: post-pilot; D10 external contract",
+      "status": "deferred",
+      "handoff": "handoffs/D12.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D13",
+      "title": "Auto-accept receipt policy",
+      "dependsOn": [
+        "D05A2",
+        "D02B2"
+      ],
+      "ownerGate": "deferred: auto-accept; B-05 criteria model approved; Q-07 numerical limits remainder",
+      "status": "deferred",
+      "handoff": "handoffs/D13.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D14",
+      "title": "NFR capacity validation",
+      "dependsOn": [],
+      "ownerGate": "C-11 waiver",
+      "status": "deferred",
+      "handoff": "handoffs/D14.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "S26B",
+      "title": "S26 follow-ups: release flags table, scoped activation, UI",
+      "dependsOn": [],
+      "ownerGate": "backlog",
+      "status": "deferred",
+      "handoff": "handoffs/S26B.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    }
+  ],
+  "updated": "2026-12-23",
+  "revision": "3.1",
+  "clarificationPass": {
+    "ref": "B-01..B-19",
+    "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
+    "decisionList": "docs/review/2026-12-23-decision-list.md",
+    "summary": "Answered questions removed (Q-06, Q-13, Q-16 deferred, Q-18 deferred, Q-19, Q-20); remaining questions narrowed; deferred decisions kept out of critical path; no implementation started."
+  }
+}
