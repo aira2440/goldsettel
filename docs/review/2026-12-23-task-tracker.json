@@ -192,43 +192,47 @@
         "T00"
       ],
       "ownerGate": "",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/Q01.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No owner/UI gate for Q01; dependsOn T00 is done; planApproved true (Q-00 owner approval 2026-12-23)."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only task; no server/web source changed; no build required."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only; no code/tests/E2E added or changed."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only; no screen changed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Docs-only; checks passed: register covers BR-01..24, OI-01..27, C-01..12, RV-01..13 (BR/OI/C/RV missing []) with 92 well-formed rows and every row dispositioned; all cited test methods exist in test sources; tracker JSON valid; node scripts/next.mjs still 32/32; no source/test diff."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Documentation-only edits do not require graphify regeneration (AGENTS.md); no source/test change to index."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Docs-only; no secrets/private data/production writes; diff limited to docs/review/2026-12-23-requirements-traceability.md, tests/README.md (docs pointer), tracker and handoffs/Q01.md; L1/L2/L3 labels preserved (no fixture UI claimed as backend E2E); P01 real Kimia remains blocked."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pending",
+          "evidence": "Handoff handoffs/Q01.md written; commit and push to origin/main to be completed in this session."
         }
-      }
+      },
+      "started": "2026-12-23",
+      "startingSha": "000ca7fe48dc34850884b1d00e1598ba53f7add1",
+      "completed": "2026-12-23",
+      "evidence": "handoffs/Q01.md"
     },
     {
       "id": "F01",

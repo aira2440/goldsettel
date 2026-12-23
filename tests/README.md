@@ -98,7 +98,7 @@ Generate the report even after an unsuccessful test run when the TRX is availabl
 - **Unit:** supporting evidence only; never the sole acceptance for a card.
 - **External:** real Kimia remains P01 blocked; nothing here counts as external acceptance.
 
-Authoritative plan/tracker/kickoff after 2026-12-23: `docs/review/2026-12-23-consolidated-development-replan.md`, `docs/review/2026-12-23-task-tracker.json`, `docs/review/2026-12-23-kickoff-prompt.md`. `tests/e2e/01..13-*.cjs` remain L1 supplementary only.
+Authoritative plan/tracker/kickoff after 2026-12-23: `docs/review/2026-12-23-consolidated-development-replan.md`, `docs/review/2026-12-23-task-tracker.json`, `docs/review/2026-12-23-kickoff-prompt.md`. `tests/e2e/01..13-*.cjs` remain L1 supplementary only. Requirement/evidence traceability (per requirement, existing test name and evidence class): `docs/review/2026-12-23-requirements-traceability.md` (Q01, 2026-12-23).
 
 ## E2E (Mockup B)
 
