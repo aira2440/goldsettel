@@ -568,41 +568,44 @@
         "E01"
       ],
       "ownerGate": "plan approval",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/U02.md",
       "commitSha": null,
+      "started": "2026-12-24",
+      "startingSha": "6da0547170182b7bb5035cf901b7267cb4fe4d80",
+      "completed": "2026-12-24",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = plan approval. dependsOn T00 and E01 are done; planApproved true (Q-00 owner approval 2026-12-23, docs/review/discovery-v0.9/OWNER-DECISIONS.md section C: \"I approve Q-00 for development replan revision 3.1.\"). Card normalizes Persian/Arabic-Indic digits for the existing CustomerApp receive-request minimum/maximum inputs on the existing screen; no new screen/control/policy/auth change, so no new Q-17 owner gate. No policy invented; P01 real Kimia remains blocked. Owner Q-02 approval (2026-12-24) recorded separately; F01–F05 not started in this session."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). cd web && npm run build -> exit 0 (dist/assets/index-D-zEtzUH.js 376.00 kB)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "UI payload-normalization only in web/src/CustomerApp.jsx (existing screen/form); no server/API/schema/domain logic, validation or auth change. The real host/API + disposable PostgreSQL contract for the changed screen is executed in G3 (E2E-U02-1 real browser->API->PG, stronger than L2) and the full backend suite in G4."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L3-real E2E-U02-1: GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/21-customer-app-digits.cjs -> 21-customer-app-digits: 7/7 passed (real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL gs-u02-pg postgres:16-alpine 127.0.0.1:55452, zero /api/** interception; report JSON temp only). Steps: static-zero-api-interception (0 hits); start-real-panel-against-disposable-postgresql (store.postgres marker, owner /api/state 200 role owner, app /api/customer-app/me 200 simulated customer 12, baseline 0 requests); customer-app-login-real-api (RTL login with fixture app token, headings تعهدات من + درخواست دریافت, real GET /api/customer-app/me 200 Bearer); persian-arabic-digits-normalized-in-payload-and-stored (minimum entered ۱۲۳, maximum entered ١٢٣ -> real POST payload minimum \"123\", maximum \"123\" strings, count 2, due \"2026-01-15\", amount \"1000\", unit \"irr\", split true; owner /api/state stored limits {split:true, minimumIrr:\"123\", maximumIrr:\"123\", count:2, method:\"کارت به کارت\"}, fieldInputs.minimum.raw \"123\", fieldInputs.maximum.raw \"123\"; app home reads draft request id 1 amountIrr 1000); non-digits-rejected-with-api-contract-unchanged (minimum \"12a\" sent unchanged, real API 400 with error مبلغ صحیح و واحد صریح لازم است., UI shows error, stored/app request count unchanged); real-loopback-api-zero-interception (4 calls GET /api/customer-app/me 200, POST /api/customer-app/requests 200, POST /api/customer-app/requests 400; all loopback, 0 interception, clean after excluding the one explicitly verified expected 400); postgresql-persists-across-panel-restart (restart -> receiveRequests 1 with limits minimumIrr/maximumIrr \"123\", fieldInputs raws \"123\", appRequests 1). Negative/red check: with CustomerApp.jsx normalization temporarily reverted and web rebuilt, the script failed at persian-arabic-digits-normalized-in-payload-and-stored with actual '۱۲۳' vs expected '123' (exit 1); fix restored and rebuilt. Regressions: tests/e2e-real/01-baseline-login-dashboard-report.cjs on a fresh fixture -> 8/8 passed (shared fixture mutated by U02's added app message is not a valid baseline); tests/e2e-real/20-customer-app-labels.cjs -> 6/6 passed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger console;verbosity=minimal -> Passed! Failed: 0, Passed: 313, Skipped: 2, Total: 315, Duration 3 m 33 s (pre-existing skips: S24 tool-gated, S09 OCR-tool-gated). Affected UI scripts: tests/e2e-real/01-baseline-login-dashboard-report.cjs -> 8/8 passed (fresh fixture); tests/e2e-real/20-customer-app-labels.cjs -> 6/6 passed; tests/e2e/11-customer-app.cjs -> 3/3 passed (L1 supplementary, normalized payload expectation); tests/ui-customer-app.cjs against fresh S20 fixture + isolated Release panel on 127.0.0.1:51957 -> 'S20 passed in Chromium with the isolated .NET panel and durable app routes.' exit 0 (L1 supplementary, Persian ۱۲۳/Arabic-Indic ١٢٣ stored as raw \"123\" and limits 123). node scripts/next.mjs -> 32/32 completed (MVP frozen)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files: python scripts/code_graph.py -> 2480 nodes, 10758 edges, 89 communities (138 files including new tests/e2e-real/21-customer-app-digits.cjs; modified web/src/CustomerApp.jsx, tests/e2e/11-customer-app.cjs, tests/ui-customer-app.cjs); python scripts/code_graph.py --check -> Graphify current: 138 files, source SHA256 5c0ee89aaf74c82d7bebd27569b560414aab7e01a56a2b4c165622c0fcfacf3e. graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fixture-only tokens ('a'*64 owner id 101, 'c'*64 manager id 103, '2'*64 customer-app account), synthetic customer 12 / order 1 / synthetic IBAN/owner/bank; disposable PostgreSQL gs-u02-pg container removed after runs and temp fixtures/panel dirs deleted; no real customer data or secrets committed; no production writes; no real Telegram (empty token) and no real Kimia (mock PolicyFakeBalances only; P01 still blocked); no server/API/schema/auth/validation change; non-digit rejected 400 with no row created; 18:00 Tehran cutoff (C-03) and all invariants untouched; only the 6 intended files staged; unrelated untracked files not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/U02.md with real command output and evidence table; implementation commit recorded by the follow-up SHA record commit (U02: normalize Persian/Arabic-Indic digits for CustomerApp min/max); pushed to origin/main with remote SHA verified and handoffs/U02.md visible."
         }
       }
     },

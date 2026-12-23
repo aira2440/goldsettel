@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import { PersianDateInput } from './PersianDateInput.jsx';
-import { toPersianDigits } from './persianDate.js';
+import { toLatinDigits, toPersianDigits } from './persianDate.js';
 
 const labels = {
   draft: 'پیش‌نویس', approved: 'تأیید شده', pending: 'در انتظار', confirmed: 'ابلاغ شده',
@@ -12,6 +12,7 @@ const labels = {
   receipt_acknowledged: 'تأیید دریافت رسید'
 };
 const label = value => labels[value] ?? value;
+const numberText = value => toLatinDigits(value).trim();
 const readFile = file => new Promise((resolve, reject) => {
   const reader = new FileReader();
   reader.onload = () => resolve(reader.result.split(',')[1]);
@@ -81,7 +82,9 @@ export default function CustomerApp() {
     const values = new FormData(form);
     const body = Object.fromEntries([...values].filter(([, value]) => value !== ''));
     body.split = values.has('split');
-    if (body.count) body.count = Number(body.count);
+    if (body.count) body.count = Number(numberText(body.count));
+    if (body.minimum) body.minimum = numberText(body.minimum);
+    if (body.maximum) body.maximum = numberText(body.maximum);
     if (!body.due) { setFeedback('سررسید درخواست معتبر نیست.'); return; }
     void run(async signal => {
       await command('requests', body, signal);

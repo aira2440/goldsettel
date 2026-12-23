@@ -52,9 +52,17 @@ const { chromium } = require('playwright');
     await page.getByLabel('شناسه حساب').fill('IR329870000000000000012345');
     await page.getByLabel('صاحب حساب').fill('آزمایش نرم افزار');
     await page.getByLabel('مبلغ', {exact: true}).fill('1000');
+    await page.getByLabel('کمترین مبلغ', {exact: true}).fill('۱۲۳');
+    await page.getByLabel('بیشترین مبلغ', {exact: true}).fill('١٢٣');
     await page.getByLabel('سررسید درخواست').fill(due);
     await page.getByRole('button', { name: 'ثبت پیش‌نویس' }).click();
     await page.getByText('درخواست برای بررسی ثبت شد.').waitFor();
+    const stored = JSON.parse(fs.readFileSync(path.join(fixture, 'data', 'store.json'), 'utf8'));
+    const created = stored.receiveRequests[stored.receiveRequests.length - 1];
+    assert.equal(created.revisions[0].fieldInputs.minimum.raw, '123');
+    assert.equal(created.revisions[0].fieldInputs.maximum.raw, '123');
+    assert.equal(created.revisions[0].limits.minimumIrr, 123);
+    assert.equal(created.revisions[0].limits.maximumIrr, 123);
     assert.deepEqual(failures, []);
     console.log('S20 passed in Chromium with the isolated .NET panel and durable app routes.');
   } finally { await browser.close(); }

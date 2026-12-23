@@ -294,8 +294,8 @@ async function loginApp(page, key = T1) {
       assert.equal(request.body.unit, 'irr');
       assert.equal(request.body.due, '2026-01-15');
       assert.equal(request.body.split, true);
-      assert.equal(request.body.minimum, '۱۰');
-      assert.equal(request.body.maximum, '۱۰۰');
+      assert.equal(request.body.minimum, '10');
+      assert.equal(request.body.maximum, '100');
       assert.equal(request.body.count, 3);
       assert.equal(request.body.method, 'کارت به کارت');
       assert.match(request.body.key, /^[0-9a-f-]{36}$/);
