@@ -49,7 +49,7 @@ Owner fills `docs/review/discovery-v0.9/OWNER-DECISIONS.md`. A card is unblocked
 | C-02 | Non-collection: Kimia corrective pair reopens same order vs new-debt-with-reference | Keep current correction pair; **D06 blocked** |
 | C-03 / OI-01 | Fixed 18:00 vs configurable 18/19/20 deadline, introduction deadline, reminders, extender | Keep fixed 18:00; **D03 blocked** |
 | C-04 | Manager commands: panel structured only vs strict text preview + voice transcript | Keep current endpoints behind existing flags; clarify in D00 |
-| C-05 / OI-22 | Credit formula/score | None; credit stays `unknown`; **D08 blocked** |
+| C-05 / OI-22 | Credit ceiling, netting and score | **Answered 2026-12-23** — C-05/OI-13: max-outstanding-debt model, manager-approved ceiling per customer shared across Ganjineh and market under the same verified identity; consumption = valid outstanding debt across both channels without double-counting; reservations/account introductions do not reduce debt by themselves; unknown credit null, never zero/unlimited. OI-16: manual netting of free portion only, both parties' agreement + authorized approval, individual obligation rows preserved, never auto-net overpayments against shortfalls. OI-22: governance approved (optional, transparent, never auto-changes ceiling); formula/weights/minimum sample pending. **D08 blocked** (D01 prereq + OI-22 formula; data-source/reconciliation OI-14 open; `MinimumCreditIrr` is NOT an implemented max-debt ceiling) |
 | C-06 / OI-12 | Ganjineh users/roles/calendar vs local `settings.staff` + Tehran clock | Keep local config/clock; **D10 blocked external** |
 | C-07 | WhatsApp: removed vs capabilities matrix | No code path; doc change only after owner confirms (D12) |
 | C-08 / OI-05 | Pending PAYA/SATNA effect timing | Owner already decided: counts as paid if controls pass; collection remains independent |
@@ -58,7 +58,7 @@ Owner fills `docs/review/discovery-v0.9/OWNER-DECISIONS.md`. A card is unblocked
 | C-11 | Capacity/performance targets | Deferred & unverified (S25 waiver) |
 | C-12 / OI-23 | Migration of base data/groups/credits/balances/open obligations | Legacy migration only; **D10 blocked** |
 
-Also still open and blocking their cards: OI-02, OI-04, OI-06, OI-08, OI-09, OI-13, OI-15, OI-16, OI-24, OI-25, OI-26, OI-27 (see decision sheet).
+Also still open and blocking their cards: OI-02, OI-04, OI-06, OI-08, OI-09, OI-15, OI-24, OI-25, OI-26, OI-27 (see decision sheet). Owner answers recorded 2026-12-23: C-01…C-04 keep current; C-05/OI-13, OI-16 and OI-22 (governance; formula pending) recorded in `OWNER-DECISIONS.md`. OI-14 final balance data-source/reconciliation and OI-17/18/19 remain explicitly open.
 
 ---
 
@@ -77,7 +77,7 @@ Tracker: `docs/review/discovery-v0.9/progress.json`. Card status values: `blocke
 | **D04** | Reallocation of unpaid remainder | `blocked-prereq` | D03 | OI-04 (authority/in-flight) | `D04: reallocate unpaid remainder with in-flight payment check` |
 | **D06** | Collection, reversal & surplus disposition | `blocked-owner` | D01, D05 | OI-05, OI-06, C-02 | `D06: independent collection, reversal-as-new-debt and surplus disposition` |
 | **D07** | Creditor summary content & masking | `blocked-owner` | — | C-01, OI-08 | `D07: extend creditor summary content and masking policy` |
-| **D08** | Credit ceiling, consumption & netting | `blocked-owner` | D01 | OI-13, OI-16, OI-22, C-05 | `D08: add credit ceiling, consumption and netting` |
+| **D08** | Credit ceiling, consumption & netting | `blocked-owner` | D01 | OI-22 formula/weights/minimum sample pending owner approval; D01 prereq; OI-14 data-source/reconciliation open (C-05/OI-13/OI-16 answered 2026-12-23) | `D08: add credit ceiling, consumption and netting` |
 | **D09** | Authority matrix & queue long-stop | `blocked-owner` | — | OI-09, OI-10, OI-12, C-09 | `D09: role authority ceilings, second approval and queue long-stop` |
 | **D10** | Ganjineh adapters, identity merge & onboarding migration | `blocked-external` | D01 | OI-11, OI-12, OI-23; Ganjineh API/sandbox (S04 BLOCKED) | `D10: integrate Ganjineh users, calendar and customer identity adapters` |
 | **D12** | Productization separation & out-of-scope register | `deferred` | D10 | C-07; post-pilot architecture | `D12: separate settlement/OCR core from gold-specific adapters` |
@@ -199,11 +199,15 @@ Each card below is **one Sonnet session**. Do not combine cards. Before editing:
 - **Goal:** only if the owner approves cumulative received + remaining in creditor messages, extend the allowlisted summary with deterministic totals/remaining for the instruction; implement redaction/masking policy for original receipts (original stays unchanged; sendable copy per policy) with explicit owner-selected option. Current 6-field allowlist remains the default and must not be weakened without C-01 answer.
 - **E2E acceptance scenarios (primary — actual host/API + mock Kimia + fake Telegram capture + Playwright on the recipient screen):** after two partial receipts on one 800M instruction, the captured creditor messages contain exact amount/“total 300, remaining 500”/“total 800, remaining 0” (if C-01 approves), addressed only to the authorized recipient; no debtor identity/group/phone/internal chat/account details; no original media; pending settlement wording stays accurate; masking policy scenario (if owner chooses redaction) produces a sendable copy while the original stays unchanged; existing S19/AC22 E2E scenarios pass updated to the approved contract.
 
-### D08 — Credit ceiling, consumption & netting (`blocked-owner`: OI-13, OI-16, OI-22, C-05)
+### D08 — Credit ceiling, consumption & netting (`blocked-owner`: D01 prereq; OI-22 formula pending; C-05/OI-13/OI-16 answered 2026-12-23)
 
-- **Goal (Ch 7/12, BR-06/BR-07/BR-22):** explicit credit ceiling per customer per owner definition (max debt); separate vs shared model; consumption incl. open obligations/reservations; history/audit; unknown ≠ 0; netting of free portions only with authorized decision/agreement and original obligation rows preserved; introduced-account amount excluded from netting; optional creditworthiness score only with owner-approved formula/weights, never auto-changing credit.
-- **No implementation before owner answers all three OIs and C-05.**
-- **E2E acceptance scenarios (primary — actual host/API + disposable PG + mock Kimia + Playwright on the dossier/credit screen):** set a customer credit ceiling, consume it across both channel routes, and assert remaining capacity/allocation blocking, unknown vs zero distinction, and history in dossier/API; netting scenario (introduced 400M + active instruction 250M → only 150M newly allocatable; introduced amount stays out of netting) once OI-16 is answered; creditworthiness (if approved) never auto-changes the ceiling; unauthorized roles get 403 and audit rows are visible only to authorized scopes.
+- **Owner decisions recorded 2026-12-23 (source of truth: `OWNER-DECISIONS.md`):**
+  - **C-05 / OI-13 (max outstanding debt):** each customer has a manager-approved credit ceiling, shared across Ganjineh and market transactions under the same verified customer identity. Consumption = valid outstanding debt across both channels without double-counting. Reservations and account introductions must not reduce debt by themselves. Unknown credit stays `null` — never zero or unlimited.
+  - **OI-16 (netting):** manual netting only for the free portion, with both parties' agreement and authorized approval; preserve individual obligation records; never automatically net overpayments against shortfalls; introduced-account amounts stay out of netting (BR-06); Ganjineh credit rules independent.
+  - **OI-22 (creditworthiness):** governance rules approved — score is optional, transparent (reason, sample size, formula version), never automatically changes the credit ceiling, and insufficient history must not yield a negative score. Formula, weights and minimum sample size remain **pending owner approval**. This residual item keeps D08 `blocked-owner`.
+- **Explicit cautions (do not misread the current code):** the existing explicit manager `MinimumCreditIrr` restriction (`server/ManagerPolicies.cs`, `explicit_restriction` review in `Allocations.cs`) is a **minimum-credit restriction check only — NOT an implemented maximum-debt ceiling**. There is no credit ledger/consumption engine today. Final balance data-source and reconciliation authority (OI-14) remains explicitly open and must not be assumed.
+- **Goal (Ch 7/12, BR-06/BR-07/BR-22 as answered):** manager-approved maximum-debt credit ceiling per verified customer identity (shared across channels), consumption from valid outstanding debt across both channels without double-counting, remaining capacity and history/audit, unknown ≠ 0/unlimited; manual netting of free portions only with agreement/authorized approval and obligation rows preserved; introduced-account amount excluded from netting; optional creditworthiness score only after the owner approves formula/weights/minimum sample — never auto-changing credit.
+- **E2E acceptance scenarios (primary — actual host/API + disposable PG + mock Kimia + Playwright on the dossier/credit screen):** set a manager-approved maximum-debt ceiling for a customer, consume it from valid outstanding debt across both channel routes with no double-counting, assert remaining capacity/allocation blocking, that reservations and account introductions do not reduce debt by themselves, unknown credit stays null (not zero/unlimited), and history in dossier/API; manual netting scenario (introduced 400M + active instruction 250M → only 150M free; introduced amount stays out of netting; both parties' agreement + authorized approval recorded; obligation rows preserved; overpayment never auto-netted against a shortfall); creditworthiness governance (if/when formula approved) never auto-changes the ceiling; unauthorized roles get 403 and audit rows are visible only to authorized scopes. Do not start until OI-22 formula decision and D01 are resolved.
 
 ### D09 — Authority matrix & queue long-stop (`blocked-owner`: OI-09, OI-10, OI-12, C-09)
 
@@ -276,7 +280,7 @@ A card may be marked `done` only when every gate marked for it in `progress.json
 
 ## 6. Owner decision checklist (copy into session only after `OWNER-DECISIONS.md` is filled)
 
-Minimum answers needed to unblock the largest share of work: **C-01, C-02, C-03/OI-01, C-05/OI-22, C-06/OI-12, C-07, C-09/OI-10, OI-04, OI-05, OI-06, OI-08, OI-09, OI-13, OI-15, OI-16, OI-25, OI-26**. Others can stay open while ready cards run.
+Minimum answers needed to unblock the largest share of work (as of planning): **C-01, C-02, C-03/OI-01, C-05/OI-22, C-06/OI-12, C-07, C-09/OI-10, OI-04, OI-05, OI-06, OI-08, OI-09, OI-13, OI-15, OI-16, OI-25, OI-26**. Answered 2026-12-23: C-01…C-04, C-05/OI-13, OI-16, OI-22 (governance; formula/weights/minimum sample pending). Still open: C-06/OI-12, C-07, C-09/OI-10, OI-02, OI-04, OI-05, OI-06, OI-08, OI-09, OI-15, OI-23, OI-24, OI-25, OI-26, OI-27; OI-14 balance data-source/reconciliation explicitly open.
 
 ---
 

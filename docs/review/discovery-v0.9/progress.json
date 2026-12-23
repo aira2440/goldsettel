@@ -121,6 +121,7 @@
       "status": "blocked-owner",
       "dependsOn": ["D01"],
       "ownerDependencies": ["OI-13", "OI-16", "OI-22", "C-05"],
+      "notes": "Owner decisions recorded 2026-12-23: C-05/OI-13 max-outstanding-debt model (manager-approved ceiling per customer, shared across Ganjineh and market under the same verified identity; consumption = valid outstanding debt across both channels without double-counting; reservations/account introductions do not reduce debt by themselves; unknown credit null, never zero/unlimited); OI-16 manual netting of free portion only, both parties' agreement + authorized approval, individual obligation records preserved, no auto-netting of overpayments against shortfalls, introduced amount excluded; OI-22 governance rules approved (optional, transparent, never auto-changes ceiling), formula/weights/minimum sample size still pending owner approval. Still blocked: D01 prerequisite and OI-22 formula/weights/minimum sample. The existing explicit manager MinimumCreditIrr policy is a minimum-credit restriction check, NOT an implemented maximum-debt ceiling; final balance data-source/reconciliation (OI-14) remains open.",
       "handoff": "handoffs/D08.md",
       "commitMessage": "D08: add credit ceiling, consumption and netting",
       "commitSha": null,
@@ -246,12 +247,12 @@
     "D03/D04: OI-01, OI-02, OI-04 unanswered (C-03 answered keep current 2026-12-23: fixed 18:00 Tehran cutoff + explicit close-days); Ganjineh calendar access absent (S04 BLOCKED)",
     "D06: OI-05, OI-06 unanswered (C-02 answered keep current 2026-12-22 pending Kimia contract)",
     "D07: OI-08 unresolved (C-01 answered keep current 2026-12-22)",
-    "D08: OI-13, OI-16, OI-22 and conflict C-05 unresolved",
+    "D08: C-05, OI-13 and OI-16 answered 2026-12-23 (max-debt ceiling, manual free-portion netting); OI-22 governance approved but formula/weights/minimum sample size pending owner approval; D01 prerequisite not done; current explicit MinimumCreditIrr restriction is not an implemented maximum-debt ceiling; final balance data-source/reconciliation (OI-14) remains open",
     "D09: OI-09, OI-10, OI-12 and conflict C-09 unresolved",
     "D10: Ganjineh API/sandbox unavailable (S04 BLOCKED); OI-11, OI-12, OI-23 open",
     "Separate track note: UX-B3 staged uncommitted (commitSha null); commit required before UX-B4",
     "Separate track note: review fix Batches B and C still open"
   ],
-  "notes": "Planning review 2026-12-22. Only D11 is ready after owner plan approval. E2E-first verification mandated by owner 2026-12-22. Preserve MVP progress.json (S26 next), mock-B tracker, and staged UX-B3 files.",
+  "notes": "Planning review 2026-12-22. Only D11 was ready after owner plan approval (done 2026-12-23). E2E-first verification mandated by owner 2026-12-22. Preserve MVP progress.json, mock-B tracker. Owner decisions 2026-12-23: C-01..C-04 keep current; C-05/OI-13 max-outstanding-debt credit model; OI-16 manual free-portion netting only; OI-22 governance rules approved (formula/weights/min sample pending); OI-14 financial data-source/reconciliation remains open.",
   "ok": true
 }
