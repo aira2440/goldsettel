@@ -296,7 +296,7 @@
       "ownerGate": "Q-02 approved 2026-12-24 (batch B): remediation batches B and C (F01–F05); preserve all business rules and security controls; F-08 deferred; real Kimia integration pending (OWNER-DECISIONS.md section E)",
       "status": "done",
       "handoff": "handoffs/F01.md",
-      "commitSha": null,
+      "commitSha": "83152066002545bd531e11e7233a813dbf5bbaf3",
       "gates": {
         "G0": {
           "status": "pass",
