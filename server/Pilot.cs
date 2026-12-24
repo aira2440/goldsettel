@@ -152,6 +152,7 @@ sealed partial class Pilot : IDisposable
                 state = File.Exists(statePath) ? JsonSerializer.Deserialize<PilotState>(File.ReadAllText(statePath), Json)
                     ?? throw new InvalidDataException("Pilot state is empty.") : new PilotState();
             }
+            ValidateStateIdentity();
             if (state.TelegramEnvelopes.FirstOrDefault() is { } envelope)
                 Originals.Open(Convert.FromBase64String(envelope.Ciphertext));
             else if (state.ReceiveRequests.FirstOrDefault()?.Accounts.FirstOrDefault() is { } account)
@@ -213,6 +214,15 @@ sealed partial class Pilot : IDisposable
             OpenRecoveryIfAudited();
         }
         catch { relational?.Dispose(); writerLease.Dispose(); throw; }
+    }
+
+    // The engine addresses messages and orders by position (Id - 1); a gap would silently
+    // read or overwrite the wrong row. Reject non-contiguous state before any write path runs.
+    private void ValidateStateIdentity()
+    {
+        if (state.Messages.Any(row => row.Id <= 0) || state.Messages.Where((row, index) => row.Id != index + 1).Any() ||
+            state.Orders.Where((order, index) => order.Id != index + 1).Any())
+            throw new PilotException("شناسه‌های پیام یا دستور پیوسته نیستند؛ پیش از ادامه داده را تطبیق دهید.");
     }
 
     public void Dispose() { relational?.Dispose(); writerLease.Dispose(); }

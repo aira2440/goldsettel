@@ -144,6 +144,8 @@ internal static class LegacyStage
         var state = JsonSerializer.Deserialize<PilotState>(source, Json) ?? throw new InvalidDataException("Empty legacy snapshot.");
         if (state.Offset < 0 || state.Messages.Any(x => x.Id <= 0) || state.Orders.Any(x => x.Id <= 0))
             throw new InvalidDataException("Invalid legacy identifiers or cursor.");
+        if (state.Messages.Where((m, i) => m.Id != i + 1).Any() || state.Orders.Where((o, i) => o.Id != i + 1).Any())
+            throw new InvalidDataException("Non-contiguous legacy identifiers; review manually.");
         // Legacy amounts are explicitly documented as toman. Other source formats are not accepted.
         if (state.Orders.Any(x => x.StoredAmountIrr <= 0 || x.Paid < 0 || x.Paid > x.Amount) || state.Entries.Any(x => x.Amount <= 0))
             throw new InvalidDataException("Invalid legacy amounts; review source manually.");

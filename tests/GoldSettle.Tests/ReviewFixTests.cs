@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Xunit;
 
 // F01 / F-03 — read-only GET must not persist under RecoveryHeld (and must append one audit row,
@@ -184,5 +185,82 @@ public sealed partial class BaselineTests
         using (var db = new StoreDb(database.Connection))
             Assert.Equal(existing + 1, db.Audit.AsNoTracking().Count());
         Assert.Throws<IOException>(() => store.AppendAudit(entry, existing + 2));
+    }
+
+    // F02 / F-04 — contiguous IDs at load/import. Synthetic state only; JSON mode boot guard.
+    private static readonly JsonSerializerOptions F02Json = new(JsonSerializerDefaults.Web);
+
+    private static Incoming F02Message(int id) => new(id, -1201, 40 + id, 101, "0012", "text", "synthetic",
+        DateTimeOffset.Parse("2026-01-15T17:55:00+03:30"), "live", "received");
+
+    private static Order F02Order(int id) => new(id, "0012", "0021", "2026-01-15", 800_000_000, 0, "DEMO-4821", id, -1201, null);
+
+    private static PilotSettings F02Settings(string dataPath) => new() { DataPath = dataPath, Staff = [OwnerAccount] };
+
+    // E2E-F02-1: a JSON store with message or order ids [1,3] is refused at boot with the
+    // Persian reconciliation message; the contiguous [1,2] store loads unchanged (no auto-renumber).
+    [Fact]
+    public void F02_JsonLoadRejectsNonContiguousIdentifiers()
+    {
+        const string expected = "شناسه‌های پیام یا دستور پیوسته نیستند؛ پیش از ادامه داده را تطبیق دهید.";
+        var root = Path.Combine(Path.GetTempPath(), "goldsettle-f02-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var storePath = Path.Combine(root, "store.json");
+        var settings = F02Settings(root);
+        try
+        {
+            foreach (var invalid in new[]
+            {
+                new PilotState { Messages = [F02Message(1), F02Message(3)] },
+                new PilotState { Messages = [F02Message(0), F02Message(1)] },
+                new PilotState { Messages = [F02Message(1), F02Message(2)], Orders = [F02Order(1), F02Order(3)] }
+            })
+            {
+                File.WriteAllText(storePath, JsonSerializer.Serialize(invalid, F02Json));
+                var error = Assert.Throws<PilotException>(() => { using var pilot = new Pilot(settings); });
+                Assert.Equal(expected, error.Message);
+                Assert.Equal(JsonSerializer.Serialize(invalid, F02Json), File.ReadAllText(storePath));
+            }
+
+            var valid = new PilotState { Messages = [F02Message(1), F02Message(2)], Orders = [F02Order(1)] };
+            File.WriteAllText(storePath, JsonSerializer.Serialize(valid, F02Json));
+            using (var pilot = new Pilot(settings))
+            {
+                Assert.Equal([1, 2], pilot.Snapshot().Messages.Select(x => x.Id).ToArray());
+                Assert.Equal([1], pilot.Snapshot().Orders.Select(x => x.Id).ToArray());
+            }
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    // E2E-F02-2: a legacy snapshot with gapped message/order ids is rejected at staging time,
+    // before EnsureCreated or any insert touches the dedicated stage database.
+    [StageFact]
+    public void F02_LegacyImportRejectsNonContiguousIdentifiersBeforeWrites()
+    {
+        using var sandbox = new StageTests.StageSandbox();
+        var messageGap = new PilotState { Owner = 101, Bot = 700 };
+        messageGap.Messages.Add(F02Message(1));
+        messageGap.Messages.Add(F02Message(3));
+        var messagePath = Path.Combine(sandbox.Root, "gap-messages.json");
+        File.WriteAllText(messagePath, JsonSerializer.Serialize(messageGap, F02Json));
+        var messageError = Assert.Throws<InvalidDataException>(() => LegacyStage.Import(sandbox.Connection, messagePath));
+        Assert.Equal("Non-contiguous legacy identifiers; review manually.", messageError.Message);
+
+        var orderGap = new PilotState { Owner = 101, Bot = 700 };
+        orderGap.Messages.Add(F02Message(1));
+        orderGap.Messages.Add(F02Message(2));
+        orderGap.Orders.Add(F02Order(1));
+        orderGap.Orders.Add(F02Order(3));
+        var orderPath = Path.Combine(sandbox.Root, "gap-orders.json");
+        File.WriteAllText(orderPath, JsonSerializer.Serialize(orderGap, F02Json));
+        var orderError = Assert.Throws<InvalidDataException>(() => LegacyStage.Import(sandbox.Connection, orderPath));
+        Assert.Equal("Non-contiguous legacy identifiers; review manually.", orderError.Message);
+
+        using var connection = new NpgsqlConnection(sandbox.Connection);
+        connection.Open();
+        using var command = new NpgsqlCommand(
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'goldsettle'", connection);
+        Assert.Equal(0L, (long)command.ExecuteScalar()!);
     }
 }
