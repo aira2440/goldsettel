@@ -1,0 +1,255 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Xunit;
+
+// U03 — test-only real host bridge for the manager-policy L3-real E2E.
+//
+// The real policy confirmation endpoint (/api/policies/confirm) is protected by the
+// real independent Telegram approval provider (TelegramSensitiveApproval). A published
+// offline panel deliberately has no Telegram transport, so it can never complete that
+// approval. This env-gated fixture starts the real application host (the same Program,
+// middleware, Pilot, RuntimeStore and disposable PostgreSQL database as E01) behind a
+// loopback Kestrel relay and replaces ONLY the outbound Telegram HTTP transport with a
+// synthetic in-process handler (the same transport fake every L2 test uses).
+//
+// It is never a production backdoor: it is a no-op unless GOLDSETTLE_REAL_E2E_HOST=1
+// and GOLDSETTLE_REAL_E2E_FIXTURE point at a disposable RealE2EFixture directory.
+// Only a test-only control path on the relay (/__test/telegram/approve, /__test/stop)
+// is intercepted; every other request is forwarded unchanged to the real API host.
+public sealed class RealE2EPolicyHost
+{
+    private const string ControlApprove = "/__test/telegram/approve";
+    private const string ControlStop = "/__test/stop";
+
+    private sealed class FakeTelegramTransport : HttpMessageHandler
+    {
+        private readonly ConcurrentQueue<JsonElement> updates = new();
+        private long sequence = 900;
+        private long updateId = 500;
+        private int getUpdatesCalls;
+        public int GetUpdatesCalls => Volatile.Read(ref getUpdatesCalls);
+
+        public void EnqueueApproval(long userId, string command)
+        {
+            var id = Interlocked.Increment(ref updateId);
+            using var document = JsonDocument.Parse(JsonSerializer.Serialize(new
+            {
+                update_id = id,
+                message = new
+                {
+                    message_id = 700 + id,
+                    from = new { id = userId, is_bot = false, first_name = "SyntheticManager" },
+                    chat = new { id = userId, type = "private" },
+                    date = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                    text = command
+                }
+            }));
+            updates.Enqueue(document.RootElement.Clone());
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Assert.Equal("api.telegram.org", request.RequestUri!.Host);
+            var method = request.RequestUri.Segments.Last();
+            var body = request.Content is null ? default : await request.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
+            switch (method)
+            {
+                case "getMe":
+                    return Result(new { id = 999, username = "synthetic_bot", can_read_all_group_messages = true });
+                case "getWebhookInfo":
+                    return Result(new { url = "" });
+                case "getUpdates":
+                    Interlocked.Increment(ref getUpdatesCalls);
+                    await Task.Delay(50, ct);
+                    var batch = new List<JsonElement>();
+                    while (updates.TryDequeue(out var item)) batch.Add(item);
+                    return Result(batch);
+                case "sendMessage":
+                    return Result(new
+                    {
+                        message_id = Interlocked.Increment(ref sequence),
+                        chat = new { id = body.GetProperty("chat_id").GetInt64() }
+                    });
+                default:
+                    throw new InvalidOperationException("Unexpected fake Telegram operation: " + method);
+            }
+        }
+
+        private static HttpResponseMessage Result(object result) =>
+            new(HttpStatusCode.OK) { Content = JsonContent.Create(new { ok = true, result }) };
+    }
+
+    [Fact]
+    public async Task RealE2EPolicyHostServesRealApprovalFlowForRealBrowser()
+    {
+        if (Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_HOST") != "1") return;
+        var fixture = Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_FIXTURE");
+        if (string.IsNullOrWhiteSpace(fixture))
+            throw new InvalidOperationException("Set GOLDSETTLE_REAL_E2E_FIXTURE to the disposable RealE2EFixture directory.");
+        fixture = Path.GetFullPath(fixture);
+        var previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
+        var fake = new FakeTelegramTransport();
+        WebApplication? relay = null;
+        WebApplicationFactory<Program>? factory = null;
+        try
+        {
+            using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture, "fixture.json")));
+            var manifestRoot = manifest.RootElement;
+            var port = manifestRoot.GetProperty("panelPort").GetInt32();
+            var managerId = manifestRoot.GetProperty("managerId").GetInt64();
+            var config = JsonSerializer.Deserialize<PilotSettings>(File.ReadAllText(Path.Combine(fixture, "config.json")),
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)
+                {
+                    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+                }) ?? throw new InvalidOperationException("Fixture config is missing.");
+            // Keep the real host, staff, store connection, disposable database and mock
+            // Kimia; enable only the synthetic Telegram transport and the preview window
+            // the manager command flow needs (AppSimulationEnabled must stay false while a
+            // Telegram token is configured, per PilotSettings.ValidateStaff).
+            var settings = config with
+            {
+                Telegram = config.Telegram with { Token = "12345:" + new string('x', 30) },
+                AppSimulationEnabled = false,
+                AppAccounts = [],
+                ManagerPolicy = new(PreviewSeconds: 600, SnapshotMaxAgeSeconds: 600, SnapshotTimeoutSeconds: 30,
+                    Scopes: config.ManagerPolicy.Scopes)
+            };
+            var hostConfig = Path.Combine(fixture, "host-config.json");
+            File.WriteAllText(hostConfig, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+            Environment.SetEnvironmentVariable("GOLDSETTLE_CONFIG", hostConfig);
+
+            var hostRoot = Path.Combine(fixture, "host-root");
+            var wwwroot = Path.Combine(hostRoot, "wwwroot");
+            if (Directory.Exists(wwwroot)) Directory.Delete(wwwroot, true);
+            Directory.CreateDirectory(wwwroot);
+            var dist = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "web", "dist"));
+            if (!File.Exists(Path.Combine(dist, "index.html")))
+                throw new InvalidOperationException("web/dist is missing; build the web app before starting the real E2E host.");
+            CopyDirectory(dist, wwwroot);
+
+            factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            {
+                builder.UseContentRoot(hostRoot);
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<Telegram>();
+                    services.AddSingleton(new Telegram(settings, new HttpClient(fake)));
+                });
+            });
+            using (factory.CreateClient()) { /* force the real application host to start */ }
+            using var invoker = new HttpMessageInvoker(factory.Server.CreateHandler());
+
+            var stop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var relayBuilder = WebApplication.CreateSlimBuilder();
+            relayBuilder.WebHost.UseKestrel();
+            relayBuilder.WebHost.UseUrls($"http://127.0.0.1:{port}");
+            relay = relayBuilder.Build();
+            relay.Run(async context =>
+            {
+                if (context.Request.Path == ControlApprove && HttpMethods.IsPost(context.Request.Method))
+                {
+                    using var document = await JsonDocument.ParseAsync(context.Request.Body);
+                    var command = document.RootElement.TryGetProperty("command", out var commandValue) ? commandValue.GetString() : null;
+                    var userId = document.RootElement.TryGetProperty("userId", out var userValue) ? userValue.GetInt64() : 0;
+                    if (string.IsNullOrWhiteSpace(command) || !command.StartsWith("/approve ", StringComparison.Ordinal) ||
+                        userId <= 0 || userId != managerId)
+                    {
+                        context.Response.StatusCode = 400;
+                        return;
+                    }
+                    var before = fake.GetUpdatesCalls;
+                    fake.EnqueueApproval(userId, command);
+                    var deadline = DateTime.UtcNow.AddSeconds(15);
+                    // Two further getUpdates polls prove the update was delivered and handled
+                    // by the real Telegram provider before the browser retries the request.
+                    while (DateTime.UtcNow < deadline && fake.GetUpdatesCalls < before + 2) await Task.Delay(20);
+                    if (fake.GetUpdatesCalls < before + 2) { context.Response.StatusCode = 504; return; }
+                    await Task.Delay(50);
+                    context.Response.StatusCode = 204;
+                    return;
+                }
+                if (context.Request.Path == ControlStop && HttpMethods.IsPost(context.Request.Method))
+                {
+                    stop.TrySetResult();
+                    context.Response.StatusCode = 204;
+                    return;
+                }
+                var target = new Uri($"http://localhost{context.Request.Path}{context.Request.QueryString}");
+                using var request = new HttpRequestMessage(new HttpMethod(context.Request.Method), target);
+                foreach (var header in context.Request.Headers)
+                {
+                    if (header.Key.Equals("Host", StringComparison.OrdinalIgnoreCase) ||
+                        header.Key.Equals("Connection", StringComparison.OrdinalIgnoreCase)) continue;
+                    request.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
+                }
+                if (context.Request.ContentLength > 0 || context.Request.Headers.ContainsKey("Transfer-Encoding"))
+                {
+                    using var buffer = new MemoryStream();
+                    await context.Request.Body.CopyToAsync(buffer);
+                    request.Content = new ByteArrayContent(buffer.ToArray());
+                    if (context.Request.ContentType is { } contentType)
+                        request.Content.Headers.TryAddWithoutValidation("Content-Type", contentType);
+                }
+                using var response = await invoker.SendAsync(request, context.RequestAborted);
+                context.Response.StatusCode = (int)response.StatusCode;
+                foreach (var header in response.Headers)
+                {
+                    if (header.Key.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase)) continue;
+                    context.Response.Headers[header.Key] = header.Value.ToArray();
+                }
+                foreach (var header in response.Content.Headers)
+                {
+                    if (header.Key.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase)) continue;
+                    context.Response.Headers[header.Key] = header.Value.ToArray();
+                }
+                await response.Content.CopyToAsync(context.Response.Body);
+            });
+            await relay.StartAsync();
+
+            var baseUrl = $"http://127.0.0.1:{port}";
+            using var health = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+            var ready = false;
+            for (var attempt = 0; attempt < 100 && !ready; attempt += 1)
+            {
+                try { ready = (await health.GetAsync(baseUrl + "/health/live")).StatusCode == HttpStatusCode.NoContent; }
+                catch { /* not listening yet */ }
+                if (!ready) await Task.Delay(100);
+            }
+            if (!ready) throw new InvalidOperationException("Real E2E host relay did not become ready.");
+            var readyPath = Path.Combine(fixture, "host-ready.json");
+            File.WriteAllText(readyPath, JsonSerializer.Serialize(new { baseUrl, port, pid = Environment.ProcessId, managerId },
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+            await Task.WhenAny(stop.Task, Task.Delay(TimeSpan.FromMinutes(10)));
+            File.Delete(readyPath);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GOLDSETTLE_CONFIG", previousConfig);
+            if (relay is not null)
+            {
+                try { await relay.StopAsync(); } catch { /* best effort */ }
+                await relay.DisposeAsync();
+            }
+            factory?.Dispose();
+        }
+    }
+
+    private static void CopyDirectory(string source, string destination)
+    {
+        foreach (var directory in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(directory.Replace(source, destination));
+        foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+            File.Copy(file, file.Replace(source, destination), true);
+    }
+}

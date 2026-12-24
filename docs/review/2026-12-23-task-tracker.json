@@ -634,43 +634,46 @@
         "E01"
       ],
       "ownerGate": "plan approval",
-      "status": "ready",
+      "status": "done",
+      "started": "2026-12-24",
+      "startingSha": "054a8de03f73bcee3756f6b1413d07633a7c8753",
       "handoff": "handoffs/U03.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = plan approval. dependsOn T00 and E01 are done; planApproved true (Q-00 owner approval 2026-12-23, docs/review/discovery-v0.9/OWNER-DECISIONS.md section C: \"I approve Q-00 for development replan revision 3.1…\"). Card keeps the existing manager-policy confirmation success notice visible after dashboard refresh and page reload until dismissed/navigation on the existing dashboard screen; no new screen/tab/policy, no API/auth change, so no new Q-17 owner/UI gate. No policy invented; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). cd web && npm run build -> exit 0 (dist/assets/index-9alGr2IP.js 376.79 kB, dist/assets/index-DruJsu-X.css 21.46 kB)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "UI-only change in web/src/ManagerDashboard.jsx (notice lifted out of the unmounted PolicyCommands into ManagerDashboard, sessionStorage per-credential persistence, dismiss button, unmount cleanup); no server/API/schema/domain/auth change. The real host/API + disposable PostgreSQL contract for the changed dashboard screen is executed in G3 (stronger than L2, via the test-only RealE2EPolicyHost bridge) and in the full backend suite in G4."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L3-real E2E-U03-1: GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/22-manager-policy-notice.cjs -> 22-manager-policy-notice: 9/9 passed (real Chromium -> real application host via loopback Kestrel relay: real Program/middleware/Pilot/RuntimeStore/TelegramSensitiveApproval + web/dist static, synthetic in-process Telegram transport only, disposable PostgreSQL gs-u03-pg postgres:16-alpine 127.0.0.1:55460, zero /api/** interception; report JSON temp only). Steps: static-zero-api-interception (0 hits); start-real-host-against-disposable-postgresql (store.postgres marker; manager /api/state 200; /api/dashboard 200 commandAvailable true codes [\"12\"]; /api/policies version 0, 0 policies; baseline orders 1/entries 1); manager-login-real-api-dashboard (real login, dashboard + پیشنهاد فرمان مدیر from real API, no notice before confirm, no stored notice key); policy-preview-real-api (real POST /api/policies/text-preview 200, preview توقف تخصیص); confirm-through-real-independent-approval (first POST /api/policies/confirm 403 approvalRequired with action تأیید فرمان مدیر and command /approve <32hex>; synthetic private /approve via the test-only relay control confirms the real challenge; retry with X-GoldSettle-Approval + identical body -> 200 version 1; 2 confirm calls (header null then approval id, identical postData), 1 prompt dialog; notice نسخهٔ سیاست ثبت شد · ۱ visible after the dashboard reload and persisted in sessionStorage; real GET /api/policies reads version 1 from PG actor 103 action 1 scope 12 due 2026-01-15; orders/entries unchanged); notice-survives-real-reload (real page.reload() + login -> notice still visible, dashboard reloaded from real API, policy version 1); notice-dismiss-clears-persisted-notice (بستن اعلان -> notice and sessionStorage key gone; reload -> notice absent); policy-persisted-across-real-host-restart (stop + restart real host process -> /api/policies version 1 from PG; fresh browser session dashboard loads, no stale notice); real-loopback-api-zero-interception (all /api calls loopback, 0 interception, only verified real approval-challenge 403s excluded from clean check). Negative/red check: with web/src/ManagerDashboard.jsx reverted to HEAD and web/dist rebuilt (index-D-zEtzUH.js 376.00 kB) the script failed at confirm-through-real-independent-approval (Timeout 30000ms; no persistent notice), exit 1; fix restored and rebuilt (index-9alGr2IP.js 376.79 kB) -> 9/9. L3-real regressions on fresh fixtures: 01-baseline-login-dashboard-report 8/8, 20-customer-app-labels 6/6, 21-customer-app-digits 7/7."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger console;verbosity=minimal -> Passed! - Failed: 0, Passed: 329, Skipped: 2, Total: 331, Duration 3 m 37 s (pre-existing skips: S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend tool-gated, S09RealPdfAndLocalOcrSmoke OCR-tool-gated; +1 new env-gated RealE2EPolicyHost no-op test vs 328 at F05). L1 supplementary: tests/e2e/10-manager-dashboard.cjs -> 4/4 passed (new U03 assertions: notice نسخهٔ سیاست ثبت شد · ۴ after confirm, survives real reload + re-login, cleared by بستن اعلان and absent after another reload); tests/ui-manager-dashboard.cjs against S22 fixture panel 127.0.0.1:51959 -> exit 0 \"S22 browser: RTL, period filter, completion and drill-down, voice fallback, preview, offline private approval denial, owner read-only.\" (new U03 assertions: denied confirm shows no notice region/text and no gs-policy-notice sessionStorage key); tests/ui-manager-reports.cjs against D11 fixture panel 127.0.0.1:51962 -> exit 0 \"D11 browser: manager daily report section, gap metric tiles with drill-down, RTL desktop and mobile.\"; tests/e2e/01-login-roles.cjs 7/7, 02-shell-navigation.cjs 5/5, 07-settlement-timing.cjs 2/2, 12-states-and-errors.cjs 2/2, 13-responsive-a11y.cjs 3/3. node scripts/next.mjs -> 32/32 completed (MVP frozen)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (web/src/ManagerDashboard.jsx, tests/GoldSettle.Tests/RealE2EPolicyHost.cs, tests/e2e-real/22-manager-policy-notice.cjs, tests/e2e-real/lib/harness.cjs, tests/e2e/10-manager-dashboard.cjs, tests/ui-manager-dashboard.cjs, handoffs/U03.md, docs/review/2026-12-23-task-tracker.json): python scripts/code_graph.py -> 2536 nodes, 11098 edges, 96 communities (141 files); python scripts/code_graph.py --check -> Graphify current: 141 files, source SHA256 c09a486a7f76ac805583f37ad42b419bed771ad979940efbef424475e5bf4f3e. graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fixture-only tokens ('a'*64 owner id 101, 'c'*64 manager id 103), synthetic disposable goldsettle_stage_* PostgreSQL on Docker gs-u03-pg (postgres:16-alpine 127.0.0.1:55460, temp-only password, fsync=off) removed after runs; temp published S22/D11 panels stopped and removed; no real customer data/secrets committed; no production writes; no real Telegram (synthetic in-process transport only, never opens a socket; fake handler asserts api.telegram.org host) and no real Kimia (mock PolicyFakeBalances only; P01 still blocked); no server/API/schema/auth/validation change (CurrentSchemaVersion remains 16; policy confirm still requires the real independent Telegram approval, fail-closed); policy confirmation has no financial effect (orders 1/entries 1 unchanged); 18:00 Tehran cutoff (C-03) untouched; no non-loopback browser requests (assertClean); only intended files staged; unrelated untracked files untouched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/U03.md with real command output and evidence table; implementation commit recorded after commit; pushed to origin/main with remote SHA verified and handoffs/U03.md visible. SHA record commit follows."
         }
-      }
+      },
+      "completed": "2026-12-24"
     },
     {
       "id": "C10A",

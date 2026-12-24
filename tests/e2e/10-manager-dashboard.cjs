@@ -262,6 +262,20 @@ async function openOwnerDashboard(page) {
       assert.match(dialogs[0].message, /ثبت سیاست/);
       assert.equal(await preview.count(), 0, 'preview closes after a successful confirm');
 
+      // U03: the confirmation notice survives the dashboard refresh and a real page reload until dismissed.
+      const notice = page.getByRole('region', { name: 'اعلان سیاست مدیر', exact: true });
+      await notice.getByRole('status').filter({ hasText: 'نسخهٔ سیاست ثبت شد · ۴' }).waitFor();
+      await page.reload();
+      await h.login(page, 'a'.repeat(64));
+      await openOwnerDashboard(page);
+      await notice.getByRole('status').filter({ hasText: 'نسخهٔ سیاست ثبت شد · ۴' }).waitFor();
+      await page.getByRole('button', { name: 'بستن اعلان', exact: true }).click();
+      await notice.waitFor({ state: 'hidden' });
+      await page.reload();
+      await h.login(page, 'a'.repeat(64));
+      await openOwnerDashboard(page);
+      assert.equal(await notice.count(), 0, 'dismissed notice stays hidden after another reload');
+
       h.assertClean(page);
       await page.context().close();
       result.scenario('BS-36');

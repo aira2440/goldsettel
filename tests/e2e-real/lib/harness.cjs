@@ -26,6 +26,62 @@ const REPO_ROOT = seed.REPO_ROOT;
 const DIST_ROOT = path.join(REPO_ROOT, 'web', 'dist');
 const SERVER_PROJECT = path.join(REPO_ROOT, 'server', 'GoldSettle.csproj');
 
+// U03 — starts the test-only real policy host (tests/GoldSettle.Tests/RealE2EPolicyHost.cs).
+// It serves the real application host (the same Program, middleware, real independent
+// Telegram approval provider, real RuntimeStore and the fixture's disposable PostgreSQL
+// database) on the fixture loopback port and fakes only the outbound Telegram transport,
+// so the manager policy confirmation approval can complete without external network.
+// Every browser /api/** call still reaches the real API host; no page.route is used.
+async function startPolicyHost(env, timeoutMs = 180000) {
+  const readyPath = path.join(env.root, 'host-ready.json');
+  try { fs.rmSync(readyPath, { force: true }); } catch { /* fresh start */ }
+  const child = spawn('dotnet', ['test', seed.TEST_PROJECT, '--nologo', '--filter', 'FullyQualifiedName~RealE2EPolicyHost'], {
+    cwd: REPO_ROOT,
+    env: { ...process.env, GOLDSETTLE_REAL_E2E_HOST: '1', GOLDSETTLE_REAL_E2E_FIXTURE: env.root },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true
+  });
+  const output = { stdout: '', stderr: '' };
+  child.stdout.setEncoding('utf8');
+  child.stderr.setEncoding('utf8');
+  child.stdout.on('data', chunk => { output.stdout += chunk; });
+  child.stderr.on('data', chunk => { output.stderr += chunk; });
+  let exit = null;
+  const exited = new Promise(resolve => {
+    child.once('exit', (code, signal) => { exit = { code, signal }; resolve(exit); });
+  });
+  const stop = async () => {
+    if (!exit) {
+      try { await fetch(env.baseUrl + '/__test/stop', { method: 'POST', signal: AbortSignal.timeout(5000) }); }
+      catch { /* host not listening or already stopping */ }
+      const stopped = await Promise.race([exited, delay(30000).then(() => null)]);
+      if (!stopped && !exit) {
+        child.kill();
+        await Promise.race([exited, delay(5000)]);
+        if (!exit) { try { child.kill('SIGKILL'); } catch { /* already gone */ } }
+      }
+    }
+    try { fs.rmSync(readyPath, { force: true }); } catch { /* best effort */ }
+  };
+  const deadline = Date.now() + timeoutMs;
+  let ready = null;
+  while (Date.now() < deadline && !exit) {
+    if (fs.existsSync(readyPath)) {
+      try { ready = JSON.parse(fs.readFileSync(readyPath, 'utf8')); break; }
+      catch { /* still being written */ }
+    }
+    await delay(200);
+  }
+  if (!ready) {
+    await stop();
+    throw new Error(`real policy host did not become ready (exit=${JSON.stringify(exit)}).\n${output.stdout}\n${output.stderr}`);
+  }
+  return {
+    baseUrl: ready.baseUrl, port: ready.port, ready: true, child, output, exited, stop,
+    get exit() { return exit; }
+  };
+}
+
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function assertLoopback(baseUrl) {
@@ -336,6 +392,7 @@ module.exports = {
   pickPort,
   publishPanel,
   startServer,
+  startPolicyHost,
   createEnvironment,
   writeUnreachableConfig,
   launch,

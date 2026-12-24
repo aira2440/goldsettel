@@ -42,7 +42,27 @@ async function responseJson(response) {
   return value;
 }
 
-function PolicyCommands({headers,request,refresh}) {
+// U03: the confirmed-policy notice survives dashboard refresh and page reload in this
+// browser tab until dismissed or left (logout / leaving the dashboard).
+const noticeKey = authorization => {
+  let hash = 2166136261;
+  for (const character of authorization || '') { hash ^= character.codePointAt(0); hash = Math.imul(hash, 16777619); }
+  return 'gs-policy-notice:' + (hash >>> 0).toString(16);
+};
+const readPolicyNotice = authorization => {
+  try {
+    const value = Number(sessionStorage.getItem(noticeKey(authorization)));
+    return Number.isInteger(value) && value > 0 ? value : null;
+  } catch { return null; }
+};
+const savePolicyNotice = (authorization, version) => {
+  try { sessionStorage.setItem(noticeKey(authorization), String(version)); } catch {}
+};
+const clearPolicyNotice = authorization => {
+  try { sessionStorage.removeItem(noticeKey(authorization)); } catch {}
+};
+
+function PolicyCommands({headers,request,refresh,onConfirmed}) {
   const [text,setText]=useState('');
   const [audio,setAudio]=useState(null);
   const [url,setUrl]=useState(null);
@@ -110,7 +130,7 @@ function PolicyCommands({headers,request,refresh}) {
       {preview.rule.extendedDue&&<p>درخواست <bdi>{preview.rule.scope.requestId}</bdi> · سررسید جدید <bdi>{formatPersianDate(preview.rule.extendedDue)}</bdi></p>}
       <button type="button" className="primary" disabled={busy} onClick={()=>void run(async()=>{
         const result=await responseJson(await request('policies/confirm',JSON.stringify({preview:preview.preview}),headers));
-        setSuccess('نسخهٔ سیاست ثبت شد · '+count(result.version));setPreview(null);refresh();
+        setPreview(null);onConfirmed(result.version);refresh();
       })}>تأیید مستقل و ثبت سیاست</button>
     </section>}
     {error&&<p className="error" role="alert">{error}</p>}
@@ -119,12 +139,17 @@ function PolicyCommands({headers,request,refresh}) {
 }
 
 export default function ManagerDashboard({headers,request}) {
+  const authorization=headers.Authorization;
   const [filter,setFilter]=useState({customer:'',from:'',to:'',metric:'',page:1});
   const [data,setData]=useState(null);
   const [reports,setReports]=useState(null);
+  const [policyNotice,setPolicyNotice]=useState(()=>readPolicyNotice(authorization));
   const [error,setError]=useState('');
   const [reload,setReload]=useState(0);
-  const authorization=headers.Authorization;
+  useEffect(()=>{setPolicyNotice(readPolicyNotice(authorization));},[authorization]);
+  useEffect(()=>()=>{clearPolicyNotice(authorization);},[authorization]);
+  const confirmPolicy=version=>{setPolicyNotice(version);savePolicyNotice(authorization,version);};
+  const dismissPolicyNotice=()=>{setPolicyNotice(null);clearPolicyNotice(authorization);};
   useEffect(()=>{
     const controller=new AbortController();
     const params=new URLSearchParams(Object.entries(filter).filter(([,value])=>value!==''));
@@ -149,6 +174,10 @@ export default function ManagerDashboard({headers,request}) {
   const reportMetric=item=>(reportPeriods[item.key]??item.key)+' '+count(item.count)+(item.amountIrr==null?'':' · '+money(item.amountIrr));
   const refresh=()=>setReload(value=>value+1);
   return <div dir="rtl">
+    {policyNotice!=null&&<section className="panel padded" aria-label="اعلان سیاست مدیر">
+      <p className="note" role="status">{'نسخهٔ سیاست ثبت شد · '+count(policyNotice)}</p>
+      <button type="button" onClick={dismissPolicyNotice}>بستن اعلان</button>
+    </section>}
     <section className="panel padded">
       <h2>داشبورد تسویه</h2>
       <form className="form-grid" onSubmit={event=>{
@@ -235,6 +264,6 @@ export default function ManagerDashboard({headers,request}) {
           </tr>)}</tbody>
         </table></div>}
     </section>}
-    {data?.commandAvailable&&<PolicyCommands headers={headers} request={request} refresh={refresh}/>}
+    {data?.commandAvailable&&<PolicyCommands headers={headers} request={request} refresh={refresh} onConfirmed={confirmPolicy}/>}
   </div>;
 }

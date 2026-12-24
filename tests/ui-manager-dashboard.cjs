@@ -37,6 +37,10 @@ const { chromium } = require('playwright');
     await page.getByRole('button', {name: 'تأیید مستقل و ثبت سیاست'}).click();
     await page.getByRole('alert').filter({hasText: 'ربات تلگرام باید فعال باشد'}).waitFor();
     assert.equal(await page.getByText('توقف اضطراری فعال است.', {exact:true}).count(), 0);
+    // U03: a denied confirmation never shows the persistent confirmation notice.
+    assert.equal(await page.getByRole('region', {name: 'اعلان سیاست مدیر'}).count(), 0);
+    assert.equal(await page.getByText('نسخهٔ سیاست ثبت شد', {exact: false}).count(), 0);
+    assert.deepEqual(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('gs-policy-notice:'))), []);
 
     const owner = await browser.newPage({viewport: {width: 1440, height: 900}});
     await owner.goto(panel);
