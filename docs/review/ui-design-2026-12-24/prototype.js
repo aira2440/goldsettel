@@ -153,7 +153,6 @@
 
   const SCREEN_META = {
     trades: { title: 'معاملات و ارزش‌گذاری', nav: 'trades', task: 'D01U', spec: 'S-02', roles: ['owner', 'operator', 'accountant', 'manager'], note: 'ثبت، تأیید کارمند دیگر، ارزش‌گذاری، ایجاد تعهد و ثبت ماک کیمیا' },
-    'trade-amendment': { title: 'اصلاح یا لغو معاملهٔ تأییدشده', nav: 'trades', task: 'D01DU', spec: 'S-13', roles: ['owner', 'operator', 'accountant'], pending: 'Q-05' },
     credit: { title: 'اعتبار مشتری', nav: 'customers', task: 'D08AU', spec: 'S-03', roles: ['owner'], pending: 'Q-03', context: 'مدیریت مشتریان › شرکت زرین‌مهر (10012)' },
     netting: { title: 'تهاتر مطالبات', nav: 'netting', task: 'D08BU', spec: 'S-04', roles: ['owner'], pending: 'Q-12' },
     shares: { title: 'سهم‌های چندتعهدی فیش', nav: 'reviews', task: 'D05U', spec: 'S-05', roles: ['owner', 'operator'], context: 'صف بررسی فیش › فیش ۱۰۴۲' },
@@ -169,7 +168,6 @@
   };
 
   const PENDING_TEXT = {
-    'trade-amendment': 'Q-05 باز است: اختیار و نقش مجاز اصلاح یا لغو معامله پس از تأیید/ثبت و رفتار با تخصیص یا پرداخت فعال هنوز توسط مالک تصویب نشده است. این صفحه فقط ساختار طراحی و بخش تاریخچه/پیوند را نشان می‌دهد؛ هیچ اقدام یا فیلد سیاستی قابل اجرا نیست.',
     credit: 'بخش باقی‌ماندهٔ Q-03/OI-14 باز است: منبع مرجع ماندهٔ مشتری «کیمیا» تصویب شده است؛ مالکیت تطبیق و قاعدهٔ «از تاریخ» هنوز تصویب نشده و در این طراحی قاعده‌ای ساخته نشده است (فیلدهای منبع/از تاریخ فقط از API نمایش داده می‌شوند).',
     netting: 'Q-12 باز است: قالب «شاهد توافق دو طرف» هنوز تصویب نشده است. فیلدهای شاهد فقط به‌صورت جای‌نگهدار طراحی شده‌اند و تا ابلاغ مالک مقدار یا قاعده‌ای برای آن‌ها تعیین نمی‌شود.',
     allocation: 'Q-07 باز است: حدود عددی (حداقل مبلغ، حداکثر پرداخت‌کننده، سقف اجرای مجدد ماندهٔ آزاد) هنوز تصویب نشده‌اند. این صفحه حدود را فقط از پاسخ سرور نمایش می‌دهد و هیچ عدد پیش‌فرضی ندارد.',
@@ -181,7 +179,6 @@
   };
   const SUCCESS_TEXT = {
     trades: 'معاملهٔ T-1005 برای ثبت در کیمیای ماک ارسال شد؛ نتیجه از طریق همان کلید پایدار خوانده می‌شود.',
-    'trade-amendment': 'تاریخچه و پیوندهای معامله نمایش داده شد؛ اقدام اصلاح/لغو تا ابلاغ Q-05 غیرفعال است.',
     credit: 'سقف بدهی با تأیید مستقل ثبت شد؛ تاریخچه به‌روزرسانی شد.',
     netting: 'پیشنهاد تهاتر ثبت شد؛ وضعیت در انتظار توافق طرفین است.',
     shares: 'سهم‌های تعهدات با مبلغ ناخالص فیش برابر است و آمادهٔ ثبت است.',
@@ -271,9 +268,8 @@
   }
   function pendingBanner() {
     const meta = SCREEN_META[S.screen];
-    if (S.variant !== 'pending' && !(S.variant === 'default' && meta && meta.pending === 'Q-05')) return '';
+    if (S.variant !== 'pending') return '';
     const key = (meta && meta.pending) || S.screen;
-    if (S.screen === 'trade-amendment') return `<p class="note pending"><span class="note-icon">◈</span>${esc(PENDING_TEXT['trade-amendment'])}</p>`;
     if (S.variant !== 'pending' || !meta || !meta.pending) return '';
     return `<p class="note pending"><span class="note-icon">◈</span>${esc(PENDING_TEXT[key] || PENDING_TEXT[S.screen] || 'این بخش منتظر تصمیم باز مالک است؛ هیچ سیاستی ساخته نشده است.')}<br><small>پیش‌نمایش طراحی — داده‌های نمایشی مقدار پیش‌فرض یا سیاست نیستند.</small></p>`;
   }
@@ -449,43 +445,15 @@
       </ul>
     </details>`;
 
-    const pendingQ05 = t.status === 'posted' ? `<div class="subpanel"><h4>اصلاح یا لغو پس از تأیید</h4><p class="help">این اقدام به تصمیم Q-05 وابسته است و تا ابلاغ مالک در این صفحه کنترل اجرایی ندارد.</p><div class="form-actions"><button type="button" disabled>درخواست اصلاح یا لغو</button><a href="?screen=trade-amendment&role=${S.role}&theme=${S.theme}">مشاهدهٔ طراحی صفحهٔ Q-05</a></div></div>` : '';
+    const finalImmutableNotice = ['approved', 'valued', 'obligation_created', 'posting_pending', 'posted', 'unknown', 'failed'].includes(t.status) ? `<div class="note" role="note"><span class="note-icon">◈</span>این معامله تأیید شده و نهایی است؛ اصلاح یا لغو پس از تأیید مجاز نیست (Q-05 مصوب ۲۰۲۶-۱۲-۲۴).</div>` : '';
 
     return `<section class="panel" aria-label="جزئیات معامله"><div class="panel-head"><div><h2>معاملهٔ <bdi>${esc(t.id)}</bdi> · ${esc(t.name)}</h2><p><bdi>${esc(t.customer)}</bdi> · ${DIRECTION[t.direction]} · ${KIND[t.kind]} · ثبت ${esc(t.createdAt)}</p></div>${tag(st.label, st.cls)}</div><div class="padded">
       ${t.status === 'rejected' ? `<p class="error" role="alert">دلیل رد: ${esc(t.rejectReason || '—')}</p>` : stepper(TRADE_STEPS, step, t.status === 'rejected')}
       ${kv([['مبلغ', toman(t.amountIrr), rial(t.amountIrr)], ['مظنه', t.mozneaIrr ? toman(t.mozneaIrr) : 'ثبت نشده'], ['وزن طلا (۲ رقم اعشار)', t.weight ? `<bdi>${esc(t.weight)} گرم</bdi>` : '—', t.weight ? 'وضعیت: ' + esc(t.weightState || '') : ''], ['شناسهٔ گنجینه', t.gid ? `<bdi class="bdi-box">${esc(t.gid)}</bdi>` : 'ندارد'], ['منشأ ثبت', esc(t.source)], ['ثبت‌کننده', esc(t.createdBy)], ['تأییدکننده', t.approvedBy ? esc(t.approvedBy) : '—', t.approvedAt ? esc(t.approvedAt) : ''], ['نسخه', fa(1)]])}
       <div class="form-actions">${actions.join('')}</div>
       ${S.variant === 'validation' && S.form === 'valuation' ? '' : ''}
-      ${valuationBlock}${obligationBlock}${postingBlock}${history}${pendingQ05}
+      ${valuationBlock}${obligationBlock}${postingBlock}${history}${finalImmutableNotice}
     </div></section>`;
-  }
-
-  function screenTradeAmendment() {
-    if (S.variant === 'loading') return loadingBlock();
-    if (S.variant === 'error') return errorBlock();
-    if (S.variant === 'empty') return emptyBlock('معامله‌ای برای اصلاح یا لغو انتخاب نشده است', 'پس از انتخاب یک معاملهٔ تأییدشده یا ثبت‌شده، پیوندها و تاریخچهٔ آن نمایش داده می‌شود.');
-    const t = SYN.trades.find(x => x.id === 'T-1006');
-    return pageHead('گردش کار روزانه', 'اصلاح یا لغو معاملهٔ تأییدشده', 'پیوند تعهد، تخصیص و پرداخت، تاریخچهٔ تغییرات و وضعیت مجوزها؛ اقدامات فقط پس از ابلاغ Q-05.', `<a class="pill" href="?screen=trades&role=${S.role}&theme=${S.theme}">بازگشت به معاملات</a>`)
-      + successBanner()
-      + `<div class="panel"><div class="panel-head"><div><h2>معاملهٔ <bdi>${esc(t.id)}</bdi> · ${esc(t.name)}</h2><p>${DIRECTION[t.direction]} · ${KIND[t.kind]} · وزن ${esc(t.weight)} گرم</p></div>${tag('ثبت‌شده در کیمیا (ماک)', 'green')}</div><div class="padded">
-        ${kv([['وضعیت فعلی', tag('ثبت‌شده در کیمیا (ماک)', 'green')], ['تعهد', `<bdi>${esc(t.obligation.id)}</bdi> · ${esc(t.obligation.side)}`], ['تخصیص/دستور فعال', tag('دارد — بررسی برای اصلاح لازم است', 'amber')], ['ثبت کیمیا', `<bdi class="bdi-box">${esc(t.posting.refA)}</bdi> / <bdi class="bdi-box">${esc(t.posting.refB)}</bdi>`]], 'four')}
-        <div class="note pending" role="note"><span class="note-icon">◈</span>${esc(PENDING_TEXT['trade-amendment'])}</div>
-        <div class="subpanel"><h4>ناحیهٔ اقدام (تا ابلاغ Q-05 غیرفعال)</h4>
-          <div class="form-grid two-col">
-            <label class="field">نوع اقدام<select disabled><option>اصلاح معامله</option><option>لغو معامله</option></select></label>
-            <label class="field">دلیل و شاهد<input disabled placeholder="پس از ابلاغ Q-05"></label>
-          </div>
-          <div class="form-actions"><button type="button" class="danger" disabled>ثبت درخواست اصلاح/لغو</button><span class="help">نقش مجاز، مجوز تأیید و رفتار با تخصیص/پرداخت فعال در Q-05 تعیین می‌شود.</span></div>
-        </div>
-        <div class="subpanel"><h4>پیوندهای وابسته</h4>
-          <div class="table"><table class="r-table"><thead><tr><th>موجودیت</th><th>شناسه</th><th>وضعیت</th><th>ارتباط</th></tr></thead><tbody>
-            <tr><td data-l="موجودیت">تعهد</td><td data-l="شناسه"><bdi>OB-2180</bdi></td><td data-l="وضعیت">${tag('باز', 'green')}</td><td data-l="ارتباط">تعهد این معامله</td></tr>
-            <tr><td data-l="موجودیت">دستور پرداخت</td><td data-l="شناسه"><bdi>GS-812</bdi></td><td data-l="وضعیت">${tag('رزرو فعال', 'amber')}</td><td data-l="ارتباط">تخصیص فعال — اصلاح/لغو بدون تعیین تکلیف مجاز نیست</td></tr>
-            <tr><td data-l="موجودیت">ثبت کیمیا</td><td data-l="شناسه"><bdi class="bdi-box">KM-A-884120</bdi></td><td data-l="وضعیت">${tag('دو مرجع تأیید', 'green')}</td><td data-l="ارتباط">سند خارجی ثبت‌شده</td></tr>
-          </tbody></table></div>
-        </div>
-        <details class="subpanel" open><summary>تاریخچهٔ تغییرات (append-only)</summary><ul class="timeline"><li class="ok"><strong>ثبت پیش‌نویس</strong><small>۱۴۰۴/۱۰/۲۲ ۱۴:۰۰ · اپراتور (۱۰۰۲)</small></li><li class="ok"><strong>تأیید</strong><small>۱۴۰۴/۱۰/۲۲ ۱۴:۳۰ · مالک (۱۰۰۱)</small></li><li class="ok"><strong>ارزش‌گذاری</strong><small>وزن ۸۶۶٫۳۶ گرم</small></li><li class="ok"><strong>ثبت ماک کیمیا</strong><small>۱۴۰۴/۱۰/۲۲ ۱۶:۴۵</small></li></ul></details>
-      </div></div>`;
   }
 
   function screenCredit() {
@@ -994,7 +962,6 @@
 
   const RENDERERS = {
     trades: screenTrades,
-    'trade-amendment': screenTradeAmendment,
     credit: screenCredit,
     netting: screenNetting,
     shares: screenShares,

@@ -22,7 +22,7 @@ The MVP `progress.json` is complete (32/32) and remains frozen as historical evi
 
 The authoritative plan, task breakdown, decision list, tracker and kickoff prompt for the next implementation sessions are:
 
-- `docs/review/2026-12-23-consolidated-development-replan.md` (revision 3.5, binding scope/order/mapping; owner clarification pass B-01…B-19 applied)
+- `docs/review/2026-12-23-consolidated-development-replan.md` (revision 3.7, binding scope/order/mapping; owner clarification pass B-01…B-19, Q-21 Definition B, Q-17 approval and Q-05 approved-trade immutability applied)
 - `docs/review/2026-12-23-task-breakdown.md` (one card per Sonnet session)
 - `docs/review/2026-12-23-decision-list.md` (documented rules, approved decisions, proposals, genuinely open owner gates, deferred items)
 - `docs/review/2026-12-23-task-tracker.json` (authoritative tracker with per-task gate evidence)

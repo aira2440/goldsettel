@@ -17,14 +17,14 @@ Font: `prototype.css` references `../mockup/src/fonts/vazirmatn-var.woff2` (bund
 
 `?screen=<id>&role=owner|operator|accountant|manager&theme=light|dark&variant=default|form|loading|empty|error|validation|success|confirm|permission|pending&embed=1`
 
-Screens: `trades`, `trade-amendment`, `credit`, `netting`, `shares`, `allocation`, `carryover`, `reallocation`, `collection`, `surplus`, `masking`, `authority`, `members`, `members-customer`.
+Screens: `trades`, `credit`, `netting`, `shares`, `allocation`, `carryover`, `reallocation`, `collection`, `surplus`, `masking`, `authority`, `members`, `members-customer`.
 
 ## Rules of this pack
 
 - Built strictly on the approved Mockup B design system (Royal Navy & Gold, Vazirmatn, Persian RTL, grouped rail, sticky topbar, ribbon, mobile drawer, light/dark tokens verbatim from `docs/review/mockup-b/tokens.css`).
 - All data is synthetic. No secrets, real customer data, production writes, receipts or external network calls.
-- Open owner gates (Q-05, Q-07, Q-08, Q-09, Q-10, Q-11, Q-12, Q-14 and the Q-03 remainder) appear only as clearly-labelled design placeholders (`در انتظار تصمیم مالک`) with no default numbers, roles, options or policy.
-- **Q-17 approvals remain pending.** Each screen in `../2026-12-23-ui-specs.md` has an approval row; owner approval is recorded with screen code, date and quote before its UI card may start.
+- Open owner gates (Q-07, Q-08, Q-09, Q-10, Q-11, Q-12, Q-14 and the Q-03 remainder) appear only as clearly-labelled design placeholders (`در انتظار تصمیم مالک`) with no default numbers, roles, options or policy.
+- **Q-17 approved 2026-12-24 for S-01–S-13** (owner: «I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).»; see `../2026-12-23-ui-specs.md` §18). **Q-05 approved 2026-12-24:** approved trades are final and immutable; no post-approval amendment or cancellation; screen `S-13`/card `D01DU` are **retired/deferred** and removed from the active prototype/boards (design history retained in `ui-specs.md` §15). `S-02` (`D01U`) shows the final/immutable notice with no edit/amend/cancel/delete controls.
 
 ## Companion documents
 

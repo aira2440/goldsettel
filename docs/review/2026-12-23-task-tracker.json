@@ -1170,7 +1170,7 @@
         "D01C",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-02 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-17 resolved; Q-21 Definition B approved; Q-23 via D01C pending; depends D01C (blocked-owner Q-23) + E01 done.",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-02 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-17 resolved; Q-21 Definition B approved; Q-05 approved 2026-12-24 — approved trades are final/immutable, S-02 shows final/immutable notice with no amendment/cancel controls and retains draft edit/reject; S-13/D01DU retired; L3-real UI E2E E2E-D01U-7 mandatory (approved trade cannot be edited/cancelled); Q-23 via D01C pending; depends D01C (blocked-owner Q-23) + E01 done.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D01U.md",
       "commitSha": null,
@@ -1212,12 +1212,12 @@
     },
     {
       "id": "D01D",
-      "title": "Post-approval trade edit/cancel",
+      "title": "Approved-trade immutability enforcement (API)",
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "Q-05 remainder: post-approval/posting amendment and cancellation authority only (draft edit/reject approved B-04)",
-      "status": "blocked-owner",
+      "ownerGate": "Q-05 APPROVED 2026-12-24 — once a trade is approved it is final and immutable; no post-approval amendment or cancellation is permitted (OWNER-DECISIONS.md §H; quote in tracker corrections rev 3.7). Preserve existing draft edit/reject behavior (B-04, p.9) and pending_approval approve/reject. Re-scoped from amendment/cancel authority to API immutability enforcement + API E2E (E2E-D01D-1..6) proving approved/valued/obligation/posting states cannot be edited or cancelled and no cancel/delete route exists. Q-05 closed; depends D01C (blocked-owner Q-23); D01A already rejects non-draft edit/reject and has no DELETE/cancel route — D01D verifies/tests and closes any gap.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D01D.md",
       "commitSha": null,
       "gates": {
@@ -1257,16 +1257,13 @@
     },
     {
       "id": "D01DU",
-      "title": "Post-approval trade amendment/cancel UI (Q-05)",
-      "dependsOn": [
-        "D01D",
-        "E01"
-      ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-13 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-05 remainder REMAINS OPEN (post-approval/posting amendment and cancellation authority); depends D01D (blocked-owner Q-05) + E01 done.",
-      "status": "blocked-owner",
+      "title": "Post-approval trade amendment/cancel UI (RETIRED by Q-05 — deferred)",
+      "dependsOn": [],
+      "ownerGate": "RETIRED / DEFERRED by Q-05 APPROVED 2026-12-24: approved trades are final and immutable; no post-approval amendment or cancellation is permitted (OWNER-DECISIONS.md §H). Q-17 approved S-13 on 2026-12-24 (historical design approval; OWNER-DECISIONS.md §G; ui-specs.md §18) — do not implement S-13/D01DU. UI evidence proving approved trades cannot be edited or cancelled is folded into D01U S-02 as E2E-D01U-7. History retained; S-13 marked retired in ui-specs §15/§18 and the design pack.",
+      "status": "deferred",
       "handoff": "handoffs/D01DU.md",
       "commitSha": null,
-      "designRef": "docs/review/2026-12-23-ui-specs.md §15 (S-13); design pack prototype.html?screen=trade-amendment; boards.html?screen=trade-amendment; plan §14",
+      "designRef": "docs/review/2026-12-23-ui-specs.md §15 (S-13 — RETIRED by Q-05 2026-12-24; design history only); design pack prototype.html?screen=trade-amendment retired; boards.html retired; plan §14 retired.",
       "gates": {
         "G0": {
           "status": "not-run",
@@ -3215,7 +3212,7 @@
     }
   ],
   "updated": "2026-12-24",
-  "revision": "3.6",
+  "revision": "3.7",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -3272,6 +3269,13 @@
       "ref": "Q-21 Definition B APPROVED + Q-17 UI approval S-01–S-13 + final revision 3.6 consistency review",
       "summary": "Owner approved Q-21/OI-25 Definition B: customer-favorable gold-weight rounding for every transaction — CompanySale (customer buys gold) round up/ceiling to 2 decimals; CompanyPurchase (customer sells gold) round down/floor to 2 decimals; exact two-decimal values unchanged; agreed monetary amount unchanged (weight-only); full precision until final rounding; label moznea-v2; Half-up withdrawn. D01B rewritten for Definition B and status blocked-owner→ready; D01C remains blocked-owner (Q-23/AMB-05 initial obligation due date). Owner approved all 13 Q-17 UI/UX designs S-01–S-13 (OWNER-DECISIONS.md §G; ui-specs.md §18); Q-17 closed. Readiness recalculated preserving all unresolved business gates: UI cards no longer blocked by Q-17 but remain blocked by dependencies/other gates — C10U, D01U, D05U, D08AU, D02BU, D03U, D06AU, D06BU, D07U → blocked-prereq; D01DU (Q-05), D08BU (Q-12), D04U (Q-08), D09U (Q-14) → blocked-owner. Every task card ensured to have implementation details, acceptance criteria and real E2E scenarios. Counts: done 9, ready 12 (F02–F05, U03, C10B, UXC1–UXC5, D01B), blocked-owner 23, blocked-prereq 14, blocked-external 1, deferred 9; next eligible F02. No application/test code changed.",
       "scope": "planning-docs-only; no implementation"
+    },
+    {
+      "date": "2026-12-24",
+      "ref": "Q-05 owner decision — approved trades are final and immutable (D01D re-scope, D01DU/S-13 retirement)",
+      "quote": "Owner decision Q-05: Once a trade is approved, it is final and immutable. No post-approval amendment or cancellation is permitted. Preserve the existing draft edit/reject behavior. Reconcile D01D, D01DU, S-13 and all affected dependencies, specifications, design artifacts and acceptance scenarios with this decision. Retain the decision history, and require API and UI E2E tests proving that approved trades cannot be edited or cancelled. Update the existing Sonnet-ready plan and tracker; do not start implementation.",
+      "summary": "Recorded Q-05 approved 2026-12-24 (OWNER-DECISIONS.md §H; decision-list §2/§5): once a trade is approved it is final and immutable in every later state (approved, valued, obligation_created, posting_pending, posted, unknown, failed); no post-approval amendment, edit, cancellation or deletion. Preserve draft edit/reject (B-04) and pending_approval approve/reject. D01D re-scoped to \"Approved-trade immutability enforcement (API)\" with mandatory API E2E E2E-D01D-1..6 (edit/reject/cancel/delete rejected on approved+ states with unchanged data/history; draft and pending_approval behavior unchanged; no cancel/delete route; 401/403; restart persistence; audit/financial side effects none) and status blocked-owner→blocked-prereq (Q-05 closed; depends D01C blocked-owner Q-23). D01DU/S-13 RETIRED/deferred by Q-05 (no post-approval amendment/cancel UI; status blocked-owner→deferred; dependsOn cleared; Q-17 S-13 approval retained as historical record). D01U ownerGate adds Q-05 approved and mandatory L3-real UI E2E E2E-D01U-7 proving approved trades cannot be edited or cancelled in S-02 while draft edit/reject and pending approve/reject still work; approved trade detail shows final/immutable notice and no amendment/cancel controls. Design pack S-13 marked retired, Q-05 pending subpanels replaced by immutable-final notice. Verified current D01A code already rejects non-draft edit/reject with 409 conflict and exposes no DELETE/cancel route — no corrective card added; D01D verifies/tests. Counts: done 9, ready 12, blocked-owner 21, blocked-prereq 15, blocked-external 1, deferred 10; next eligible F02. No application or test code changed.",
+      "scope": "planning-docs-and-design-artifacts-only; no implementation"
     }
   ],
   "uiDesignPack": {
@@ -3286,6 +3290,12 @@
       "screens": "S-01–S-13",
       "source": "OWNER-DECISIONS.md §G; docs/review/2026-12-23-ui-specs.md §18",
       "note": "Design-only approval; no business gate resolved; UI cards still need dependsOn done and their remaining owner gates."
+    },
+    "retiredScreens": [
+      "S-13"
+    ],
+    "retired": {
+      "S-13": "Retired/deferred by Q-05 approved 2026-12-24: approved trades are final and immutable; no post-approval amendment/cancel UI. D01DU deferred; UI E2E folded into D01U E2E-D01U-7. Q-17 S-13 approval (2026-12-24) retained as history."
     }
   }
 }
