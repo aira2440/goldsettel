@@ -119,6 +119,6 @@ Disposable PostgreSQL: Docker `gs-uxc2-pg` (`postgres:16-alpine`, loopback `127.
 
 ## Commit / push
 
-- Implementation commit: recorded in the follow-up SHA-record commit (tracker `commitSha` + this section updated there).
-- SHA record commit: the follow-up commit that records the implementation SHA in this handoff and in the tracker.
-- Push: `origin/main`; remote SHA verified; `handoffs/UXC2.md` visible on `origin/main` (verified after push).
+- Implementation commit: `34412abd44e4d83abe63153b7bde06c6657caa13` — `UXC2: add dashboard active nav state, balanced metric tiles, and aligned period action row`.
+- SHA record commit: the follow-up commit that records this SHA in this handoff and in the tracker.
+- Push: `origin/main`; remote SHA verified at `34412abd44e4d83abe63153b7bde06c6657caa13` after the implementation push; `handoffs/UXC2.md` visible on `origin/main`.

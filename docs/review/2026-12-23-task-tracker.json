@@ -878,7 +878,7 @@
       "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
       "status": "done",
       "handoff": "handoffs/UXC2.md",
-      "commitSha": null,
+      "commitSha": "34412abd44e4d83abe63153b7bde06c6657caa13",
       "started": "2026-12-24",
       "startingSha": "d0f5842e491577337d68f19cba716620781163b0",
       "completed": "2026-12-25",
@@ -913,7 +913,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/UXC2.md with reference comparison, changed files, UI behavior, discoveries, 41/42 business-scenario investigation, E2E table, gate evidence and graphify result; implementation commit recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified and handoffs/UXC2.md visible on origin/main; SHA record commit follows."
+          "evidence": "Handoff handoffs/UXC2.md with reference comparison, changed files, UI behavior, discoveries, 41/42 business-scenario investigation, E2E table, gate evidence and graphify result; implementation commit 34412abd44e4d83abe63153b7bde06c6657caa13 recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified at 34412abd44e4d83abe63153b7bde06c6657caa13 and handoffs/UXC2.md visible on origin/main; SHA record commit follows."
         }
       }
     },
