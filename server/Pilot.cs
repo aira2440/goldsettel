@@ -1034,7 +1034,7 @@ sealed partial class Pilot : IDisposable
             var existing = state.Messages.FirstOrDefault(x => x.Mode == "sample" && !x.Quarantined);
             if (existing is not null) return new { existing.Id };
             var id = state.Messages.Count + 1;
-            var sent = DateTimeOffset.UtcNow;
+            var sent = clock.GetUtcNow();
             state.Messages.Add(new(id, 0, 0, 0, "12", "text",
                 "برای حساب آزمایشی DEMO-4821، هشتصد میلیون تومان برای امروز.", sent,
                 "sample", "review", Intent: "account", Hint: "نمونه آفلاین. تاریخ و مبلغ را در پنل تأیید کنید."));

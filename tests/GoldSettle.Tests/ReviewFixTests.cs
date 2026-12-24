@@ -529,4 +529,60 @@ public sealed partial class BaselineTests
         Assert.Equal(Owner, state.GetProperty("state").GetProperty("owner").GetInt64());
         Assert.Equal(2, state.GetProperty("state").GetProperty("groups").GetArrayLength());
     }
+
+    // E2E-F05-1 (L2): real host + POST /api/demo with a fixed TestClock records all three synthetic
+    // offline sample messages with SentAt equal to the injected clock (not the system clock).
+    [Fact]
+    public async Task F05_OfflineSampleUsesInjectedClock()
+    {
+        var fixedNow = new DateTimeOffset(2026, 3, 1, 8, 30, 0, TimeSpan.Zero);
+        var clock = new TestClock { Now = fixedNow };
+        using var sandbox = new Sandbox();
+        using var host = sandbox.Host(new FakeTelegram(), new FakeModel(), clock: clock);
+        using var client = Client(host);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+
+        (await client.PostAsJsonAsync("/api/demo", new { })).EnsureSuccessStatusCode();
+
+        var samples = pilot.Snapshot().Messages.Where(x => x.Mode == "sample").ToArray();
+        Assert.Equal(3, samples.Length);
+        Assert.All(samples, m => Assert.Equal(fixedNow, m.SentAt));
+        Assert.All(samples, m => Assert.Equal(clock.GetUtcNow(), m.SentAt));
+
+        var rows = Rows(await State(client)).Where(r => r.GetProperty("mode").GetString() == "sample").ToArray();
+        Assert.Equal(3, rows.Length);
+        Assert.All(rows, r => Assert.Equal(fixedNow, r.GetProperty("sentAt").GetDateTimeOffset()));
+    }
+
+    // E2E-F05-2 (L2): advancing the injected clock changes the SentAt recorded on the offline samples.
+    [Fact]
+    public async Task F05_AdvancingInjectedClockChangesOfflineSampleTimestamp()
+    {
+        var first = new DateTimeOffset(2026, 3, 1, 8, 30, 0, TimeSpan.Zero);
+        var second = first.AddHours(2);
+        var clock = new TestClock { Now = first };
+        DateTimeOffset firstSent;
+        using (var sandbox = new Sandbox())
+        using (var host = sandbox.Host(new FakeTelegram(), new FakeModel(), clock: clock))
+        using (var client = Client(host))
+        {
+            (await client.PostAsJsonAsync("/api/demo", new { })).EnsureSuccessStatusCode();
+            firstSent = host.Services.GetRequiredService<Pilot>().Snapshot().Messages
+                .First(x => x.Mode == "sample").SentAt;
+        }
+        Assert.Equal(first, firstSent);
+
+        clock.Now = second;
+        using (var sandbox = new Sandbox())
+        using (var host = sandbox.Host(new FakeTelegram(), new FakeModel(), clock: clock))
+        using (var client = Client(host))
+        {
+            (await client.PostAsJsonAsync("/api/demo", new { })).EnsureSuccessStatusCode();
+            var samples = host.Services.GetRequiredService<Pilot>().Snapshot().Messages
+                .Where(x => x.Mode == "sample").ToArray();
+            Assert.Equal(3, samples.Length);
+            Assert.All(samples, m => Assert.Equal(second, m.SentAt));
+            Assert.NotEqual(firstSent, samples[0].SentAt);
+        }
+    }
 }
