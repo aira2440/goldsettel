@@ -36,7 +36,9 @@ public sealed class RealE2EPolicyHost
     {
         private readonly ConcurrentQueue<JsonElement> updates = new();
         private long sequence = 900;
-        private long updateId = 500;
+        // Telegram update ids grow over time; deriving the base from the clock keeps
+        // synthetic approvals after a real host restart above the persisted offset.
+        private long updateId = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         private int getUpdatesCalls;
         public int GetUpdatesCalls => Volatile.Read(ref getUpdatesCalls);
 
@@ -75,6 +77,15 @@ public sealed class RealE2EPolicyHost
                     var batch = new List<JsonElement>();
                     while (updates.TryDequeue(out var item)) batch.Add(item);
                     return Result(batch);
+                case "getChatAdministrators":
+                    return Result(new[]
+                    {
+                        new
+                        {
+                            user = new { id = 777010, is_bot = false, first_name = "مدیر", last_name = "تلگرام", username = "tg_admin" },
+                            status = "administrator"
+                        }
+                    });
                 case "sendMessage":
                     return Result(new
                     {
@@ -108,6 +119,7 @@ public sealed class RealE2EPolicyHost
             var manifestRoot = manifest.RootElement;
             var port = manifestRoot.GetProperty("panelPort").GetInt32();
             var managerId = manifestRoot.GetProperty("managerId").GetInt64();
+            var ownerId = manifestRoot.TryGetProperty("ownerId", out var ownerValue) ? ownerValue.GetInt64() : 0;
             var config = JsonSerializer.Deserialize<PilotSettings>(File.ReadAllText(Path.Combine(fixture, "config.json")),
                 new JsonSerializerOptions(JsonSerializerDefaults.Web)
                 {
@@ -163,7 +175,7 @@ public sealed class RealE2EPolicyHost
                     var command = document.RootElement.TryGetProperty("command", out var commandValue) ? commandValue.GetString() : null;
                     var userId = document.RootElement.TryGetProperty("userId", out var userValue) ? userValue.GetInt64() : 0;
                     if (string.IsNullOrWhiteSpace(command) || !command.StartsWith("/approve ", StringComparison.Ordinal) ||
-                        userId <= 0 || userId != managerId)
+                        userId <= 0 || (userId != managerId && userId != ownerId))
                     {
                         context.Response.StatusCode = 400;
                         return;
@@ -228,7 +240,7 @@ public sealed class RealE2EPolicyHost
             }
             if (!ready) throw new InvalidOperationException("Real E2E host relay did not become ready.");
             var readyPath = Path.Combine(fixture, "host-ready.json");
-            File.WriteAllText(readyPath, JsonSerializer.Serialize(new { baseUrl, port, pid = Environment.ProcessId, managerId },
+            File.WriteAllText(readyPath, JsonSerializer.Serialize(new { baseUrl, port, pid = Environment.ProcessId, managerId, ownerId },
                 new JsonSerializerOptions(JsonSerializerDefaults.Web)));
             await Task.WhenAny(stop.Task, Task.Delay(TimeSpan.FromMinutes(10)));
             File.Delete(readyPath);

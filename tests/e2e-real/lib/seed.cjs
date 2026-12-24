@@ -6,8 +6,8 @@
 //     database on GOLDSETTLE_TEST_PG and stages a synthetic snapshot with the real
 //     LegacyStage.Import path (no production backdoor), or
 //   - the public panel API (apiRequest) using synthetic fixture-only staff tokens.
-// Synthetic tokens below are fixture-only ('a'*64 owner, 'c'*64 manager) and are
-// never valid against any real deployment.
+// Synthetic tokens below are fixture-only ('a'*64 owner, 'b'*64 operator,
+// 'c'*64 manager) and are never valid against any real deployment.
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,6 +17,7 @@ const TEST_PROJECT = path.join(REPO_ROOT, 'tests', 'GoldSettle.Tests', 'GoldSett
 
 const FIXTURE_TOKENS = Object.freeze({
   owner: 'a'.repeat(64),
+  operator: 'b'.repeat(64),
   manager: 'c'.repeat(64),
   customerApp: '2'.repeat(64)
 });
@@ -87,6 +88,7 @@ async function apiRequest(baseUrl, apiPath, options = {}) {
   const headers = {};
   if (options.token) headers.Authorization = 'Bearer ' + options.token;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.headers) Object.assign(headers, options.headers);
   const response = await fetch(baseUrl + apiPath, {
     method: options.method || (options.body !== undefined ? 'POST' : 'GET'),
     headers,

@@ -776,44 +776,47 @@
         "E01"
       ],
       "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-01/S-01b APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Depends C10B (done 2026-12-24), E01 (done).",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C10U.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-17 UI APPROVAL 2026-12-24 - S-01/S-01b APPROVED (tracker ownerGate; docs/review/discovery-v0.9/OWNER-DECISIONS.md section G; ui-specs.md section 18, rev 1.0 + amendment 2026-12-24b): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Dependencies C10B (done 2026-12-24) and E01 (done) satisfied. Baseline 2026-12-21 C-10/OI-11 decisions kept: leave = flag + UI notification, no auto-revoke, no bot-admin requirement, Operator/Accountant-only roles. Design-only approval; no new policy invented; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "cd web && npm run build -> built successfully: dist/assets/index-C0hm0J44.js 402.69 kB, dist/assets/index-BV6nf3e9.css 26.50 kB. dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> 0 Error(s) (1 pre-existing xUnit2031 warning in BaselineTests.cs(152,20))."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No server file changed by C10U. Disposable GOLDSETTLE_TEST_PG (Docker gs-c10u-pg postgres:16-alpine 127.0.0.1:55462, fsync=off, removed after runs): GOLDSETTLE_TEST_PG=... dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --filter \"FullyQualifiedName~TMEM_\" -> Passed! - Failed: 0, Passed: 14, Skipped: 0, Total: 14, Duration: 8 s (existing C10A/C10B member tests green)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/23-group-members.cjs (fresh fixture, auto cleanup) -> 23-group-members: 14/14 passed; report %TEMP%/gs-e2e-real-reports/23-group-members-1798136493986.json (temp only); real Chromium -> real compiled panel -> RealE2EPolicyHost -> real API -> disposable PostgreSQL with zero /api/** interception (scanForApiRouteInterception + assertClean each panel; only 2 verified challenge 403s on /api/allow and /api/groups/-1201/members/777005/role). E2E-C10U-1: picker pickMember 777001 fills userId, role 1, ثبت عضویت -> real approval prompt عضویت کارکنان -> 403 challenge -> private /__test/telegram/approve as owner 101 -> retry identical body {chatId:-1201,userId:777001,role:1}+X-GoldSettle-Approval -> 200 notice عضویت به‌روز شد., API role 1, survives reload; form and row role selects exactly [بدون نقش,اپراتور,حسابدار]=[\"\",1,2]; role 3/4 -> challenge then 400 فقط نقش اپراتور یا حسابدار قابل تخصیص است. and member unchanged; row 777005 select 2 + ثبت نقش -> approval تعیین نقش عضو -> body {role:2} -> tag حسابدار. E2E-C10U-2: search حسین -> 1, present -> 7, flagged -> 1, reset -> 8; refresh -> admin 777010 مدیر تلگرام source admin, 9 rows; enrollment code /member <32HEX> pill ۵ دقیقه کپی فرمان; customer-link 777003 -> بهرام نادری -> POST {customerId,expectedVersion:1} -> telegramUserId 777003 version 2 customers total 2; representative 777004 prefilled سارا محمدی mobile 09120000004 -> POST {fullName,mobile,telegramUserId:777004,groups:[-1201]} -> notice نماینده ثبت شد؛ دسترسی نیازمند تأیید مستقل است. / row نماینده: در انتظار دسترسی / reps PENDING. E2E-C10U-3: operator shell no groups/customers nav and no mutation buttons; bell badge ۱; popover خروج از گروه / حسین کریمی / 777002 / گروه آزمایشی مصنوعی / no-auto-revoke note; ack -> empty text + badge gone; Escape closes; reload memberAlerts 0; 777002 role 1 and senderAccess unchanged; acknowledgedBy 102; 9 operator mutation endpoints 403. E2E-C10U-4: owner 1440/1024/768/390 light/dark overflow 0, Vazirmatn, dir rtl; operator popover 390 dark overflow 0; host restart persists 9 members, roles 1/2/1, customer 21, rep PENDING, ack; challenge403=2, approvalPrompts=2. Red-check: pre-C10U web/src rebuilt fails at owner-login-groups-member-panel (heading اعضای مشاهده‌شده · ... absent); restored sources rebuilt with same hashes."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger \"console;verbosity=normal\" -> Test Run Successful. Total 338, Passed 336, Skipped 2, Failed 0 (skips are pre-existing tool-gated S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend and S09RealPdfAndLocalOcrSmoke). L1 fixture suite node tests/e2e/run-all.cjs -> 13 scripts pass (01 7/7, 02 5/5, 03 9/9, 04 3/3, 05 3/3, 06 5/5, 07 2/2, 08 4/4, 09 7/7, 10 4/4, 11 3/3, 12 2/2, 13 3/3; 14-real-panel SKIP without env), ui-control coverage: 417/417 (100%) screens: 52, business-scenario coverage: 41/42 (97.6%) (BS-42 = env-gated 14-real-panel); report %TEMP%/gs-e2e-report-1798135910810.json. node tests/e2e/08-groups.cjs -> 08-groups: 4/4 passed (2 existing + 2 new additive). node tests/ui-group-members.cjs -> PASS (synthetic L1 fixture). L3-real regressions on fresh fixtures: 01-baseline 8/8, 20-customer-app-labels 6/6, 21-customer-app-digits 7/7, 22-manager-policy-notice 9/9. Compiled S01 panel on loopback 127.0.0.1:51961 (fresh store): tests/e2e/14-real-panel.cjs (GOLDSETTLE_E2E_REAL=1) 1/1 passed; tests/ui-baseline.cjs received/persisted/classified true; tests/ui-panel-approval.cjs Panel approval cancel and exact retry passed; tests/ui-customers.cjs PASS (synthetic evidence only)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (web/src/main.jsx, web/src/Customers.jsx, web/src/style.css, tests/e2e-real/23-group-members.cjs, tests/e2e-real/lib/harness.cjs, tests/e2e-real/lib/seed.cjs, tests/e2e/08-groups.cjs, tests/e2e/lib/fixtures.cjs, tests/e2e/manifest.cjs, tests/GoldSettle.Tests/RealE2EFixture.cs, tests/GoldSettle.Tests/RealE2EPolicyHost.cs, tests/ui-group-members.cjs, handoffs/C10U.md, docs/review/2026-12-23-task-tracker.json): python scripts/code_graph.py -> 2618 nodes, 11489 edges, 99 communities; python scripts/code_graph.py --check -> Graphify current: 143 files, source SHA256 7d0554202e8c9d5d55b602cb0e3391143444b5d78d23fd61433e6e41b5572b21 (baseline before edits 2568 nodes / 11364 edges / 110 communities). graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fixture-only tokens (owner a*64, operator b*64, manager c*64, app 2*64), synthetic member ids 777001..777010 and customers 12/21 only in tests; FakeTelegram/FakeModel/TestClock; disposable goldsettle_stage_* PostgreSQL on Docker gs-c10u-pg (127.0.0.1:55462, temp-only password, fsync=off) removed after runs; loopback only; no real Telegram/Kimia (P01 still blocked); no server/authz/business-rule change (server/ untouched); no new npm dependency; no schema change (CurrentSchemaVersion 16); leave remains flag + notification only and ack never revokes access; representative creation remains PENDING until separate grant approval; no financial rows/obligations/postings/outbox; only intended files staged; web/dist, graphify-out, screenshots, reports, temp fixtures, and unrelated untracked .claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/ not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/C10U.md with changed files, UI behavior, discoveries, E2E table, real command output and gate evidence; implementation commit recorded in tracker and handoff; pushed to origin/main with remote SHA verified and handoffs/C10U.md visible on origin/main; SHA record commit follows."
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §3 (S-01/S-01b); design pack prototype.html?screen=members|members-customer; boards.html?screen=members|members-customer; plan §2"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §3 (S-01/S-01b); design pack prototype.html?screen=members|members-customer; boards.html?screen=members|members-customer; plan §2",
+      "started": "2026-12-24",
+      "startingSha": "93dae7c1dec93d11f3fde9728c6af068576dbcdf",
+      "completed": "2026-12-24"
     },
     {
       "id": "UXC1",

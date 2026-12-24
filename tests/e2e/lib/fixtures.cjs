@@ -261,6 +261,18 @@ function createApi(options = {}) {
     if (method === 'GET' && path === '/api/manager-reports') {
       return ctx.json({ reports: config.managerReports ?? [] });
     }
+    if (method === 'GET' && /^\/api\/groups\/-?\d+\/members$/.test(path)) {
+      const chatId = Number(path.split('/')[3]);
+      return ctx.json(config.members ?? {
+        chatId, refreshedAt: null, items: [], total: 0,
+        note: 'ربات فقط اعضایی را می‌بیند که پیام فرستاده‌اند یا رویداد عضویتشان دریافت شده است؛ فهرست کامل نیست. اعضای ساکت از طریق /member ثبت‌نام می‌کنند.'
+      });
+    }
+    if (method === 'GET' && path === '/api/member-events') {
+      const onlyUnacknowledged = call.query.unacknowledged === 'true';
+      const items = (config.memberEvents ?? []).filter(event => !onlyUnacknowledged || event.acknowledgedAt == null);
+      return ctx.json({ items, total: items.length });
+    }
     if (method === 'GET' && path === '/api/customers') {
       return ctx.json(config.customers ?? { items: [], total: 0, page: 1, pageSize: 15 });
     }

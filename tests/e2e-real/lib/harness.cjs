@@ -393,6 +393,7 @@ module.exports = {
   publishPanel,
   startServer,
   startPolicyHost,
+  startApprovalHost: startPolicyHost,
   createEnvironment,
   writeUnreachableConfig,
   launch,

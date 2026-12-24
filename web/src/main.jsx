@@ -129,6 +129,379 @@ const NAV_ICONS = {
 };
 const navIcon = key => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{NAV_ICONS[key]}</svg>;
 
+const memberRoleLabel = role => role===1?'اپراتور':role===2?'حسابدار':role===0?'مالک':role===3?'مدیر':role===4?'پشتیبان':'بدون نقش';
+const memberDisplayName = member => {
+  const name = [member?.firstName, member?.lastName].filter(value => value && String(value).trim()).join(' ').trim();
+  return name || (member?.username ? '@' + member.username : String(member?.userId ?? ''));
+};
+const memberEventKind = kind => kind==='left' ? 'خروج از گروه' : kind==='joined' ? 'عضویت در گروه' : 'رویداد عضویت';
+const roleOptionValue = role => role===1 ? '1' : role===2 ? '2' : '';
+const roleNumber = value => value==='1' ? 1 : value==='2' ? 2 : null;
+async function copyTextValue(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  try {
+    const area=document.createElement('textarea');
+    area.value=text; area.style.position='fixed'; area.style.opacity='0';
+    document.body.appendChild(area); area.select();
+    const copied=document.execCommand('copy');
+    area.remove();
+    return copied;
+  } catch { return false; }
+}
+
+// C10U (Q-17 S-01): operator/owner leave-notification bell + popover. It reads only the
+// integer /api/state.memberAlerts count; names load from /api/member-events when opened.
+function MemberBell({headers, count, onChanged}) {
+  const [open,setOpen]=useState(false);
+  const [events,setEvents]=useState(null);
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const alertCount = Number.isFinite(Number(count)) ? Number(count) : 0;
+  useEffect(()=>{
+    if(!open) return;
+    const onKey = event => { if (event.key==='Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return ()=>window.removeEventListener('keydown', onKey);
+  },[open]);
+  async function loadEvents() {
+    setError('');
+    try {
+      const response = await fetch('/api/member-events?unacknowledged=true', {headers, cache:'no-store'});
+      const value = await response.json().catch(()=>({}));
+      if (!response.ok) throw new Error(value.error || 'خواندن اعلان‌های عضویت ممکن نیست.');
+      setEvents(value);
+    } catch (e) { setError(e.message); setEvents({items:[], total:0}); }
+  }
+  function toggle() {
+    if (open) { setOpen(false); return; }
+    setOpen(true); setEvents(null); setError('');
+    void loadEvents();
+  }
+  async function acknowledge(id) {
+    setBusy(true); setError('');
+    try {
+      const response = await fetch('/api/member-events/'+id+'/ack', {method:'POST', headers:{...headers,'Content-Type':'application/json'}, body:'{}', cache:'no-store'});
+      const value = await response.json().catch(()=>({}));
+      if (!response.ok) throw new Error(value.error || 'ثبت بررسی اعلان انجام نشد.');
+      await loadEvents();
+      onChanged?.();
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+  return <div className="bell-wrap">
+    <button type="button" className="icon-btn bell-btn" aria-label="اعلان‌های عضویت" aria-expanded={open} aria-haspopup="dialog" title="اعلان‌های عضویت" onClick={toggle}>
+      <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 16V11a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+      {alertCount>0 && <span className="bell-badge" aria-hidden="true">{fa.format(alertCount)}</span>}
+    </button>
+    {open && <div className="popover bell-popover" role="dialog" aria-label="اعلان‌های عضویت">
+      <div className="popover-head">
+        <h3>اعلان‌های خروج اعضا</h3>
+        <button type="button" className="icon-btn" aria-label="بستن اعلان‌ها" title="بستن اعلان‌ها" onClick={()=>setOpen(false)}>×</button>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {events===null ? <p className="empty" role="status" aria-busy="true">در حال خواندن اعلان‌ها…</p>
+        : (events.items?.length ?? 0)===0 ? <p className="empty-state-small">اعلان بررسی‌نشده‌ای وجود ندارد.</p>
+        : <ul className="bell-list">{events.items.map(event=><li key={event.id}>
+          <div className="bell-item">
+            <strong>{memberEventKind(event.kind)}</strong>
+            <span>{event.displayName || '—'}</span>
+            <bdi dir="ltr">{event.userId}</bdi>
+            <span>{event.chatTitle || 'گروه متصل'}</span>
+            <small>{currentTime(event.at)}</small>
+          </div>
+          <button type="button" className="sm" disabled={busy} onClick={()=>acknowledge(event.id)}>علامت‌گذاری بررسی‌شده</button>
+        </li>)}</ul>}
+      <p className="help">دسترسی این عضو به‌صورت خودکار لغو نشد؛ خروج فقط علامت‌گذاری شده است.</p>
+    </div>}
+  </div>;
+}
+
+// C10U (Q-17 S-01): member panel per connected group, preserved membership/sender forms
+// with member pickers, and owner-only row actions (role/customer-link/representative).
+function ConnectedGroup({customer, group, headers, canOwn, post, busy, refresh}) {
+  const chatId = String(group.chatIdText ?? group.chatId);
+  const title = group.title || 'گروه متصل';
+  const [members,setMembers]=useState(null);
+  const [loading,setLoading]=useState(true);
+  const [loadError,setLoadError]=useState('');
+  const [searchInput,setSearchInput]=useState('');
+  const [statusInput,setStatusInput]=useState('');
+  const [applied,setApplied]=useState({search:'',status:''});
+  const [reloadKey,setReloadKey]=useState(0);
+  const [userId,setUserId]=useState('');
+  const [roleValue,setRoleValue]=useState('');
+  const [pickMember,setPickMember]=useState('');
+  const [customerSender,setCustomerSender]=useState('');
+  const [senderAccess,setSenderAccess]=useState('grant');
+  const [pickSender,setPickSender]=useState('');
+  const [rowRoles,setRowRoles]=useState({});
+  const [enrollment,setEnrollment]=useState(null);
+  const [remaining,setRemaining]=useState(0);
+  const [panelBusy,setPanelBusy]=useState(false);
+  const [panelNotice,setPanelNotice]=useState('');
+  const [panelError,setPanelError]=useState('');
+  const [linkMember,setLinkMember]=useState(null);
+  const [customers,setCustomers]=useState(null);
+  const [customerSearch,setCustomerSearch]=useState('');
+  const [linkCustomerId,setLinkCustomerId]=useState('');
+  const [dialogError,setDialogError]=useState('');
+  const [repMember,setRepMember]=useState(null);
+  const [repName,setRepName]=useState('');
+  const [repMobile,setRepMobile]=useState('');
+  const busyNow = busy || panelBusy;
+  const reloadMembers = () => setReloadKey(value => value + 1);
+
+  useEffect(()=>{
+    let alive = true;
+    setLoading(true); setLoadError('');
+    const query = new URLSearchParams();
+    if (applied.search.trim()) query.set('search', applied.search.trim());
+    if (applied.status) query.set('status', applied.status);
+    query.set('page','1'); query.set('pageSize','100');
+    fetch('/api/groups/'+encodeURIComponent(chatId)+'/members?'+query.toString(), {headers, cache:'no-store'})
+      .then(async response=>{
+        const value = await response.json().catch(()=>({}));
+        if (!alive) return;
+        if (!response.ok) throw new Error(value.error || 'خواندن اعضای گروه ممکن نیست؛ دسترسی یا اتصال گروه را بررسی کنید.');
+        setMembers(value);
+      })
+      .catch(error=>{ if (alive) { setLoadError(error.message); setMembers(null); } })
+      .finally(()=>{ if (alive) setLoading(false); });
+    return ()=>{alive=false;};
+  },[chatId, applied.search, applied.status, reloadKey, headers.Authorization]);
+
+  useEffect(()=>{
+    if (!enrollment) return;
+    const tick = () => setRemaining(Math.max(0, Math.ceil((Date.parse(enrollment.expires)-Date.now())/1000)));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return ()=>clearInterval(timer);
+  },[enrollment]);
+
+  async function send(path, body) {
+    setPanelBusy(true); setPanelError(''); setPanelNotice('');
+    try {
+      const result = await panelRequest(path, JSON.stringify(body ?? {}), headers);
+      const value = await result.json().catch(()=>({}));
+      if (!result.ok) throw new Error(value.error || 'عملیات انجام نشد.');
+      return value;
+    } finally { setPanelBusy(false); }
+  }
+  async function refreshAdmins() {
+    try {
+      await send('groups/'+chatId+'/members/refresh', {});
+      setPanelNotice('فهرست مدیران از تلگرام خوانده و با مشاهدات ادغام شد.');
+      reloadMembers(); void refresh?.();
+    } catch (e) { setPanelError(e.message); }
+  }
+  async function createEnrollment() {
+    try {
+      const value = await send('groups/'+chatId+'/member-enrollment', {});
+      const expires = Date.parse(value.expires);
+      setRemaining(Math.max(0, Math.ceil((expires-Date.now())/1000)));
+      setEnrollment({code:value.code, expires:value.expires, command:value.command ?? ('/member '+value.code)});
+    } catch (e) { setPanelError(e.message); }
+  }
+  const copy = async text => { const ok = await copyTextValue(text); setPanelNotice(ok ? 'کپی شد.' : 'کپی خودکار ممکن نیست؛ مقدار را انتخاب و کپی کنید.'); };
+  const pickMemberChange = value => { setPickMember(value); if (value) setUserId(value); };
+  const pickSenderChange = value => { setPickSender(value); if (value) setCustomerSender(value); };
+  const submitMembership = event => {
+    event.preventDefault();
+    if (!['','1','2'].includes(roleValue)) return;
+    void post('allow', {chatId, userId: digit(userId).trim(), role: roleNumber(roleValue)}, 'عضویت به‌روز شد.', ()=>{ setPickMember(''); reloadMembers(); });
+  };
+  const submitSender = event => {
+    event.preventDefault();
+    void post('customer-sender', {chatId, userId: digit(customerSender).trim(), enabled: senderAccess==='grant'}, 'دسترسی فرستنده به‌روز شد.', ()=>{ setPickSender(''); reloadMembers(); });
+  };
+  const assignRole = member => {
+    const raw = rowRoles[member.userId] ?? roleOptionValue(member.role);
+    if (!['','1','2'].includes(raw)) return;
+    void post('groups/'+chatId+'/members/'+member.userId+'/role', {role: roleNumber(raw)}, 'نقش عضو به‌روز شد.', ()=>{
+      setRowRoles(previous=>({...previous,[member.userId]:undefined}));
+      reloadMembers();
+    });
+  };
+  const openCustomerLink = member => {
+    setLinkMember(member); setCustomers(null); setCustomerSearch(''); setLinkCustomerId(''); setDialogError('');
+    fetch('/api/customers?page=1&pageSize=100', {headers, cache:'no-store'})
+      .then(async response=>{
+        const value = await response.json().catch(()=>({}));
+        if (!response.ok) throw new Error(value.error || 'خواندن فهرست مشتریان ممکن نیست.');
+        setCustomers(value.items ?? []);
+      })
+      .catch(error=>setDialogError(error.message));
+  };
+  async function connectCustomer() {
+    if (!linkMember) return;
+    const selected = (customers ?? []).find(item => String(item.id) === linkCustomerId);
+    if (!selected) { setDialogError('مشتری را انتخاب کنید.'); return; }
+    setDialogError('');
+    try {
+      await send('groups/'+chatId+'/members/'+linkMember.userId+'/customer-link', {customerId: selected.id, expectedVersion: selected.version});
+      setPanelNotice('عضو به مشتری متصل شد.');
+      setLinkMember(null); reloadMembers(); void refresh?.();
+    } catch (e) { setDialogError(e.message); }
+  }
+  const openRepresentative = member => {
+    setRepMember(member); setDialogError('');
+    setRepName(memberDisplayName(member)); setRepMobile('');
+  };
+  async function submitRepresentative() {
+    if (!repMember) return;
+    setDialogError('');
+    try {
+      await send('groups/'+chatId+'/members/'+repMember.userId+'/representative', {
+        fullName: repName, mobile: repMobile.trim() || null, telegramUserId: String(repMember.userId), groups: [chatId]
+      });
+      setPanelNotice('نماینده ثبت شد؛ دسترسی نیازمند تأیید مستقل است.');
+      setRepMember(null); reloadMembers(); void refresh?.();
+    } catch (e) { setDialogError(e.message); }
+  }
+
+  const items = members?.items ?? [];
+  const flaggedItems = items.filter(member => member.status==='left' && member.flaggedAt && !member.acknowledgedAt);
+  const filteredCustomers = (customers ?? []).filter(item=>{
+    const term = customerSearch.trim().toLowerCase();
+    if (!term) return true;
+    return [item.kimiaCode, item.displayName, item.organizationName, item.firstName, item.lastName, item.mobile]
+      .some(value => value && String(value).toLowerCase().includes(term));
+  });
+  const enrollmentClock = toPersianDigits(String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0'));
+
+  return <>
+    <div className="subpanel member-panel" aria-label={'اعضای مشاهده‌شدهٔ '+title}>
+      <div className="member-head">
+        <div>
+          <h3>اعضای مشاهده‌شده · {title}</h3>
+          <p className="help">مشتری <bdi>{customer}</bdi> · آخرین تازه‌سازی فهرست مدیران: {members?.refreshedAt ? currentTime(members.refreshedAt) : '—'} · {fa.format(members?.total ?? items.length)} عضو</p>
+        </div>
+        {canOwn && <div className="actions-row">
+          <button type="button" disabled={busyNow} onClick={refreshAdmins}>به‌روزرسانی فهرست مدیران</button>
+          <button type="button" className="primary" disabled={busyNow} onClick={createEnrollment}>ساخت کد عضویت (/member)</button>
+        </div>}
+      </div>
+      <p className="note">{members?.note || 'ربات فقط اعضایی را می‌بیند که پیام فرستاده‌اند یا رویداد عضویت/خروج آن‌ها دریافت شده است؛ فهرست کامل نیست. برای دیدن اعضای خاموش، کد /member را بفرستید تا پس از اجرا برای انتخاب مالک ثبت شوند.'} <strong>مشاهده به‌معنای مجوز نیست.</strong></p>
+      {panelError && <p className="error" role="alert">{panelError}</p>}
+      {panelNotice && <p className="note" role="status">{panelNotice}</p>}
+      {enrollment && <div className="subpanel enrollment-card" aria-label="کد عضویت">
+        <h4>کد عضویت یک‌بارمصرف <span className="pill gold">۵ دقیقه</span></h4>
+        <div className="actions-row">
+          <code dir="ltr">{enrollment.command}</code>
+          <button type="button" className="sm" disabled={remaining<=0 || busyNow} onClick={()=>copy(enrollment.command)}>کپی فرمان</button>
+          <span className="help">{remaining>0 ? `اعتبار تا ${enrollmentClock}` : 'کد عضویت منقضی شد؛ کد تازه بسازید.'} · با حساب عضو در گروه بفرستد؛ عضویت هیچ نقشی اعطا نمی‌کند و فقط در فهرست انتخاب ظاهر می‌شود.</span>
+        </div>
+      </div>}
+      {loading ? <p className="empty" role="status" aria-busy="true">در حال خواندن اعضای گروه…</p>
+        : loadError ? <p className="error" role="alert">{loadError} <button type="button" onClick={reloadMembers}>تلاش دوباره</button></p>
+        : <>
+          {(items.length > 0 || applied.search || applied.status) && <form className="filters" onSubmit={event=>{event.preventDefault(); setApplied({search:searchInput, status:statusInput});}}>
+            <label>جستجوی نام یا @نام‌کاربری<input name="memberSearch" placeholder="مثلاً مریم یا @maryam_a" value={searchInput} onChange={event=>setSearchInput(event.target.value)}/></label>
+            <label>وضعیت<select name="memberStatus" value={statusInput} onChange={event=>setStatusInput(event.target.value)}>
+              <option value="">همه</option><option value="present">حاضر</option><option value="left">خارج‌شده</option><option value="flagged">نیازمند بررسی</option><option value="unknown">نامشخص</option>
+            </select></label>
+            <div className="form-actions"><button type="submit">اعمال فیلتر</button></div>
+          </form>}
+          {items.length === 0 ? (applied.search || applied.status
+            ? <p className="empty-state">عضوی با این فیلتر یافت نشد.</p>
+            : <div className="empty-state"><strong>عضوی مشاهده نشده است</strong><p>هنوز پیامی از اعضا دریافت نشده یا رویداد عضویتی نرسیده است. «به‌روزرسانی فهرست مدیران» را بزنید یا کد /member را به اعضا بدهید.</p></div>)
+            : <div className="table"><table className="r-table">
+              <thead><tr><th>عضو</th><th>شناسهٔ عددی</th><th>وضعیت</th><th>آخرین مشاهده</th><th>نقش فعلی</th><th>دسترسی فرستنده</th><th>اتصال مشتری</th><th>عملیات</th></tr></thead>
+              <tbody>{items.map(member=>{
+                const name = memberDisplayName(member);
+                const flagged = member.status==='left' && member.flaggedAt && !member.acknowledgedAt;
+                const currentRole = member.role ?? null;
+                const rowRole = rowRoles[member.userId] ?? roleOptionValue(currentRole);
+                return <tr key={member.userId} className={flagged ? 'is-warn' : ''}>
+                  <td data-l="عضو"><span className="who"><span className="avatar" aria-hidden="true">{name.replace(/^@/,'').slice(0,1)}</span><span className="who-t"><b>{name}</b>{member.username ? <small><bdi dir="ltr">@{member.username}</bdi></small> : <small>بدون نام‌کاربری</small>}</span></span></td>
+                  <td data-l="شناسهٔ عددی"><bdi dir="ltr" className="bdi-box">{member.userId}</bdi> <button type="button" className="sm" onClick={()=>copy(String(member.userId))}>کپی</button></td>
+                  <td data-l="وضعیت">{flagged ? <span className="tag amber">خارج‌شده · نیازمند بررسی</span> : member.status==='present' ? <span className="tag green">حاضر</span> : member.status==='left' ? <span className="tag amber">خارج‌شده</span> : <span className="tag">نامشخص</span>}<small>منبع: {member.source}</small></td>
+                  <td data-l="آخرین مشاهده"><bdi>{currentTime(member.lastSeen)}</bdi></td>
+                  <td data-l="نقش فعلی">{currentRole!=null ? <span className={'tag '+(currentRole===1||currentRole===2?'green':'')}>{memberRoleLabel(currentRole)}</span> : <span className="muted">بدون نقش</span>}</td>
+                  <td data-l="دسترسی فرستنده">{member.senderAccess ? <span className="tag green">مجاز</span> : <span className="muted">غیرمجاز</span>}</td>
+                  <td data-l="اتصال مشتری">{member.customerCode ? <bdi>{member.customerCode}</bdi> : <span className="muted">—</span>}{member.representativeStatus && <small>نماینده: {member.representativeStatus==='PENDING' ? 'در انتظار دسترسی' : member.representativeStatus==='GRANTED' ? 'مجاز' : 'لغو شده'}</small>}</td>
+                  <td data-l="عملیات"><div className="actions-row">
+                    {canOwn && !member.isBot ? <>
+                      <select aria-label={'تعیین نقش '+name} name={'rowRole'+member.userId} value={rowRole} onChange={event=>setRowRoles(previous=>({...previous,[member.userId]:event.target.value}))}>
+                        <option value="">بدون نقش</option><option value="1">اپراتور</option><option value="2">حسابدار</option>
+                      </select>
+                      <button type="button" className="sm" disabled={busyNow} onClick={()=>assignRole(member)}>ثبت نقش</button>
+                      <button type="button" className="sm" disabled={busyNow} onClick={()=>openCustomerLink(member)}>اتصال به مشتری…</button>
+                      <button type="button" className="sm" disabled={busyNow} onClick={()=>openRepresentative(member)}>ثبت به‌عنوان نماینده</button>
+                    </> : member.isBot ? <span className="muted">ربات · بدون امکان تعیین نقش</span> : <span className="muted">—</span>}
+                  </div></td>
+                </tr>;
+              })}</tbody>
+            </table></div>}
+          {flaggedItems.map(member=><p className="note warn" key={member.userId}><span className="note-icon">◈</span>{memberDisplayName(member)} از گروه خارج شده است. خروج فقط علامت‌گذاری و اطلاع‌رسانی می‌شود؛ <strong>دسترسی به‌صورت خودکار لغو نشد</strong>.</p>)}
+        </>}
+    </div>
+    {canOwn ? <>
+      <div className="split mt12">
+        <section className="subpanel" aria-label="فرم موجود ثبت عضویت">
+          <h3>ثبت عضویت / تغییر نقش با شناسه</h3>
+          <p className="help">فرم موجود (برای سازگاری با آزمون‌ها و ورود دستی) حفظ شده است؛ فقط نقش‌های اپراتور و حسابدار قابل انتخاب‌اند.</p>
+          <form onSubmit={submitMembership}>
+            <div className="form-grid two-col">
+              <label>انتخاب از اعضای مشاهده‌شده<select name="pickMember" aria-label="انتخاب از اعضای گروه" value={pickMember} onChange={event=>pickMemberChange(event.target.value)}>
+                <option value="">انتخاب عضو…</option>{items.map(member=><option key={member.userId} value={String(member.userId)}>{memberDisplayName(member)} · {member.userId}</option>)}
+              </select></label>
+              <label>شناسه عددی تلگرام<input name="userId" inputMode="numeric" required value={userId} onChange={event=>setUserId(event.target.value)}/></label>
+              <label>نقش گروه<select name="role" value={roleValue} onChange={event=>setRoleValue(event.target.value)}>
+                <option value="">بدون نقش</option><option value="1">اپراتور</option><option value="2">حسابدار</option>
+              </select></label>
+              <span className="help">مدیر، پشتیبان و مالک از این انتخابگر قابل تعیین نیستند.</span>
+            </div>
+            <div className="form-actions"><Button primary type="submit" disabled={busyNow}>ثبت عضویت</Button></div>
+          </form>
+        </section>
+        <section className="subpanel" aria-label="دسترسی فرستندهٔ مشتری">
+          <h3>دسترسی فرستندهٔ مشتری</h3>
+          <form onSubmit={submitSender}>
+            <div className="form-grid two-col">
+              <label>انتخاب از اعضا<select name="pickSender" aria-label="انتخاب عضو برای دسترسی فرستنده" value={pickSender} onChange={event=>pickSenderChange(event.target.value)}>
+                <option value="">انتخاب عضو…</option>{items.map(member=><option key={member.userId} value={String(member.userId)}>{memberDisplayName(member)} · {member.userId}</option>)}
+              </select></label>
+              <label>شناسهٔ فرستندهٔ مشتری<input name="customerSender" inputMode="numeric" required value={customerSender} onChange={event=>setCustomerSender(event.target.value)}/></label>
+              <label>دسترسی پیام مشتری<select name="senderAccess" value={senderAccess} onChange={event=>setSenderAccess(event.target.value)}>
+                <option value="grant">مجاز</option><option value="revoke">لغو</option>
+              </select></label>
+            </div>
+            <div className="form-actions"><Button type="submit" disabled={busyNow}>ثبت دسترسی فرستنده</Button></div>
+            <p className="help">هویت کارکنان و فرستندهٔ مشتری جدا می‌ماند؛ ثبت دسترسی نیازمند تأیید مستقل تلگرام است.</p>
+          </form>
+        </section>
+      </div>
+      <div className="form-actions"><Button disabled={busyNow} onClick={()=>post('binding/revoke',{chatId},'اتصال لغو شد.')}>لغو اتصال</Button></div>
+    </> : <p className="note">نقش شما اپراتور است: فهرست اعضا و اعلان‌های خروج را می‌بینید؛ تعیین نقش، دسترسی فرستنده، اتصال مشتری و ثبت نماینده فقط توسط مالک با تأیید مستقل انجام می‌شود.</p>}
+    {linkMember && <div className="modal-backdrop"><section className="panel modal-dialog" role="dialog" aria-modal="true" aria-label="اتصال عضو به مشتری">
+      <h3>اتصال به مشتری…</h3>
+      <p className="help">{memberDisplayName(linkMember)} · <bdi dir="ltr">{linkMember.userId}</bdi> · فقط پرونده‌های موجود؛ مشتری تازه ساخته نمی‌شود.</p>
+      {dialogError && <p className="error" role="alert">{dialogError}</p>}
+      <label>جستجوی مشتری<input name="linkCustomerSearch" value={customerSearch} onChange={event=>setCustomerSearch(event.target.value)}/></label>
+      <label>مشتری<select name="linkCustomer" value={linkCustomerId} onChange={event=>setLinkCustomerId(event.target.value)}>
+        <option value="">انتخاب مشتری…</option>{filteredCustomers.map(item=><option key={item.id} value={String(item.id)}>{[item.kimiaCode, item.displayName || item.organizationName || [item.firstName,item.lastName].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</option>)}
+      </select></label>
+      <div className="form-actions">
+        <button type="button" className="primary" disabled={busyNow || !linkCustomerId} onClick={connectCustomer}>اتصال</button>
+        <button type="button" onClick={()=>setLinkMember(null)}>انصراف</button>
+      </div>
+    </section></div>}
+    {repMember && <div className="modal-backdrop"><section className="panel modal-dialog" role="dialog" aria-modal="true" aria-label="ثبت عضو به‌عنوان نماینده">
+      <h3>ثبت به‌عنوان نماینده</h3>
+      <p className="help">{memberDisplayName(repMember)} · <bdi dir="ltr">{repMember.userId}</bdi> · گروه: {title} · <bdi dir="ltr">{chatId}</bdi></p>
+      {dialogError && <p className="error" role="alert">{dialogError}</p>}
+      <label>نام کامل<input name="repFullName" value={repName} onChange={event=>setRepName(event.target.value)}/></label>
+      <label>موبایل<input name="repMobile" dir="ltr" value={repMobile} onChange={event=>setRepMobile(event.target.value)}/></label>
+      <p className="help">نماینده در وضعیت «در انتظار دسترسی» ثبت می‌شود؛ اعطای دسترسی اقدام مستقل جداگانه دارد.</p>
+      <div className="form-actions">
+        <button type="button" className="primary" disabled={busyNow} onClick={submitRepresentative}>ثبت نماینده</button>
+        <button type="button" onClick={()=>setRepMember(null)}>انصراف</button>
+      </div>
+    </section></div>}
+  </>;
+}
+
 function App() {
   const [data,setData] = useState(null);
   const [token,setToken] = useState('');
@@ -310,6 +683,7 @@ function App() {
         </button>
         <div className="topbar-crumb"><small>GoldSettle{data.role?' · '+roleNames[data.role]:''}</small><strong>{actions[tab]}</strong></div>
         <div className="topbar-tools">
+          {(data.role==='owner' || data.role==='operator') && <MemberBell headers={headers} count={data.memberAlerts} onChanged={refresh}/>}
           {data.role && roleNames[data.role] && <span className="role-chip">{roleNames[data.role]}</span>}
           <span>{data.telegram==='offline'?'تلگرام آفلاین':data.telegram}</span>
           <button type="button" className="icon-btn" aria-label="تغییر روشنایی" title="تغییر روشنایی" onClick={toggleTheme}>{theme==='dark'?'☀':'☾'}</button>
@@ -395,28 +769,19 @@ function App() {
       {tab==='customers' && canOwn && <Customers headers={headers} onChange={refresh} telegram={data.telegram} request={panelRequest}/>}
       {tab==='groups' && <section className="panel"><div className="panel-head"><div><h2>اتصال گروه‌ها</h2><p>اتصال بر پایه کد مشتری و شناسه ثابت گروه است.</p></div><span className="tag">{state.owner?'اپراتور ثبت شده':'اپراتور ثبت نشده'}</span></div>
         <div className="padded">{!state.owner && <p className="note">در حالت تلگرام، فرمان خصوصی اپراتور را از پنجره اجرا بگیرید.</p>}
-          <div className="cards">{customerCodes.map(customer=><article key={customer}><h3>مشتری {customer}</h3>
-            {state.groups.filter(group=>group.customer===customer && (!state.bindings || state.bindings.some(binding=>String(binding.chatIdText??binding.chatId)===String(group.chatIdText??group.chatId) && !binding.revokedAt))).map(group=><div key={group.chatIdText??group.chatId}>
+          <div className="cards">{customerCodes.map(customer=>{
+            const connected = state.groups.filter(group=>group.customer===customer && (!state.bindings || state.bindings.some(binding=>String(binding.chatIdText??binding.chatId)===String(group.chatIdText??group.chatId) && !binding.revokedAt)));
+            return <article key={customer} className={connected.length ? 'wide-card' : undefined}><h3>مشتری {customer}</h3>
+            {connected.map(group=><div key={group.chatIdText??group.chatId}>
               <p>{group.title || 'گروه متصل'} · <bdi>{group.chatIdText??group.chatId}</bdi></p>
               <p>اعضای ثبت‌شده: {(group.memberIds??group.members.map(String)).join('، ') || '—'}</p>
-              <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);void post('allow',{chatId:group.chatIdText??group.chatId,userId:digit(f.get('userId')).trim(),role:f.get('role')===''?null:Number(f.get('role'))},'عضویت به‌روز شد.');}}>
-                <label>شناسه عددی تلگرام<input name="userId" inputMode="numeric" required/></label>
-                <label>نقش گروه<select name="role"><option value="1">اپراتور</option><option value="2">حسابدار</option><option value="3">مدیر</option><option value="4">پشتیبان</option><option value="">لغو عضویت</option></select></label>
-                <Button type="submit" disabled={busy}>ثبت عضویت</Button>
-              </form>
-              <form onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);
-                void post('customer-sender',{chatId:group.chatIdText??group.chatId,userId:digit(f.get('customerSender')).trim(),enabled:f.get('senderAccess')==='grant'},'دسترسی فرستنده به‌روز شد.');
-              }}>
-                <label>شناسهٔ فرستندهٔ مشتری<input name="customerSender" inputMode="numeric" required/></label>
-                <label>دسترسی پیام مشتری<select name="senderAccess"><option value="grant">مجاز</option><option value="revoke">لغو</option></select></label>
-                <Button type="submit" disabled={busy}>ثبت دسترسی فرستنده</Button>
-              </form>
-              <Button disabled={busy} onClick={()=>post('binding/revoke',{chatId:group.chatIdText??group.chatId},'اتصال لغو شد.')}>لغو اتصال</Button>
+              <ConnectedGroup customer={customer} group={group} headers={headers} canOwn={canOwn} post={post} busy={busy} refresh={refresh}/>
             </div>)}
-            <form noValidate onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);const chatId=String(f.get('chatId') ?? '');void post('link',{customer,chatId},'',result=>setLink({customer,code:result.code}));}}>
+            {canOwn && <form noValidate onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);const chatId=String(f.get('chatId') ?? '');void post('link',{customer,chatId},'',result=>setLink({customer,code:result.code}));}}>
               <label>شناسه عددی گروه<input name="chatId" inputMode="text" dir="ltr"/></label>
               <Button primary type="submit" disabled={!state.owner||busy}>ساخت کد اتصال</Button>
-            </form></article>)}</div>
+            </form>}
+          </article>;})}</div>
           {link && <p className="note">برای مشتری {link.customer}، با حساب مالک این فرمان را در گفت‌وگوی خصوصی با ربات بفرستید. کد پنج دقیقه اعتبار دارد.<br/><bdi><code>/bind {link.code}</code></bdi></p>}
         </div></section>}
       {tab==='dashboard' && <ManagerDashboard headers={headers} request={panelRequest}/>}

@@ -16,7 +16,7 @@ const OPERATOR_TABS = [
 const ACCOUNTANT_TABS = ['داشبورد تسویه', 'صف پیام‌ها', 'دستورهای پرداخت'];
 const RIBBON_LABELS = ['پیام‌های دریافتی', 'درخواست‌های تازه', 'دستورها', 'اسناد ماک', 'تسویهٔ ماک'];
 
-function shellEntries(role, tabs, { ribbon = RIBBON_LABELS, offline = false } = {}) {
+function shellEntries(role, tabs, { ribbon = RIBBON_LABELS, offline = false, bell = false } = {}) {
   const entries = tabs.map(name => ({
     screen: `shell:${role}`, name, kind: 'button', test: '02-shell-navigation#navigate-all-tabs'
   }));
@@ -24,6 +24,9 @@ function shellEntries(role, tabs, { ribbon = RIBBON_LABELS, offline = false } = 
     { screen: `shell:${role}`, name: /جمع کردن منو|باز کردن منو/, kind: 'button', test: '02-shell-navigation#rail-collapse-desktop' },
     { screen: `shell:${role}`, name: 'تغییر روشنایی', kind: 'button', test: '02-shell-navigation#theme-toggle-persist' }
   );
+  if (bell) {
+    entries.push({ screen: `shell:${role}`, name: 'اعلان‌های عضویت', kind: 'button', test: '08-groups#groups-operator-notifications' });
+  }
   if (offline) {
     entries.push({ screen: `shell:${role}`, name: 'بارگذاری نمونه آفلاین', kind: 'button', test: '01-login-roles#approval-prompt' });
   }
@@ -50,8 +53,8 @@ const entries = [
   { screen: 'login', name: 'ورود', kind: 'submit', test: '01-login-roles#login-correct-key' },
 
   // Shell per role (applies to every panel screen of that role)
-  ...shellEntries('owner', OWNER_TABS, { offline: true }),
-  ...shellEntries('operator', OPERATOR_TABS),
+  ...shellEntries('owner', OWNER_TABS, { offline: true, bell: true }),
+  ...shellEntries('operator', OPERATOR_TABS, { bell: true }),
   ...shellEntries('accountant', ACCOUNTANT_TABS, {
     ribbon: ['پیام‌های دریافتی', 'دستورها', 'تسویهٔ ماک']
   }),
@@ -225,6 +228,7 @@ const entries = [
   { screen: 'customers:edit', name: 'موبایل اصلی', kind: 'input', test: '09-customers#customer-edit-and-status' },
   { screen: 'customers:edit', name: 'شناسه عددی تلگرام مشتری', kind: 'input', test: '09-customers#customer-edit-and-status' },
   { screen: 'customers:edit', name: 'نام کاربری تلگرام (اختیاری)', kind: 'input', test: '09-customers#customer-edit-and-status' },
+  { screen: 'customers:edit', name: 'انتخاب از اعضای گروه‌های متصل', kind: 'select', test: '09-customers#customer-edit-and-status' },
   { screen: 'customers:edit', name: 'ذخیره پروفایل', kind: 'submit', test: '09-customers#customer-edit-and-status' },
 
   // Customer detail tabs
@@ -266,6 +270,9 @@ const entries = [
   { screen: 'customers:tab-reps', name: 'نام کامل', kind: 'input', test: '09-customers#customer-representatives-tab' },
   { screen: 'customers:tab-reps', name: 'موبایل', kind: 'input', test: '09-customers#customer-representatives-tab' },
   { screen: 'customers:tab-reps', name: 'شناسه عددی تلگرام', kind: 'input', test: '09-customers#customer-representatives-tab' },
+  { screen: 'customers:tab-reps', name: 'گروه', kind: 'select', test: '09-customers#customer-representatives-tab' },
+  { screen: 'customers:tab-reps', name: 'عضو', kind: 'select', test: '09-customers#customer-representatives-tab' },
+  { screen: 'customers:tab-reps', name: 'استفاده از این عضو', kind: 'button', test: '09-customers#customer-representatives-tab' },
   { screen: 'customers:tab-reps', name: 'گروه‌های مجاز', kind: 'select', test: '09-customers#customer-representatives-tab' },
   { screen: 'customers:tab-reps', name: 'ثبت نماینده', kind: 'submit', test: '09-customers#customer-representatives-tab' },
   { screen: 'customers:tab-reps', name: 'تأیید دسترسی', kind: 'button', test: '09-customers#customer-representatives-tab' },
@@ -310,6 +317,10 @@ const entries = [
 
   // Groups tab: per-customer link, membership, customer sender and revoke forms
   { screen: 'panel:owner:groups', name: 'شناسه عددی تلگرام', kind: 'input', test: '08-groups#groups-sender-and-bindings' },
+  { screen: 'panel:owner:groups', name: 'انتخاب از اعضای گروه', kind: 'select', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups', name: 'انتخاب عضو برای دسترسی فرستنده', kind: 'select', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups', name: 'به‌روزرسانی فهرست مدیران', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups', name: 'ساخت کد عضویت (/member)', kind: 'button', test: '08-groups#groups-member-panel' },
   { screen: 'panel:owner:groups', name: 'نقش گروه', kind: 'select', test: '08-groups#groups-sender-and-bindings' },
   { screen: 'panel:owner:groups', name: 'ثبت عضویت', kind: 'submit', test: '08-groups#groups-sender-and-bindings' },
   { screen: 'panel:owner:groups', name: 'شناسهٔ فرستندهٔ مشتری', kind: 'input', test: '08-groups#groups-sender-and-bindings' },
@@ -318,6 +329,27 @@ const entries = [
   { screen: 'panel:owner:groups', name: 'لغو اتصال', kind: 'button', test: '08-groups#groups-link-and-revoke' },
   { screen: 'panel:owner:groups', name: 'شناسه عددی گروه', kind: 'input', test: '08-groups#groups-link-and-revoke' },
   { screen: 'panel:owner:groups', name: 'ساخت کد اتصال', kind: 'submit', test: '08-groups#groups-link-and-revoke' },
+
+  // C10U member panel states (rich observed-member fixture in 08-groups)
+  { screen: 'panel:owner:groups-members', name: 'جستجوی نام یا @نام‌کاربری', kind: 'input', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups-members', name: 'وضعیت', kind: 'select', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups-members', name: 'اعمال فیلتر', kind: 'submit', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups-members', name: 'کپی', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups-members', name: /^تعیین نقش /, kind: 'select', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups-members', name: 'ثبت نقش', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups-members', name: 'اتصال به مشتری…', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups-members', name: 'ثبت به‌عنوان نماینده', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups-members', name: 'کپی فرمان', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'dialog:member-customer-link', name: 'جستجوی مشتری', kind: 'input', test: '08-groups#groups-member-panel' },
+  { screen: 'dialog:member-customer-link', name: 'مشتری', kind: 'select', test: '08-groups#groups-member-panel' },
+  { screen: 'dialog:member-customer-link', name: 'اتصال', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'dialog:member-customer-link', name: 'انصراف', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'dialog:member-representative', name: 'نام کامل', kind: 'input', test: '08-groups#groups-member-panel' },
+  { screen: 'dialog:member-representative', name: 'موبایل', kind: 'input', test: '08-groups#groups-member-panel' },
+  { screen: 'dialog:member-representative', name: 'ثبت نماینده', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'dialog:member-representative', name: 'انصراف', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'dialog:notifications', name: 'علامت‌گذاری بررسی‌شده', kind: 'button', test: '08-groups#groups-operator-notifications' },
+  { screen: 'dialog:notifications', name: 'بستن اعلان‌ها', kind: 'button', test: '08-groups#groups-operator-notifications' },
 
   // Owner dashboard tab: policy command form and metric pagination extras
   { screen: 'panel:owner:dashboard', name: 'ساختار فرمان متنی و صوتی', kind: 'summary', test: '10-manager-dashboard#dashboard-period-drilldown' },

@@ -16,8 +16,8 @@ using Xunit;
 //   2. writes a synthetic PilotState snapshot (no real customer data) and stages it
 //      with the existing LegacyStage.Import path,
 //   3. writes config.json for a real compiled panel backed by that database, with
-//      synthetic fixture-only staff tokens (owner 'a'*64, manager 'c'*64) and a
-//      seeded D11 manager daily report visible to owner and manager,
+//      synthetic fixture-only staff tokens (owner 'a'*64, operator 'b'*64, manager 'c'*64)
+//      and a seeded D11 manager daily report visible to owner and manager,
 //   4. writes fixture.json describing the temp instance.
 // Without the environment variable this test is a no-op, so normal test runs and the
 // default build stay inert. Run with GOLDSETTLE_REAL_E2E_CLEANUP=1 to drop the
@@ -27,9 +27,19 @@ public sealed class RealE2EFixture
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly string OwnerToken = new('a', 64);
     private static readonly string ManagerToken = new('c', 64);
+    private static readonly string OperatorToken = new('b', 64);
     private static readonly string AppToken = new('2', 64);
     private const long OwnerId = 101;
+    private const long OperatorId = 102;
     private const long ManagerId = 103;
+    private const long ObservedMemberId = 777001;
+    private const long LeftMemberId = 777002;
+    private const long CustomerLinkMemberId = 777003;
+    private const long RepresentativeCandidateId = 777004;
+    private const long RowRoleMemberId = 777005;
+    private const long GroupChatId = -1201;
+    private static readonly Guid LeaveEventId = Guid.Parse("20260115-0000-0000-0000-000000077702");
+    private static readonly Guid CustomerLinkProfileId = Guid.Parse("20260115-0000-0000-0000-000000000021");
     private const string SeededDay = "2026-01-15";
     private const int AppOrderId = 1;
     private const long AppChannelId = long.MaxValue - 12;
@@ -91,6 +101,7 @@ public sealed class RealE2EFixture
             Staff =
             [
                 new(OwnerId, StaffRole.Owner, TokenSha256(OwnerToken)),
+                new(OperatorId, StaffRole.Operator, TokenSha256(OperatorToken)),
                 new(ManagerId, StaffRole.Manager, TokenSha256(ManagerToken))
             ],
             AppSimulationEnabled = true,
@@ -110,10 +121,22 @@ public sealed class RealE2EFixture
             panelPort = port,
             database,
             ownerToken = OwnerToken,
+            operatorToken = OperatorToken,
             managerToken = ManagerToken,
             appToken = AppToken,
             ownerId = OwnerId,
+            operatorId = OperatorId,
             managerId = ManagerId,
+            groupChatId = GroupChatId,
+            groupTitle = "گروه آزمایشی مصنوعی",
+            observedMemberId = ObservedMemberId,
+            leftMemberId = LeftMemberId,
+            customerLinkMemberId = CustomerLinkMemberId,
+            representativeCandidateId = RepresentativeCandidateId,
+            rowRoleMemberId = RowRoleMemberId,
+            leaveEventId = LeaveEventId.ToString(),
+            customerProfileId = AppCustomerId.ToString(),
+            customerLinkProfileId = CustomerLinkProfileId.ToString(),
             reportDay = SeededDay,
             reportKey = "report:2026-01-15:101",
             managerReportKey = "report:2026-01-15:103",
@@ -170,7 +193,24 @@ public sealed class RealE2EFixture
         var at = DateTimeOffset.Parse("2026-01-15T17:55:00+03:30", CultureInfo.InvariantCulture);
         var day = new DateOnly(2026, 1, 15);
         var state = new PilotState { Owner = OwnerId, Offset = 0 };
-        state.Groups.Add(new("12", -1201, "گروه آزمایشی مصنوعی", [OwnerId]));
+        state.Bindings.Add(new(GroupChatId, "12", 1, OwnerId, at));
+        // Legacy group grants only; the other observed members exist as observations
+        // (message/chat_member) and are deliberately not legacy members or representatives.
+        state.Groups.Add(new("12", GroupChatId, "گروه آزمایشی مصنوعی",
+            [OwnerId, OperatorId, LeftMemberId],
+            new Dictionary<long, StaffRole> { [OperatorId] = StaffRole.Operator, [LeftMemberId] = StaffRole.Operator }));
+        // Synthetic member observations/events for C10U (present candidate, flagged leave, representative candidate).
+        state.GroupMembers.Add(new(GroupChatId, ObservedMemberId, "مریم", "احمدی", "maryam_a", false,
+            "chat_member", at.AddDays(-1), at.AddMinutes(-30), at.AddDays(-1), null, 0, "present"));
+        state.GroupMembers.Add(new(GroupChatId, LeftMemberId, "حسین", "کریمی", "hkarimi", false,
+            "chat_member", at.AddDays(-3), at.AddHours(-2), at.AddDays(-3), at.AddHours(-2), 0, "left", at.AddHours(-2)));
+        state.GroupMembers.Add(new(GroupChatId, CustomerLinkMemberId, "نگار", "رضایی", "negar_r", false,
+            "message", at.AddDays(-2), at.AddMinutes(-45), null, null, 1, "present"));
+        state.GroupMembers.Add(new(GroupChatId, RepresentativeCandidateId, "سارا", "محمدی", "sara_m", false,
+            "message", at.AddDays(-2), at.AddHours(-1), null, null, 2, "present"));
+        state.GroupMembers.Add(new(GroupChatId, RowRoleMemberId, "رضا", "کاظمی", "reza_k", false,
+            "chat_member", at.AddDays(-4), at.AddMinutes(-15), at.AddDays(-4), null, 0, "present"));
+        state.GroupMemberEvents.Add(new(LeaveEventId, GroupChatId, LeftMemberId, "left", at.AddHours(-2)));
         state.Messages.Add(new(1, -1201, 41, OwnerId, "12", "text", "دستور آزمایشی مصنوعی", at, "live", "ordered"));
         state.Messages.Add(new(2, 0, 0, 0, "21", "photo", "سند آزمایشی مصنوعی", at, "sample", "booked"));
         state.Messages.Add(new(3, 0, 0, 0, "21", "photo", "بررسی سند آزمایشی مصنوعی", at, "sample", "review"));
@@ -182,6 +222,8 @@ public sealed class RealE2EFixture
         state.Activity.Add(new(at, "receive", -1201, 42, "synthetic"));
         state.CustomerProfiles.Add(new(AppCustomerId, "12", null, "مشتری", "آزمایشی", null, "مشتری آزمایشی اپ",
             null, null, null, "ACTIVE", "unavailable", true, at, null, at, null, 1));
+        state.CustomerProfiles.Add(new(CustomerLinkProfileId, "21", "Individual", "بهرام", "نادری", null, "بهرام نادری",
+            "+989120000021", null, null, "ACTIVE", "unavailable", false, at, OwnerId, at, OwnerId, 1));
         state.PaymentClaims.Add(AppPayment(AppSuccessfulPaymentId, "successful", "successful", at));
         state.PaymentClaims.Add(AppPayment(AppCorrectedPaymentId, "corrected", "verified", at));
         state.ManagerReports.Add(Report("report:2026-01-15:101", day, OwnerId, "owner", "all", [], at));
