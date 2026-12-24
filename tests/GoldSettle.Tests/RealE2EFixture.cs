@@ -29,9 +29,11 @@ public sealed class RealE2EFixture
     private static readonly string ManagerToken = new('c', 64);
     private static readonly string OperatorToken = new('b', 64);
     private static readonly string AppToken = new('2', 64);
+    private static readonly string SupportToken = new('d', 64);
     private const long OwnerId = 101;
     private const long OperatorId = 102;
     private const long ManagerId = 103;
+    private const long SupportId = 104;
     private const long ObservedMemberId = 777001;
     private const long LeftMemberId = 777002;
     private const long CustomerLinkMemberId = 777003;
@@ -49,6 +51,12 @@ public sealed class RealE2EFixture
 
     internal static string TokenSha256(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    // UXC1: an optional synthetic Support staff token for the login non-access-state
+    // E2E. Off by default so existing fixtures keep their exact staff/member counts;
+    // enabled only by a test script that sets GOLDSETTLE_REAL_E2E_SUPPORT=1.
+    private static bool SupportEnabled() =>
+        Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_SUPPORT") == "1";
 
     [Fact]
     public void RealE2EFixtureGeneratesSyntheticPanelStateAndDisposableDatabase()
@@ -98,12 +106,7 @@ public sealed class RealE2EFixture
             Panel = new(port),
             Telegram = new(),
             Ollama = new(),
-            Staff =
-            [
-                new(OwnerId, StaffRole.Owner, TokenSha256(OwnerToken)),
-                new(OperatorId, StaffRole.Operator, TokenSha256(OperatorToken)),
-                new(ManagerId, StaffRole.Manager, TokenSha256(ManagerToken))
-            ],
+            Staff = StaffAccounts(),
             AppSimulationEnabled = true,
             MockPostingEnabled = true,
             AppAccounts = [new(AppCustomerId, "12", AppChannelId, 1, TokenSha256(AppToken))],
@@ -123,10 +126,12 @@ public sealed class RealE2EFixture
             ownerToken = OwnerToken,
             operatorToken = OperatorToken,
             managerToken = ManagerToken,
+            supportToken = SupportEnabled() ? SupportToken : null,
             appToken = AppToken,
             ownerId = OwnerId,
             operatorId = OperatorId,
             managerId = ManagerId,
+            supportId = SupportEnabled() ? SupportId : (long?)null,
             groupChatId = GroupChatId,
             groupTitle = "گروه آزمایشی مصنوعی",
             observedMemberId = ObservedMemberId,
@@ -171,6 +176,18 @@ public sealed class RealE2EFixture
         connection.Open();
         using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", connection);
         drop.ExecuteNonQuery();
+    }
+
+    private static StaffAccount[] StaffAccounts()
+    {
+        var accounts = new List<StaffAccount>
+        {
+            new(OwnerId, StaffRole.Owner, TokenSha256(OwnerToken)),
+            new(OperatorId, StaffRole.Operator, TokenSha256(OperatorToken)),
+            new(ManagerId, StaffRole.Manager, TokenSha256(ManagerToken))
+        };
+        if (SupportEnabled()) accounts.Add(new(SupportId, StaffRole.Support, TokenSha256(SupportToken)));
+        return accounts.ToArray();
     }
 
     private static int FixturePort()

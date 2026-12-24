@@ -826,41 +826,45 @@
         "E01"
       ],
       "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23) + owner login visual-quality instruction 2026-12-24: full login composition vs approved Mockup B (heading, hierarchy, spacing, branding, form/action layout), production-safe copy without fake role selection or auth change; explicit owner visual acceptance of side-by-side desktop/mobile light/dark screenshots required before done (GVIS; audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md)",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/UXC1.md",
       "commitSha": null,
+      "designRef": "docs/review/2026-12-24-mockup-b-ui-corrective-plan.md §UXC1; audit docs/review/2026-12-24-mockup-b-implementation-audit.md G-01/G-02/G-06/G-13; approved Mockup B reference 01-login-light.png / goldsettle-mockup-B-gold-ledger.html; DESIGN-REFERENCE.md §3.3/§7",
+      "started": "2026-12-24",
+      "startingSha": "a96ee9f66bcd6995c4a336cf27c8c6c16c3dde6d",
+      "completed": "2026-12-24",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner visual gate GVIS 2026-12-24. Round 1 rejected: \"GVIS rejected. The implemented login is visually different from the approved Mockup B, particularly the missing four-role card grid, card height, content hierarchy, spacing and CTA. Revise the production-safe login design to match the reference much more closely. Preserve the role-card grid as informational content only, without role selection or any authentication change. Do not restore demo credentials, simulator links or fake functionality. First present the corrected design for approval in all four desktop/mobile and light/dark variants. Keep UXC1 in progress; do not mark it done or push before explicit visual acceptance.\" Revised composition: static four-role card grid (2 cols desktop / 1 col <=640, informational only, no selection/auth change), reference card height/hierarchy/spacing, visible CTA «ورود به پنل» with accessible name «ورود» preserving existing selectors. Round 2 explicit approval 2026-12-24: \"GVIS approved. The revised UXC1 login matches the approved Mockup B. Finalize all required gates, update the tracker and handoff, commit and push to origin/main, and verify the remote SHA. Stop and report the next eligible task.\" Side-by-side desktop/mobile light/dark gallery temp-only at %TEMP%/gs-uxc1/side-by-side/ (reference vs real compiled panel; never committed). Approved Mockup B baseline 2026-12-22 + UX-B6 G10 2026-12-23; dependencies T00 and E01 done. No new policy/screen/API/auth change."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "cd web && npm run build -> built successfully: dist/assets/index-B_BN-LYs.js 405.00 kB, dist/assets/index-CvfoOpoi.css 27.49 kB. dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No server file changed by UXC1. Targeted real API evidence in L3-real 30-login-access-states.cjs: /api/state 200 for owner and operator (state present), manager and support 200 with state absent and receive.readerState present (support no backlog detail); wrong Bearer token returns 401. Full backend suite with disposable GOLDSETTLE_TEST_PG (Docker gs-uxc1-pg postgres:16-alpine 127.0.0.1:55463, fsync=off, removed after runs): Passed! - Failed: 0, Passed: 336, Skipped: 2, Total: 338, Duration: 3 m 57 s."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/30-login-access-states.cjs (fresh fixture, auto cleanup) -> 30-login-access-states: 6/6 passed; report %TEMP%/gs-e2e-real-reports/30-login-access-states-1798140212746.json (temp only). E2E-UXC1-1 wrong 64-char token -> inline .error[role=alert] «کلید دسترسی پنل معتبر نیست.» inside .login-card, stays login with no rail/tab/table/hero, real API 401 with Bearer, then owner token -> rail shell «مالک» and alert cleared. E2E-UXC1-2 support token -> .access-card with role chip «پشتیبان» and «نقش پشتیبان به صفحه‌های پنل دسترسی ندارد.», zero forms/controls, no rail/tabs/table/hero, no seeded data leak, API state absent; manager login unchanged plain dashboard shell. E2E-UXC1-3 1440/390 x light/dark: radius 20px, padding 30px 28px, gap 14px, h1 22px/800, brand/subtitle/lede/label/hint/footer copy, empty LTR password input with aria-describedby, static 4 role cards (titles/descriptions exact, div non-interactive, no selected state, surface-2, radius 11px, padding 11px 13px, title 13px/small 11px, 2 cols desktop / 1 col 390), visible CTA «ورود به پنل» + aria-label «ورود» (accessible name contract), 14px/700 full width min-height 42, exactly 2 interactive controls, zero forbidden demo wording, no overflow, zero console/page errors, loopback only. E2E-UXC1-4 manifest login entries unchanged (input کلید دسترسی پنل + submit ورود), role grid controls 0, harness login reaches shell. Zero /api/** interception (scanForApiRouteInterception + assertClean each panel). Red-check: temp pre-UXC1 web build (index-C0hm0J44.js/index-BV6nf3e9.css) fails same script at openLogin (no h1 «ورود به پنل»); revised UI passes 6/6."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend PG suite: 336 passed / 2 skipped / 0 failed (338, 3m57s; skips are pre-existing env-gated S24EncryptedColdBackup... and S09RealPdfAndLocalOcrSmoke). L1 fixture run-all (final build): 13 scripts pass (57 tests; 01-login-roles 7/7, 13-responsive-a11y 3/3), ui-control coverage 417/417 (100%) · screens 52, business-scenario coverage 41/42 (97.6%; BS-42 is env-gated 14-real-panel), report %TEMP%/gs-e2e-report-1798140634320.json. Compiled S01 panel (disposable loopback 127.0.0.1:51961, synthetic fixture): tests/ui-baseline.cjs pass, tests/ui-panel-approval.cjs pass, tests/e2e/14-real-panel.cjs 1/1 pass. L3-real regressions (fresh fixtures): 01-baseline 8/8, 20-customer-app-labels 6/6, 21-customer-app-digits 7/7, 22-manager-policy-notice 9/9, 23-group-members 14/14 (reports 01-...1798140658586.json, 20-...1798140674854.json, 21-...1798140691321.json, 22-...1798140713545.json, 23-...1798140766159.json)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged web/src/main.jsx, web/src/style.css, tests/GoldSettle.Tests/RealE2EFixture.cs, tests/e2e-real/30-login-access-states.cjs; python scripts/code_graph.py -> 2632 nodes, 11519 edges, 88 communities; python scripts/code_graph.py --check -> Graphify current: 144 files, source SHA256 9fcbaca82bf7bd67a755ae33620745bbd8d75fb2a56585b167ca4a420468557a (baseline before edits 2618 nodes / 11489 edges / 99 communities). graphify-out/ not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fixture-only tokens (owner a*64, operator b*64, manager c*64, support d*64 env-gated, app 2*64), synthetic customers 12/21, group -1201, members 777xxx; disposable gs-uxc1-pg (127.0.0.1:55463, temp-only password, fsync=off) removed after runs; loopback only; no real Telegram/Kimia; no server rule/auth change; no new npm dependency; no schema change (16); screenshots/gallery temp-only at %TEMP%/gs-uxc1/side-by-side/ never committed; only web/src/main.jsx, web/src/style.css, tests/e2e-real/30-login-access-states.cjs, tests/GoldSettle.Tests/RealE2EFixture.cs, handoffs/UXC1.md, docs/review/2026-12-23-task-tracker.json staged; unrelated .claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/dist/, graphify-out/, reports, fixtures not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/UXC1.md with owner GVIS quotes, changed files, UI behavior, discoveries, E2E table, gate evidence and graphify result; implementation commit recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified and handoffs/UXC1.md visible on origin/main; SHA record commit follows."
         }
       }
     },

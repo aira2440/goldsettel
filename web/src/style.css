@@ -253,12 +253,28 @@ code { font-family: var(--font-mono); }
 .ribbon-sep { color: var(--gold); opacity: .6; font-size: 12px; }
 .role-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .login-wrap { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--login-bg); }
-.login-card { width: min(100%, 480px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--login-shadow); padding: 30px 28px; display: grid; gap: 14px; margin: 0; }
+.login-card { width: min(100%, 480px); background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--login-shadow); padding: 30px 28px; display: grid; gap: 14px; margin: 0; }
+.login-card h1 { font-size: 22px; font-weight: 800; line-height: 1.3; margin: 0; }
+.lede { color: var(--muted); margin: 0; max-width: 70ch; }
+.role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.role-card { text-align: start; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-input); padding: 11px 13px; display: grid; gap: 2px; }
+.role-card strong { font-size: 13px; }
+.role-card small { font-size: 11px; line-height: 1.6; }
 .login-card form { display: grid; gap: 10px; }
-.login-card label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.login-field { display: grid; gap: 4px; }
+.login-card label { display: block; font-size: 12.5px; color: var(--muted); }
+.login-hint { margin: 0; font-size: 11px; line-height: 1.6; color: var(--muted); }
+.login-card form > button { width: 100%; min-height: 42px; font-size: 14px; }
+.login-card .error { margin: 0; }
+.login-access { display: grid; gap: 8px; justify-items: start; }
+.login-foot { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 2px 0 0; text-align: center; }
 .brand-lg { display: flex; align-items: center; gap: 11px; }
 .brand-lg strong { display: block; font-size: 19px; }
-.brand-lg .logo { border-radius: 12px; }
+.brand-lg small { font-size: 11.5px; line-height: 1.6; }
+.brand-lg .logo { border-radius: 11px; width: 42px; height: 42px; font-size: 15px; }
+@media (max-width: 640px) {
+  .role-grid { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 960px) {
   .app.rail-shell, .app.rail-shell.rail-collapsed { grid-template-columns: minmax(0, 1fr); }
   .rail {

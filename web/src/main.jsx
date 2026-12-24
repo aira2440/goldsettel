@@ -62,8 +62,8 @@ const digit = value => String(value).replace(/[۰-۹٠-٩]/g, c => String(c.char
 const number = value => Number(digit(value).replace(/[,٬ ]/g, ''));
 const currentTime = value => value ? new Date(value).toLocaleString('fa-IR', { timeZone:'Asia/Tehran' }) : '—';
 
-function Button({children, onClick, primary, type='button', disabled}) {
-  return <button type={type} className={primary ? 'primary' : ''} onClick={onClick} disabled={disabled}>{children}</button>;
+function Button({children, onClick, primary, type='button', disabled, ...rest}) {
+  return <button type={type} className={primary ? 'primary' : ''} onClick={onClick} disabled={disabled} {...rest}>{children}</button>;
 }
 function Tag({value}) {
   return <span className={'tag ' + (['sent','confirmed','booked','ordered'].includes(value) ? 'green' : ['extra','unknown','late','cancellationPending'].includes(value) ? 'amber' : '')}>{label(value)}</span>;
@@ -111,7 +111,7 @@ function InstructionActions({order, canOwn, enabled, busy, blocked, post}) {
 function Table({head, children}) {
   return <div className="table"><table><thead><tr>{head.map(item => <th key={item}>{item}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 }
-const roleNames = {owner:'مالک', operator:'اپراتور', accountant:'حسابدار', manager:'مدیر'};
+const roleNames = {owner:'مالک', operator:'اپراتور', accountant:'حسابدار', manager:'مدیر', support:'پشتیبان'};
 const NAV_GROUPS = [
   {label:'گردش کار روزانه', items:['inbox','requests','reviews','orders']},
   {label:'مدیریت و پایش', items:['settlement','groups','customers','dashboard','activity']}
@@ -506,6 +506,7 @@ function App() {
   const [data,setData] = useState(null);
   const [token,setToken] = useState('');
   const [login,setLogin] = useState(false);
+  const [authError,setAuthError] = useState('');
   const [navCollapsed,setNavCollapsed] = useState(false);
   const [navOpen,setNavOpen] = useState(false);
   const [theme,setTheme] = useState(() => { try { return localStorage.getItem('gs-theme') || ''; } catch { return ''; } });
@@ -544,12 +545,15 @@ function App() {
     try {
       const response = await fetch('/api/state', {cache:'no-store', headers, signal:AbortSignal.timeout(10000)});
       if (response.status===401 || response.status===403) {
-        if (id > appliedRefreshId.current) {appliedRefreshId.current=id;setData(null);setLogin(true);}
+        if (id > appliedRefreshId.current) {
+          appliedRefreshId.current=id;setData(null);setLogin(true);
+          setAuthError(headers.Authorization ? 'کلید دسترسی پنل معتبر نیست.' : '');
+        }
         return;
       }
       if (!response.ok) throw new Error('خواندن وضعیت ناموفق بود.');
       const current = await response.json();
-      if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setData(current);setLogin(false);setRefreshError('');}
+      if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setData(current);setLogin(false);setRefreshError('');setAuthError('');}
     } catch (e) {
       if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setRefreshError('وضعیت پنل به‌روز نیست؛ آخرین داده نمایش داده می‌شود.');}
     }
@@ -590,15 +594,34 @@ function App() {
     } catch (e) {setError(e.message);}
   }
 
-  if (login) return <div className="login-wrap"><main className="loading login-card">
-    <div className="brand-lg"><div className="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>دفتر تسویهٔ طلا</small></div></div>
+  if (login) return <div className="login-wrap"><main className="login-card">
+    <div className="brand-lg"><div className="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>دفتر تسویهٔ طلا · پنل کارکنان</small></div></div>
+    <h1>ورود به پنل</h1>
+    <p className="lede">این پنل ویژهٔ کارکنان مجاز است. برای ورود، کلید دسترسی اختصاصی خود را وارد کنید.</p>
+    <div className="role-grid" role="group" aria-label="نقش‌های پنل">
+      {[
+        ['owner','همهٔ بخش‌ها و عملیات حساس با تأیید مستقل'],
+        ['operator','صف پیام، درخواست‌ها، صف فیش، بستن روز، دستورها'],
+        ['accountant','صف پیام، دستورها، داشبورد'],
+        ['manager','داشبورد تسویه، فرمان سیاست، بستن روز']
+      ].map(([role, description]) => <div className="role-card" key={role}><strong>{roleNames[role]}</strong><small>{description}</small></div>)}
+    </div>
     <form onSubmit={event=>{
     event.preventDefault();
     const next=new FormData(event.currentTarget).get('token');
     event.currentTarget.reset();
+    setAuthError('');
     if(next===token) void refresh(); else setToken(next);
-  }}><label>کلید دسترسی پنل<input name="token" autoComplete="off" type="password" minLength={64} maxLength={64} required/></label>
-  <Button primary type="submit">ورود</Button></form></main></div>;
+  }}>
+    <div className="login-field">
+      <label htmlFor="panel-token">کلید دسترسی پنل</label>
+      <p className="login-hint" id="panel-token-hint">کلید ۶۴ نویسه‌ای اختصاصی شما</p>
+      <input id="panel-token" name="token" autoComplete="off" type="password" minLength={64} maxLength={64} required dir="ltr" aria-describedby="panel-token-hint"/>
+    </div>
+    {authError && <p className="error" role="alert">{authError}</p>}
+    <Button primary type="submit" aria-label="ورود">ورود به پنل</Button>
+  </form>
+  <p className="login-foot">دسترسی فقط با کلید اختصاصی پنل امکان‌پذیر است.</p></main></div>;
   if (!data) return <div className="login-wrap"><main className="loading login-card">{refreshError || error || 'در حال خواندن وضعیت پایلوت…'}</main></div>;
   const {state} = data;
   const health = data.receive ?? {};
@@ -624,7 +647,16 @@ function App() {
         </main>
       </div>
     </div>;
-    return <main className="loading"><p role="status">{readerLabel}</p></main>;
+    const accessRole = roleNames[data.role];
+    return <div className="login-wrap"><main className="login-card access-card">
+      <div className="brand-lg"><div className="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>دفتر تسویهٔ طلا · پنل کارکنان</small></div></div>
+      <h1>ورود به پنل</h1>
+      <p className="lede">این پنل ویژهٔ کارکنان مجاز است. برای ورود، کلید دسترسی اختصاصی خود را وارد کنید.</p>
+      <div className="login-access" role="alert">
+        {accessRole && <span className="role-chip">{accessRole}</span>}
+        <p className="error">{accessRole ? `نقش ${accessRole} به صفحه‌های پنل دسترسی ندارد.` : 'نقش شما به صفحه‌های پنل دسترسی ندارد.'}</p>
+      </div>
+    </main></div>;
   }
   const row = state.messages.find(item => item.id === selected);
   const proposal = row?.proposals?.at(-1);
