@@ -200,4 +200,300 @@ sealed partial class Pilot
             return true;
         }
     }
+
+    // C10B — owner/operator member APIs, leave flag/notification acknowledgement and
+    // Operator/Accountant-only role assignment (approved 2026-12-21 C-10/OI-11 baseline).
+    // Observation never grants access; every mutation reuses the existing owner rules.
+
+    internal const string MemberCoverageNote =
+        "ربات فقط اعضایی را می‌بیند که پیام فرستاده‌اند یا رویداد عضویتشان دریافت شده است؛ فهرست کامل نیست. اعضای ساکت از طریق /member ثبت‌نام می‌کنند.";
+
+    private bool CanViewMembers(StaffAccount actor, long chat) =>
+        !AppAccount.IsChannel(chat) && ActiveBinding(chat) is not null &&
+        (IsOwner(actor.TelegramId) && actor.Role == StaffRole.Owner ||
+         actor.Role == StaffRole.Operator && HasRole(actor, chat, StaffRole.Operator));
+
+    private bool CanSeeMemberEvents(StaffAccount actor, long chat) =>
+        IsOwner(actor.TelegramId) && actor.Role == StaffRole.Owner || CanViewMembers(actor, chat);
+
+    internal void RequireMemberGroupOwner(StaffAccount actor, long chatId)
+    {
+        lock (gate)
+        {
+            if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner || AppAccount.IsChannel(chatId) ||
+                ActiveBinding(chatId) is null)
+                throw new ScopeDenied();
+        }
+    }
+
+    internal object ListMembers(StaffAccount actor, long chatId, string? search, string? status, int page, int pageSize)
+    {
+        lock (gate)
+        {
+            if (!CanViewMembers(actor, chatId)) throw new ScopeDenied();
+            var group = state.Groups.FirstOrDefault(x => x.ChatId == chatId);
+            var binding = ActiveBinding(chatId);
+            var boundProfile = binding is null ? null : state.CustomerProfiles.FirstOrDefault(x => x.KimiaCode == binding.Customer);
+            IEnumerable<GroupMemberObservation> query = state.GroupMembers.Where(x => x.ChatId == chatId);
+            var term = (search ?? "").Trim();
+            if (term.Length > 0)
+            {
+                var handle = term.TrimStart('@');
+                query = query.Where(x =>
+                    string.Equals(x.UserId.ToString(), term, StringComparison.Ordinal) ||
+                    (x.FirstName ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (x.LastName ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Username ?? "").Contains(handle, StringComparison.OrdinalIgnoreCase));
+            }
+            var statusFilter = (status ?? "").Trim().ToLowerInvariant();
+            query = statusFilter switch
+            {
+                "" => query,
+                "flagged" => query.Where(x => x.Status == "left" && x.FlaggedAt is not null && x.AcknowledgedAt is null),
+                _ => query.Where(x => x.Status == statusFilter)
+            };
+            var ordered = query
+                .OrderBy(x => x.Status == "present" ? 0 : x.Status == "left" ? 1 : 2)
+                .ThenBy(x => string.Join(" ", new[] { x.FirstName, x.LastName }.Where(v => !string.IsNullOrWhiteSpace(v))), StringComparer.Ordinal)
+                .ThenBy(x => x.UserId)
+                .ToArray();
+            var total = ordered.Length;
+            var safePage = Math.Max(1, page);
+            var safeSize = Math.Clamp(pageSize, 1, 100);
+            var items = ordered.Skip((safePage - 1) * safeSize).Take(safeSize)
+                .Select(x => MemberObservationView(x, group, binding, boundProfile)).ToArray();
+            var refreshedAt = state.GroupMembers.Where(x => x.ChatId == chatId && x.Source == "admin")
+                .Select(x => (DateTimeOffset?)x.LastSeen).Max();
+            return new { chatId, refreshedAt, items, total, note = MemberCoverageNote };
+        }
+    }
+
+    private object MemberObservationView(GroupMemberObservation x, Group? group, BindingVersion? binding, CustomerProfile? boundProfile)
+    {
+        StaffRole? role = group?.Roles is not null && group.Roles.TryGetValue(x.UserId, out var groupRole) ? groupRole : null;
+        var staffAccount = reviewStaff.FirstOrDefault(account => account.TelegramId == x.UserId);
+        var profile = state.CustomerProfiles.FirstOrDefault(item => item.TelegramUserId == x.UserId);
+        var representative = boundProfile is null || binding is null ? null :
+            state.Representatives.LastOrDefault(r => r.CustomerId == boundProfile.Id && r.TelegramUserId == x.UserId &&
+                r.Memberships.Any(m => m.ChatId == x.ChatId && m.BindingVersion == binding.Version));
+        return new
+        {
+            x.UserId, x.FirstName, x.LastName, x.Username, x.IsBot, x.Status, x.Source,
+            x.FirstSeen, x.LastSeen, x.JoinedAt, x.LeftAt, x.MessageCount, x.FlaggedAt,
+            x.AcknowledgedAt, x.AcknowledgedBy,
+            role,
+            staffRole = staffAccount?.Role,
+            customerId = profile?.Id,
+            customerCode = profile?.KimiaCode,
+            representativeStatus = representative?.Status,
+            senderAccess = SenderDisposition(x.ChatId, x.UserId) == "received"
+        };
+    }
+
+    internal Group AssignMemberRole(StaffAccount actor, long chatId, long userId, StaffRole? role)
+    {
+        lock (gate)
+        {
+            if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
+            if (role is { } value && value is not (StaffRole.Operator or StaffRole.Accountant))
+                throw new PilotException("فقط نقش اپراتور یا حسابدار قابل تخصیص است.");
+            if (userId <= 0) throw new PilotException("شناسهٔ عضو معتبر نیست.");
+            return Allow(actor, chatId, userId, role);
+        }
+    }
+
+    internal object LinkMemberCustomer(StaffAccount actor, long chatId, long userId, Guid customerId, long? expectedVersion)
+    {
+        lock (gate)
+        {
+            RequireMemberGroupOwner(actor, chatId);
+            if (userId <= 0) throw new PilotException("شناسهٔ عضو معتبر نیست.");
+            var old = Customer(customerId);
+            if (expectedVersion != old.Version) throw new CustomerConflict();
+            var draft = new CustomerDraft(old.KimiaCode, old.Type, old.FirstName, old.LastName, old.OrganizationName,
+                old.DisplayName, old.Mobile, StoreUnits.Id(userId), old.TelegramUsername, old.Version);
+            return EditCustomer(actor, customerId, draft);
+        }
+    }
+
+    internal object RegisterMemberRepresentative(StaffAccount actor, long chatId, long userId, RepresentativeDraft input)
+    {
+        lock (gate)
+        {
+            RequireMemberGroupOwner(actor, chatId);
+            if (userId <= 0) throw new PilotException("شناسهٔ عضو معتبر نیست.");
+            var binding = ActiveBinding(chatId)!;
+            var profile = state.CustomerProfiles.Single(x => x.KimiaCode == binding.Customer);
+            var groups = input.Groups is { Length: > 0 } chosen ? chosen : [StoreUnits.Id(chatId)];
+            var draft = input with { TelegramUserId = StoreUnits.Id(userId), Groups = groups, ExpectedVersion = null };
+            return CreateRepresentative(actor, profile.Id, draft);
+        }
+    }
+
+    internal object ApplyMemberRefresh(StaffAccount actor, long chatId, JsonElement admins)
+    {
+        lock (gate)
+        {
+            RequireMemberGroupOwner(actor, chatId);
+            if (admins.ValueKind != JsonValueKind.Array) throw new PilotException("پاسخ فهرست مدیران تلگرام معتبر نیست.");
+            var now = clock.GetUtcNow();
+            var merged = 0;
+            SaveSecurity(() =>
+            {
+                foreach (var admin in admins.EnumerateArray())
+                {
+                    if (admin.ValueKind != JsonValueKind.Object || !admin.TryGetProperty("user", out var user) ||
+                        user.ValueKind != JsonValueKind.Object) continue;
+                    if (!user.TryGetProperty("id", out var idValue) || !idValue.TryGetInt64(out var userId) || userId <= 0) continue;
+                    if (user.TryGetProperty("is_bot", out var isBot) && isBot.ValueKind == JsonValueKind.True) continue;
+                    MergeAdminObservation(chatId, userId, MemberText(user, "first_name"), MemberText(user, "last_name"),
+                        MemberText(user, "username"), now);
+                    merged++;
+                }
+                RescanMemberEnvelopes(chatId, now);
+                Log("group_member_refresh", chatId, null, $"actor={actor.TelegramId};admins={merged}");
+            });
+            return ListMembers(actor, chatId, null, null, 1, 25);
+        }
+    }
+
+    private void MergeAdminObservation(long chatId, long userId, string? firstName, string? lastName, string? username, DateTimeOffset now)
+    {
+        if (userId <= 0 || chatId >= 0 || AppAccount.IsChannel(chatId) || ActiveBinding(chatId) is null) return;
+        var first = MemberName(firstName);
+        var last = MemberName(lastName);
+        var handle = MemberName(username);
+        var index = state.GroupMembers.FindIndex(x => x.ChatId == chatId && x.UserId == userId);
+        if (index < 0)
+        {
+            state.GroupMembers.Add(new GroupMemberObservation(chatId, userId, first, last, handle, false,
+                "admin", now, now, now, null, 0, "present"));
+            return;
+        }
+        var current = state.GroupMembers[index];
+        var updated = current with
+        {
+            FirstName = first ?? current.FirstName,
+            LastName = last ?? current.LastName,
+            Username = handle ?? current.Username,
+            LastSeen = now
+        };
+        if (current.Status == "present")
+        {
+            state.GroupMembers[index] = updated;
+            return;
+        }
+        state.GroupMembers[index] = updated with
+        {
+            Status = "present", JoinedAt = now, LeftAt = null, FlaggedAt = null, AcknowledgedBy = null, AcknowledgedAt = null
+        };
+        AppendMemberEvent(chatId, userId, "joined", now);
+    }
+
+    // Envelopes captured before the observation model may still hold message senders.
+    // Only missing senders are added; existing observations and message counts stay untouched.
+    private void RescanMemberEnvelopes(long chatId, DateTimeOffset now)
+    {
+        var senders = new Dictionary<long, (string? First, string? Last, string? Username, int Count)>();
+        foreach (var envelope in state.TelegramEnvelopes)
+        {
+            JsonDocument document;
+            try
+            {
+                document = JsonDocument.Parse(Originals.Open(Convert.FromBase64String(envelope.Ciphertext)));
+            }
+            catch (Exception error) when (error is FormatException or InvalidDataException or CryptographicException or JsonException)
+            {
+                continue;
+            }
+            using (document)
+            {
+                if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                    !document.RootElement.TryGetProperty("message", out var message) ||
+                    message.ValueKind != JsonValueKind.Object ||
+                    !message.TryGetProperty("from", out var from) || from.ValueKind != JsonValueKind.Object ||
+                    !message.TryGetProperty("chat", out var chat) || chat.ValueKind != JsonValueKind.Object) continue;
+                if (from.TryGetProperty("is_bot", out var isBot) && isBot.ValueKind == JsonValueKind.True) continue;
+                if (!chat.TryGetProperty("id", out var chatValue) || !chatValue.TryGetInt64(out var envelopeChat) ||
+                    envelopeChat != chatId) continue;
+                if (!from.TryGetProperty("id", out var idValue) || !idValue.TryGetInt64(out var userId) || userId <= 0) continue;
+                var first = MemberText(from, "first_name");
+                var last = MemberText(from, "last_name");
+                var username = MemberText(from, "username");
+                senders[userId] = senders.TryGetValue(userId, out var existing)
+                    ? (existing.First ?? first, existing.Last ?? last, existing.Username ?? username, existing.Count + 1)
+                    : (first, last, username, 1);
+            }
+        }
+        foreach (var item in senders)
+        {
+            if (state.GroupMembers.Any(x => x.ChatId == chatId && x.UserId == item.Key)) continue;
+            state.GroupMembers.Add(new GroupMemberObservation(chatId, item.Key, MemberName(item.Value.First),
+                MemberName(item.Value.Last), MemberName(item.Value.Username), false, "message", now, now, now, null,
+                item.Value.Count, "present"));
+        }
+    }
+
+    internal object ListMemberEvents(StaffAccount actor, bool? unacknowledged)
+    {
+        lock (gate)
+        {
+            if (actor.Role is not (StaffRole.Owner or StaffRole.Operator)) throw new ScopeDenied();
+            IEnumerable<GroupMemberEvent> query = state.GroupMemberEvents.Where(e => CanSeeMemberEvents(actor, e.ChatId));
+            if (unacknowledged == true) query = query.Where(e => e.AcknowledgedAt is null);
+            var items = query.OrderByDescending(e => e.At).Select(MemberEventView).ToArray();
+            return new { items, total = items.Length };
+        }
+    }
+
+    private object MemberEventView(GroupMemberEvent e)
+    {
+        var observation = state.GroupMembers.FirstOrDefault(x => x.ChatId == e.ChatId && x.UserId == e.UserId);
+        var displayName = observation is null ? "" :
+            string.Join(" ", new[] { observation.FirstName, observation.LastName }.Where(v => !string.IsNullOrWhiteSpace(v))).Trim();
+        if (string.IsNullOrWhiteSpace(displayName)) displayName = observation?.Username ?? "";
+        if (string.IsNullOrWhiteSpace(displayName)) displayName = e.UserId.ToString();
+        var chatTitle = state.Groups.FirstOrDefault(group => group.ChatId == e.ChatId)?.Title ?? "";
+        return new
+        {
+            e.Id, e.ChatId, e.UserId, displayName, chatTitle, e.Kind, e.At, e.AcknowledgedAt, e.AcknowledgedBy
+        };
+    }
+
+    internal object AcknowledgeMemberEvent(StaffAccount actor, Guid id)
+    {
+        lock (gate)
+        {
+            if (actor.Role is not (StaffRole.Owner or StaffRole.Operator)) throw new ScopeDenied();
+            var index = state.GroupMemberEvents.FindIndex(e => e.Id == id);
+            if (index < 0 || !CanSeeMemberEvents(actor, state.GroupMemberEvents[index].ChatId)) throw new ScopeDenied();
+            var current = state.GroupMemberEvents[index];
+            if (current.AcknowledgedAt is not null) return MemberEventView(current);
+            var now = clock.GetUtcNow();
+            var updated = current with { AcknowledgedAt = now, AcknowledgedBy = actor.TelegramId };
+            SaveSecurity(() =>
+            {
+                state.GroupMemberEvents[index] = updated;
+                var observationIndex = state.GroupMembers.FindIndex(x => x.ChatId == updated.ChatId && x.UserId == updated.UserId);
+                if (observationIndex >= 0)
+                {
+                    var member = state.GroupMembers[observationIndex];
+                    if (member.Status == "left" && member.AcknowledgedAt is null)
+                        state.GroupMembers[observationIndex] = member with { AcknowledgedAt = now, AcknowledgedBy = actor.TelegramId };
+                }
+                Log("group_member_ack", updated.ChatId, null,
+                    $"actor={actor.TelegramId};event={updated.Id};user={updated.UserId};kind={updated.Kind}");
+            });
+            return MemberEventView(updated);
+        }
+    }
+
+    internal int UnacknowledgedMemberAlertCount(StaffAccount actor)
+    {
+        lock (gate)
+        {
+            if (actor.Role is not (StaffRole.Owner or StaffRole.Operator)) return 0;
+            return state.GroupMemberEvents.Count(e => e.AcknowledgedAt is null && CanSeeMemberEvents(actor, e.ChatId));
+        }
+    }
 }

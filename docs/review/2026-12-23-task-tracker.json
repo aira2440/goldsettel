@@ -727,43 +727,46 @@
         "C10A"
       ],
       "ownerGate": "plan approval (approved C-10/OI-11 baseline; Q-15 permissions detail not decided)",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C10B.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = plan approval. dependsOn C10A is done; planApproved true (Q-00 owner approval 2026-12-23, docs/review/discovery-v0.9/OWNER-DECISIONS.md section C). Approved 2026-12-21 C-10/OI-11 baseline recorded verbatim: leave = flag for review only + operator notification visible in the UI, no auto-revoke; bot admin not required; assignable roles Operator and Accountant only. Q-15 permissions/member-management detail remains open and was not invented. No UI screen change, so no new Q-17 gate; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). No web change (no npm build required); server/tests build clean."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Disposable GOLDSETTLE_TEST_PG (Docker gs-c10b-pg postgres:16-alpine 127.0.0.1:55461, fsync=off, removed after runs): GOLDSETTLE_TEST_PG=... dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --filter \"FullyQualifiedName~TMEM_\" --logger \"console;verbosity=minimal\" -> Passed! - Failed: 0, Passed: 14, Skipped: 0, Total: 14, Duration: 8 s (7 existing C10A tests + 7 new C10B tests: six [StageFact] tests on real host/API + real TelegramSensitiveApproval + FakeTelegram/FakeModel/TestClock + disposable PostgreSQL and one JSON envelope-rescan test). E2E-C10B-1 role assignment real approval (operator 403, 403 challenge -> private /approve -> exact body 200, pending/wrong-body/replay 403, role 3/4/0/9 -> 400, role null removes, direct Allow/AssignMemberRole guards fail closed); E2E-C10B-2 sender-access same real approval + enable/disable and list senderAccess/representativeStatus; E2E-C10B-3 owner/operator/accountant scope on GET members + 6-item contract/sort/filter/paging/empty query; E2E-C10B-4 leave flag + one left event + no auto-revoke + memberAlerts 1 -> ack idempotent -> 0 (no names in /api/state, operator/owner/accountant scope); E2E-C10B-5 customer-link version bump/stale 409 + PENDING representative only + grant 403 approvalRequired + enrollment prompt; E2E-C10B-6 refresh getChatAdministrators admin merge + bot ignored + Telegram failure safe 400 no state change; envelope rescan adds missing message sender. All assertions pass."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No screen changed by C10B (server/API/tests only); L3-real baseline regression on final code: GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/01-baseline-login-dashboard-report.cjs -> 01-baseline-login-dashboard-report: 8/8 passed (real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL; zero /api/** interception; report JSON %TEMP%/gs-e2e-real-reports/01-baseline-login-dashboard-report-1798125905506.json, temp only)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger \"console;verbosity=minimal\" -> Passed! - Failed: 0, Passed: 336, Skipped: 2, Total: 338, Duration 3 m 43 s (skips are the pre-existing tool-gated S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend and S09RealPdfAndLocalOcrSmoke; +7 new tests vs 329 passed at U03). No web/UI file changed so no affected tests/ui-*.cjs or fixture-L1 script required modification; L3-real baseline in G3. node scripts/next.mjs -> 32/32 completed / All tasks complete. Stop."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (server/GroupMembers.cs, server/Pilot.cs, server/Program.cs, tests/GoldSettle.Tests/BaselineTests.cs, tests/GoldSettle.Tests/GroupMemberTests.cs, handoffs/C10B.md): python scripts/code_graph.py -> 2568 nodes, 11364 edges, 110 communities (141 files); python scripts/code_graph.py --check -> Graphify current: 141 files, source SHA256 e85e605b23771aa69cd4cce92cea9bf85c39eb52a20a91918d537319e23113cb. graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fixture-only tokens/staff/member ids only in tests; FakeTelegram/FakeModel/TestClock; disposable goldsettle_stage_* PostgreSQL on Docker gs-c10b-pg (127.0.0.1:55461, temp-only password, fsync=off) removed after runs; no real customer data/secrets committed; no production writes; no real Telegram (fake handler asserts api.telegram.org host, never opens a socket) and no real Kimia (mock only; P01 still blocked); no schema change (CurrentSchemaVersion remains 16); observation/refresh/rescan/enrollment/ack grant nothing and leave never auto-revokes; role/sender require the existing real ownerSensitive + WithPanelApproval independent approval and representative grant keeps its separate approval; no financial rows/obligations/postings/outbox; only intended files staged; unrelated untracked files untouched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/C10B.md with changed files, API contract, E2E table, real command output and gate evidence; implementation commit recorded after commit; pushed to origin/main with remote SHA verified and handoffs/C10B.md visible. SHA record commit follows."
         }
-      }
+      },
+      "started": "2026-12-24",
+      "startingSha": "b7c8d671eac1fa0454aff787f1e428561528895d",
+      "completed": "2026-12-24"
     },
     {
       "id": "C10U",
@@ -772,8 +775,8 @@
         "C10B",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-01/S-01b APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Depends C10B (ready, not done).",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-01/S-01b APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Depends C10B (done 2026-12-24), E01 (done).",
+      "status": "ready",
       "handoff": "handoffs/C10U.md",
       "commitSha": null,
       "gates": {

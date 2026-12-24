@@ -605,7 +605,7 @@ sealed partial class Pilot : IDisposable
         lock (gate)
         {
             if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
-            if (AppAccount.IsChannel(chat) || user <= 0 || role is StaffRole.Owner || role is { } value && !Enum.IsDefined(value) || ActiveBinding(chat) is null)
+            if (AppAccount.IsChannel(chat) || user <= 0 || role is { } value && value is not (StaffRole.Operator or StaffRole.Accountant) || ActiveBinding(chat) is null)
                 throw new PilotException("گروه، شناسه یا نقش معتبر نیست.");
             var index = state.Groups.FindIndex(x => x.ChatId == chat);
             var group = state.Groups[index];

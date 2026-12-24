@@ -570,6 +570,9 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         public bool Webhook { get; init; }
         public bool Unauthorized { get; init; }
         public Func<JsonElement, HttpResponseMessage?>? SendOutcome { get; init; }
+        public List<object>? Admins { get; set; }
+        public bool AdminFailure { get; set; }
+        public ConcurrentQueue<JsonElement> AdminRequests { get; } = new();
         public void Enqueue(object value) => updates.Enqueue(value);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -585,6 +588,10 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                     if (FileFailures > 0) { FileFailures--; return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable); }
                     return Result(new { file_path = "synthetic.jpg", file_size = 3 });
                 case "getMe": if (Unauthorized) return new HttpResponseMessage(HttpStatusCode.Unauthorized); return Result(new { id = 999, username = "synthetic_bot", can_read_all_group_messages = true });
+                case "getChatAdministrators":
+                    AdminRequests.Enqueue(body);
+                    if (AdminFailure) return new HttpResponseMessage(HttpStatusCode.BadRequest);
+                    return Result(Admins ?? []);
                 case "getWebhookInfo": return Result(new { url = Webhook ? "https://synthetic.invalid/SECRET" : "" });
                 case "getUpdates":
                     Offsets.Enqueue(body.GetProperty("offset").GetInt64());

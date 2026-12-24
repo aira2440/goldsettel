@@ -284,6 +284,7 @@ app.MapGet("/api/state", (HttpContext context, Pilot pilot, Telegram telegram, M
         role = actor.Role.ToString().ToLowerInvariant(),
         state = new { snapshot.Owner, snapshot.Groups, snapshot.Messages, snapshot.Orders, snapshot.Entries, snapshot.Activity, receiveRequests = snapshot.ReceiveRequests.Select(Pilot.ReceiveView), bindings = isOwner ? snapshot.Bindings : null },
         customerCodes = isOwner ? pilot.CustomerCodes : null,
+        memberAlerts = actor.Role is StaffRole.Owner or StaffRole.Operator ? pilot.UnacknowledgedMemberAlertCount(actor) : (int?)null,
         telegram = isOwner ? telegram.Status : null, bot = isOwner ? telegram.Username : null, model = isOwner ? reader.Model : null, proposalFilling = settings.Ollama.ProposalFilling, receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled, allocationEnabled = isOwner && settings.AllocationEnabled,
         instructionDispatchEnabled = isOwner && settings.InstructionDispatchEnabled,
         receive = isOwner ? new
@@ -398,6 +399,43 @@ app.MapPost("/api/customer-sender", (CustomerSenderInput input, HttpContext cont
     pilot.WithPanelApproval(context, () => pilot.SetCustomerSender(Actor(context), input.ChatId, input.UserId, input.Enabled));
     return Results.Ok();
 }).WithMetadata(ownerSensitive, new PanelOperation("دسترسی فرستنده"));
+var memberReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator);
+app.MapGet("/api/groups/{chatId:long}/members", (long chatId, string? search, string? status, string? page, string? pageSize,
+    HttpContext context, Pilot pilot) =>
+    pilot.ListMembers(Actor(context), chatId, search, status,
+        int.TryParse(page, NumberStyles.Integer, CultureInfo.InvariantCulture, out var pageNumber) ? pageNumber : 1,
+        int.TryParse(pageSize, NumberStyles.Integer, CultureInfo.InvariantCulture, out var sizeNumber) ? sizeNumber : 25)).WithMetadata(memberReaders);
+app.MapPost("/api/groups/{chatId:long}/members/refresh", async (long chatId, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
+{
+    var actor = Actor(context);
+    pilot.RequireMemberGroupOwner(actor, chatId);
+    JsonElement admins;
+    try { admins = await telegram.Call("getChatAdministrators", new { chat_id = chatId }, ct); }
+    catch (TelegramFailure) { throw new PilotException("دریافت فهرست مدیران از تلگرام ناموفق بود."); }
+    return pilot.ApplyMemberRefresh(actor, chatId, admins);
+}).WithMetadata(owner);
+app.MapPost("/api/groups/{chatId:long}/members/{userId:long}/role", (long chatId, long userId, MemberRoleInput input,
+    HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.AssignMemberRole(Actor(context), chatId, userId, input.Role)))
+    .WithMetadata(ownerSensitive, new PanelOperation("تعیین نقش عضو"));
+app.MapPost("/api/groups/{chatId:long}/members/{userId:long}/sender-access", (long chatId, long userId, MemberSenderInput input,
+    HttpContext context, Pilot pilot) =>
+{
+    pilot.WithPanelApproval(context, () => pilot.SetCustomerSender(Actor(context), chatId, userId, input.Enabled));
+    return Results.Ok();
+}).WithMetadata(ownerSensitive, new PanelOperation("دسترسی فرستنده"));
+app.MapGet("/api/member-events", (string? unacknowledged, HttpContext context, Pilot pilot) =>
+    pilot.ListMemberEvents(Actor(context), bool.TryParse(unacknowledged, out var onlyUnacknowledged) ? onlyUnacknowledged : null)).WithMetadata(memberReaders);
+app.MapPost("/api/member-events/{id:guid}/ack", (Guid id, HttpContext context, Pilot pilot) =>
+    pilot.AcknowledgeMemberEvent(Actor(context), id)).WithMetadata(memberReaders);
+app.MapPost("/api/groups/{chatId:long}/members/{userId:long}/customer-link", (long chatId, long userId, MemberLinkInput input,
+    HttpContext context, Pilot pilot) =>
+    pilot.LinkMemberCustomer(Actor(context), chatId, userId, input.CustomerId, input.ExpectedVersion)).WithMetadata(owner);
+app.MapPost("/api/groups/{chatId:long}/members/{userId:long}/representative", (long chatId, long userId, RepresentativeDraft input,
+    HttpContext context, Pilot pilot) =>
+    pilot.RegisterMemberRepresentative(Actor(context), chatId, userId, input)).WithMetadata(owner);
+app.MapPost("/api/groups/{chatId:long}/member-enrollment", (long chatId, HttpContext context, Pilot pilot) =>
+    pilot.StartMemberEnrollment(Actor(context), chatId)).WithMetadata(owner);
 app.MapPost("/api/intake/manual", (ManualInput input, HttpContext context, Pilot pilot) =>
     pilot.WithPanelApproval(context, () => pilot.Import(Actor(context), input))).WithMetadata(reviewSensitive, new PanelOperation("ورود دستی مدرک"));
 app.MapPost("/api/message/{id:int}/retry-original", (int id, HttpContext context, Pilot pilot) =>
@@ -561,6 +599,9 @@ catch (Exception error) when (settings.Operations.Managed)
 record CustomerInput(string? Customer, JsonElement ChatId);
 record GroupInput(JsonElement ChatId, int? ExpectedVersion = null);
 record MemberInput(long ChatId, long UserId, StaffRole? Role);
+record MemberRoleInput(StaffRole? Role);
+record MemberSenderInput(bool Enabled);
+record MemberLinkInput(Guid CustomerId, long? ExpectedVersion = null);
 record CustomerSenderInput(long ChatId, long UserId, bool Enabled);
 record ManualInput(long ChatId, string Customer, string Source, string? Text, DateTimeOffset SentAt, string? ContentBase64 = null, string? Mime = null);
 record BindingInput(long ChatId);
