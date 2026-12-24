@@ -828,7 +828,7 @@
       "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23) + owner login visual-quality instruction 2026-12-24: full login composition vs approved Mockup B (heading, hierarchy, spacing, branding, form/action layout), production-safe copy without fake role selection or auth change; explicit owner visual acceptance of side-by-side desktop/mobile light/dark screenshots required before done (GVIS; audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md)",
       "status": "done",
       "handoff": "handoffs/UXC1.md",
-      "commitSha": null,
+      "commitSha": "887f83dae29ebef73428482eb996e37de5656a5e",
       "designRef": "docs/review/2026-12-24-mockup-b-ui-corrective-plan.md §UXC1; audit docs/review/2026-12-24-mockup-b-implementation-audit.md G-01/G-02/G-06/G-13; approved Mockup B reference 01-login-light.png / goldsettle-mockup-B-gold-ledger.html; DESIGN-REFERENCE.md §3.3/§7",
       "started": "2026-12-24",
       "startingSha": "a96ee9f66bcd6995c4a336cf27c8c6c16c3dde6d",
@@ -864,7 +864,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/UXC1.md with owner GVIS quotes, changed files, UI behavior, discoveries, E2E table, gate evidence and graphify result; implementation commit recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified and handoffs/UXC1.md visible on origin/main; SHA record commit follows."
+          "evidence": "Handoff handoffs/UXC1.md with owner GVIS quotes, changed files, UI behavior, discoveries, E2E table, gate evidence and graphify result; implementation commit 887f83dae29ebef73428482eb996e37de5656a5e recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified at 887f83dae29ebef73428482eb996e37de5656a5e and handoffs/UXC1.md visible on origin/main; SHA record commit follows."
         }
       }
     },

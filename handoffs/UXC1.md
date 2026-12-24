@@ -99,6 +99,6 @@ Disposable PostgreSQL: Docker `gs-uxc1-pg` (`postgres:16-alpine`, loopback `127.
 
 ## Commit / push
 
-- Implementation commit: recorded in the follow-up SHA-record commit (tracker `commitSha` + this section updated there).
-- SHA record commit: the follow-up commit that records the implementation SHA in this handoff and in the tracker.
-- Push: `origin/main`; remote SHA verified; `handoffs/UXC1.md` visible on `origin/main` (verified after push).
+- Implementation commit: `887f83dae29ebef73428482eb996e37de5656a5e` — `UXC1: add full Mockup B login composition, access states, and owner-approved visual gallery`.
+- SHA record commit: the follow-up commit that records this SHA in this handoff and in the tracker.
+- Push: `origin/main`; remote SHA verified at `887f83dae29ebef73428482eb996e37de5656a5e` after the implementation push; `handoffs/UXC1.md` visible on `origin/main`.
