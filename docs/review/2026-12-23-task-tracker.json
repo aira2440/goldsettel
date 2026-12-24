@@ -729,7 +729,7 @@
       "ownerGate": "plan approval (approved C-10/OI-11 baseline; Q-15 permissions detail not decided)",
       "status": "done",
       "handoff": "handoffs/C10B.md",
-      "commitSha": null,
+      "commitSha": "20b39add08dc839839a5bc816ad9e2fc25637514",
       "gates": {
         "G0": {
           "status": "pass",
@@ -761,7 +761,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/C10B.md with changed files, API contract, E2E table, real command output and gate evidence; implementation commit recorded after commit; pushed to origin/main with remote SHA verified and handoffs/C10B.md visible. SHA record commit follows."
+          "evidence": "Handoff handoffs/C10B.md with changed files, API contract, E2E table, real command output and gate evidence; implementation commit 20b39add08dc839839a5bc816ad9e2fc25637514 recorded in tracker and handoff; pushed to origin/main with remote SHA verified (20b39add08dc839839a5bc816ad9e2fc25637514) and handoffs/C10B.md visible on origin/main; SHA record commit follows."
         }
       },
       "started": "2026-12-24",
