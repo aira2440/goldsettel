@@ -778,7 +778,7 @@
       "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-01/S-01b APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Depends C10B (done 2026-12-24), E01 (done).",
       "status": "done",
       "handoff": "handoffs/C10U.md",
-      "commitSha": null,
+      "commitSha": "d68a06be1700b137a56969ee11beeb795f7cca42",
       "gates": {
         "G0": {
           "status": "pass",
