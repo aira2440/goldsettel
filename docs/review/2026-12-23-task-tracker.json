@@ -294,43 +294,46 @@
         "T00"
       ],
       "ownerGate": "Q-02 approved 2026-12-24 (batch B): remediation batches B and C (F01–F05); preserve all business rules and security controls; F-08 deferred; real Kimia integration pending (OWNER-DECISIONS.md section E)",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/F01.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = Q-02 approved 2026-12-24, recorded verbatim in docs/review/discovery-v0.9/OWNER-DECISIONS.md section E: \"I approve Q-02: remediation batches B and C (F01–F05). Preserve all business rules and security controls. Keep F-08 deferred and real Kimia integration pending.\" Batch B F-03 card; dependency T00 done. No new policy/UI gate; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -p:ArtifactsPath=<temp> -> Build succeeded. 0 Warning(s) 0 Error(s). No web/ changed; no web build required."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L2 E2E (real app host/API + disposable PostgreSQL gs-f01-pg postgres:16-alpine 127.0.0.1:55453 + fake Telegram/TestClock, synthetic data; tests/GoldSettle.Tests/ReviewFixTests.cs): E2E-F01-1 F01_JsonRecoveryHoldReadsDoNotPersist (JSON store.recovery marker; GET /api/state 200 + GET /api/customers 200 while held; Activity count unchanged; store.json bytes unchanged; no dossier_* activity) PASS; E2E-F01-2 F01_RelationalReadAppendsSingleAuditRowWithoutRewritingState (StageFact, real stage activation to disposable PG; GET /api/customers 200 -> exactly one new Audit row id = old+1 kind dossier_search; SHA256 fingerprint of Checkpoints/Inbox/Orders/Entries/Outbox/Jobs/Revisions unchanged; following POST /api/customers full Save succeeds with Audit count == in-memory Activity count; second GET appends one more and stays aligned) PASS; E2E-F01-3 F01_JsonReadAuditsOnceWithoutHold (non-hold GET /api/customers appends exactly one dossier_search Activity and persists it to store.json) PASS; additional F01_RelationalRecoveryHoldReadsDoNotWrite (relational store.recovery marker; GET /api/state + GET /api/customers 200; zero Audit rows appended, fingerprint unchanged) PASS; supporting unit F01_AppendAuditFailsClosedOnIdentityMismatch (RuntimeStore.AppendAudit inserts id=N+1 on match; wrong expectedId throws IOException, sets faulted, IsReady()==false, no row appended; further calls throw) PASS. Command: GOLDSETTLE_TEST_PG=<disposable> dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --filter \"FullyQualifiedName~F01\" --logger \"console;verbosity=normal\" -> Total tests: 5, Passed: 5. Red check: with server/PartnerDossier.cs temporarily reverted to old DossierAudit and tests rerun -> 3 passed / 2 failed (F01_JsonRecoveryHoldReadsDoNotPersist and F01_RelationalRecoveryHoldReadsDoNotWrite failed with Assert.Equal Failure Values differ), confirming the tests catch F-03; fix restored."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No changed screen or user journey in this task: F-03 is a server-side persistence guard for existing read-only GET endpoints (`Pilot.DossierAudit` / `RuntimeStore.AppendAudit`); no web/ file, markup, label, selector, API contract, status code or auth/authz behavior changed. L2 real host/API + disposable PostgreSQL E2E in G2 is the required evidence for this card."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger \"console;verbosity=minimal\" -> Passed! - Failed: 0, Passed: 318, Skipped: 2, Total: 320, Duration 3 m 38 s (pre-existing skips: S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend tool-gated, S09RealPdfAndLocalOcrSmoke OCR-tool-gated; +5 new F01 tests vs 315). Affected filter: --filter \"FullyQualifiedName~ReviewFix|FullyQualifiedName~Recovery|FullyQualifiedName~PartnerDossier\" -> Total tests: 17, Passed: 17. No UI/web script changed or affected (web/ untouched). Disposable gs-f01-pg container removed after runs."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (server/RuntimeStore.cs, server/PartnerDossier.cs, tests/GoldSettle.Tests/ReviewFixTests.cs): python scripts/code_graph.py -> 2489 nodes, 10855 edges, 91 communities (139 files, +1 new tests/GoldSettle.Tests/ReviewFixTests.cs); python scripts/code_graph.py --check -> Graphify current: 139 files, source SHA256 a1dac508d7199abac81d43cc840f399d20e937ee7e9a94796e2612b3b66d8ab8. graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: synthetic fixture tokens (owner 101 token a*64), synthetic data, disposable PostgreSQL gs-f01-pg (127.0.0.1:55453, temp-only password, fsync=off) removed after runs; no real customer data/secrets committed; no production writes; no non-loopback network; no real Kimia (P01 still blocked) and no real Telegram; no schema change (CurrentSchemaVersion remains 16); no API/auth/authz/business-rule/cutoff change (18:00 Tehran unchanged); Pilot.Save() recovery behavior not changed in general; only intended files staged; unrelated untracked files untouched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/F01.md with evidence table; implementation commit recorded in this file after commit; pushed to origin/main with remote SHA verified and handoffs/F01.md visible. SHA record commit follows."
         }
-      }
+      },
+      "started": "2026-12-24",
+      "startingSha": "f770671ec07206ddedc31f88d3eeb6eeea23e8b5",
+      "completed": "2026-12-24"
     },
     {
       "id": "F02",

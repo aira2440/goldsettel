@@ -71,12 +71,24 @@ sealed partial class Pilot
 
     private void DossierAudit(StaffAccount actor, string kind, Guid? id, string outcome, int? source = null)
     {
-        var audit = state.Activity;
-        Log(kind, null, null, $"actor={StoreUnits.Id(actor.TelegramId)};customer={id};{outcome}", source);
+        // Read-path audit must never mutate the store while the recovery hold is active.
+        if (RecoveryHeld) return;
+        var text = $"actor={StoreUnits.Id(actor.TelegramId)};customer={id};{outcome}";
+        var entry = new Activity(clock.GetUtcNow(), kind, null, null, text, source);
+        if (relational is not null)
+        {
+            // Single-row insert; in-memory state and the rollback snapshot stay aligned with the database.
+            relational.AppendAudit(entry, state.Activity.Count + 1);
+            state.Activity.Add(entry);
+            if (committed is not null) committed.Activity.Add(entry);
+            return;
+        }
+        var before = state.Activity.Count;
+        state.Activity.Add(entry);
         try { Save(); }
         catch
         {
-            if (ReferenceEquals(state.Activity, audit)) audit.RemoveAt(audit.Count - 1);
+            if (state.Activity.Count == before + 1) state.Activity.RemoveAt(before);
             throw;
         }
     }

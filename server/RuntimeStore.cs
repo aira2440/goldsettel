@@ -235,6 +235,23 @@ internal sealed class RuntimeStore : IDisposable
         catch (Exception) { faulted = true; throw new IOException("Transactional save failed; restart and reconcile before further writes."); }
     }
 
+    // Append-only audit row for read-path auditing: never rewrites other tables or the checkpoint.
+    // The next database id must match the in-memory projection so a later full Save cannot diverge.
+    internal int AppendAudit(Activity item, int expectedId)
+    {
+        if (faulted || session.State != ConnectionState.Open) throw new IOException("Transactional writer requires restart.");
+        try
+        {
+            using var db = Db(); using var tx = db.Database.BeginTransaction();
+            var next = (db.Audit.Max(x => (int?)x.Id) ?? 0) + 1;
+            if (next != expectedId) throw new InvalidDataException("Audit identity is not aligned with the in-memory projection.");
+            db.Audit.Add(new StoreAudit { Id = next, AtUtc = item.At.ToUniversalTime(), OffsetMinutes = (int)item.At.Offset.TotalMinutes, Evidence = Encode(item) });
+            db.SaveChanges(); tx.Commit();
+            return next;
+        }
+        catch (Exception) { faulted = true; throw new IOException("Audit append failed; restart and reconcile before further writes."); }
+    }
+
     internal static IEnumerable<StoreOutbox> PostingOutbox(PilotState state, bool quarantine = false)
     {
         foreach (var operation in state.Postings.Where(operation => operation.State == "verified" && operation.Summary is not null))
