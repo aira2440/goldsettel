@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoldSettle · نمای چهارگانهٔ طراحی Q-17</title>
+  <link rel="stylesheet" href="prototype.css">
+  <style>
+    body { background: var(--bg); }
+    .boards-head { max-width: 1500px; margin: 0 auto; padding: 22px 20px 8px; }
+    .boards-head h1 { font-size: 24px; }
+    .boards-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; font-size: 12.5px; }
+    .boards-controls label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+    .boards-controls select { width: auto; min-width: 240px; }
+    .boards-note { max-width: 1500px; margin: 0 auto 10px; padding: 0 20px; color: var(--muted); font-size: 12.5px; }
+    .boards-grid { max-width: 1500px; margin: 0 auto; padding: 8px 20px 60px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .board-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--card-shadow); overflow: hidden; }
+    .board-card h2 { font-size: 13px; padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .board-card h2 small { display: inline; font-size: 11px; }
+    .board-view { position: relative; overflow: hidden; background: var(--bg); }
+    .board-view.desktop { height: 470px; }
+    .board-view.mobile { height: 620px; display: grid; place-items: start center; background: var(--paper-strip); }
+    .board-view iframe { border: 0; background: var(--bg); transform-origin: top right; position: absolute; top: 0; right: 0; }
+    .board-view.mobile iframe { position: static; transform-origin: top center; margin-top: 12px; border: 1px solid var(--line-strong); border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,.18); }
+    .board-meta { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+    .board-meta a { color: var(--accent); }
+    .back-link { color: var(--accent); }
+    @media (max-width: 900px) { .boards-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="boards-head">
+    <h1>نمای چهارگانهٔ طراحی — دسکتاپ/موبایل × روشن/تاریک</h1>
+    <div class="boards-controls">
+      <label>صفحه<select id="b-screen"></select></label>
+      <label>نقش<select id="b-role">
+        <option value="owner">مالک</option><option value="operator">اپراتور</option><option value="accountant">حسابدار</option><option value="manager">مدیر</option>
+      </select></label>
+      <label>وضعیت<select id="b-variant">
+        <option value="default">پیش‌فرض</option><option value="form">فرم باز</option><option value="loading">در حال بارگذاری</option>
+        <option value="empty">خالی</option><option value="error">خطا</option><option value="validation">خطای اعتبارسنجی/تعارض</option>
+        <option value="success">موفقیت</option><option value="confirm">تأیید مستقل</option><option value="permission">بدون دسترسی</option><option value="pending">در انتظار تصمیم مالک</option>
+      </select></label>
+      <button type="button" id="b-open">باز کردن نمونهٔ تعاملی همین صفحه</button>
+      <a class="back-link" href="index.html">بازگشت به فهرست</a>
+    </div>
+    <p class="boards-note">هر کارت یک قاب واقعی از <code>prototype.html</code> است (بدون میان‌بُر یا تصویر ساختگی). قاب دسکتاپ ۱۴۴۰×۹۰۰ و قاب موبایل ۳۹۰×۸۴۴ است. نوار بازبینی در این قاب‌ها پنهان است.</p>
+  </div>
+  <div class="boards-grid" id="b-grid"></div>
+  <script>
+    (function () {
+      var SCREENS = [
+        ['trades', 'S-02 · D01U — معاملات و ارزش‌گذاری'],
+        ['trade-amendment', 'S-13 · D01DU — اصلاح یا لغو معاملهٔ تأییدشده (Q-05)'],
+        ['credit', 'S-03 · D08AU — اعتبار مشتری'],
+        ['netting', 'S-04 · D08BU — تهاتر مطالبات (Q-12)'],
+        ['shares', 'S-05 · D05U — سهم‌های چندتعهدی فیش'],
+        ['allocation', 'S-06 · D02BU — پیش‌نمایش و ویرایش تخصیص (Q-07)'],
+        ['carryover', 'S-07 · D03U — انتقال به روز بعد'],
+        ['reallocation', 'S-08 · D04U — جابه‌جایی دستور (Q-08)'],
+        ['collection', 'S-09 · D06AU — تأیید وصول بانکی (Q-09)'],
+        ['surplus', 'S-10 · D06BU — تعیین تکلیف مازاد (Q-10)'],
+        ['masking', 'S-11 · D07U — سیاست نقاب‌گذاری خلاصه (Q-11)'],
+        ['authority', 'S-12 · D09U — اختیارات و صف (Q-14)'],
+        ['members', 'S-01 · C10U — اعضا و دسترسی گروه'],
+        ['members-customer', 'S-01b · C10U — انتخاب عضو در مشتری و نماینده']
+      ];
+      var q = new URLSearchParams(location.search);
+      var state = { screen: q.get('screen') || 'trades', role: q.get('role') || 'owner', variant: q.get('variant') || 'default' };
+      var selScreen = document.getElementById('b-screen');
+      SCREENS.forEach(function (s) { var o = document.createElement('option'); o.value = s[0]; o.textContent = s[1]; selScreen.appendChild(o); });
+      if (!SCREENS.some(function (s) { return s[0] === state.screen; })) state.screen = 'trades';
+      selScreen.value = state.screen;
+      document.getElementById('b-role').value = state.role;
+      document.getElementById('b-variant').value = state.variant;
+
+      var frames = [];
+      function build() {
+        var grid = document.getElementById('b-grid');
+        grid.innerHTML = '';
+        frames = [];
+        var defs = [
+          { key: 'dl', title: 'دسکتاپ · روشن', cls: 'desktop', theme: 'light', w: 1440, h: 900, scale: 0.46 },
+          { key: 'dd', title: 'دسکتاپ · تاریک', cls: 'desktop', theme: 'dark', w: 1440, h: 900, scale: 0.46 },
+          { key: 'ml', title: 'موبایل · روشن', cls: 'mobile', theme: 'light', w: 390, h: 844, scale: 0.66 },
+          { key: 'md', title: 'موبایل · تاریک', cls: 'mobile', theme: 'dark', w: 390, h: 844, scale: 0.66 }
+        ];
+        defs.forEach(function (d) {
+          var card = document.createElement('section');
+          card.className = 'board-card';
+          card.innerHTML = '<h2>' + d.title + '<small>' + (d.cls === 'desktop' ? '۱۴۴۰×۹۰۰' : '۳۹۰×۸۴۴') + '</small></h2>' +
+            '<div class="board-view ' + d.cls + '"><iframe title="' + d.title + '" width="' + d.w + '" height="' + d.h + '" loading="lazy"></iframe></div>' +
+            '<div class="board-meta"><span>نمونهٔ زنده از prototype.html · دادهٔ ساختگی</span><a target="_blank" rel="noopener" href="prototype.html?screen=' + encodeURIComponent(state.screen) + '&role=' + state.role + '&theme=' + d.theme + '&variant=' + state.variant + '">باز کردن این نما در پنجرهٔ تازه</a></div>';
+          grid.appendChild(card);
+          var iframe = card.querySelector('iframe');
+          frames.push({ iframe: iframe, theme: d.theme, def: d });
+          iframe.src = 'prototype.html?embed=1&screen=' + encodeURIComponent(state.screen) + '&role=' + state.role + '&theme=' + d.theme + '&variant=' + state.variant;
+          if (d.cls === 'desktop') {
+            iframe.style.width = d.w + 'px';
+            iframe.style.height = d.h + 'px';
+            iframe.style.transform = 'scale(' + d.scale + ')';
+            iframe.style.right = '0';
+            iframe.style.left = 'auto';
+          } else {
+            iframe.style.width = d.w + 'px';
+            iframe.style.height = d.h + 'px';
+            iframe.style.transform = 'scale(' + d.scale + ')';
+            iframe.style.marginBottom = '-' + Math.round(d.h * (1 - d.scale)) + 'px';
+            iframe.style.marginInlineStart = '-' + Math.round(d.w * (1 - d.scale) / 2) + 'px';
+            iframe.style.marginInlineEnd = '-' + Math.round(d.w * (1 - d.scale) / 2) + 'px';
+          }
+        });
+      }
+      function reloadFrames() {
+        frames.forEach(function (f) {
+          f.iframe.src = 'prototype.html?embed=1&screen=' + encodeURIComponent(state.screen) + '&role=' + state.role + '&theme=' + f.theme + '&variant=' + state.variant;
+        });
+        var url = 'boards.html?screen=' + encodeURIComponent(state.screen) + '&role=' + state.role + '&variant=' + state.variant;
+        try { history.replaceState(null, '', url); } catch (e) {}
+      }
+      selScreen.onchange = function () { state.screen = selScreen.value; reloadFrames(); };
+      document.getElementById('b-role').onchange = function (e) { state.role = e.target.value; reloadFrames(); };
+      document.getElementById('b-variant').onchange = function (e) { state.variant = e.target.value; reloadFrames(); };
+      document.getElementById('b-open').onclick = function () {
+        location.href = 'prototype.html?screen=' + encodeURIComponent(state.screen) + '&role=' + state.role + '&variant=' + state.variant;
+      };
+      build();
+    })();
+  </script>
+</body>
+</html>

@@ -22,11 +22,14 @@ The MVP `progress.json` is complete (32/32) and remains frozen as historical evi
 
 The authoritative plan, task breakdown, decision list, tracker and kickoff prompt for the next implementation sessions are:
 
-- `docs/review/2026-12-23-consolidated-development-replan.md` (revision 3.1, binding scope/order/mapping; owner clarification pass B-01…B-19 applied)
+- `docs/review/2026-12-23-consolidated-development-replan.md` (revision 3.5, binding scope/order/mapping; owner clarification pass B-01…B-19 applied)
 - `docs/review/2026-12-23-task-breakdown.md` (one card per Sonnet session)
 - `docs/review/2026-12-23-decision-list.md` (documented rules, approved decisions, proposals, genuinely open owner gates, deferred items)
 - `docs/review/2026-12-23-task-tracker.json` (authoritative tracker with per-task gate evidence)
 - `docs/review/2026-12-23-kickoff-prompt.md` (copy-ready fresh-session prompt)
+- `docs/review/2026-12-23-ui-specs.md` (Q-17 per-screen UI/UX specification book S-01…S-13; owner approvals pending — not a substitute for G0 approval)
+- `docs/review/2026-12-24-q17-ui-implementation-plan.md` (Sonnet-ready per-card plan for the Q-17 UI cards: files, contracts, L3-real E2E, commands, rollback, DoD, kickoff prompts)
+- `docs/review/ui-design-2026-12-24/index.html` (review-only clickable design pack/prototype, synthetic data; never product code)
 
 Rules for this workstream:
 1. Select exactly one task from the tracker in the plan's authoritative execution order. A task is `ready` only when `dependsOn` are `done`, its owner/UI gate is recorded in the decision list/OWNER-DECISIONS, and the plan is approved. Never start a blocked/deferred task.

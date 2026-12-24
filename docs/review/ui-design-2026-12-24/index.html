@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoldSettle · بستهٔ طراحی Q-17</title>
+  <link rel="stylesheet" href="prototype.css">
+  <style>
+    .cover { max-width: 1180px; margin: 0 auto; padding: 28px 20px 70px; }
+    .cover .hero { margin-bottom: 16px; }
+    .cover-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+    .cover-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--card-shadow); padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
+    .cover-card h2 { font-size: 15px; }
+    .cover-card p { color: var(--muted); font-size: 12.5px; }
+    .cover-card .actions-row { margin-top: 6px; }
+    .cover a { color: var(--accent); }
+    .cover table { white-space: normal; }
+    .cover .table { border: 1px solid var(--line); border-radius: var(--r-input); background: var(--surface); margin: 10px 0; }
+    .status-pending { color: var(--warn); font-weight: 700; }
+    @media (max-width: 900px) { .cover-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <section class="hero">
+      <div>
+        <div class="eyebrow" style="color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.08em">GOLDSETTLE · Q-17 UI/UX DESIGN PACK · 2026-12-24</div>
+        <h1>بستهٔ طراحی صفحات نیازمند تصویب Q-17</h1>
+        <p class="lede">طراحی همهٔ صفحه‌ها و سفرهای کاربری جدید بر پایهٔ Mockup B تصویب‌شده (دفتر طلا)، با دادهٔ ساختگی، برای دسکتاپ/موبایل و تم روشن/تاریک. <strong>وضعیت: در انتظار تصویب صریح مالک.</strong></p>
+      </div>
+      <span class="tag amber">Q-17 — در انتظار تصویب</span>
+    </section>
+    <p class="note pending"><span class="note-icon">◈</span>این بسته فقط برای بازبینی است. هیچ کد محصول یا آزمونی تغییر نکرده و هیچ صفحه‌ای تا ثبت تصویب مالک پیاده‌سازی نمی‌شود. تصمیم‌های باز مالک (Q-05، Q-07، Q-08، Q-09، Q-10، Q-11، Q-12، Q-14 و باقی‌ماندهٔ Q-03) با برچسب «در انتظار تصمیم مالک» و بدون مقدار پیش‌فرض نمایش داده شده‌اند.</p>
+
+    <div class="cover-grid">
+      <article class="cover-card">
+        <h2>نمونهٔ تعاملی (کلیک‌پذیر)</h2>
+        <p>ساختار واقعی ریل/تاپ‌بار + همهٔ ۱۴ صفحه با دادهٔ ساختگی. نوار بازبینی: انتخاب صفحه، نقش (مالک/اپراتور/حسابدار/مدیر)، تم و ۱۰ وضعیت.</p>
+        <div class="actions-row"><a class="pill gold" href="prototype.html?screen=trades">باز کردن نمونه</a></div>
+        <small>پارامترها: <code>?screen=…&amp;role=…&amp;theme=light|dark&amp;variant=…</code></small>
+      </article>
+      <article class="cover-card">
+        <h2>نمای چهارگانه (دسکتاپ/موبایل × روشن/تاریک)</h2>
+        <p>هر صفحه در چهار قاب زنده: ۱۴۴۰×۹۰۰ روشن و تاریک + ۳۹۰×۸۴۴ روشن و تاریک؛ همراه با انتخاب وضعیت.</p>
+        <div class="actions-row"><a class="pill" href="boards.html?screen=trades">باز کردن نمای چهارگانه</a></div>
+      </article>
+      <article class="cover-card">
+        <h2>سیستم طراحی و اجزای مشترک</h2>
+        <p>توکن‌های Mockup B، تایپوگرافی، دکمه‌ها، برچسب‌ها، فرم‌ها، جدول موبایل، مراحل، دیالوگ تأیید مستقل و قواعد ثابت.</p>
+        <div class="actions-row"><a class="pill" href="design-system.html">باز کردن سیستم طراحی</a></div>
+      </article>
+    </div>
+
+    <h2>فهرست صفحه‌ها و کارت‌ها</h2>
+    <div class="table"><table class="r-table">
+      <thead><tr><th>کد</th><th>کارت</th><th>صفحه / جزء</th><th>مسیر در محصول</th><th>مشخصات</th><th>وضعیت Q-17</th></tr></thead>
+      <tbody>
+        <tr><td data-l="کد">S-01</td><td data-l="کارت">C10U</td><td data-l="صفحه">اعضا و دسترسی گروه + انتخاب عضو در مشتری/نماینده</td><td data-l="مسیر">اتصال گروه‌ها · مدیریت مشتریان</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-01</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-02</td><td data-l="کارت">D01U <span class="pill gold">جدید</span></td><td data-l="صفحه">معاملات و ارزش‌گذاری (ثبت، تأیید، ارزش‌گذاری، تعهد، ثبت ماک)</td><td data-l="مسیر">زبانهٔ جدید «معاملات و ارزش‌گذاری»</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-02</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-03</td><td data-l="کارت">D08AU</td><td data-l="صفحه">اعتبار مشتری (سقف/مصرف/باقی‌مانده/نامشخص/تاریخچه)</td><td data-l="مسیر">مدیریت مشتریان › اعتبار مشتری</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-03</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-04</td><td data-l="کارت">D08BU</td><td data-l="صفحه">کارگاه تهاتر (فقط بخش آزاد، توافق دو طرف، تأیید، حفظ تعهدات)</td><td data-l="مسیر">زبانهٔ جدید «تهاتر مطالبات»</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-04</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-05</td><td data-l="کارت">D05U</td><td data-l="صفحه">سهم‌های چندتعهدی فیش</td><td data-l="مسیر">صف بررسی فیش › جزئیات فیش</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-05</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-06</td><td data-l="کارت">D02BU</td><td data-l="صفحه">پیش‌نمایش و ویرایش تخصیص + معیارها</td><td data-l="مسیر">درخواست‌های حساب › پیشنهاد تخصیص</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-06</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-07</td><td data-l="کارت">D03U</td><td data-l="صفحه">انتقال به روز بعد (Carry-over)</td><td data-l="مسیر">بستن روز و موارد زمانی</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-07</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-08</td><td data-l="کارت">D04U</td><td data-l="صفحه">جابه‌جایی دستور (Reallocation)</td><td data-l="مسیر">دستورهای پرداخت › GS-812</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-08</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-09</td><td data-l="کارت">D06AU</td><td data-l="صفحه">تأیید وصول بانکی</td><td data-l="مسیر">صف بررسی فیش › پرداخت</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-09</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-10</td><td data-l="کارت">D06BU</td><td data-l="صفحه">تعیین تکلیف مازاد پرداخت</td><td data-l="مسیر">صف بررسی فیش › مازاد</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-10</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-11</td><td data-l="کارت">D07U</td><td data-l="صفحه">سیاست نقاب‌گذاری خلاصه + پیش‌نمایش</td><td data-l="مسیر">داشبورد تسویه › سیاست‌ها (مالک)</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-11</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-12</td><td data-l="کارت">D09U</td><td data-l="صفحه">اختیارات و صف (سقف‌ها، تأیید دوم، هشدار مهلت)</td><td data-l="مسیر">زبانهٔ جدید «اختیارات و صف» + شاخهٔ مدیر</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-12</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+        <tr><td data-l="کد">S-13</td><td data-l="کارت">D01DU <span class="pill gold">جدید</span></td><td data-l="صفحه">اصلاح یا لغو معاملهٔ تأییدشده (پس از Q-05)</td><td data-l="مسیر">معاملات و ارزش‌گذاری › جزئیات معامله</td><td data-l="مشخصات"><a href="../2026-12-23-ui-specs.md">ui-specs §S-13</a></td><td data-l="وضعیت Q-17" class="status-pending">در انتظار تصویب</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>چک‌لیست بازبینی مالک</h2>
+    <ol>
+      <li>هر صفحه را در نمونهٔ تعاملی با نقش مرتبط و در نمای چهارگانه (دسکتاپ/موبایل، روشن/تاریک) ببینید.</li>
+      <li>چیدمان، سلسله‌مراتب، متن‌های فارسی، وضعیت‌ها (خالی/خطا/موفقیت/تأیید/بدون دسترسی) و رفتار موبایل را تأیید یا رد کنید.</li>
+      <li>تصمیم‌های باز (Q-05/07/08/09/10/11/12/14 و باقی‌ماندهٔ Q-03) در طراحی فقط جای‌نگهدار «در انتظار تصمیم مالک» دارند؛ سیاستی پیشنهاد نشده است.</li>
+      <li>تصویب نهایی هر صفحه را با ذکر کد صفحه (S-01…S-13) و تاریخ ثبت کنید تا `G0` کارت‌ها در tracker به‌روز شود.</li>
+    </ol>
+
+    <h2>اسناد همراه</h2>
+    <ul>
+      <li><a href="../2026-12-23-ui-specs.md">docs/review/2026-12-23-ui-specs.md</a> — مشخصات کامل UI/UX هر صفحه (فیلدها، وضعیت‌ها، مجوزها، اعتبارسنجی، قرارداد داده)</li>
+      <li><a href="../2026-12-24-q17-ui-implementation-plan.md">docs/review/2026-12-24-q17-ui-implementation-plan.md</a> — برنامهٔ پیاده‌سازی Sonnet (کارت‌ها، E2E، دستورها، rollback، kickoff)</li>
+      <li><a href="../2026-12-24-q17-ui-design-session-handoff.md">docs/review/2026-12-24-q17-ui-design-session-handoff.md</a> — گزارش این جلسهٔ طراحی</li>
+      <li><a href="README.md">README.md</a> — راهنمای پوشهٔ طراحی</li>
+    </ul>
+  </div>
+</body>
+</html>

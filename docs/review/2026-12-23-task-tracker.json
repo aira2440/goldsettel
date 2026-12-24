@@ -53,7 +53,9 @@
     "D01A",
     "D01B",
     "D01C",
+    "D01U",
     "D01D",
+    "D01DU",
     "D05A1",
     "D05A2",
     "D05U",
@@ -755,9 +757,240 @@
         "C10B",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval (approved member-discovery UX baseline 2026-12-21; record exact spec G0 before coding)",
+      "ownerGate": "Q-17 UI approval (approved member-discovery UX baseline 2026-12-21; record exact spec G0 before coding) Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/C10U.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §3 (S-01/S-01b); design pack prototype.html?screen=members|members-customer; boards.html?screen=members|members-customer; plan §2"
+    },
+    {
+      "id": "UXC1",
+      "title": "Login full composition per approved Mockup B (owner visual-quality concern) + access-state UX + explicit owner visual acceptance (G-01, G-02, G-06, G-13)",
+      "dependsOn": [
+        "T00",
+        "E01"
+      ],
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23) + owner login visual-quality instruction 2026-12-24: full login composition vs approved Mockup B (heading, hierarchy, spacing, branding, form/action layout), production-safe copy without fake role selection or auth change; explicit owner visual acceptance of side-by-side desktop/mobile light/dark screenshots required before done (GVIS; audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md)",
+      "status": "ready",
+      "handoff": "handoffs/UXC1.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "UXC2",
+      "title": "Dashboard navigation active state, metric balance and period action layout (G-03, G-04, G-05)",
+      "dependsOn": [
+        "T00",
+        "E01"
+      ],
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
+      "status": "ready",
+      "handoff": "handoffs/UXC2.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "UXC3",
+      "title": "Customer and dossier filter grid alignment (G-07)",
+      "dependsOn": [
+        "T00",
+        "E01"
+      ],
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
+      "status": "ready",
+      "handoff": "handoffs/UXC3.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "UXC4",
+      "title": "Typography, page container, base elements and reduced motion (G-08, G-09, G-10)",
+      "dependsOn": [
+        "T00",
+        "E01"
+      ],
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
+      "status": "ready",
+      "handoff": "handoffs/UXC4.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "UXC5",
+      "title": "Action button variants and Persian label coverage (G-11, G-12)",
+      "dependsOn": [
+        "T00",
+        "E01"
+      ],
+      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
+      "status": "ready",
+      "handoff": "handoffs/UXC5.md",
       "commitSha": null,
       "gates": {
         "G0": {
@@ -931,6 +1164,53 @@
       }
     },
     {
+      "id": "D01U",
+      "title": "Trade registry, approval, valuation, obligation and mock posting UI",
+      "dependsOn": [
+        "D01C",
+        "E01"
+      ],
+      "ownerGate": "Q-17 UI approval (screen S-02 in docs/review/2026-12-23-ui-specs.md); approved D01A/D01B/D01C flows only; post-approval edit/cancel excluded (D01DU). Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D01U.md",
+      "commitSha": null,
+      "designRef": "docs/review/2026-12-23-ui-specs.md §4 (S-02); design pack prototype.html?screen=trades; boards.html?screen=trades; plan §3",
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
       "id": "D01D",
       "title": "Post-approval trade edit/cancel",
       "dependsOn": [
@@ -940,6 +1220,53 @@
       "status": "blocked-owner",
       "handoff": "handoffs/D01D.md",
       "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      }
+    },
+    {
+      "id": "D01DU",
+      "title": "Post-approval trade amendment/cancel UI (Q-05)",
+      "dependsOn": [
+        "D01D",
+        "E01"
+      ],
+      "ownerGate": "Q-17 UI approval (screen S-13) + Q-05 remainder: post-approval/posting amendment and cancellation authority. Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
+      "status": "blocked-owner",
+      "handoff": "handoffs/D01DU.md",
+      "commitSha": null,
+      "designRef": "docs/review/2026-12-23-ui-specs.md §15 (S-13); design pack prototype.html?screen=trade-amendment; boards.html?screen=trade-amendment; plan §14",
       "gates": {
         "G0": {
           "status": "not-run",
@@ -1072,7 +1399,7 @@
         "D05A2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval",
+      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/D05U.md",
       "commitSha": null,
@@ -1109,7 +1436,8 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §7 (S-05); design pack prototype.html?screen=shares; boards.html?screen=shares; plan §6"
     },
     {
       "id": "D08A1",
@@ -1208,7 +1536,7 @@
         "D08A2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval",
+      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/D08AU.md",
       "commitSha": null,
@@ -1245,7 +1573,8 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §5 (S-03); design pack prototype.html?screen=credit; boards.html?screen=credit; plan §4"
     },
     {
       "id": "D08B1",
@@ -1300,7 +1629,7 @@
         "D08B1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval",
+      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/D08BU.md",
       "commitSha": null,
@@ -1337,7 +1666,8 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §6 (S-04); design pack prototype.html?screen=netting; boards.html?screen=netting; plan §5"
     },
     {
       "id": "D02A",
@@ -1481,7 +1811,7 @@
         "D02B2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval",
+      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/D02BU.md",
       "commitSha": null,
@@ -1518,7 +1848,8 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §8 (S-06); design pack prototype.html?screen=allocation; boards.html?screen=allocation; plan §7"
     },
     {
       "id": "D03A1",
@@ -1618,7 +1949,7 @@
         "D03A2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval",
+      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/D03U.md",
       "commitSha": null,
@@ -1655,7 +1986,8 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §9 (S-07); design pack prototype.html?screen=carryover; boards.html?screen=carryover; plan §8"
     },
     {
       "id": "D04A",
@@ -1754,7 +2086,7 @@
         "D04B",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval; Q-08 remainder",
+      "ownerGate": "Q-17 UI approval; Q-08 remainder Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/D04U.md",
       "commitSha": null,
@@ -1791,7 +2123,8 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §10 (S-08); design pack prototype.html?screen=reallocation; boards.html?screen=reallocation; plan §9"
     },
     {
       "id": "D06A1",
@@ -1846,7 +2179,7 @@
         "D06A1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval",
+      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/D06AU.md",
       "commitSha": null,
@@ -1883,7 +2216,8 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §11 (S-09); design pack prototype.html?screen=collection; boards.html?screen=collection; plan §10"
     },
     {
       "id": "D06B1",
@@ -1938,7 +2272,7 @@
         "D06B1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval",
+      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/D06BU.md",
       "commitSha": null,
@@ -1975,7 +2309,8 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §12 (S-10); design pack prototype.html?screen=surplus; boards.html?screen=surplus; plan §11"
     },
     {
       "id": "D07A",
@@ -2027,7 +2362,7 @@
         "D07A",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval",
+      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/D07U.md",
       "commitSha": null,
@@ -2064,7 +2399,8 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §13 (S-11); design pack prototype.html?screen=masking; boards.html?screen=masking; plan §12"
     },
     {
       "id": "D09A",
@@ -2160,7 +2496,7 @@
         "D09B",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval; Q-14 remainder",
+      "ownerGate": "Q-17 UI approval; Q-14 remainder Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
       "status": "blocked-owner",
       "handoff": "handoffs/D09U.md",
       "commitSha": null,
@@ -2197,7 +2533,8 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "designRef": "docs/review/2026-12-23-ui-specs.md §14 (S-12); design pack prototype.html?screen=authority; boards.html?screen=authority; plan §13"
     },
     {
       "id": "D10",
@@ -2251,6 +2588,8 @@
         "D01C",
         "D08A2",
         "D05A2",
+        "D08AU",
+        "D01U",
         "E01"
       ],
       "ownerGate": "plan approval",
@@ -2873,240 +3212,10 @@
           "evidence": ""
         }
       }
-    },
-    {
-      "id": "UXC1",
-      "title": "Login full composition per approved Mockup B (owner visual-quality concern) + access-state UX + explicit owner visual acceptance (G-01, G-02, G-06, G-13)",
-      "dependsOn": [
-        "T00",
-        "E01"
-      ],
-      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23) + owner login visual-quality instruction 2026-12-24: full login composition vs approved Mockup B (heading, hierarchy, spacing, branding, form/action layout), production-safe copy without fake role selection or auth change; explicit owner visual acceptance of side-by-side desktop/mobile light/dark screenshots required before done (GVIS; audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md)",
-      "status": "ready",
-      "handoff": "handoffs/UXC1.md",
-      "commitSha": null,
-      "gates": {
-        "G0": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G1": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G2": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G3": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G4": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G5": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G6": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G7": {
-          "status": "not-run",
-          "evidence": ""
-        }
-      }
-    },
-    {
-      "id": "UXC2",
-      "title": "Dashboard navigation active state, metric balance and period action layout (G-03, G-04, G-05)",
-      "dependsOn": [
-        "T00",
-        "E01"
-      ],
-      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
-      "status": "ready",
-      "handoff": "handoffs/UXC2.md",
-      "commitSha": null,
-      "gates": {
-        "G0": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G1": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G2": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G3": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G4": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G5": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G6": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G7": {
-          "status": "not-run",
-          "evidence": ""
-        }
-      }
-    },
-    {
-      "id": "UXC3",
-      "title": "Customer and dossier filter grid alignment (G-07)",
-      "dependsOn": [
-        "T00",
-        "E01"
-      ],
-      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
-      "status": "ready",
-      "handoff": "handoffs/UXC3.md",
-      "commitSha": null,
-      "gates": {
-        "G0": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G1": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G2": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G3": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G4": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G5": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G6": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G7": {
-          "status": "not-run",
-          "evidence": ""
-        }
-      }
-    },
-    {
-      "id": "UXC4",
-      "title": "Typography, page container, base elements and reduced motion (G-08, G-09, G-10)",
-      "dependsOn": [
-        "T00",
-        "E01"
-      ],
-      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
-      "status": "ready",
-      "handoff": "handoffs/UXC4.md",
-      "commitSha": null,
-      "gates": {
-        "G0": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G1": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G2": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G3": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G4": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G5": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G6": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G7": {
-          "status": "not-run",
-          "evidence": ""
-        }
-      }
-    },
-    {
-      "id": "UXC5",
-      "title": "Action button variants and Persian label coverage (G-11, G-12)",
-      "dependsOn": [
-        "T00",
-        "E01"
-      ],
-      "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
-      "status": "ready",
-      "handoff": "handoffs/UXC5.md",
-      "commitSha": null,
-      "gates": {
-        "G0": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G1": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G2": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G3": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G4": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G5": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G6": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G7": {
-          "status": "not-run",
-          "evidence": ""
-        }
-      }
     }
   ],
   "updated": "2026-12-24",
-  "revision": "3.4",
+  "revision": "3.5",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -3145,6 +3254,19 @@
       "ref": "Q-02 owner approval (remediation batches B and C, F01–F05)",
       "summary": "Recorded verbatim owner Q-02 approval: remediation batches B and C (F01–F05), preserve all business rules and security controls, keep F-08 deferred and real Kimia integration pending. F01–F05 status blocked-owner -> ready (dependsOn T00 done; owner gate now recorded); no gate evidence reused or pre-filled. Revision 3.4; no implementation of F01–F05 in the U02 session.",
       "scope": "planning-docs-only; no implementation"
+    },
+    {
+      "date": "2026-12-24",
+      "ref": "Q-17 UI/UX design pack, ui-specs book and missing trade UI cards",
+      "summary": "Delivered docs/review/2026-12-23-ui-specs.md (screens S-01..S-13), docs/review/2026-12-24-q17-ui-implementation-plan.md and docs/review/ui-design-2026-12-24/ (clickable prototype, four-up desktop/mobile light/dark boards, design system). Added missing cards D01U (trade registry/approval/valuation/obligation/mock posting UI; after D01C; dependsOn D01C+E01; blocked-owner pending Q-17) and D01DU (post-approval trade amendment/cancel UI; after D01D; dependsOn D01D+E01; blocked-owner pending Q-05+Q-17). Extended E02.dependsOn with D08AU and D01U. Added designRef to every UI card; ownerGate records Q-17 approval pending. All Q-17 approvals remain pending; no application or test code changed.",
+      "scope": "planning-docs-and-design-artifacts-only; no implementation"
     }
-  ]
+  ],
+  "uiDesignPack": {
+    "specBook": "docs/review/2026-12-23-ui-specs.md",
+    "implementationPlan": "docs/review/2026-12-24-q17-ui-implementation-plan.md",
+    "designPack": "docs/review/ui-design-2026-12-24/",
+    "status": "delivered-awaiting-owner-Q-17-approval",
+    "delivered": "2026-12-24"
+  }
 }

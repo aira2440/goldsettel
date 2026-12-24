@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoldSettle · سیستم طراحی Q-17</title>
+  <link rel="stylesheet" href="prototype.css">
+  <style>
+    .ds-wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 70px; }
+    .ds-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .ds-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .swatch { border: 1px solid var(--line); border-radius: var(--r-input); overflow: hidden; background: var(--surface); }
+    .swatch i { display: block; height: 46px; }
+    .swatch span { display: block; padding: 6px 9px; font-size: 11.5px; color: var(--muted); }
+    .swatch b { display: block; color: var(--ink); font-size: 12px; }
+    .ds-section { margin: 22px 0; }
+    .ds-section > h2 { margin-bottom: 8px; }
+    .ds-spec { background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: var(--r-input); padding: 12px 14px; }
+  </style>
+</head>
+<body>
+  <div class="ds-wrap">
+    <div class="ds-head">
+      <div>
+        <div class="eyebrow" style="color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.08em">GoldSettle · Q-17 DESIGN SYSTEM</div>
+        <h1>سیستم طراحی «دفتر طلا» — افزوده‌های Q-17</h1>
+        <p class="lede">توکن‌ها، فونت وزیرمتن، RTL، ریل ناوبری و اجزای پایه عیناً از Mockup B تصویب‌شده (۲۰۲۶-۱۲-۲۲) گرفته شده‌اند. این صفحه فقط اجزای مشترک صفحات جدید Q-17 و قواعد استفاده را نشان می‌دهد.</p>
+      </div>
+      <div class="actions-row">
+        <button type="button" class="ghost" onclick="var h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'">روشن/تاریک</button>
+        <a class="pill" href="index.html">فهرست طراحی</a>
+        <a class="pill" href="prototype.html?screen=trades">نمونهٔ تعاملی</a>
+      </div>
+    </div>
+
+    <section class="ds-section">
+      <h2>۱) توکن‌های رنگ (عیناً از <code>docs/review/mockup-b/tokens.css</code>)</h2>
+      <div class="ds-grid" id="swatches"></div>
+    </section>
+
+    <section class="ds-section">
+      <h2>۲) تایپوگرافی و اعداد</h2>
+      <div class="ds-spec">
+        <h1>عنوان صفحه h1 — ۲۲ تا ۳۰px / وزن ۸۰۰</h1>
+        <h2>عنوان بخش h2 — ۱۷px / وزن ۸۰۰</h2>
+        <h3>زیرعنوان h3 — ۱۵px / وزن ۷۰۰</h3>
+        <p>متن بدنه ۱۴px با فونت Vazirmatn؛ اعداد فارسی در نمایش و ورودی‌ها نرمال می‌شوند. مبالغ همیشه با واحد صریح: «۸۰۰٬۰۰۰٬۰۰۰ تومان» و معادل ریالی در <small style="display:inline">ریز</small>.</p>
+        <p>شناسه‌ها با ارقام لاتین و <bdi class="bdi-box">000123456789</bdi> تا صفرهای ابتدایی حفظ و جهت متن مختل نشود. تاریخ‌ها شمسی با <code>PersianDateInput</code> و ارقام فارسی: <bdi>۱۴۰۴/۱۰/۲۴</bdi>.</p>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <h2>۳) دکمه‌ها</h2>
+      <div class="ds-spec actions-row">
+        <button type="button" class="primary">اقدام اصلی</button>
+        <button type="button">اقدام ثانویه</button>
+        <button type="button" class="ghost">اقدام کم‌رنگ</button>
+        <button type="button" class="sm">اقدام فشرده</button>
+        <button type="button" class="danger">اقدام خطرناک</button>
+        <button type="button" class="primary" disabled>غیرفعال</button>
+        <a class="pill" href="#">پیوند-چیپ</a>
+      </div>
+      <p class="help">اقدام حساس/مالی همیشه متن صریح دارد و در حالت busy غیرفعال می‌شود؛ برچسب‌ها و نام‌های دسترس‌پذیر موجود تغییر نمی‌کنند.</p>
+    </section>
+
+    <section class="ds-section">
+      <h2>۴) برچسب‌ها و وضعیت‌ها</h2>
+      <div class="ds-spec actions-row">
+        <span class="tag green">تأییدشده</span><span class="tag amber">در انتظار تأیید</span><span class="tag danger">ردشده</span><span class="tag gold">ارزش‌گذاری‌شده</span><span class="tag">پیش‌نویس</span>
+        <span class="pill green">معتبر</span><span class="pill amber">در انتظار تصمیم مالک</span><span class="pill gold">نسخهٔ معیارها v3</span><span class="pill danger">عبور از سقف</span>
+      </div>
+      <p class="help">وضعیت‌ها همیشه متن فارسی + رنگ دارند (نه فقط رنگ). مقدار نامشخص با برچسب «نامشخص» و توضیح «هرگز صفر یا نامحدود فرض نمی‌شود» نمایش داده می‌شود.</p>
+    </section>
+
+    <section class="ds-section">
+      <h2>۵) فرم‌ها، راهنما و خطا</h2>
+      <div class="ds-spec">
+        <div class="form-grid">
+          <label class="field">فیلد الزامی<input placeholder="مثلاً ۲۰۰۰۰۰۰۰۰۰" aria-required="true"><span class="help">راهنمای کوتاه زیر فیلد؛ ارقام فارسی/عربی پذیرفته می‌شود.</span></label>
+          <label class="field">فیلد با خطا<input value="۱۲۳۴۵۶۷۸۹۰۱۲۳۴۵۶۷۸۹۰" aria-invalid="true" style="border-color:var(--danger)"><span class="field-error" role="alert">مبلغ از سقف مجاز بیشتر است.</span></label>
+          <label class="field">فیلد غیرفعال<input value="۵۰۰٬۰۰۰٬۰۰۰ تومان" disabled><span class="help">مقدار محاسبه‌شده؛ فقط خواندنی.</span></label>
+          <label class="field">انتخابگر<select><option>انتخاب کنید…</option><option>گزینهٔ موجود</option></select></label>
+          <label class="field">توضیح چندخطی<textarea rows="2" placeholder="دلیل، شاهد یا یادداشت"></textarea></label>
+          <label class="check"><input type="checkbox"> تأیید صریح بررسی (مثلاً نبود پرداخت در جریان)</label>
+        </div>
+        <p class="help">اعتبارسنجی هم‌زمان با ارسال و زیر همان فیلد با <code>aria-invalid</code> و <code>aria-describedby</code>؛ پیام‌ها فارسی و بدون کد خطای خام. خطاهای ۴۰۹/۴۰۳ به پیام فارسی و اقدام «تازه‌سازی» نگاشت می‌شوند.</p>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <h2>۶) پیام‌ها و بنرها</h2>
+      <div class="ds-spec">
+        <p class="note">راهنمای زمینه‌ای (اطلاعات، قاعده یا هشدار غیرمسدودکننده).</p>
+        <p class="note warn">هشدار نیازمند توجه (مثلاً خروج عضو بدون لغو خودکار دسترسی).</p>
+        <p class="note pending">◈ پیش‌نمایش طراحی — این بخش تا ابلاغ تصمیم باز مالک قابل اجرا نیست و مقدار پیش‌فرض ندارد.</p>
+        <p class="banner ok" role="status">عملیات با موفقیت ثبت شد.</p>
+        <p class="error" role="alert">خواندن اطلاعات ناموفق بود؛ دوباره تلاش کنید.</p>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <h2>۷) کارت، آمار، جدول و جدول موبایل</h2>
+      <div class="ds-spec">
+        <div class="stat-grid">
+          <div class="stat"><span>سقف بدهی</span><strong>۵٬۰۰۰٬۰۰۰٬۰۰۰ تومان</strong><small>ریال: ۵۰٬۰۰۰٬۰۰۰٬۰۰۰</small></div>
+          <div class="stat warn"><span>مصرف‌شده</span><strong><span class="tag amber">نامشخص</span></strong><small>منبع معتبر در دسترس نیست</small></div>
+          <div class="stat"><span>باقی‌مانده</span><strong>۱٬۸۰۰٬۰۰۰٬۰۰۰ تومان</strong><small>سقف منهای مصرف</small></div>
+          <div class="stat"><span>وضعیت</span><strong>در انتظار تأیید</strong><small>تأیید مستقل تلگرام</small></div>
+        </div>
+        <div class="table"><table class="r-table"><thead><tr><th>شناسه</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th></tr></thead><tbody>
+          <tr><td data-l="شناسه"><bdi class="bdi-box">T-1002</bdi></td><td data-l="مشتری"><bdi>10021</bdi> · شرکت آفتاب‌رایان</td><td data-l="مبلغ">۱٬۵۰۰٬۰۰۰٬۰۰۰ تومان</td><td data-l="وضعیت"><span class="tag amber">در انتظار تأیید</span></td></tr>
+        </tbody></table></div>
+        <p class="help">در عرض ≤۷۰۰px جدول‌های جدید با کلاس <code>r-table</code> به کارت با عنوان هر فیلد (<code>data-l</code>) تبدیل می‌شوند؛ جدول‌های موجود دست‌نخورده می‌مانند.</p>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <h2>۸) مراحل، ناحیهٔ کاری دوستونی و ناوبری زمینه‌ای</h2>
+      <div class="ds-spec">
+        <ol class="stepper"><li class="done">۱. پیش‌نویس</li><li class="done">۲. در انتظار تأیید</li><li class="now">۳. تأییدشده</li><li>۴. ارزش‌گذاری‌شده</li><li>۵. تعهد ایجادشده</li><li>۶. ثبت ماک کیمیا</li></ol>
+        <div class="cm-tabs" role="tablist"><button type="button" role="tab" aria-selected="false">اطلاعات مشتری</button><button type="button" role="tab" aria-selected="true">اعتبار مشتری</button><button type="button" role="tab" aria-selected="false">تاریخچه عملیات</button></div>
+        <p class="help">در دسکتاپ صفحه‌های Workspace دوستونی (فهرست + جزئیات یا فرم + خلاصه) با <code>.workspace</code>؛ در عرض ≤۱۱۰۰px یک‌ستونی و در موبایل کارت‌ها روی هم.</p>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <h2>۹) وضعیت‌های استاندارد: بارگذاری، خالی، خطا، بدون دسترسی</h2>
+      <div class="split">
+        <div class="panel"><div class="padded"><div class="skeleton" aria-busy="true"><i class="tall"></i><i></i><i style="width:64%"></i></div><p class="empty">در حال خواندن اطلاعات از سرور…</p></div></div>
+        <div class="panel"><div class="empty-state"><strong>هنوز موردی ثبت نشده است</strong><span>توضیح کوتاه اینکه چه چیزی اینجا ظاهر می‌شود و اقدام اصلی مجاز.</span><button type="button" class="primary">اقدام اصلی مجاز</button></div></div>
+        <div class="panel"><div class="padded"><p class="error" role="alert">خواندن اطلاعات ناموفق بود.</p><button type="button">تلاش دوباره</button></div></div>
+        <div class="panel"><div class="empty-state"><strong>دسترسی به این بخش برای نقش شما فعال نیست</strong><span>کنترل‌ها بر اساس مجوز سرور پنهان/غیرفعال می‌شوند؛ هیچ نقش یا سیاست جدیدی ساخته نمی‌شود.</span></div></div>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <h2>۱۰) دیالوگ تأیید مستقل تلگرام (الگو: <code>Customers.jsx</code> «تأیید مستقل عملیات»)</h2>
+      <div class="ds-spec">
+        <div class="approval" style="position:static;margin:0 auto;box-shadow:none">
+          <div class="approval-k">تأیید مستقل عملیات</div>
+          <h3>تأیید معامله</h3>
+          <p><strong>T-1002 · شرکت آفتاب‌رایان · ۱٬۵۰۰٬۰۰۰٬۰۰۰ تومان</strong></p>
+          <p class="modal-note">فرمان زیر را در گفت‌وگوی خصوصی ربات با همان حساب بفرستید؛ پس از تأیید ربات «تلاش دوباره» را بزنید.</p>
+          <code dir="ltr">/approve 4b9e2c71-8a0d-4c3e-9f51-2d7c1a6e0b83</code>
+          <div class="form-actions"><button type="button">کپی فرمان</button><button type="button" class="primary">تلاش دوباره</button><button type="button">لغو درخواست</button></div>
+        </div>
+        <p class="help">صفحات موجود که از <code>panelRequest</code> (پرس‌وجوی مرورگر) استفاده می‌کنند آن رفتار را حفظ می‌کنند تا آزمون‌های موجود نشکنند؛ صفحه‌های جدید از همین الگوی داخل‌پنل استفاده می‌کنند. هیچ مسیر تأیید دومی ساخته نمی‌شود.</p>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <h2>۱۱) قواعد ثابت Q-17 (خلاصه)</h2>
+      <ul>
+        <li>ریل گروه‌بندی‌شدهٔ نیروی دریایی + طلایی، تاپ‌بار چسبان، نوار زنجیرهٔ تسویه، کشوی موبایل و تم روشن/تاریک بدون تغییر.</li>
+        <li>صفحه‌های جدید فقط از طریق APIهای مصوب کارت‌های پشتیبان داده می‌گیرند؛ هیچ سیاست، عدد، نقش یا گزینهٔ جدیدی در UI ساخته نمی‌شود؛ قواعد باز (Q-05/07/08/09/10/11/12/14) با برچسب «در انتظار تصمیم مالک» و بدون مقدار پیش‌فرض‌اند.</li>
+        <li>هر صفحه چهار وضعیت پایه دارد: بارگذاری، خالی، خطا (+ تلاش دوباره) و بدون دسترسی؛ و وضعیت‌های فرم: اعتبارسنجی، تأیید مستقل، موفقیت، تعارض نسخه (۴۰۹).</li>
+        <li>هر اقدام حساس/مالی: پیش‌نمایش → تأیید مستقل تلگرام → نتیجه؛ هیچ اقدام مالی بدون تأیید انجام نمی‌شود.</li>
+        <li>دسترس‌پذیری: هر کنترل نام دسترس‌پذیر دارد، فوکوس با حلقهٔ طلایی، دیالوگ با <code>role="dialog" aria-modal="true"</code>، پیام خطا <code>role="alert"</code>، موفقیت <code>role="status"</code>، احترام به <code>prefers-reduced-motion</code>.</li>
+        <li>بدون سرریز افقی در عرض‌های ۱۴۴۰/۱۰۲۴/۷۶۸/۳۹۰ و بدون خطای کنسول/صفحه.</li>
+      </ul>
+    </section>
+  </div>
+  <script>
+    (function () {
+      var toks = [
+        ['--bg', 'پس‌زمینه' ], ['--surface', 'سطح'], ['--surface-2', 'سطح ۲'], ['--ink', 'متن'], ['--muted', 'متن کم‌رنگ'],
+        ['--accent', 'لهجه/دکمهٔ اصلی'], ['--accent-soft', 'لهجهٔ ملایم'], ['--gold', 'طلایی'], ['--gold-soft', 'طلایی ملایم'],
+        ['--ok', 'موفق'], ['--ok-soft', 'موفق ملایم'], ['--warn', 'هشدار'], ['--warn-soft', 'هشدار ملایم'],
+        ['--danger', 'خطر'], ['--danger-soft', 'خطر ملایم'], ['--line', 'خط'], ['--line-strong', 'خط قوی'],
+        ['--band-2', 'ریل'], ['--band', 'ریل تیره'], ['--band-ink', 'متن ریل'], ['--th-bg', 'سرستون جدول']
+      ];
+      var box = document.getElementById('swatches');
+      box.innerHTML = toks.map(function (t) {
+        return '<div class="swatch"><i style="background:var(' + t[0] + ')"></i><span><b>' + t[1] + '</b><code>' + t[0] + '</code></span></div>';
+      }).join('');
+    })();
+  </script>
+</body>
+</html>
