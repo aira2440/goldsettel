@@ -86,6 +86,9 @@ sealed partial class Pilot : IDisposable
     private static readonly string[] Customers = ["12", "21"];
     private readonly object gate = new();
     private readonly Dictionary<string, LinkChallenge> links = new(StringComparer.Ordinal);
+    private static readonly TimeSpan AuditThrottleWindow = TimeSpan.FromSeconds(60);
+    private const int AuditThrottleLimit = 10_000;
+    private readonly Dictionary<(string Kind, long Chat, long User), DateTimeOffset> auditThrottle = [];
     private readonly long? configuredOwner;
     private readonly HashSet<long> staff;
     private bool capturing;
@@ -543,9 +546,31 @@ sealed partial class Pilot : IDisposable
         }
     }
 
+    // F-05: bound durable audit writes caused by unauthorized Telegram input to one per
+    // (kind, chat, sender) per 60 s. In-memory only; callers hold lock (gate).
+    private bool AllowAuditWrite(string kind, long chat, long user)
+    {
+        var now = clock.GetUtcNow();
+        var key = (kind, chat, user);
+        if (auditThrottle.TryGetValue(key, out var last) && now - last < AuditThrottleWindow) return false;
+        if (auditThrottle.Count > AuditThrottleLimit) auditThrottle.Clear();
+        auditThrottle[key] = now;
+        return true;
+    }
+
+    private void ResetAuditThrottle(long chat, long user)
+    {
+        auditThrottle.Remove(("authorization_denied", chat, user));
+        auditThrottle.Remove(("intake_quarantine", chat, user));
+    }
+
     internal void RejectCommand(long chat, long sender, long message)
     {
-        lock (gate) SaveSecurity(() => Log("authorization_denied", chat, message, $"actor={sender}"));
+        lock (gate)
+        {
+            if (!AllowAuditWrite("authorization_denied", chat, sender)) return;
+            SaveSecurity(() => Log("authorization_denied", chat, message, $"actor={sender}"));
+        }
     }
 
     internal void RejectPanel(long actor)
@@ -643,6 +668,10 @@ sealed partial class Pilot : IDisposable
                 state.Activity.RemoveAt(state.Activity.Count - 1);
                 throw;
             }
+            // An accepted message proves the sender is authorized now; a later unauthorized
+            // event (for example after access is revoked) is a new access-transition violation
+            // that must still be audited. Unauthorized senders never reach this point.
+            ResetAuditThrottle(chat, sender);
             return row;
         }
     }
@@ -656,9 +685,13 @@ sealed partial class Pilot : IDisposable
         }
     }
 
-    internal void QuarantineTelegram(long chat, long id)
+    internal void QuarantineTelegram(long chat, long sender, long id)
     {
-        lock (gate) SaveSecurity(() => Log("intake_quarantine", chat, id, "sender_scope"));
+        lock (gate)
+        {
+            if (!AllowAuditWrite("intake_quarantine", chat, sender)) return;
+            SaveSecurity(() => Log("intake_quarantine", chat, id, "sender_scope"));
+        }
     }
 
     internal bool CheckTelegramJob(TelegramJob job)

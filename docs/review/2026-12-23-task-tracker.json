@@ -392,41 +392,44 @@
         "T00"
       ],
       "ownerGate": "Q-02 approved 2026-12-24 (batch C): remediation batches B and C (F01–F05); preserve all business rules and security controls; F-08 deferred; real Kimia integration pending (OWNER-DECISIONS.md section E)",
-      "status": "ready",
+      "status": "done",
+      "started": "2026-12-24",
+      "startingSha": "e049721f79d3f713da1fdca6f2f0d56ec480d397",
+      "completed": "2026-12-24",
       "handoff": "handoffs/F03.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = Q-02 approved 2026-12-24, recorded verbatim in docs/review/discovery-v0.9/OWNER-DECISIONS.md section E: \"I approve Q-02: remediation batches B and C (F01–F05). Preserve all business rules and security controls. Keep F-08 deferred and real Kimia integration pending.\" Batch C F-05 card; dependency T00 done. No new policy/UI gate; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). No web/ changed; no web build required."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L2 E2E (real application host/API + FakeTelegram + TestClock, synthetic data, JSON and relational disposable PostgreSQL gs-f03-pg postgres:16-alpine 127.0.0.1:55455; tests/GoldSettle.Tests/ReviewFixTests.cs): E2E-F03-1 F03_UnauthorizedCommandsThrottledPerChatSender (5 unauthorized /foo group commands from stranger 555 in Group12 within 1 min -> exactly 1 authorization_denied row message 1101 actor=555, no messages/orders/entries; other sender 556 -> 2nd row; clock +61s -> 3rd row message 1107 at F03Now+61s) PASS; E2E-F03-2 F03_QuarantinePhotosThrottledPerChatSender (5 quarantined photos from 777010 in Group21 within 1 min -> exactly 1 intake_quarantine row message 2101 sender_scope, no messages/media refs; +61s -> 2nd row message 2106; authorized messages 1201/1202 both received) PASS; E2E-F03-3 F03_FirstQuarantineAfterAccessTransitionRemainsRecorded (accepted authorized message resets sender window; revoke -> 1302 logged, repeat 1303 throttled; re-enable + accepted message + revoke -> 1305 logged, 2 sender_scope rows) PASS plus existing CM_OnboardingActualHostDiscoveryRepresentativeAndQuarantine PASS unchanged; E2E-F03-4 F03_RelationalUnauthorizedCommandWritesOneAuditRowPerWindow [StageFact] (5 repeat unauthorized commands inside window add 0 authorization_denied Audit rows in PostgreSQL; +61s adds 1) PASS. Command: GOLDSETTLE_TEST_PG=<disposable> dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --filter \"FullyQualifiedName~F03\" --logger \"console;verbosity=normal\" -> Total tests: 4, Passed: 4. Red check: with server/Pilot.cs and server/Telegram.cs temporarily reverted and tests rerun -> Failed: 4, Passed: 0 (expected 1 actual 5/5/6 rows), confirming the tests catch F-05; patch restored and re-verified 4/4 green. Discovery: strict per-(chat,sender) quarantine throttle suppressed the existing S17-CM post-revoke quarantine row (8006) within 60s; resolved by resetting the sender's throttle entry only after an authorized message is accepted and saved (Pilot.AddIncoming), preserving the 1/kind/chat/sender/60s flood bound because unauthorized senders never reach that path; no existing test changed."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No changed screen or user journey in this task: F-05 is a server-side in-memory throttle for unauthorized Telegram audit writes in `Pilot.RejectCommand`/`Pilot.QuarantineTelegram`; no `web/` file, markup, label, selector, API contract, status code or auth/authz behavior changed. L2 real host/API + FakeTelegram + TestClock + disposable PostgreSQL E2E in G2 is the required evidence for this card."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger \"console;verbosity=minimal\" -> Passed! - Failed: 0, Passed: 324, Skipped: 2, Total: 326, Duration 3 m 35 s (pre-existing skips: S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend tool-gated, S09RealPdfAndLocalOcrSmoke OCR-tool-gated; +4 new F03 tests vs 320 at F02). Affected targeted filter --filter \"FullyQualifiedName~F03|FullyQualifiedName~Intake|FullyQualifiedName~S06|FullyQualifiedName~S07|FullyQualifiedName~TMEM|FullyQualifiedName~CM_\" -> Total tests: 44, Passed: 44. No UI/web script changed or affected (web/ untouched). Disposable gs-f03-pg container removed after runs."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (server/Pilot.cs, server/Telegram.cs, tests/GoldSettle.Tests/ReviewFixTests.cs): python scripts/code_graph.py -> 2503 nodes, 10964 edges, 86 communities (139 files); python scripts/code_graph.py --check -> Graphify current: 139 files, source SHA256 0a290a591ea22e1760896de7791bc37a03871a5df45d4eabe0a06675137cc7f4. graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: FakeTelegram/FakeModel/TestClock with synthetic IDs 555/556/777010/9009-equivalent chats Group12/Group21; disposable PostgreSQL gs-f03-pg (127.0.0.1:55455, temp-only password file deleted, fsync=off) removed after runs; no real customer data/secrets committed; no production writes; no non-loopback network; no real Kimia (P01 still blocked) and no real Telegram; in-memory throttle only, no schema change (CurrentSchemaVersion remains 16); no API/auth/authz/business-rule/cutoff change (18:00 Tehran unchanged); no existing test weakened or modified; only intended files staged; unrelated untracked files untouched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/F03.md with evidence table; implementation commit recorded in this file after commit; pushed to origin/main with remote SHA verified and handoffs/F03.md visible. SHA record commit follows."
         }
       }
     },

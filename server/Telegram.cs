@@ -399,14 +399,14 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
         var disposition = pilot.SenderDisposition(chat, user);
         if (disposition != "received")
         {
-            if (disposition == "quarantined") pilot.QuarantineTelegram(chat, id);
+            if (disposition == "quarantined") pilot.QuarantineTelegram(chat, user, id);
             return (disposition, null);
         }
         var updateId = update.GetProperty("update_id").GetInt64();
         if (edited)
         {
             var attached = pilot.MarkEdited(chat, id, user, updateId, message.GetRawText());
-            if (!attached) pilot.QuarantineTelegram(chat, id);
+            if (!attached) pilot.QuarantineTelegram(chat, user, id);
             return (attached ? "edit" : "orphan-edit", null);
         }
         var media = Media(message);

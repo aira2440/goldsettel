@@ -263,4 +263,190 @@ public sealed partial class BaselineTests
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'goldsettle'", connection);
         Assert.Equal(0L, (long)command.ExecuteScalar()!);
     }
+
+    // F03 / F-05 — unauthorized Telegram audit writes are throttled per (kind, chat, sender)
+    // to one durable write per 60 s. Synthetic data only; L2 evidence: real application host/API
+    // + FakeTelegram + TestClock (+ disposable PostgreSQL in the relational test).
+    private static readonly DateTimeOffset F03Now = DateTimeOffset.Parse("2026-01-15T17:55:00+03:30");
+
+    private static object F03PhotoUpdate(long update, long chat, long id, long sender) =>
+        new
+        {
+            update_id = update,
+            message = new
+            {
+                message_id = id, date = Sent, caption = "synthetic photo",
+                photo = new[] { new { file_id = "synthetic-photo" } },
+                from = new { id = sender, is_bot = false },
+                chat = new { id = chat, type = "supergroup", title = "Synthetic" }
+            }
+        };
+
+    // E2E-F03-1: five unauthorized group commands from the same stranger inside one minute
+    // produce one authorization_denied row; another sender is unaffected; +61 s logs again.
+    [Fact]
+    public async Task F03_UnauthorizedCommandsThrottledPerChatSender()
+    {
+        using var sandbox = new Sandbox();
+        var clock = new TestClock { Now = F03Now };
+        var telegram = new FakeTelegram();
+        using var host = sandbox.Host(telegram, new FakeModel(), clock: clock);
+        using var client = Client(host);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        int Denied() => pilot.Snapshot().Activity.Count(x => x.Kind == "authorization_denied");
+        var before = Denied();
+
+        for (var n = 0; n < 5; n++)
+            telegram.Enqueue(Update(1 + n, Group12, 1101 + n, "/foo", sender: 555));
+        await Until(client, _ => pilot.TelegramOffset >= 6);
+        var afterFirst = pilot.Snapshot();
+        Assert.Equal(before + 1, Denied());
+        var denied = afterFirst.Activity.Last(x => x.Kind == "authorization_denied");
+        Assert.Equal("authorization_denied", denied.Kind);
+        Assert.Equal(Group12, denied.Chat);
+        Assert.Equal(1101, denied.Message);
+        Assert.Equal("actor=555", denied.Outcome);
+        Assert.Empty(Rows(await State(client)));
+        Assert.Empty(afterFirst.Orders);
+        Assert.Empty(afterFirst.Entries);
+
+        // A different sender in the same chat is not covered by the first sender's window.
+        telegram.Enqueue(Update(6, Group12, 1106, "/foo", sender: 556));
+        await Until(client, _ => pilot.TelegramOffset >= 7);
+        Assert.Equal(before + 2, Denied());
+
+        // After the 60-second window the same sender is recorded again.
+        clock.Now += TimeSpan.FromSeconds(61);
+        telegram.Enqueue(Update(7, Group12, 1107, "/foo", sender: 555));
+        await Until(client, _ => pilot.TelegramOffset >= 8);
+        var afterSecond = pilot.Snapshot().Activity;
+        Assert.Equal(before + 3, Denied());
+        var secondDenied = afterSecond.Last(x => x.Kind == "authorization_denied");
+        Assert.Equal("authorization_denied", secondDenied.Kind);
+        Assert.Equal(1107, secondDenied.Message);
+        Assert.Equal(F03Now + TimeSpan.FromSeconds(61), secondDenied.At);
+    }
+
+    // E2E-F03-2: five quarantined photos from the same unauthorized sender within one minute
+    // produce one intake_quarantine row; +61 s logs again; authorized intake is unchanged.
+    [Fact]
+    public async Task F03_QuarantinePhotosThrottledPerChatSender()
+    {
+        using var sandbox = new Sandbox();
+        var clock = new TestClock { Now = F03Now };
+        var telegram = new FakeTelegram();
+        using var host = sandbox.Host(telegram, new FakeModel(), clock: clock);
+        using var client = Client(host);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        int Quarantined() => pilot.Snapshot().Activity.Count(x => x.Kind == "intake_quarantine");
+        var before = Quarantined();
+
+        for (var n = 0; n < 5; n++)
+            telegram.Enqueue(F03PhotoUpdate(1 + n, Group21, 2101 + n, 777010));
+        await Until(client, _ => pilot.TelegramOffset >= 6);
+        var afterFirst = pilot.Snapshot();
+        Assert.Equal(before + 1, Quarantined());
+        var quarantine = afterFirst.Activity.Last(x => x.Kind == "intake_quarantine");
+        Assert.Equal("intake_quarantine", quarantine.Kind);
+        Assert.Equal(Group21, quarantine.Chat);
+        Assert.Equal(2101, quarantine.Message);
+        Assert.Equal("sender_scope", quarantine.Outcome);
+        Assert.Empty(Rows(await State(client)));
+        Assert.Empty(afterFirst.Messages);
+        Assert.Empty(afterFirst.MediaReferences);
+
+        clock.Now += TimeSpan.FromSeconds(61);
+        telegram.Enqueue(F03PhotoUpdate(6, Group21, 2106, 777010));
+        await Until(client, _ => pilot.TelegramOffset >= 7);
+        var afterSecond = pilot.Snapshot();
+        Assert.Equal(before + 2, Quarantined());
+        var secondQuarantine = afterSecond.Activity.Last(x => x.Kind == "intake_quarantine");
+        Assert.Equal("intake_quarantine", secondQuarantine.Kind);
+        Assert.Equal(2106, secondQuarantine.Message);
+
+        // Authorized senders still store every message (no throttle on authorized intake).
+        telegram.Enqueue(Update(7, Group12, 1201, "synthetic authorized one"));
+        telegram.Enqueue(Update(8, Group12, 1202, "synthetic authorized two"));
+        await Until(client, _ => pilot.TelegramOffset >= 9 && pilot.Snapshot().Messages.Count == 2);
+        var authorized = pilot.Snapshot();
+        Assert.Equal([1201, 1202], authorized.Messages.Select(x => x.MessageId).ToArray());
+        Assert.Equal("received", authorized.Messages[0].Status);
+    }
+
+    // E2E-F03-3: existing first-quarantine audit after an access transition is preserved — an
+    // accepted authorized message resets the sender's window, so the first message after the
+    // sender is revoked is recorded while an immediate repeat from that revoked sender is throttled.
+    [Fact]
+    public async Task F03_FirstQuarantineAfterAccessTransitionRemainsRecorded()
+    {
+        using var sandbox = new Sandbox();
+        var clock = new TestClock { Now = F03Now };
+        var telegram = new FakeTelegram();
+        using var host = sandbox.Host(telegram, new FakeModel(), clock: clock);
+        using var client = Client(host);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+
+        telegram.Enqueue(Update(1, Group12, 1301, "synthetic authorized"));
+        await Until(client, _ => pilot.TelegramOffset >= 2 && pilot.TelegramQueueCount == 0 &&
+            pilot.Snapshot().Messages.Any(x => x.MessageId == 1301 && x.Status == "review"));
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/customer-sender",
+            new { chatId = Group12, userId = CustomerSender, enabled = false })).StatusCode);
+        telegram.Enqueue(Update(2, Group12, 1302, "synthetic after revoke"));
+        telegram.Enqueue(Update(3, Group12, 1303, "synthetic repeat after revoke"));
+        await Until(client, _ => pilot.TelegramOffset >= 4);
+        var first = pilot.Snapshot().Activity.Where(x => x.Kind == "intake_quarantine" && x.Outcome == "sender_scope").ToArray();
+        Assert.Single(first);
+        Assert.Equal(1302, first[0].Message);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/customer-sender",
+            new { chatId = Group12, userId = CustomerSender, enabled = true })).StatusCode);
+        telegram.Enqueue(Update(4, Group12, 1304, "synthetic authorized again"));
+        await Until(client, _ => pilot.TelegramOffset >= 5 && pilot.TelegramQueueCount == 0 &&
+            pilot.Snapshot().Messages.Any(x => x.MessageId == 1304 && x.Status == "review"));
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/customer-sender",
+            new { chatId = Group12, userId = CustomerSender, enabled = false })).StatusCode);
+        telegram.Enqueue(Update(5, Group12, 1305, "synthetic after second revoke"));
+        await Until(client, _ => pilot.TelegramOffset >= 6 &&
+            pilot.Snapshot().Activity.Any(x => x.Kind == "intake_quarantine" && x.Outcome == "sender_scope" && x.Message == 1305));
+        Assert.Equal(2, pilot.Snapshot().Activity.Count(x => x.Kind == "intake_quarantine" && x.Outcome == "sender_scope"));
+    }
+
+    // E2E-F03-4 (relational mode): the throttle bounds durable Audit rows in PostgreSQL too —
+    // five unauthorized commands write one row; +61 s writes the second.
+    [StageFact]
+    public async Task F03_RelationalUnauthorizedCommandWritesOneAuditRowPerWindow()
+    {
+        using var sandbox = new Sandbox();
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var clock = new TestClock { Now = F03Now };
+        var telegram = new FakeTelegram();
+        using var host = sandbox.Host(telegram, new FakeModel(), clock: clock);
+        using var client = Client(host);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        int DeniedAuditRows()
+        {
+            using var db = new StoreDb(database.Connection);
+            return db.Audit.AsNoTracking().ToList()
+                .Count(row => F01AuditEvidence(row).GetProperty("kind").GetString() == "authorization_denied");
+        }
+
+        // First unauthorized message from this stranger establishes the member observation and
+        // the first denial row; record the baseline after that.
+        telegram.Enqueue(Update(1, Group12, 1401, "/foo", sender: 555));
+        await Until(client, _ => pilot.TelegramOffset >= 2);
+        var before = DeniedAuditRows();
+        Assert.Equal(before, pilot.Snapshot().Activity.Count(x => x.Kind == "authorization_denied"));
+
+        for (var n = 0; n < 5; n++)
+            telegram.Enqueue(Update(2 + n, Group12, 1402 + n, "/foo", sender: 555));
+        await Until(client, _ => pilot.TelegramOffset >= 7);
+        Assert.Equal(before, DeniedAuditRows());
+
+        clock.Now += TimeSpan.FromSeconds(61);
+        telegram.Enqueue(Update(7, Group12, 1407, "/foo", sender: 555));
+        await Until(client, _ => pilot.TelegramOffset >= 8);
+        Assert.Equal(before + 1, DeniedAuditRows());
+    }
 }
