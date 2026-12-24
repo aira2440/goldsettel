@@ -373,11 +373,18 @@ sealed partial class Pilot : IDisposable
         }
     }
 
+    private static bool OwnerCodeMatches(string expected, string supplied)
+    {
+        var expectedBytes = System.Text.Encoding.UTF8.GetBytes(expected);
+        var suppliedBytes = System.Text.Encoding.UTF8.GetBytes(supplied);
+        return expectedBytes.Length == suppliedBytes.Length && CryptographicOperations.FixedTimeEquals(expectedBytes, suppliedBytes);
+    }
+
     internal bool TryOwn(long user, string code)
     {
         lock (gate)
         {
-            if (state.Owner is not null || configuredOwner != user || OwnerCode is null || OwnerCode != code) return false;
+            if (state.Owner is not null || configuredOwner != user || OwnerCode is not { } expected || !OwnerCodeMatches(expected, code)) return false;
             SaveSecurity(() =>
             {
                 state.Owner = user;

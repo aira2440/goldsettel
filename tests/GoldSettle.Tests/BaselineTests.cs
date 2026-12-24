@@ -490,7 +490,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         private PilotSettings settings;
         public string DataPath => settings.DataPath;
-        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false, SettlementDaySettings? settlementDays = null, PaymentMatchingSettings? paymentMatching = null)
+        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false, SettlementDaySettings? settlementDays = null, PaymentMatchingSettings? paymentMatching = null, bool bootstrapOwner = true)
         {
             Directory.CreateDirectory(root);
             settings = new PilotSettings
@@ -511,6 +511,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
             var config = Path.Combine(root, "fixture.json");
             File.WriteAllText(config, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
             Environment.SetEnvironmentVariable("GOLDSETTLE_CONFIG", config);
+            if (!bootstrapOwner) return;
             using var pilot = new Pilot(settings);
             Assert.True(pilot.TryOwn(Owner, pilot.OwnerCode!));
             Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "12", Group12)));

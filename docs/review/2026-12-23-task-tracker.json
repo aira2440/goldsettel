@@ -440,43 +440,46 @@
         "T00"
       ],
       "ownerGate": "Q-02 approved 2026-12-24: remediation batches B and C (F01–F05); preserve all business rules and security controls; F-08 deferred; real Kimia integration pending (OWNER-DECISIONS.md section E)",
-      "status": "ready",
+      "status": "done",
+      "started": "2026-12-24",
+      "startingSha": "cf12a3b48be3f6d175dbe27e461dd35c17667c0e",
       "handoff": "handoffs/F04.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = Q-02 approved 2026-12-24, recorded verbatim in docs/review/discovery-v0.9/OWNER-DECISIONS.md section E: \"I approve Q-02: remediation batches B and C (F01–F05). Preserve all business rules and security controls. Keep F-08 deferred and real Kimia integration pending.\" Batch C F-06 card; dependency T00 done. No new policy/UI gate; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). No web/ changed; no web build required."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L2 E2E (real application host/API + FakeTelegram + FakeModel, synthetic data, temp JSON store; tests/GoldSettle.Tests/ReviewFixTests.cs): E2E-F04-1 F04_OwnerBootstrapCodeFailsClosedAndAuthenticatesOnce (pre-bootstrap GET /api/state with owner bearer -> 403; private Telegram /owner updates 1-4: same-length wrong code (flipped last hex char), 12-char truncated code, 25-char code+extra, and correct code from wrong sender 555 -> all fail closed identically: owner null, OwnerCode unchanged, 0 owner_bootstrap rows, IsOwner false, no reply sent, /api/state still 403; update 5 correct 24-char code from configured owner 101 -> state.Owner=101, OwnerCode null, exactly 1 owner_bootstrap row, single reply to chat 101 with Persian success text, GET /api/state 200 with state.owner=101; update 6 replay of consumed code -> no second bootstrap or reply) PASS; E2E-F04-2 F04_ExistingOwnerBootstrapFlowUnchanged (standard owned Sandbox: TryOwn with generated code, IsOwner true, OwnerCode null, 1 owner_bootstrap row, /api/state owner=101, 2 bound groups) PASS; all existing S06/owner bootstrap flows green. Command: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --filter \"FullyQualifiedName~F04\" --logger \"console;verbosity=normal\" -> Total tests: 2, Passed: 2. Red check: n/a - constant-time comparison hardening has identical functional behavior to the previous != comparison (fix plan section F-06: a timing test is not meaningful; no new test required beyond existing S06 flow); verification is diff review (UTF-8 byte length mismatch false, else CryptographicOperations.FixedTimeEquals) plus full regression suite. No HTTP POST /api/owner route exists; test uses the existing S06 private Telegram /owner flow (card allows \"or existing S06 owner flow\")."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No changed screen or user journey in this task: F-06 only replaces the owner bootstrap code comparison in Pilot.TryOwn with a constant-time comparison; no web/ file, markup, label, selector, API contract, status code or auth/authz behavior changed. L2 real host/API + FakeTelegram full-suite evidence in G2/G4 is the required evidence for this card."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger \"console;verbosity=minimal\" -> Passed! - Failed: 0, Passed: 326, Skipped: 2, Total: 328, Duration 3 m 36 s (pre-existing skips: S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend tool-gated, S09RealPdfAndLocalOcrSmoke OCR-tool-gated; +2 new F04 tests vs 324 at F03). No UI/web script changed or affected (web/ untouched). Disposable gs-f04-pg container (postgres:16-alpine 127.0.0.1:55456) removed after runs; temp password file deleted."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (server/Pilot.cs, tests/GoldSettle.Tests/BaselineTests.cs, tests/GoldSettle.Tests/ReviewFixTests.cs): python scripts/code_graph.py -> 2507 nodes, 10996 edges, 95 communities (139 files); python scripts/code_graph.py --check -> Graphify current: 139 files, source SHA256 8f5f50596925b40ebdbda5e819073e436714c84fe6f52a6f3d7ad0f0a9029d5f. graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: FakeTelegram/FakeModel with synthetic staff owner id 101, wrong sender 555, synthetic private chats; ephemeral random 24-hex bootstrap code generated per temp sandbox and never committed; disposable PostgreSQL gs-f04-pg (127.0.0.1:55456, temp-only password file deleted, fsync=off) removed after runs; no real customer data/secrets committed; no production writes; no non-loopback network; no real Kimia (P01 still blocked) and no real Telegram; no schema change (CurrentSchemaVersion remains 16); no API/auth/authz/business-rule/cutoff change (18:00 Tehran unchanged); no existing test weakened or modified (test-only Sandbox ctor gains an optional default-true parameter); only intended files staged; unrelated untracked files untouched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/F04.md with evidence table; implementation commit recorded in this file after commit; pushed to origin/main with remote SHA verified and handoffs/F04.md visible. SHA record commit follows."
         }
-      }
+      },
+      "completed": "2026-12-24"
     },
     {
       "id": "F05",

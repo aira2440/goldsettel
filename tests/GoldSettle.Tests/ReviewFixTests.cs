@@ -449,4 +449,84 @@ public sealed partial class BaselineTests
         await Until(client, _ => pilot.TelegramOffset >= 8);
         Assert.Equal(before + 1, DeniedAuditRows());
     }
+
+    private static async Task F04Wait(Func<bool> condition)
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        while (!condition()) await Task.Delay(50, deadline.Token);
+    }
+
+    // E2E-F04-1 (L2): real host + FakeTelegram private /owner flow (existing S06 owner flow).
+    // Same-length wrong code, short/long length-mismatch codes and a wrong sender all fail closed
+    // identically (no owner, no audit row, code not consumed, owner API still 403). The configured
+    // owner with the exact code authenticates once, the reply is sent and the code is single-use.
+    [Fact]
+    public async Task F04_OwnerBootstrapCodeFailsClosedAndAuthenticatesOnce()
+    {
+        using var sandbox = new Sandbox(bootstrapOwner: false);
+        var telegram = new FakeTelegram();
+        using var host = sandbox.Host(telegram, new FakeModel());
+        using var client = Client(host);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        await F04Wait(() => pilot.Snapshot().Bot is not null);
+        var code = pilot.OwnerCode!;
+        Assert.Equal(24, code.Length);
+        int Bootstraps() => pilot.Snapshot().Activity.Count(x => x.Kind == "owner_bootstrap");
+
+        // Pre-bootstrap the owner panel API is closed for the owner account.
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/state")).StatusCode);
+
+        var sameLengthWrong = code[..^1] + (code[^1] == '0' ? '1' : '0');
+        telegram.Enqueue(Update(1, Owner, 5001, "/owner " + sameLengthWrong, "private"));
+        telegram.Enqueue(Update(2, Owner, 5002, "/owner " + code[..12], "private"));
+        telegram.Enqueue(Update(3, Owner, 5003, "/owner " + code + "F", "private"));
+        telegram.Enqueue(Update(4, 555, 5004, "/owner " + code, "private"));
+        await F04Wait(() => pilot.TelegramOffset >= 5);
+
+        var afterWrong = pilot.Snapshot();
+        Assert.Null(afterWrong.Owner);
+        Assert.Equal(code, pilot.OwnerCode);
+        Assert.Equal(0, Bootstraps());
+        Assert.False(pilot.IsOwner(Owner));
+        Assert.Empty(telegram.Sent);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/state")).StatusCode);
+
+        // Existing S06 bootstrap flow: the configured owner with the exact code authenticates once.
+        telegram.Enqueue(Update(5, Owner, 5005, "/owner " + code, "private"));
+        await F04Wait(() => pilot.TelegramOffset >= 6 && pilot.IsOwner(Owner) && telegram.Sent.Count >= 1);
+        Assert.Null(pilot.OwnerCode);
+        Assert.Equal(Owner, pilot.Snapshot().Owner);
+        Assert.Equal(1, Bootstraps());
+        var reply = Assert.Single(telegram.Sent);
+        Assert.Equal(Owner, reply.GetProperty("chat_id").GetInt64());
+        Assert.Equal("اپراتور ثبت شد. در پنل محلی برای هر مشتری کد اتصال بگیرید.", reply.GetProperty("text").GetString());
+
+        // The owner panel API now answers with the bootstrapped owner.
+        var state = await State(client);
+        Assert.Equal(Owner, state.GetProperty("state").GetProperty("owner").GetInt64());
+
+        // Replaying the consumed code fails closed identically.
+        telegram.Enqueue(Update(6, Owner, 5006, "/owner " + code, "private"));
+        await F04Wait(() => pilot.TelegramOffset >= 7);
+        Assert.True(pilot.IsOwner(Owner));
+        Assert.Equal(1, Bootstraps());
+        Assert.Single(telegram.Sent);
+    }
+
+    // E2E-F04-2 (L2): existing S06 owner bootstrap is unchanged — the standard owned sandbox
+    // (TryOwn with the generated code, then links/bindings) still authenticates the owner panel.
+    [Fact]
+    public async Task F04_ExistingOwnerBootstrapFlowUnchanged()
+    {
+        using var sandbox = new Sandbox();
+        using var host = sandbox.Host(new FakeTelegram(), new FakeModel());
+        using var client = Client(host);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        Assert.True(pilot.IsOwner(Owner));
+        Assert.Null(pilot.OwnerCode);
+        Assert.Equal(1, pilot.Snapshot().Activity.Count(x => x.Kind == "owner_bootstrap"));
+        var state = await State(client);
+        Assert.Equal(Owner, state.GetProperty("state").GetProperty("owner").GetInt64());
+        Assert.Equal(2, state.GetProperty("state").GetProperty("groups").GetArrayLength());
+    }
 }
