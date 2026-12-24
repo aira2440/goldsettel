@@ -89,6 +89,13 @@ main { max-width: 1400px; width: 100%; margin: auto; padding: 21px clamp(14px, 3
 .metrics article { padding: 15px 18px; }
 .metrics span { display: block; color: var(--muted); font-size: 12px; }
 .metrics strong { font-size: clamp(15px, 1.9vw, 22px); display: block; margin-top: 3px; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* UXC2 (G-04): seven dashboard tiles balance 4 + (1,1,2) so no empty trailing desktop cell. */
+.metrics.metrics-7 article:last-child { grid-column: span 2; }
+/* UXC2 (G-03): dashboard detail nav active state follows the Mockup B tabs pattern. */
+.dash-detail-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 2px; margin: 12px 0; }
+.dash-detail-nav button { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); border-radius: 8px 8px 0 0; margin-bottom: -1px; padding: 8px 12px; min-height: 36px; }
+.dash-detail-nav button:hover { color: var(--ink); background: var(--surface-2); }
+.dash-detail-nav button.active, .dash-detail-nav button[aria-pressed="true"] { border-color: transparent; border-bottom-color: var(--gold); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .panel-head { padding: 15px 20px 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .panel-head h2, .panel-head h3 { font-weight: 800; }
 .panel-head p { color: var(--muted); }
@@ -116,6 +123,9 @@ tbody tr:hover { background: var(--row-hover); }
 pre { white-space: pre-wrap; word-break: break-word; margin: 5px 0; font: inherit; }
 .entryform { margin-top: 13px; padding: 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-card); }
 .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 9px 0; align-items: end; }
+/* UXC2 (G-05): period form submit sits in a full-row action cell instead of an orphan grid cell. */
+.form-grid .span-3 { grid-column: 1 / -1; }
+.form-grid > .form-actions { margin-top: 0; }
 .form-grid label, .cards label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); min-width: 0; }
 input:not([type=checkbox]), select, textarea { color: var(--ink); background: var(--field); border: 1px solid var(--line-strong); min-height: 36px; border-radius: var(--r-input); padding: 6px 10px; min-width: 0; width: 100%; }
 textarea { resize: vertical; line-height: 1.7; }
@@ -124,10 +134,14 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 code, bdi { overflow-wrap: anywhere; }
 code { font-family: var(--font-mono); }
 .loading { padding: 30px; }
-@media (max-width: 850px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 850px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metrics.metrics-7 article:last-child { grid-column: auto; }
+}
 @media (max-width: 640px) {
   .two, .cards { grid-template-columns: 1fr; }
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid.period-form { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Customer workspace (Customers.jsx / PartnerDossier.jsx) — token-based, RTL reading order. */

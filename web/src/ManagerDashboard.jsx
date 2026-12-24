@@ -180,7 +180,7 @@ export default function ManagerDashboard({headers,request}) {
     </section>}
     <section className="panel padded">
       <h2>داشبورد تسویه</h2>
-      <form className="form-grid" onSubmit={event=>{
+      <form className="form-grid period-form" onSubmit={event=>{
         event.preventDefault();
         const form=new FormData(event.currentTarget);
         setFilter({customer:form.get('customer'),from:form.get('from'),to:form.get('to'),metric:'',page:1});
@@ -193,13 +193,13 @@ export default function ManagerDashboard({headers,request}) {
         </div>
         <label>از تاریخ تهران<PersianDateInput name="from" defaultValue={filter.from}/></label>
         <label>تا تاریخ تهران<PersianDateInput name="to" defaultValue={filter.to}/></label>
-        <button type="submit">اعمال بازه</button>
+        <div className="form-actions span-3"><button type="submit">اعمال بازه</button></div>
       </form>
       {error&&<p role="alert" className="error">{error}</p>}
       {!data&&!error&&<p role="status">در حال خواندن داشبورد…</p>}
       {data&&<>
         {data.emergencyStopped&&<p role="status" className="note">توقف اضطراری فعال است.</p>}
-        <div className="metrics">
+        <div className="metrics metrics-7">
           <article><span>تکمیل به تعداد دستور</span><strong>{rate(data.completion)}</strong><span>{count(data.completion.completed)} از {count(data.completion.total)}</span>
             <button type="button" onClick={()=>drill('outstanding')}>دستورهای باز</button></article>
           <article><span>تکمیل به مبلغ دستور</span><strong>{rate(data.completionValue)}</strong>
@@ -227,12 +227,13 @@ export default function ManagerDashboard({headers,request}) {
           کد <bdi>{limit.customer}</bdi> · سررسید <bdi>{formatPersianDate(limit.due)}</bdi> · سقف {money(limit.maximumIrr)} · حداقل اعتبار {money(limit.minimumCreditIrr)}
           {' · '}منبع ورود دستی، سیاست مدیر نسخهٔ {count(limit.version)} · {limit.active?'فعال':'غیرفعال'} · {time(limit.recordedAt)}
         </p>)}
-        <nav aria-label="جزئیات داشبورد">
+        <nav className="dash-detail-nav" aria-label="جزئیات داشبورد">
           {Object.entries({partial:data.partial,cancelled:data.cancelled,unknown_time:data.unknownTiming,
             late:data.onTime.total-data.onTime.completed,exception:data.selectedExceptions,non_payment:data.selectedNonPayment,
             incomplete_pair:data.selectedIncomplete,delivery:Object.values(data.delivery).reduce((sum,value)=>sum+value,0),
             operator:Object.values(data.operatorActions).reduce((sum,value)=>sum+value,0)}).map(([metric,value])=>
-            <button type="button" key={metric} onClick={()=>drill(metric)}>{periods[metric]} · {count(value)}</button>)}
+            <button type="button" key={metric} aria-pressed={data.metric===metric}
+              className={data.metric===metric?'active':undefined} onClick={()=>drill(metric)}>{periods[metric]} · {count(value)}</button>)}
         </nav>
         {data.metric&&<section aria-label="جزئیات داشبورد">
           <h3>{periods[data.metric]} · {count(data.totalCases)}</h3>

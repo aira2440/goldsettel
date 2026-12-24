@@ -876,41 +876,44 @@
         "E01"
       ],
       "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/UXC2.md",
       "commitSha": null,
+      "started": "2026-12-24",
+      "startingSha": "d0f5842e491577337d68f19cba716620781163b0",
+      "completed": "2026-12-25",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Approved Mockup B design baseline: owner approval 2026-12-22 and UX-B6 G10 explicit owner visual approval 2026-12-23 («The UI/UX is approved.»; recorded in handoffs/UX-B6.md and docs/review/mockup-b/progress.json). Audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md §UXC2 (audit docs/review/2026-12-24-mockup-b-implementation-audit.md G-03/G-04/G-05): dashboard detail-nav active state, 7-tile metric balance and period action layout are visual/state fixes only — no new policy, screen, control, API or auth behavior. Dependencies T00 and E01 are done; planApproved true. No policy invented; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "cd web && npm run build -> built successfully: dist/assets/index-CJ2qkxcq.js 405.18 kB, dist/assets/index-D28rrVN6.css 28.34 kB. dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No server file changed by UXC2. Real API baseline probes in L3-real tests/e2e-real/31-dashboard-controls.cjs: /api/state owner 200 with real PostgreSQL state; /api/dashboard owner 200 role owner with customer codes 12 and 21; manager 200 role manager with customer code 12; both same 40-key contract; metric=unknown_time 200 totalCases 2 and cases 2; metric=partial 200 with 0 cases; filtered and invalid-metric probes in G3. Full backend suite with disposable GOLDSETTLE_TEST_PG (Docker gs-uxc2-pg postgres:16-alpine 127.0.0.1:55464, fsync=off, removed after runs): Passed! - Failed: 0, Passed: 336, Skipped: 2, Total: 338, Duration: 3 m 44 s (pre-existing tool-gated skips S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend and S09RealPdfAndLocalOcrSmoke)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/31-dashboard-controls.cjs (fresh fixture, auto cleanup) -> 31-dashboard-controls: 7/7 passed; report %TEMP%/gs-e2e-real-reports/31-dashboard-controls-1798144599877.json (temp only); real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL with zero /api/** interception (scanForApiRouteInterception + assertClean every panel). E2E-UXC2-1 owner light + manager dark: 9 detail nav buttons initially aria-pressed=false/no active/no detail region; click «زمان نامشخص · ۲» -> real GET /api/dashboard?metric=unknown_time 200 with 2 cases/2 totalCases/40 unchanged keys; only clicked button aria-pressed=true + active class; computed active light rgb(30,49,85)/rgb(232,237,245)/border-bottom rgb(185,144,63)/weight 700, dark rgb(143,176,224)/rgb(26,39,64)/rgb(216,177,106)/700; inactive muted/transparent/400; detail heading «زمان نامشخص · ۲» with real table (3 rows); second click «تکمیل جزئی · ۰» (owner) / «لغوشده‌ها · ۰» (manager) moves the single active state, resets previous button to inactive, updates heading/empty text «موردی در بازه پیدا نشد.» with no table; added API endpoint paths []. E2E-UXC2-2: 7 tiles with unchanged labels/values; >850px 4 columns rows [4,3] with last tile span 2 (530 vs 259 px at 1440; 326.3 vs 157.1 at 1024), rows fill grid width and equal per-row heights; <=850px 2 columns rows [2,2,2,1] with last tile single width/no span; no horizontal overflow at 1440/1024/768/390 owner light and 1440/390 manager dark. E2E-UXC2-3: .period-form 4 children (3 fields + .form-actions.span-3), 0 direct submit buttons, action cell grid-column 1/-1 aligned to form edges at 1440 (1072/1072 px, 3 cols), 1024 (665/665), 768 (680/680), 390 (320/320, 1 col); submit «اعمال بازه» type submit inside action row, right edge aligned to inline-start, 83x36; action row 10px below fields; real filters unchanged: owner 1440 customer=12&from=2026-01-15&to=2026-01-16 200, owner 390 customer=21&from=2026-01-16&to=2026-01-17 200 + valid layouts, manager dark customer=12&from=2026-01-15 (no to) 200 role manager; metric cleared on filter; only GET /api/dashboard reused. E2E-UXC2-4: manifest dashboard:core 18 entries/names, panel:owner:dashboard 4, manager-shell 1 unchanged; rendered 9 nav buttons + 9 patterns, «اعمال بازه», period fields, tile buttons, 7 tile labels; API metric/filtered/manager responses same 40 keys, owner codes 12 and 21, manager code 12, unknown metric 400. Red-check: pre-UXC2 UI build (HEAD web/src/ManagerDashboard.jsx+style.css, index-B_BN-LYs.js/index-CvfoOpoi.css) fails same script at openDashboard waiting .metrics.metrics-7 (report 31-dashboard-controls-1798143774425.json, exit 1); UXC2 sources restored (identical hashes), rebuilt and pass 7/7."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite: 336 passed / 2 skipped / 0 failed (338, 3m44s). L1 supplementary node tests/e2e/run-all.cjs without env -> 13 scripts pass (57 tests: 01 7/7, 02 5/5, 03 9/9, 04 3/3, 05 3/3, 06 5/5, 07 2/2, 08 4/4, 09 7/7, 10 4/4, 11 3/3, 12 2/2, 13 3/3; 14-real-panel SKIP), ui-control coverage 417/417 (100%) · screens 52, business 41/42 (97.6%; BS-42 env-gated), report gs-e2e-report-1798144150814.json. Investigation: 42 scenario IDs BS-01..BS-42 exist (BS-42 in 14-real-panel.cjs:79); run-all.cjs skips 14 unless GOLDSETTLE_E2E_REAL=1 and GOLDSETTLE_TEST_PANEL set (documented tests/README.md line 138); with GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51961 (disposable compiled S01 panel, README synthetic store) -> all 14 files pass (14-real-panel 1/1), 417/417 · screens 53, business 42/42 (100%), report gs-e2e-report-1798144370057.json; no test skipped/weakened. Compiled S01 panel: tests/ui-baseline.cjs output received=true persisted=true classified=true fieldsComplete=false orders=0 entries=0; tests/ui-panel-approval.cjs 'Panel approval cancel and exact retry passed'; tests/e2e/14-real-panel.cjs 1/1 pass. Compiled S22 panel 127.0.0.1:51959 (GOLDSETTLE_S22_UI_FIXTURE): tests/ui-manager-dashboard.cjs exit 0 'S22 browser: RTL, period filter, completion and drill-down, voice fallback, preview, offline private approval denial, owner read-only.'. Compiled D11 panel 127.0.0.1:51962 (GOLDSETTLE_D11_UI_FIXTURE): tests/ui-manager-reports.cjs exit 0 'D11 browser: manager daily report section, gap metric tiles with drill-down, RTL desktop and mobile.'. L3-real regressions on fresh fixtures: 01 8/8, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (web/src/ManagerDashboard.jsx, web/src/style.css, tests/e2e-real/31-dashboard-controls.cjs, handoffs/UXC2.md, docs/review/2026-12-23-task-tracker.json): python scripts/code_graph.py -> 2653 nodes, 11555 edges, 102 communities (145 files); python scripts/code_graph.py --check -> Graphify current: 145 files, source SHA256 e4c57ae0256af2c259103044ece2bad6b02c554e67b0202938fbf4c60c38fc6c (baseline before edits: 2632 nodes / 11519 edges / 88 communities, source SHA256 9fcbaca82bf7bd67a755ae33620745bbd8d75fb2a56585b167ca4a420468557a). graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fixture-only tokens (owner a*64, manager c*64), synthetic codes 12/21, group -1201; disposable goldsettle_stage_* PostgreSQL on Docker gs-uxc2-pg (postgres:16-alpine 127.0.0.1:55464, temp-only password, fsync=off) removed after runs and no goldsettle database name remained; temp published panel fixtures/processes stopped (no listeners on 51957/51958/51959/51961/51962), temp dirs %TEMP%/gs-uxc2/ and reports %TEMP%/gs-e2e-real-reports/ never committed; loopback only; no real Telegram/Kimia (P01 still blocked); no server/authz/business-rule/API/schema change (CurrentSchemaVersion 16); no new npm dependency; no new controls; 18:00 Tehran cutoff (C-03) untouched; only intended files staged; unrelated .claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/dist/, graphify-out/ not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/UXC2.md with reference comparison, changed files, UI behavior, discoveries, 41/42 business-scenario investigation, E2E table, gate evidence and graphify result; implementation commit recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified and handoffs/UXC2.md visible on origin/main; SHA record commit follows."
         }
       }
     },
