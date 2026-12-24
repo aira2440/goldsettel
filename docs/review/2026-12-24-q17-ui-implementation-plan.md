@@ -1,13 +1,14 @@
 # GoldSettle — Q-17 UI/UX Sonnet Implementation Plan (2026-12-24)
 
-- **Status:** planning only, **awaiting owner Q-17 approval**. No application code or test was changed. This plan turns the Q-17 spec book (`docs/review/2026-12-23-ui-specs.md`, rev 1.0) and design pack (`docs/review/ui-design-2026-12-24/`) into small, independently executable Sonnet tasks.
+- **Status:** planning only — **Q-17 APPROVED 2026-12-24 (S-01–S-13; Q-17 closed)**. Owner: «I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).» (`OWNER-DECISIONS.md` §G; `ui-specs.md` §18). No application code or test was changed. This plan turns the Q-17 spec book (`docs/review/2026-12-23-ui-specs.md`, rev 1.0 + amendment 2026-12-24b Q-21 Definition B approved) and design pack (`docs/review/ui-design-2026-12-24/`) into small, independently executable Sonnet tasks. **Amendment 2026-12-24 (Q-21):** owner approved **Q-21 Definition B** — customer-favorable gold-weight rounding for every transaction: `CompanySale` (customer buys gold) round **up/ceiling** to 2 decimals; `CompanyPurchase` (customer sells gold) round **down/floor** to 2 decimals; exact 2dp unchanged; agreed monetary amount unchanged (weight-only); full precision until the single final rounding step; label `moznea-v2`. Former Q-04/OI-25 Half-up is withdrawn and must not be implemented (`OWNER-DECISIONS.md` §F). `D01B` is `ready`; `D01U` awaits `D01C` done + Q-17 + Q-23.
+- **Q-21 note (approved Definition B):** `D01U` valuation preview note/values must follow Q-21 Definition B only — `CompanySale` customer buys → ceiling, `CompanyPurchase` customer sells → floor, exact two-decimal values unchanged, agreed monetary amount unchanged, full precision until final rounding; documented sample 20e9/100e6 = 866.3604 → **866.37 g customer buys / 866.36 g customer sells**; **no Half-up wording or values**. `D01B` is `ready`; `D01U` requires `D01C` done (which awaits Q-23 initial due date) and Q-17 approval.
 - **One card per fresh Sonnet session.** A card may start only when: (1) its tracker `status` is `ready`/`in-progress` for that card, (2) every `dependsOn` is `done`, (3) its owner/UI gate (`G0`) is recorded in the tracker — for UI cards this means the owner's explicit Q-17 approval of the exact screen code(s) in `ui-specs.md` §18 and the owner answers to every open rule listed on the card, (4) the owner answer requirements in the card's **Stop** section are satisfied.
 - **Design pack references (open locally):** `docs/review/ui-design-2026-12-24/index.html`, `prototype.html?screen=<id>&role=<role>&variant=<state>`, `boards.html?screen=<id>`, `design-system.html`.
 - **Spec book screens:** `S-01`/`S-01b` C10U · `S-02` D01U · `S-03` D08AU · `S-04` D08BU · `S-05` D05U · `S-06` D02BU · `S-07` D03U · `S-08` D04U · `S-09` D06AU · `S-10` D06BU · `S-11` D07U · `S-12` D09U · `S-13` D01DU.
 
 ## 0. Common conventions (apply to every card)
 
-**Read first:** `AGENTS.md`; `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.4); `docs/review/2026-12-23-decision-list.md`; `docs/review/2026-12-23-task-breakdown.md` (card section); `docs/review/2026-12-23-ui-specs.md` (card screen section); `docs/review/2026-12-24-q17-ui-implementation-plan.md` (this card); `docs/review/mockup-b/DESIGN-REFERENCE.md`; `docs/review/2026-12-24-mockup-b-ui-corrective-plan.md` (common rules for `web/` changes); `AGENTS` graphify rules; relevant existing source/tests.
+**Read first:** `AGENTS.md`; `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.6); `docs/review/2026-12-23-decision-list.md` (rev 3.6); `docs/review/2026-12-23-task-breakdown.md` (card section); `docs/review/2026-12-23-ui-specs.md` (card screen section; amendment 2026-12-24b); `docs/review/2026-12-24-q17-ui-implementation-plan.md` (this card); `docs/review/mockup-b/DESIGN-REFERENCE.md`; `docs/review/2026-12-24-mockup-b-ui-corrective-plan.md` (common rules for `web/` changes); `AGENTS` graphify rules; relevant existing source/tests.
 
 **Hard rules:**
 - No server/API/authz/business-rule changes unless the card explicitly lists a **permitted additive read** with an L2 test. No new policy, numbers, roles, options, or defaults for open owner rules (Q-03 remainder, Q-05, Q-07, Q-08, Q-09, Q-10, Q-11, Q-12, Q-14). Real Kimia remains P01 blocked; mock only; 18:00 Tehran cutoff unchanged; synthetic data only; no secrets/customer data/production writes; no new npm dependency.
@@ -40,19 +41,19 @@ Authoritative order remains the tracker `order`; this plan adds `D01U` after `D0
 
 | Order in tracker | Card | Screen | Backend dependsOn | Owner gate | Usable when |
 |---|---|---|---|---|---|
-| after C10B | C10U | S-01/S-01b | C10B, E01 | Q-17 approval of S-01/S-01b; C-10/OI-11 baseline already approved | C10B done + owner approves spec |
-| after D01C | **D01U (new)** | S-02 | D01C, E01 | Q-17 approval of S-02; approved flows D01A/D01B/D01C; Q-05 excluded | D01C done + owner approves spec |
-| after D01D | **D01DU (new)** | S-13 | D01D, E01 | Q-17 approval of S-13 + **Q-05** | D01D done + Q-05 answered + owner approves |
-| after D08A2 | D08AU | S-03 | D08A2, E01 | Q-17 approval of S-03; **Q-03 remainder** (reconciliation owner/as-of) remains open and must not be invented | D08A2 done + owner approves spec; any Q-03-remainder-dependent behavior only after answer |
-| after D08B1 | D08BU | S-04 | D08B1, E01 | Q-17 approval of S-04 + **Q-12** | D08B1 done + Q-12 answered |
-| after D05A2 | D05U | S-05 | D05A2, E01 | Q-17 approval of S-05 | D05A2 done + owner approves |
-| after D02B2 | D02BU | S-06 | D02B2, E01 | Q-17 approval of S-06; **Q-07** numerical limits open (no numbers) | D02B2 done + owner approves; limits come from server/request |
-| after D03A2 | D03U | S-07 | D03A2, E01 | Q-17 approval of S-07 | D03A2 done + owner approves |
-| after D04B | D04U | S-08 | D04B, E01 | Q-17 approval of S-08 + **Q-08** | D04B done + Q-08 answered |
-| after D06A1 | D06AU | S-09 | D06A1, E01 | Q-17 approval of S-09 + **Q-09** | D06A1 done + Q-09 answered |
-| after D06B1 | D06BU | S-10 | D06B1, E01 | Q-17 approval of S-10 + **Q-10** | D06B1 done + Q-10 answered |
-| after D07A | D07U | S-11 | D07A, E01 | Q-17 approval of S-11 + **Q-11** | D07A done + Q-11 answered |
-| after D09B | D09U | S-12 | D09A, D09B, E01 | Q-17 approval of S-12 + **Q-14** | D09A/D09B done + Q-14 answered |
+| after C10B | C10U | S-01/S-01b | C10B, E01 | Q-17 approved 2026-12-24 (S-01/S-01b); C-10/OI-11 baseline already approved | C10B done |
+| after D01C | **D01U (new)** | S-02 | D01C, E01 | Q-17 approved 2026-12-24 (S-02); approved flows D01A/D01B/D01C; Q-21 Definition B approved; Q-23 due date; Q-05 excluded | D01C done + Q-23 answered |
+| after D01D | **D01DU (new)** | S-13 | D01D, E01 | Q-17 approved 2026-12-24 (S-13) + **Q-05** | D01D done + Q-05 answered |
+| after D08A2 | D08AU | S-03 | D08A2, E01 | Q-17 approved 2026-12-24 (S-03); **Q-03 remainder** (reconciliation owner/as-of) remains open and must not be invented | D08A2 done; any Q-03-remainder-dependent behavior only after answer |
+| after D08B1 | D08BU | S-04 | D08B1, E01 | Q-17 approved 2026-12-24 (S-04) + **Q-12** | D08B1 done + Q-12 answered |
+| after D05A2 | D05U | S-05 | D05A2, E01 | Q-17 approved 2026-12-24 (S-05) | D05A2 done |
+| after D02B2 | D02BU | S-06 | D02B2, E01 | Q-17 approved 2026-12-24 (S-06); **Q-07** numerical limits open (no numbers) | D02B2 done; limits come from server/request |
+| after D03A2 | D03U | S-07 | D03A2, E01 | Q-17 approved 2026-12-24 (S-07) | D03A2 done |
+| after D04B | D04U | S-08 | D04B, E01 | Q-17 approved 2026-12-24 (S-08) + **Q-08** | D04B done + Q-08 answered |
+| after D06A1 | D06AU | S-09 | D06A1, E01 | Q-17 approved 2026-12-24 (S-09) + **Q-09** | D06A1 done + Q-09 answered |
+| after D06B1 | D06BU | S-10 | D06B1, E01 | Q-17 approved 2026-12-24 (S-10) + **Q-10** | D06B1 done + Q-10 answered |
+| after D07A | D07U | S-11 | D07A, E01 | Q-17 approved 2026-12-24 (S-11) + **Q-11** | D07A done + Q-11 answered |
+| after D09B | D09U | S-12 | D09A, D09B, E01 | Q-17 approved 2026-12-24 (S-12) + **Q-14** | D09A/D09B done + Q-14 answered |
 
 **E2E script numbering (no collisions):** `tests/e2e-real/15-trade-registry.cjs`, `16-trade-amendment.cjs`, `23-group-members.cjs`, `02-credit-dossier.cjs`, `03-netting.cjs`, `04-multi-obligation-shares.cjs`, `05-allocation-preview.cjs`, `06-carry-over.cjs`, `07-reallocation.cjs`, `08-collection.cjs`, `09-surplus-disposition.cjs`, `40-masking-policy.cjs`, `41-authority-queue.cjs`. Cross-workstream `E02`–`E06` keep `10`–`14`. `20`–`22` stay U01–U03; `30`–`34` UXC1–5; `01` E01.
 
@@ -91,7 +92,7 @@ Authoritative order remains the tracker `order`; this plan adds `D01U` after `D0
 ```
 You are continuing GoldSettle on branch main. Task: C10U — Member picker + operator leave notification UI (screen S-01/S-01b).
 Read first: AGENTS.md; docs/review/2026-12-23-task-tracker.json (C10U entry); docs/review/2026-12-23-task-breakdown.md (C10U); docs/review/2026-12-23-ui-specs.md §3 (S-01); docs/review/2026-12-24-q17-ui-implementation-plan.md §2; docs/review/ui-design-2026-12-24/prototype.html?screen=members and ?screen=members-customer (open locally); docs/review/mockup-b/DESIGN-REFERENCE.md; web/src/main.jsx, Customers.jsx, style.css; tests/ui-panel-approval.cjs, tests/e2e/08-groups.cjs, tests/e2e/09-customers.cjs.
-Verify before coding: C10B is done; C10U owner gate G0 contains the owner's explicit Q-17 approval of S-01/S-01b recorded in ui-specs.md §18. If not, stop and report blocker.
+Verify before coding: C10B is done; C10U owner gate G0 contains the owner's explicit Q-17 approved 2026-12-24 (S-01/S-01b) recorded in ui-specs.md §18. If not, stop and report blocker.
 Run python scripts/code_graph.py first. Implement only per the plan card (preserve existing form labels/names/tests; restrict role options to 1/2/null; add pickers, member panel, bell/popover, Customers pickers; no server/authz changes beyond C10B).
 Gates: G1 web+server build; G2 targeted if backend touched; G3 real L3-real tests/e2e-real/23-group-members.cjs (real Chromium→compiled panel→real API→disposable PG, zero /api/** interception, red-check fail-before-fix); regression full backend suite + affected UI scripts; manifest/L1 updated additively; G5 graphify + --check; G6 synthetic/loopback only; G7 handoff handoffs/C10U.md + tracker update + commit `<ID>` + push origin/main + verify remote SHA. Do not commit until done; stop if any gate cannot execute. Report in Persian with evidence.
 ```
@@ -108,12 +109,12 @@ Gates: G1 web+server build; G2 targeted if backend touched; G3 real L3-real test
   1. `python scripts/code_graph.py`; inspect `server/Trades.cs`, `Program.cs` trade routes/roles, `main.jsx` nav/actions/ribbon/approval, `tests/ui-baseline.cjs`, `tests/e2e/02-shell-navigation.cjs`, manifest.
   2. Nav: add `trades:'معاملات و ارزش‌گذاری'` to `actions` for owner/operator/accountant (ensure accountant keeps it; manager branch untouched); add to `NAV_GROUPS` daily after `inbox`; keep ribbon unchanged; update manifest/tab-test lists additively.
   3. Build `Trades` screen per spec §4: page head, 4 metric tiles, inline registration/edit form (validation messages exact, Persian digit normalization, toman/IRR unit handling via existing helpers), filters, `.workspace` list table + detail panel with stepper/KV/actions/history/trade reviews. States: loading/empty/error/validation/success/confirm/permission/conflict.
-  4. Actions by state + role: draft edit/submit/reject; pending approve (creator sees disabled + hint) / reject with reason; approved valuation subpanel with documented preview (vector 20e9/100e6→866.36; Half-up 2dp note; server computes/stores); valued «ایجاد تعهد»; obligation_created «ثبت در کیمیا (ماک)»; unknown/failed «بررسی دوبارهٔ نتیجه»; read-only history; posted shows disabled Q-05 subpanel pointing to Q-05 (no active control).
+  4. Actions by state + role: draft edit/submit/reject; pending approve (creator sees disabled + hint) / reject with reason; approved valuation subpanel with documented preview (documented sample 20e9/100e6 = 866.3604 g; Q-21 Definition B approved: `CompanySale` customer buys → 866.37 g, `CompanyPurchase` customer sells → 866.36 g; 10.1240 → 10.13 buy / 10.12 sell; **no Half-up note or values**; server computes/stores); valued «ایجاد تعهد»; obligation_created «ثبت در کیمیا (ماک)»; unknown/failed «بررسی دوبارهٔ نتیجه»; read-only history; posted shows disabled Q-05 subpanel pointing to Q-05 (no active control).
   5. Approval: use the in-panel modal pattern (`.cm-approval`, role dialog, command copy/retry/cancel) for trade approve/reject/obligation/post actions because new screen; do **not** alter existing `panelRequest()` for existing screens.
   6. Handle outputs: identical Ganjineh ID → success note + select existing; conflict 409; similar no-ID → notice + refresh `reviews`; rejected show reason; validation 400 mapped to Persian inline; no obligation before valued; no posting before obligation.
   7. If additive reads are needed, implement the smallest read-only additions in `server/Trades.cs` with L2 tests; never add business logic or weaken owner-only Customers endpoints.
   8. Update manifest/tab L1 scripts; new supporting L1 not required beyond existing; ensure `tests/e2e/02-shell-navigation.cjs`, `12-states-and-errors.cjs`, `13-responsive-a11y.cjs`, `12` hidden-tab lists, and `ui-baseline` remain valid with additive tab list updates.
-- **E2E (L3-real):** `tests/e2e-real/15-trade-registry.cjs` — `E2E-D01U-1` register draft with Persian digits → persisted via real API/PG; zero obligations; `E2E-D01U-2` creator approve disabled/server 403; second staff approve via real independent approval; reject with reason; `E2E-D01U-3` valuation vectors (20e9/100e6→866.36; boundary 10.125→10.13 etc. if fixture/API allows; at minimum server-returned weight rendered and Half-up values asserted via API); `E2E-D01U-4` obligation creation + mock posting with opaque refs, state once, lookup-before-retry path; `E2E-D01U-5` similar no-ID → review list only; `E2E-D01U-6` role visibility (owner/operator/accountant), dark/mobile/overflow/no console errors.
+- **E2E (L3-real):** `tests/e2e-real/15-trade-registry.cjs` — `E2E-D01U-1` register draft with Persian digits → persisted via real API/PG; zero obligations; `E2E-D01U-2` creator approve disabled/server 403; second staff approve via real independent approval; reject with reason; `E2E-D01U-3` valuation weights asserted via API against approved Q-21 Definition B only (`CompanySale`: 10.1210/10.1240/10.1249/10.1250/10.1251/10.1260/10.1290→10.13, 20e9/100e6→866.37; `CompanyPurchase`: same exact inputs→10.12, 20e9/100e6→866.36; exact 10.1200→10.12 both, 10.1300→10.13 both); Half-up values must never appear; at minimum server-returned weight rendered; `E2E-D01U-4` obligation creation + mock posting with opaque refs, state once, lookup-before-retry path; `E2E-D01U-5` similar no-ID → review list only; `E2E-D01U-6` role visibility (owner/operator/accountant), dark/mobile/overflow/no console errors.
 - **Visual acceptance:** stepper/status tags/KV/tables exactly per pack; tokens/Vazirmatn/RTL; light/dark 1440/1024/768/390; approval modal per `.cm-approval`; no demo controls.
 - **Commands/regression:** common + `dotnet test … --filter "FullyQualifiedName~Trade"` + full backend suite (disposable PG); web build; L3-real; `ui-baseline.cjs`; e2e L1 scripts updated additively; graphify/check.
 - **Rollback:** revert commit; additive read fields only (no schema changes expected; if D01C schema unaffected); no data migration.
@@ -122,7 +123,7 @@ Gates: G1 web+server build; G2 targeted if backend touched; G3 real L3-real test
 ```
 You are continuing GoldSettle on branch main. Task: D01U — Trade registry, approval, valuation, obligation and mock posting UI (screen S-02; new card).
 Read first: AGENTS.md; tracker D01U; task-breakdown D01U/D01A/D01B/D01C; docs/review/2026-12-23-ui-specs.md §4 (S-02); this plan §3; docs/review/ui-design-2026-12-24/prototype.html?screen=trades (+variant=form,validation,confirm); docs/review/mockup-b/DESIGN-REFERENCE.md; server/Trades.cs; web/src/main.jsx (nav/panelRequest/Button); tests/e2e/manifest.cjs and tab L1 tests.
-Before coding verify: D01B and D01C are done; D01U owner gate G0 quotes owner Q-17 approval of S-02 from ui-specs.md §18; no Q-05 behavior is included. If not, stop.
+Before coding verify: Q-21 Definition B is approved and recorded (done 2026-12-24) and Q-23 (initial obligation due date) is answered and recorded; D01B and D01C are done; D01U owner gate G0 quotes owner Q-17 approved 2026-12-24 (S-02) from ui-specs.md §18; no Half-up text/values and no Q-05 behavior is included. If not, stop.
 Run python scripts/code_graph.py first. Implement per plan: nav tab «معاملات و ارزش‌گذاری» (owner/operator/accountant), list/filters/register form/detail/stepper/valuation/obligation/mock posting/approval modal/history/reviews, exact Persian validation copy, Persian digit normalization, no owner-only /api/customers call from trades UI; only permitted additive read fields/endpoint with L2 tests if D01C lacks them; no real Kimia.
 Gates: G1 web+server build; G2 L2 for any additive server read; G3 tests/e2e-real/15-trade-registry.cjs (L3-real, real Chromium→compiled panel→real API→disposable PG, no /api/** interception, red-check); G4 full backend suite + affected L1; manifest/tab lists updated additively; G5 graphify+check; G6 synthetic/loopback; G7 handoffs/D01U.md + tracker + commit + push + remote SHA verified. Stop if any gate can't execute. Report in Persian with evidence.
 ```
@@ -150,7 +151,7 @@ Gates: G1 web+server build; G2 L2 for any additive server read; G3 tests/e2e-rea
 ```
 You are continuing GoldSettle on branch main. Task: D08AU — Credit dossier UI (screen S-03).
 Read: AGENTS.md; tracker D08AU; task-breakdown D08AU/D08A1; docs/review/2026-12-23-ui-specs.md §5 (S-03); this plan §4; prototype.html?screen=credit (+pending,validation); mockup-b DESIGN-REFERENCE.md; web/src/Customers.jsx, PartnerDossier.jsx, style.css; tests/ui-customers.cjs, ui-partner-dossier.cjs, e2e/09-customers.cjs.
-Verify D08A2 done, D08AU G0 quotes owner Q-17 approval of S-03, and no Q-03-remainder policy is invented. Run python scripts/code_graph.py first. Implement keyed tabs + «اعتبار مشتری» tab exactly per spec (unknown never 0/unlimited, no score, set ceiling preview+approval, history, states), additive manifest/L1 only. Do not change customer authorization.
+Verify D08A2 done, D08AU G0 quotes owner Q-17 approved 2026-12-24 (S-03), and no Q-03-remainder policy is invented. Run python scripts/code_graph.py first. Implement keyed tabs + «اعتبار مشتری» tab exactly per spec (unknown never 0/unlimited, no score, set ceiling preview+approval, history, states), additive manifest/L1 only. Do not change customer authorization.
 Gates G1–G7 per plan; G3 tests/e2e-real/02-credit-dossier.cjs real browser→API→PG; full regression; graphify/check; handoff handoffs/D08AU.md; commit `<ID>` + push origin/main + verify remote SHA. Stop if gates/owner gates unmet. Report in Persian.
 ```
 
@@ -172,7 +173,7 @@ Gates G1–G7 per plan; G3 tests/e2e-real/02-credit-dossier.cjs real browser→A
 ```
 You are continuing GoldSettle on branch main. Task: D08BU — Netting UI (screen S-04).
 Read: AGENTS.md; tracker D08BU; task-breakdown D08BU/D08B1; docs/review/2026-12-23-ui-specs.md §6 (S-04); this plan §5; prototype.html?screen=netting; mockup-b DESIGN-REFERENCE.md; server/Netting.cs (if present); web/src/main.jsx nav/tabs; tests/e2e/manifest.cjs.
-Verify D08B1 done, Q-12 answered and recorded (update spec §6 evidence fields accordingly) and D08BU G0 quotes owner Q-17 approval of S-04. Run python scripts/code_graph.py first. Implement new rail tab «تهاتر مطالبات», Netting.jsx per spec (free-portion only, introduced excluded, both-party agreement evidence per Q-12, independent approval, preserved rows, apply idempotent, states), manifest/L1 additive.
+Verify D08B1 done, Q-12 answered and recorded (update spec §6 evidence fields accordingly) and D08BU G0 quotes owner Q-17 approved 2026-12-24 (S-04). Run python scripts/code_graph.py first. Implement new rail tab «تهاتر مطالبات», Netting.jsx per spec (free-portion only, introduced excluded, both-party agreement evidence per Q-12, independent approval, preserved rows, apply idempotent, states), manifest/L1 additive.
 Gates G1–G7; G3 tests/e2e-real/03-netting.cjs real browser→API→PG; regression; graphify/check; handoffs/D08BU.md; commit `<ID>` + push + verify remote SHA. Stop if owner gate/rule missing. Report in Persian.
 ```
 
@@ -194,7 +195,7 @@ Gates G1–G7; G3 tests/e2e-real/03-netting.cjs real browser→API→PG; regress
 ```
 You are continuing GoldSettle on branch main. Task: D05U — Multi-obligation shares UI (screen S-05).
 Read: AGENTS.md; tracker D05U; task-breakdown D05U/D05A1/D05A2; docs/review/2026-12-23-ui-specs.md §7 (S-05); this plan §6; prototype.html?screen=shares; mockup-b DESIGN-REFERENCE.md; web/src/main.jsx ReviewQueue/PostingReview/SplitReview; tests/ui-review.cjs, ui-payment-match.cjs, ui-payment-posting.cjs, ui-payment-split.cjs; e2e/06-reviews.cjs.
-Verify D05A2 done and D05U G0 quotes owner Q-17 approval of S-05. Run python scripts/code_graph.py first. Add the read-only shares subpanel with total=gross validation and existing posting path delegation; preserve all existing controls/names; states per spec; manifest/L1 additive.
+Verify D05A2 done and D05U G0 quotes owner Q-17 approved 2026-12-24 (S-05). Run python scripts/code_graph.py first. Add the read-only shares subpanel with total=gross validation and existing posting path delegation; preserve all existing controls/names; states per spec; manifest/L1 additive.
 Gates G1–G7; G3 tests/e2e-real/04-multi-obligation-shares.cjs real browser→API→PG; regression; graphify/check; handoffs/D05U.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
 ```
 
@@ -216,7 +217,7 @@ Gates G1–G7; G3 tests/e2e-real/04-multi-obligation-shares.cjs real browser→A
 ```
 You are continuing GoldSettle on branch main. Task: D02BU — Allocation preview/edit UI (screen S-06).
 Read: AGENTS.md; tracker D02BU; task-breakdown D02BU/D02A/D02B1/D02B2; docs/review/2026-12-23-ui-specs.md §8 (S-06); this plan §7; prototype.html?screen=allocation (+form,validation); mockup-b DESIGN-REFERENCE.md; web/src/main.jsx AllocationProposal & allocationReasons; tests/ui-allocations.cjs, ui-receive.cjs.
-Verify D02B2 done and D02BU G0 quotes owner Q-17 approval of S-06. Do not invent Q-07 numbers. Run python scripts/code_graph.py first. Implement per spec §8 preserving existing selectors/button names asserted by ui-allocations.cjs; states and validations; manifest additive.
+Verify D02B2 done and D02BU G0 quotes owner Q-17 approved 2026-12-24 (S-06). Do not invent Q-07 numbers. Run python scripts/code_graph.py first. Implement per spec §8 preserving existing selectors/button names asserted by ui-allocations.cjs; states and validations; manifest additive.
 Gates G1–G7; G3 tests/e2e-real/05-allocation-preview.cjs real browser→API→PG; regression; graphify/check; handoffs/D02BU.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
 ```
 
@@ -238,7 +239,7 @@ Gates G1–G7; G3 tests/e2e-real/05-allocation-preview.cjs real browser→API→
 ```
 You are continuing GoldSettle on branch main. Task: D03U — Carry-over UI (screen S-07).
 Read: AGENTS.md; tracker D03U; task-breakdown D03U/D03A1/D03A2; docs/review/2026-12-23-ui-specs.md §9 (S-07); this plan §8; prototype.html?screen=carryover; mockup-b DESIGN-REFERENCE.md; web/src/main.jsx SettlementDay; tests/ui-settlement-day.cjs, tests/e2e/07-settlement-timing.cjs.
-Verify D03A2 done and D03U G0 quotes owner Q-17 approval of S-07. Run python scripts/code_graph.py first. Add carry-over section inside SettlementDay per spec §9 (full/partial, locked, totals, preview/confirm, fixed 18:00); preserve existing controls/tests; manifest additive.
+Verify D03A2 done and D03U G0 quotes owner Q-17 approved 2026-12-24 (S-07). Run python scripts/code_graph.py first. Add carry-over section inside SettlementDay per spec §9 (full/partial, locked, totals, preview/confirm, fixed 18:00); preserve existing controls/tests; manifest additive.
 Gates G1–G7; G3 tests/e2e-real/06-carry-over.cjs real browser→API→PG; regression; graphify/check; handoffs/D03U.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
 ```
 
@@ -260,7 +261,7 @@ Gates G1–G7; G3 tests/e2e-real/06-carry-over.cjs real browser→API→PG; regr
 ```
 You are continuing GoldSettle on branch main. Task: D04U — Reallocation UI (screen S-08).
 Read: AGENTS.md; tracker D04U; task-breakdown D04U/D04A/D04B; docs/review/2026-12-23-ui-specs.md §10 (S-08); this plan §9; prototype.html?screen=reallocation (+pending); mockup-b DESIGN-REFERENCE.md; web/src/main.jsx Orders/InstructionActions; tests/ui-instructions.cjs, tests/e2e/05-orders.cjs.
-Verify D04B done, Q-08 answered/recorded and D04U G0 quotes owner Q-17 approval of S-08. Run python scripts/code_graph.py first. Implement reallocation panel per spec §10 using server permission flags and approved Q-08 fields only; preserve existing orders UI/tests; manifest additive.
+Verify D04B done, Q-08 answered/recorded and D04U G0 quotes owner Q-17 approved 2026-12-24 (S-08). Run python scripts/code_graph.py first. Implement reallocation panel per spec §10 using server permission flags and approved Q-08 fields only; preserve existing orders UI/tests; manifest additive.
 Gates G1–G7; G3 tests/e2e-real/07-reallocation.cjs real browser→API→PG; regression; graphify/check; handoffs/D04U.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
 ```
 
@@ -282,7 +283,7 @@ Gates G1–G7; G3 tests/e2e-real/07-reallocation.cjs real browser→API→PG; re
 ```
 You are continuing GoldSettle on branch main. Task: D06AU — Collection UI (screen S-09).
 Read: AGENTS.md; tracker D06AU; task-breakdown D06AU/D06A1; docs/review/2026-12-23-ui-specs.md §11 (S-09); this plan §10; prototype.html?screen=collection; mockup-b DESIGN-REFERENCE.md; web/src/main.jsx ReviewQueue/PostingReview; tests/ui-payment-posting.cjs, ui-payment-match.cjs, ui-payment-split.cjs, ui-review.cjs; e2e/06-reviews.cjs.
-Verify D06A1 done, Q-09 answered/recorded and D06AU G0 quotes owner Q-17 approval of S-09. Run python scripts/code_graph.py first. Add collection panel per spec §11 (independent bank collection, no second financial effect, role-aware controls from server flags, history, states); preserve existing controls; manifest additive.
+Verify D06A1 done, Q-09 answered/recorded and D06AU G0 quotes owner Q-17 approved 2026-12-24 (S-09). Run python scripts/code_graph.py first. Add collection panel per spec §11 (independent bank collection, no second financial effect, role-aware controls from server flags, history, states); preserve existing controls; manifest additive.
 Gates G1–G7; G3 tests/e2e-real/08-collection.cjs real browser→API→PG; regression; graphify/check; handoffs/D06AU.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
 ```
 
@@ -304,7 +305,7 @@ Gates G1–G7; G3 tests/e2e-real/08-collection.cjs real browser→API→PG; regr
 ```
 You are continuing GoldSettle on branch main. Task: D06BU — Surplus disposition UI (screen S-10).
 Read: AGENTS.md; tracker D06BU; task-breakdown D06BU/D06B1; docs/review/2026-12-23-ui-specs.md §12 (S-10); this plan §11; prototype.html?screen=surplus (+form,validation); mockup-b DESIGN-REFERENCE.md; web/src/main.jsx SplitReview; tests/ui-payment-split.cjs, ui-payment-posting.cjs; e2e/06-reviews.cjs.
-Verify D06B1 done, Q-10 answered/recorded and D06BU G0 quotes owner Q-17 approval of S-10. Run python scripts/code_graph.py first. Add surplus disposition panel per spec §12 (server options only, evidence/reason, preview, independent approval, apply, audit, no auto-net); preserve existing split controls/tests; manifest additive.
+Verify D06B1 done, Q-10 answered/recorded and D06BU G0 quotes owner Q-17 approved 2026-12-24 (S-10). Run python scripts/code_graph.py first. Add surplus disposition panel per spec §12 (server options only, evidence/reason, preview, independent approval, apply, audit, no auto-net); preserve existing split controls/tests; manifest additive.
 Gates G1–G7; G3 tests/e2e-real/09-surplus-disposition.cjs real browser→API→PG; regression; graphify/check; handoffs/D06BU.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
 ```
 
@@ -326,7 +327,7 @@ Gates G1–G7; G3 tests/e2e-real/09-surplus-disposition.cjs real browser→API�
 ```
 You are continuing GoldSettle on branch main. Task: D07U — Masking policy UI (screen S-11).
 Read: AGENTS.md; tracker D07U; task-breakdown D07U/D07A; docs/review/2026-12-23-ui-specs.md §13 (S-11); this plan §12; prototype.html?screen=masking; mockup-b DESIGN-REFERENCE.md; web/src/ManagerDashboard.jsx; tests/ui-manager-dashboard.cjs, ui-manager-reports.cjs.
-Verify D07A done, Q-11 answered/recorded and D07U G0 quotes owner Q-17 approval of S-11. Run python scripts/code_graph.py first. Add owner-only masking panel + server-provided preview per spec §13 (six fields only, original untouched, approval, history, states); preserve existing manager dashboard; manifest additive.
+Verify D07A done, Q-11 answered/recorded and D07U G0 quotes owner Q-17 approved 2026-12-24 (S-11). Run python scripts/code_graph.py first. Add owner-only masking panel + server-provided preview per spec §13 (six fields only, original untouched, approval, history, states); preserve existing manager dashboard; manifest additive.
 Gates G1–G7; G3 tests/e2e-real/40-masking-policy.cjs real browser→API→PG; regression; graphify/check; handoffs/D07U.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
 ```
 
@@ -348,7 +349,7 @@ Gates G1–G7; G3 tests/e2e-real/40-masking-policy.cjs real browser→API→PG; 
 ```
 You are continuing GoldSettle on branch main. Task: D09U — Authority & queue UI (screen S-12).
 Read: AGENTS.md; tracker D09U; task-breakdown D09U/D09A/D09B; docs/review/2026-12-23-ui-specs.md §14 (S-12); this plan §13; prototype.html?screen=authority (+empty,form); mockup-b DESIGN-REFERENCE.md; web/src/main.jsx ReviewQueue & manager branch; tests/ui-review.cjs, e2e/06-reviews.cjs, e2e/10-manager-dashboard.cjs.
-Verify D09A/D09B done, Q-14 answered/recorded (never the unapproved sample table) and D09U G0 quotes owner Q-17 approval of S-12. Run python scripts/code_graph.py first. Add «اختیارات و صف» (owner rail + manager branch), authority rules & long-stop settings with server/owner-entered values only, ReviewQueue long-stop warning display, states per spec, manifest/tab L1 additive.
+Verify D09A/D09B done, Q-14 answered/recorded (never the unapproved sample table) and D09U G0 quotes owner Q-17 approved 2026-12-24 (S-12). Run python scripts/code_graph.py first. Add «اختیارات و صف» (owner rail + manager branch), authority rules & long-stop settings with server/owner-entered values only, ReviewQueue long-stop warning display, states per spec, manifest/tab L1 additive.
 Gates G1–G7; G3 tests/e2e-real/41-authority-queue.cjs real browser→API→PG; regression; graphify/check; handoffs/D09U.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
 ```
 
@@ -371,7 +372,7 @@ Gates G1–G7; G3 tests/e2e-real/41-authority-queue.cjs real browser→API→PG;
 ```
 You are continuing GoldSettle on branch main. Task: D01DU — Post-approval trade amendment/cancel UI (screen S-13; new card, blocked-owner).
 Read: AGENTS.md; tracker D01DU; task-breakdown D01DU/D01D; docs/review/2026-12-23-ui-specs.md §15 (S-13); this plan §14; owner Q-05 answer verbatim in OWNER-DECISIONS.md; prototype.html?screen=trade-amendment; mockup-b DESIGN-REFERENCE.md; server/D01D source; web/src/main.jsx trades detail from D01U.
-Before coding verify D01D done, Q-05 answered/recorded (update spec §15/card with the approved role/approval/field rules first), and D01DU G0 quotes owner Q-17 approval of S-13. If not, stop.
+Before coding verify D01D done, Q-05 answered/recorded (update spec §15/card with the approved role/approval/field rules first), and D01DU G0 quotes owner Q-17 approved 2026-12-24 (S-13). If not, stop.
 Run python scripts/code_graph.py first. Implement the user-approved amendment/cancel flow with links, active allocation/payment guard, append-only history, exact approved fields, states and validation; no invented policy; manifest additive.
 Gates G1–G7; G3 tests/e2e-real/16-trade-amendment.cjs real browser→API→PG owner-answer matrix; regression; graphify/check; handoffs/D01DU.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
 ```

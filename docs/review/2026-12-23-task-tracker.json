@@ -757,8 +757,8 @@
         "C10B",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval (approved member-discovery UX baseline 2026-12-21; record exact spec G0 before coding) Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-01/S-01b APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Depends C10B (ready, not done).",
+      "status": "blocked-prereq",
       "handoff": "handoffs/C10U.md",
       "commitSha": null,
       "gates": {
@@ -1078,7 +1078,7 @@
       "dependsOn": [
         "D01A"
       ],
-      "ownerGate": "Q-04/OI-25 approved 2026-12-24: decimal Half-up rounding to 2 dp for all gold-weight calculations regardless of buy/sell direction; preserve full precision until final rounding; supersedes customer-favoring wording (OWNER-DECISIONS.md section E)",
+      "ownerGate": "Q-21/OI-25 APPROVED 2026-12-24 — Definition B (OWNER-DECISIONS.md §F; decision-list §5): \"I approve Q-21, Definition B: round gold weight consistently in the customer's favor for every transaction, not only midpoint ties. For CompanySale (customer buys gold), round up to two decimals. For CompanyPurchase (customer sells gold), round down to two decimals. Keep the agreed monetary amount unchanged and preserve full calculation precision until the final rounding step. For example, 10.124 g becomes 10.13 g for a customer purchase and 10.12 g for a customer sale. An exact two-decimal value remains unchanged.\" CompanySale (customer buys) -> round up/ceiling to 2 decimals; CompanyPurchase (customer sells) -> round down/floor to 2 decimals; exact two-decimal values unchanged; agreed AmountIrr and Obligation.OriginalIrr unchanged (weight-only); full decimal precision until the single final rounding step; rule label moznea-v2; coefficient 4.331802/750 gold unchanged (B-03). Mandatory vectors: 10.1210/10.1240/10.1249/10.1250/10.1251/10.1260/10.1290 -> 10.13 buy / 10.12 sell; 10.1200 -> 10.12 both; 10.1300 -> 10.13 both; 20e9@100e6 (866.3604) -> 866.37 buy / 866.36 sell; 12e9@100e6 (519.81624) -> 519.82 buy / 519.81 sell. Half-up withdrawn; verified no existing valuation code in tracked server/web/src/tests.",
       "status": "ready",
       "handoff": "handoffs/D01B.md",
       "commitSha": null,
@@ -1124,8 +1124,8 @@
         "D01A",
         "D01B"
       ],
-      "ownerGate": "plan approval; Q-04 rounding rule recorded 2026-12-24 (via D01B)",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-23/AMB-05 PENDING: initial obligation due date (Obligation.Due) not determined by documents and Trade/D01A has no due date; no guessed default. Q-21/OI-25 Definition B APPROVED 2026-12-24 (via D01B ready; Half-up withdrawn). Depends D01B done.",
+      "status": "blocked-owner",
       "handoff": "handoffs/D01C.md",
       "commitSha": null,
       "gates": {
@@ -1170,8 +1170,8 @@
         "D01C",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval (screen S-02 in docs/review/2026-12-23-ui-specs.md); approved D01A/D01B/D01C flows only; post-approval edit/cancel excluded (D01DU). Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-02 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-17 resolved; Q-21 Definition B approved; Q-23 via D01C pending; depends D01C (blocked-owner Q-23) + E01 done.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D01U.md",
       "commitSha": null,
       "designRef": "docs/review/2026-12-23-ui-specs.md §4 (S-02); design pack prototype.html?screen=trades; boards.html?screen=trades; plan §3",
@@ -1262,7 +1262,7 @@
         "D01D",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval (screen S-13) + Q-05 remainder: post-approval/posting amendment and cancellation authority. Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-13 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-05 remainder REMAINS OPEN (post-approval/posting amendment and cancellation authority); depends D01D (blocked-owner Q-05) + E01 done.",
       "status": "blocked-owner",
       "handoff": "handoffs/D01DU.md",
       "commitSha": null,
@@ -1308,8 +1308,8 @@
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "plan approval",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-22/AMB-04 PENDING: obligation selection/order when receipt amount is less than the customer's total obligations (documented 2026-12-24: one receipt belongs to one direct customer and may cover multiple obligations with separate shares; ambiguous assignment to multiple similar instructions stops for human review; order/selection rule still open). Depends D01C.",
+      "status": "blocked-owner",
       "handoff": "handoffs/D05A1.md",
       "commitSha": null,
       "gates": {
@@ -1353,7 +1353,7 @@
       "dependsOn": [
         "D05A1"
       ],
-      "ownerGate": "plan approval",
+      "ownerGate": "plan approval; Q-22/AMB-04 via D05A1 (selection/order when receipt < total)",
       "status": "blocked-prereq",
       "handoff": "handoffs/D05A2.md",
       "commitSha": null,
@@ -1399,8 +1399,8 @@
         "D05A2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-05 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-22/AMB-04 via D05A2/D05A1 (blocked-owner); depends D05A2 (blocked-prereq).",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D05U.md",
       "commitSha": null,
       "gates": {
@@ -1536,8 +1536,8 @@
         "D08A2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-03 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-03 remainder via D08A1 (blocked-owner) + D08A2; depends D08A2 (blocked-prereq).",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D08AU.md",
       "commitSha": null,
       "gates": {
@@ -1629,7 +1629,7 @@
         "D08B1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-04 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-12 remainder REMAINS OPEN (netting agreement-evidence format); depends D08B1 (blocked-owner Q-12).",
       "status": "blocked-owner",
       "handoff": "handoffs/D08BU.md",
       "commitSha": null,
@@ -1675,7 +1675,7 @@
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "Q-07 remainder: unresolved numerical limits and thresholds only (criteria model approved B-05)",
+      "ownerGate": "Q-07 remainder (unresolved numerical limits/thresholds only; criteria model/objective approved B-05) + Q-24/AMB-07 PENDING: exact allocation criteria catalogue/definitions and tie-break rule (manager selection/order, preview/edit/approve, maximum coverage with minimum payments approved B-05; creditworthiness only with approved formula)",
       "status": "blocked-owner",
       "handoff": "handoffs/D02A.md",
       "commitSha": null,
@@ -1720,7 +1720,7 @@
       "dependsOn": [
         "D02A"
       ],
-      "ownerGate": "Q-07 remainder",
+      "ownerGate": "Q-07 remainder + Q-24/AMB-07 PENDING: criteria catalogue/definitions/tie-break",
       "status": "blocked-owner",
       "handoff": "handoffs/D02B1.md",
       "commitSha": null,
@@ -1765,7 +1765,7 @@
       "dependsOn": [
         "D02B1"
       ],
-      "ownerGate": "Q-07 remainder",
+      "ownerGate": "Q-07 remainder + Q-24/AMB-07 PENDING: criteria catalogue/definitions/tie-break",
       "status": "blocked-owner",
       "handoff": "handoffs/D02B2.md",
       "commitSha": null,
@@ -1811,8 +1811,8 @@
         "D02B2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-06 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-07 + Q-24/AMB-07 via D02B2/D02A (blocked-owner); depends D02B2.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D02BU.md",
       "commitSha": null,
       "gates": {
@@ -1857,8 +1857,8 @@
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "plan approval",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-25/AMB-13 PENDING: carry-over effective due date and overdue effect for a row selected for the next working day (documented 2026-12-24: remainder stays today's allocation; active allocation not moved without disposition; C-03 fixed 18:00 + explicit close days; working-day reference target Ganjineh calendar; effective due date/overdue effect still open).",
+      "status": "blocked-owner",
       "handoff": "handoffs/D03A1.md",
       "commitSha": null,
       "gates": {
@@ -1903,7 +1903,7 @@
         "D03A1",
         "D02B1"
       ],
-      "ownerGate": "plan approval",
+      "ownerGate": "plan approval; Q-25/AMB-13 via D03A1 + Q-24/AMB-07 via D02B1",
       "status": "blocked-prereq",
       "handoff": "handoffs/D03A2.md",
       "commitSha": null,
@@ -1949,8 +1949,8 @@
         "D03A2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-07 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-25/AMB-13 via D03A2/D03A1 (blocked-owner); depends D03A2.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D03U.md",
       "commitSha": null,
       "gates": {
@@ -2086,7 +2086,7 @@
         "D04B",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval; Q-08 remainder Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-08 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-08 remainder REMAINS OPEN (reallocation authority/in-flight evidence); depends D04B (blocked-owner Q-08).",
       "status": "blocked-owner",
       "handoff": "handoffs/D04U.md",
       "commitSha": null,
@@ -2179,8 +2179,8 @@
         "D06A1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-09 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-09 remainder via D06A1 (blocked-owner); depends D06A1.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D06AU.md",
       "commitSha": null,
       "gates": {
@@ -2272,8 +2272,8 @@
         "D06B1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-10 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-10 remainder via D06B1 (blocked-owner); depends D06B1.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D06BU.md",
       "commitSha": null,
       "gates": {
@@ -2362,8 +2362,8 @@
         "D07A",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-11 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-11 remainder via D07A (blocked-owner); depends D07A.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D07U.md",
       "commitSha": null,
       "gates": {
@@ -2496,7 +2496,7 @@
         "D09B",
         "E01"
       ],
-      "ownerGate": "Q-17 UI approval; Q-14 remainder Design pack + ui-specs delivered 2026-12-24; Q-17 owner approval PENDING — no implementation until owner approves the exact screen spec.",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-12 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-14 remainder REMAINS OPEN (actual staff roles/ceilings/warning duration); depends D09A/D09B.",
       "status": "blocked-owner",
       "handoff": "handoffs/D09U.md",
       "commitSha": null,
@@ -2542,7 +2542,7 @@
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "Q-15 remainder: permissions/member-management details + authorized external contract; migration deferred B-14",
+      "ownerGate": "Q-15 remainder: permissions/member-management details + authorized external contract + Q-26/AMB-14 PENDING: similarity/identity-proof threshold (original Ganjineh ID preserved; re-announcement same trade no new obligation; similar without identity proof -> human review; D01A opaque deterministic behavior stays unchanged); migration deferred B-14",
       "status": "blocked-external",
       "handoff": "handoffs/D10.md",
       "commitSha": null,
@@ -3215,7 +3215,7 @@
     }
   ],
   "updated": "2026-12-24",
-  "revision": "3.5",
+  "revision": "3.6",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -3260,13 +3260,32 @@
       "ref": "Q-17 UI/UX design pack, ui-specs book and missing trade UI cards",
       "summary": "Delivered docs/review/2026-12-23-ui-specs.md (screens S-01..S-13), docs/review/2026-12-24-q17-ui-implementation-plan.md and docs/review/ui-design-2026-12-24/ (clickable prototype, four-up desktop/mobile light/dark boards, design system). Added missing cards D01U (trade registry/approval/valuation/obligation/mock posting UI; after D01C; dependsOn D01C+E01; blocked-owner pending Q-17) and D01DU (post-approval trade amendment/cancel UI; after D01D; dependsOn D01D+E01; blocked-owner pending Q-05+Q-17). Extended E02.dependsOn with D08AU and D01U. Added designRef to every UI card; ownerGate records Q-17 approval pending. All Q-17 approvals remain pending; no application or test code changed.",
       "scope": "planning-docs-and-design-artifacts-only; no implementation"
+    },
+    {
+      "date": "2026-12-24",
+      "ref": "Q-21/OI-25 customer-favorable rounding direction (supersedes Q-04 Half-up) + 2026-12-24 clarification gates Q-22…Q-26 + no-Half-up code verification",
+      "summary": "Owner direction: rounding must favor the customer; the Q-04/OI-25 decimal Half-up decision is withdrawn and must not be implemented. Q-21/OI-25 pending exact definition: Definition A (tie-only: nearest 0.01 g; exact half-hundredth up/away from zero for customer buys CompanySale and down/toward zero for customer sells CompanyPurchase; non-midpoints nearest) vs Definition B (always ceiling for customer buys, floor for customer sells); direction mapping, weight-only scope and moznea-v2 label flagged (OWNER-DECISIONS.md §F). D01B rewritten and status ready→blocked-owner (Q-21); D01C status blocked-prereq→blocked-owner (Q-21 via D01B + new Q-23/AMB-05 initial obligation due date); D05A1 blocked-prereq→blocked-owner (new Q-22/AMB-04 multi-obligation selection/order); D03A1 blocked-prereq→blocked-owner (new Q-25/AMB-13 carry-over effective due date); D02A–D02BU gates add Q-24/AMB-07 criteria catalogue/tie-break; D10 gate adds Q-26/AMB-14 similarity/identity-proof threshold; D01U gate adds Q-21+Q-23. Verified tracked code has no gold-weight valuation/rounding implementation (grep 4.331802|MidpointRounding|AwayFromZero|moznea-v zero hits; only Trade.WeightGramsX100 field and TradeTests.cs:84-85 null assertion) — no corrective application-code card required; UI spec/design/prototype Half-up text revised to pending Q-21. Documented clarifications from settlement-known-fa.md recorded in decision-list §1.1; owner decisions prevail on conflicts (C-01, C-02, C-03, C-06). Counts: done 9, ready 11, blocked-owner 33, blocked-prereq 5, blocked-external 1, deferred 9; next eligible F02.",
+      "scope": "planning-docs-only; no application or test code changed"
+    },
+    {
+      "date": "2026-12-24",
+      "ref": "Q-21 Definition B APPROVED + Q-17 UI approval S-01–S-13 + final revision 3.6 consistency review",
+      "summary": "Owner approved Q-21/OI-25 Definition B: customer-favorable gold-weight rounding for every transaction — CompanySale (customer buys gold) round up/ceiling to 2 decimals; CompanyPurchase (customer sells gold) round down/floor to 2 decimals; exact two-decimal values unchanged; agreed monetary amount unchanged (weight-only); full precision until final rounding; label moznea-v2; Half-up withdrawn. D01B rewritten for Definition B and status blocked-owner→ready; D01C remains blocked-owner (Q-23/AMB-05 initial obligation due date). Owner approved all 13 Q-17 UI/UX designs S-01–S-13 (OWNER-DECISIONS.md §G; ui-specs.md §18); Q-17 closed. Readiness recalculated preserving all unresolved business gates: UI cards no longer blocked by Q-17 but remain blocked by dependencies/other gates — C10U, D01U, D05U, D08AU, D02BU, D03U, D06AU, D06BU, D07U → blocked-prereq; D01DU (Q-05), D08BU (Q-12), D04U (Q-08), D09U (Q-14) → blocked-owner. Every task card ensured to have implementation details, acceptance criteria and real E2E scenarios. Counts: done 9, ready 12 (F02–F05, U03, C10B, UXC1–UXC5, D01B), blocked-owner 23, blocked-prereq 14, blocked-external 1, deferred 9; next eligible F02. No application/test code changed.",
+      "scope": "planning-docs-only; no implementation"
     }
   ],
   "uiDesignPack": {
     "specBook": "docs/review/2026-12-23-ui-specs.md",
     "implementationPlan": "docs/review/2026-12-24-q17-ui-implementation-plan.md",
     "designPack": "docs/review/ui-design-2026-12-24/",
-    "status": "delivered-awaiting-owner-Q-17-approval",
-    "delivered": "2026-12-24"
+    "status": "approved-2026-12-24-Q-17-closed",
+    "delivered": "2026-12-24",
+    "approval": {
+      "date": "2026-12-24",
+      "quote": "I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).",
+      "screens": "S-01–S-13",
+      "source": "OWNER-DECISIONS.md §G; docs/review/2026-12-23-ui-specs.md §18",
+      "note": "Design-only approval; no business gate resolved; UI cards still need dependsOn done and their remaining owner gates."
+    }
   }
 }
