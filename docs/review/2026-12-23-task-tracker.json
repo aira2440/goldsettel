@@ -1118,7 +1118,7 @@
       "ownerGate": "Q-21/OI-25 APPROVED 2026-12-24 — Definition B (OWNER-DECISIONS.md §F; decision-list §5): \"I approve Q-21, Definition B: round gold weight consistently in the customer's favor for every transaction, not only midpoint ties. For CompanySale (customer buys gold), round up to two decimals. For CompanyPurchase (customer sells gold), round down to two decimals. Keep the agreed monetary amount unchanged and preserve full calculation precision until the final rounding step. For example, 10.124 g becomes 10.13 g for a customer purchase and 10.12 g for a customer sale. An exact two-decimal value remains unchanged.\" CompanySale (customer buys) -> round up/ceiling to 2 decimals; CompanyPurchase (customer sells) -> round down/floor to 2 decimals; exact two-decimal values unchanged; agreed AmountIrr and Obligation.OriginalIrr unchanged (weight-only); full decimal precision until the single final rounding step; rule label moznea-v2; coefficient 4.331802/750 gold unchanged (B-03). Mandatory vectors: 10.1210/10.1240/10.1249/10.1250/10.1251/10.1260/10.1290 -> 10.13 buy / 10.12 sell; 10.1200 -> 10.12 both; 10.1300 -> 10.13 both; 20e9@100e6 (866.3604) -> 866.37 buy / 866.36 sell; 12e9@100e6 (519.81624) -> 519.82 buy / 519.81 sell. Half-up withdrawn; verified no existing valuation code in tracked server/web/src/tests.",
       "status": "done",
       "handoff": "handoffs/D01B.md",
-      "commitSha": null,
+      "commitSha": "3c9d0407803888460853e0f350123de2bcb17ea1",
       "gates": {
         "G0": {
           "status": "pass",
@@ -1150,7 +1150,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/D01B.md with pre-edit verification, changed files, behavior, E2E table, real command output, gate evidence, migration/rollback and graphify result; implementation commit recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified and handoffs/D01B.md visible on origin/main; SHA record commit follows."
+          "evidence": "Handoff handoffs/D01B.md with pre-edit verification, changed files, behavior, E2E table, real command output, gate evidence, migration/rollback and graphify result; implementation commit 3c9d0407803888460853e0f350123de2bcb17ea1 recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified at 3c9d0407803888460853e0f350123de2bcb17ea1 and handoffs/D01B.md visible on origin/main; SHA record commit follows."
         }
       },
       "started": "2026-12-25",
