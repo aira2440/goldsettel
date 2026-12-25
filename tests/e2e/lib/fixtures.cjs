@@ -273,6 +273,17 @@ function createApi(options = {}) {
       const items = (config.memberEvents ?? []).filter(event => !onlyUnacknowledged || event.acknowledgedAt == null);
       return ctx.json({ items, total: items.length });
     }
+    if (method === 'GET' && path === '/api/trades/customers') {
+      return ctx.json(config.tradeCustomers ?? { total: 0, items: [] });
+    }
+    if (method === 'GET' && path === '/api/trades') {
+      return ctx.json(config.trades ?? { total: 0, items: [], reviews: [] });
+    }
+    if (method === 'GET' && /^\/api\/trades\/[0-9a-f-]+$/.test(path)) {
+      const id = path.split('/')[3];
+      const item = (config.trades?.items ?? []).find(trade => trade.id === id);
+      return item ? ctx.json(item) : ctx.json({ error: 'دسترسی مجاز نیست.' }, 403);
+    }
     if (method === 'GET' && path === '/api/customers') {
       return ctx.json(config.customers ?? { items: [], total: 0, page: 1, pageSize: 15 });
     }

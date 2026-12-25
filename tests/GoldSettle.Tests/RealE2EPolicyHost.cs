@@ -31,6 +31,75 @@ public sealed class RealE2EPolicyHost
 {
     private const string ControlApprove = "/__test/telegram/approve";
     private const string ControlStop = "/__test/stop";
+    private const string ControlKimiaCalls = "/__test/kimia/calls";
+    private const string ControlKimiaReset = "/__test/kimia/reset-calls";
+    private const string ControlKimiaTimeout = "/__test/kimia/timeout-next-submit";
+
+    // D01U — test-only probe around the real PolicyFakeBalances mock adapter. It records
+    // the exact lookup/submit sequence (proving lookup-before-submit and lookup-before-retry)
+    // and can inject a synthetic commit-then-timeout (the mock pair commits, the caller sees
+    // an unknown outcome, and the next immediate lookups also time out) so the E2E can drive
+    // the real unknown -> retry -> posted recovery path without real Kimia traffic.
+    private sealed class E2EPostingProbe(IServiceProvider provider) : IKimiaPosting
+    {
+        private readonly Lazy<PolicyFakeBalances> inner = new(() => provider.GetRequiredService<PolicyFakeBalances>());
+        private readonly object gate = new();
+        private readonly List<string> calls = [];
+        private bool timeoutAfterSubmit;
+        private int failLookups;
+
+        public string[] Calls { get { lock (gate) return [.. calls]; } }
+        public void Reset() { lock (gate) { calls.Clear(); timeoutAfterSubmit = false; failLookups = 0; } }
+        public void ArmCommitThenTimeout() { lock (gate) { timeoutAfterSubmit = true; } }
+
+        public KimiaResult Lookup(string operationKey)
+        {
+            lock (gate)
+            {
+                calls.Add("lookup:" + operationKey);
+                if (failLookups > 0) { failLookups--; throw new TimeoutException("synthetic lookup timeout after committed submit."); }
+            }
+            return inner.Value.Lookup(operationKey);
+        }
+
+        public KimiaResult LookupReference(string reference)
+        {
+            lock (gate)
+            {
+                calls.Add("reference:" + reference);
+                if (failLookups > 0) { failLookups--; throw new TimeoutException("synthetic lookup timeout after committed submit."); }
+            }
+            return inner.Value.LookupReference(reference);
+        }
+
+        public KimiaResult Submit(string paymentKey, long amountIrr, string payer, string receiver)
+        {
+            bool inject;
+            lock (gate)
+            {
+                calls.Add("submit:" + paymentKey);
+                inject = timeoutAfterSubmit;
+                timeoutAfterSubmit = false;
+                if (inject) failLookups = 1;
+            }
+            if (!inject) return inner.Value.Submit(paymentKey, amountIrr, payer, receiver);
+            // Commit in the mock journal first, then fail the acknowledgement like a real timeout.
+            inner.Value.Submit(paymentKey, amountIrr, payer, receiver);
+            throw new TimeoutException("synthetic commit-then-timeout.");
+        }
+
+        public KimiaResult Correct(string correctionKey, string originalKey)
+        {
+            lock (gate) calls.Add("correct:" + correctionKey);
+            return inner.Value.Correct(correctionKey, originalKey);
+        }
+
+        public KimiaResult Complete(KimiaDocumentPair partial)
+        {
+            lock (gate) calls.Add("complete:" + partial.OperationKey);
+            return inner.Value.Complete(partial);
+        }
+    }
 
     private sealed class FakeTelegramTransport : HttpMessageHandler
     {
@@ -111,6 +180,7 @@ public sealed class RealE2EPolicyHost
         fixture = Path.GetFullPath(fixture);
         var previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         var fake = new FakeTelegramTransport();
+        E2EPostingProbe? postingProbe = null;
         WebApplication? relay = null;
         WebApplicationFactory<Program>? factory = null;
         try
@@ -120,6 +190,12 @@ public sealed class RealE2EPolicyHost
             var port = manifestRoot.GetProperty("panelPort").GetInt32();
             var managerId = manifestRoot.GetProperty("managerId").GetInt64();
             var ownerId = manifestRoot.TryGetProperty("ownerId", out var ownerValue) ? ownerValue.GetInt64() : 0;
+            // Any fixture staff account may confirm its own panel challenge (only synthetic fixture ids).
+            var allowedStaff = new HashSet<long> { managerId, ownerId };
+            foreach (var key in new[] { "operatorId", "accountantId", "supportId" })
+                if (manifestRoot.TryGetProperty(key, out var staffValue) && staffValue.ValueKind == JsonValueKind.Number)
+                    allowedStaff.Add(staffValue.GetInt64());
+            allowedStaff.Remove(0);
             var config = JsonSerializer.Deserialize<PilotSettings>(File.ReadAllText(Path.Combine(fixture, "config.json")),
                 new JsonSerializerOptions(JsonSerializerDefaults.Web)
                 {
@@ -157,10 +233,15 @@ public sealed class RealE2EPolicyHost
                 {
                     services.RemoveAll<Telegram>();
                     services.AddSingleton(new Telegram(settings, new HttpClient(fake)));
+                    // D01U: record/observe the real mock-Kimia posting adapter (test-only control paths).
+                    services.RemoveAll<IKimiaPosting>();
+                    services.AddSingleton<IKimiaPosting>(sp => postingProbe = new E2EPostingProbe(sp));
                 });
             });
             using (factory.CreateClient()) { /* force the real application host to start */ }
             using var invoker = new HttpMessageInvoker(factory.Server.CreateHandler());
+            postingProbe ??= new E2EPostingProbe(factory.Services);
+            var probe = postingProbe;
 
             var stop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var relayBuilder = WebApplication.CreateSlimBuilder();
@@ -175,7 +256,7 @@ public sealed class RealE2EPolicyHost
                     var command = document.RootElement.TryGetProperty("command", out var commandValue) ? commandValue.GetString() : null;
                     var userId = document.RootElement.TryGetProperty("userId", out var userValue) ? userValue.GetInt64() : 0;
                     if (string.IsNullOrWhiteSpace(command) || !command.StartsWith("/approve ", StringComparison.Ordinal) ||
-                        userId <= 0 || (userId != managerId && userId != ownerId))
+                        userId <= 0 || !allowedStaff.Contains(userId))
                     {
                         context.Response.StatusCode = 400;
                         return;
@@ -194,6 +275,24 @@ public sealed class RealE2EPolicyHost
                 if (context.Request.Path == ControlStop && HttpMethods.IsPost(context.Request.Method))
                 {
                     stop.TrySetResult();
+                    context.Response.StatusCode = 204;
+                    return;
+                }
+                if (context.Request.Path == ControlKimiaCalls && HttpMethods.IsGet(context.Request.Method))
+                {
+                    context.Response.ContentType = "application/json";
+                    await context.Response.WriteAsync(JsonSerializer.Serialize(new { calls = probe.Calls }));
+                    return;
+                }
+                if (context.Request.Path == ControlKimiaReset && HttpMethods.IsPost(context.Request.Method))
+                {
+                    probe.Reset();
+                    context.Response.StatusCode = 204;
+                    return;
+                }
+                if (context.Request.Path == ControlKimiaTimeout && HttpMethods.IsPost(context.Request.Method))
+                {
+                    probe.ArmCommitThenTimeout();
                     context.Response.StatusCode = 204;
                     return;
                 }

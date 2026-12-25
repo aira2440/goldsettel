@@ -576,6 +576,9 @@ app.MapGet("/api/file/{id:int}", (int id, HttpContext context, Pilot pilot) =>
     .WithMetadata(reviewSensitive, new PanelOperation("دریافت مدرک"));
 var tradeReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager, StaffRole.Operator, StaffRole.Accountant);
 app.MapGet("/api/trades", (HttpContext context, Pilot pilot) => pilot.ListTrades(Actor(context))).WithMetadata(tradeReaders);
+// D01U additive: permitted trade-writer customer selector (code + display name only; never owner-only /api/customers).
+app.MapGet("/api/trades/customers", (HttpContext context, Pilot pilot) =>
+    pilot.ListTradeCustomers(Actor(context))).WithMetadata(review);
 app.MapGet("/api/trades/{id:guid}", (Guid id, HttpContext context, Pilot pilot) =>
     pilot.GetTrade(Actor(context), id)).WithMetadata(tradeReaders);
 app.MapPost("/api/trades", (TradeDraft input, HttpContext context, Pilot pilot) =>

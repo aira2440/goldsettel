@@ -114,7 +114,8 @@ async function goTab(page, tab, width) {
   }
   await page.locator('.rail-nav .rail-link').filter({ hasText: tab }).click();
   await page.waitForFunction(label => document.querySelector('.topbar-crumb strong')?.textContent.trim() === label, tab);
-  await page.getByRole('heading', { name: tab, level: 2, exact: true }).waitFor();
+  // The trades screen (S-02) uses a page-head h1 matching its rail label; every other tab uses an h2 panel heading.
+  await page.getByRole('heading', { name: tab, exact: true }).first().waitFor();
   if (tab === 'داشبورد تسویه') await page.locator('.metrics.metrics-7').waitFor();
   if (tab === CUSTOMERS_TITLE) await page.getByText('صفحه 1 · 2 مشتری', { exact: true }).waitFor();
   await page.waitForTimeout(200);

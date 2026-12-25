@@ -73,6 +73,16 @@ public sealed class RealE2EFixture
     // GOLDSETTLE_REAL_E2E_UXC5=1.
     private static bool Uxc5Enabled() =>
         Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_UXC5") == "1";
+
+    // D01U: optional synthetic FakeKimia S13 journal (authoritative base snapshot) and one
+    // seeded valued trade approved on 2026-01-15 at Tehran 00:15 (UTC date 2026-01-14, creation
+    // Tehran date 2026-01-14) so the Q-23 obligation due display is proven from the stored
+    // approval date and not from creation/UTC/client dates. Off by default so existing fixtures
+    // keep their exact state; enabled only by tests/e2e-real/15-trade-registry.cjs.
+    private static bool D01UEnabled() =>
+        Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_D01U") == "1";
+    private static readonly Guid D01USeedTradeId = Guid.Parse("20260115-0000-0000-0000-0000000000d1");
+    private const string D01USeedGanjinehId = "D01U-SEED-0001";
     private static readonly Guid Uxc5RequestCancelPlanId = Guid.Parse("20260115-0000-0000-0000-0000000000c1");
     private static readonly Guid Uxc5ConfirmCancelPlanId = Guid.Parse("20260115-0000-0000-0000-0000000000c2");
     private static readonly string[] Uxc5ActivityKinds =
@@ -103,6 +113,13 @@ public sealed class RealE2EFixture
         Directory.CreateDirectory(directory);
         var dataPath = Path.Combine(directory, "data");
         Directory.CreateDirectory(dataPath);
+        if (D01UEnabled())
+        {
+            // Authoritative FakeKimia S13 journal base (one synthetic cash snapshot for customer 12);
+            // PolicyFakeBalances requires an existing committed journal before any mock posting.
+            using var kimia = new FakeKimia(dataPath, "S13", TimeProvider.System);
+            kimia.SetCashBalance("12", new DateOnly(2026, 1, 15), 1_000_000_000);
+        }
         var database = "goldsettle_stage_" + Guid.NewGuid().ToString("N");
         var admin = new NpgsqlConnectionStringBuilder(pg) { Pooling = false };
         var target = new NpgsqlConnectionStringBuilder(admin.ConnectionString) { Database = database, Pooling = false };
@@ -172,6 +189,9 @@ public sealed class RealE2EFixture
             accountantId = AccountantEnabled() ? AccountantId : (long?)null,
             supportId = SupportEnabled() ? SupportId : (long?)null,
             uxc5 = Uxc5Enabled(),
+            d01u = D01UEnabled(),
+            d01uSeedTradeId = D01UEnabled() ? D01USeedTradeId.ToString() : null,
+            d01uSeedGanjinehId = D01UEnabled() ? D01USeedGanjinehId : null,
             groupChatId = GroupChatId,
             groupTitle = "گروه آزمایشی مصنوعی",
             observedMemberId = ObservedMemberId,
@@ -298,7 +318,35 @@ public sealed class RealE2EFixture
         state.PaymentClaims.Add(AppPayment(AppCorrectedPaymentId, "corrected", "verified", at));
         state.ManagerReports.Add(Report("report:2026-01-15:101", day, OwnerId, "owner", "all", [], at));
         state.ManagerReports.Add(Report("report:2026-01-15:103", day, ManagerId, "manager", "scoped", ["12"], at));
+        if (D01UEnabled()) SeedD01UTrade(state);
         return state;
+    }
+
+    // D01U seed: one valued CompanySale trade (20e9 IRR @ 100e6 IRR -> Q-21 Definition B 866.37 g)
+    // approved at Tehran 2026-01-15 00:15 (2026-01-14T20:45Z) but created at Tehran 2026-01-14 23:50,
+    // with an append-only create/submit/approve/valuation history. No obligation/posting is seeded,
+    // so real obligation creation, Q-23 due derivation and mock posting are exercised through the UI.
+    private static void SeedD01UTrade(PilotState state)
+    {
+        var created = DateTimeOffset.Parse("2026-01-14T23:50:00+03:30", CultureInfo.InvariantCulture);
+        var submitted = DateTimeOffset.Parse("2026-01-14T23:55:00+03:30", CultureInfo.InvariantCulture);
+        var approved = DateTimeOffset.Parse("2026-01-15T00:15:00+03:30", CultureInfo.InvariantCulture);
+        var valued = DateTimeOffset.Parse("2026-01-15T00:20:00+03:30", CultureInfo.InvariantCulture);
+        var draft = new Trade(D01USeedTradeId, "12", TradeDirection.CompanySale, TradeKind.InsideGanjineh,
+            20_000_000_000, "irr", 100_000_000, null, null, D01USeedGanjinehId,
+            "اعلامیهٔ کتبی مصنوعی — دادهٔ آزمایشی", "draft", 1, OperatorId, null, created, null);
+        var pending = draft with { Status = "pending_approval", Version = 2 };
+        var approvedTrade = pending with { Status = "approved", Version = 3, ApprovedBy = OwnerId, ApprovedAt = approved };
+        var valuedTrade = approvedTrade with
+        {
+            Status = "valued", Version = 4, WeightGramsX100 = "86637",
+            WeightState = TradeValuation.WeightState, FormulaVersion = TradeValuation.FormulaVersion
+        };
+        state.Trades.Add(valuedTrade);
+        state.TradeChanges.Add(new(D01USeedTradeId, "create", created, OperatorId, null, draft));
+        state.TradeChanges.Add(new(D01USeedTradeId, "submit", submitted, OperatorId, draft, pending));
+        state.TradeChanges.Add(new(D01USeedTradeId, "approve", approved, OwnerId, pending, approvedTrade));
+        state.TradeChanges.Add(new(D01USeedTradeId, "valuation", valued, OperatorId, approvedTrade, valuedTrade));
     }
 
     // Synthetic customer-app payment claim persisted with the given stored financial

@@ -123,7 +123,29 @@ sealed partial class Pilot
         existing.Kind == incoming.Kind && existing.AmountIrr == incoming.AmountIrr &&
         existing.Unit == incoming.Unit && existing.MozneaIrr == incoming.MozneaIrr;
 
-    internal static object TradeView(Trade trade, Obligation? obligation = null, TradePosting? posting = null) => new
+    // D01U additive read shape: the public trade fields (never obligation/posting/changes recursion).
+    internal static object TradeSnapshot(Trade trade) => new
+    {
+        trade.Id, trade.Customer, direction = trade.Direction.ToString(), kind = trade.Kind.ToString(),
+        amountIrr = trade.AmountIrr.ToString(CultureInfo.InvariantCulture),
+        amountToman = (trade.AmountIrr / 10m).ToString(CultureInfo.InvariantCulture),
+        trade.Unit, mozneaIrr = trade.MozneaIrr?.ToString(CultureInfo.InvariantCulture),
+        trade.WeightGramsX100, trade.WeightState, trade.FormulaVersion, trade.GanjinehTradeId, trade.Source, trade.Status, trade.Version,
+        createdBy = trade.CreatedBy.ToString(CultureInfo.InvariantCulture),
+        approvedBy = trade.ApprovedBy?.ToString(CultureInfo.InvariantCulture),
+        trade.CreatedAt, trade.ApprovedAt, trade.RejectReason
+    };
+
+    // D01U additive append-only history row (before/after snapshots are immutable records).
+    internal static object TradeChangeView(TradeChange change) => new
+    {
+        change.Action, change.At, actor = change.Actor.ToString(CultureInfo.InvariantCulture),
+        before = change.Before is null ? null : TradeSnapshot(change.Before),
+        after = TradeSnapshot(change.After), change.Reason
+    };
+
+    internal static object TradeView(Trade trade, Obligation? obligation = null, TradePosting? posting = null,
+        IEnumerable<TradeChange>? changes = null, long? viewer = null) => new
     {
         trade.Id, trade.Customer, direction = trade.Direction.ToString(), kind = trade.Kind.ToString(),
         amountIrr = trade.AmountIrr.ToString(CultureInfo.InvariantCulture),
@@ -133,8 +155,10 @@ sealed partial class Pilot
         createdBy = trade.CreatedBy.ToString(CultureInfo.InvariantCulture),
         approvedBy = trade.ApprovedBy?.ToString(CultureInfo.InvariantCulture),
         trade.CreatedAt, trade.ApprovedAt, trade.RejectReason,
+        createdByMe = viewer is long actorId ? trade.CreatedBy == actorId : (bool?)null,
         obligation = obligation is null ? null : ObligationView(obligation),
-        posting = posting is null ? null : TradePostingView(posting)
+        posting = posting is null ? null : TradePostingView(posting),
+        changes = changes is null ? null : changes.Select(TradeChangeView).ToArray()
     };
 
     internal static object ObligationView(Obligation obligation) => new
@@ -151,9 +175,11 @@ sealed partial class Pilot
         posting.RefA, posting.RefB, posting.At, posting.Version
     };
 
-    private object TradeDetailView(Trade trade) => TradeView(trade,
+    private object TradeDetailView(Trade trade, StaffAccount? viewer = null) => TradeView(trade,
         state.Obligations.FirstOrDefault(x => x.SourceTradeId == trade.Id),
-        state.TradePostings.FirstOrDefault(x => x.TradeId == trade.Id));
+        state.TradePostings.FirstOrDefault(x => x.TradeId == trade.Id),
+        state.TradeChanges.Where(x => x.TradeId == trade.Id),
+        viewer?.TelegramId);
 
     internal static object TradeReviewView(TradeReview review) => new
     {
@@ -174,7 +200,7 @@ sealed partial class Pilot
             return new
             {
                 total = state.Trades.Count,
-                items = state.Trades.Select(TradeDetailView).ToArray(),
+                items = state.Trades.Select(trade => TradeDetailView(trade, actor)).ToArray(),
                 reviews = state.TradeReviews.Select(TradeReviewView).ToArray()
             };
         }
@@ -185,8 +211,32 @@ sealed partial class Pilot
         lock (gate)
         {
             TradeReader(actor);
-            return TradeDetailView(state.Trades.SingleOrDefault(x => x.Id == id) ?? throw new ScopeDenied());
+            return TradeDetailView(state.Trades.SingleOrDefault(x => x.Id == id) ?? throw new ScopeDenied(), actor);
         }
+    }
+
+    // D01U additive permitted customer selector read: active profiles, code + display name only.
+    // Trade writers (Owner/Operator/Accountant); never the owner-only Customers endpoints, no PII.
+    internal object ListTradeCustomers(StaffAccount actor)
+    {
+        lock (gate)
+        {
+            TradeWriter(actor);
+            var items = state.CustomerProfiles.Where(x => x.Status == "ACTIVE")
+                .OrderBy(x => x.KimiaCode, StringComparer.Ordinal)
+                .Select(x => new { code = x.KimiaCode, name = TradeCustomerName(x) })
+                .ToArray();
+            return new { total = items.Length, items };
+        }
+    }
+
+    private static string? TradeCustomerName(CustomerProfile profile)
+    {
+        if (!string.IsNullOrWhiteSpace(profile.DisplayName)) return profile.DisplayName;
+        if (profile.Type == "Organization") return string.IsNullOrWhiteSpace(profile.OrganizationName) ? null : profile.OrganizationName;
+        var name = string.Join(' ', new[] { profile.FirstName, profile.LastName }
+            .Where(value => !string.IsNullOrWhiteSpace(value))).Trim();
+        return name.Length == 0 ? null : name;
     }
 
     internal object ListObligations(StaffAccount actor, string? customer)
@@ -214,7 +264,7 @@ sealed partial class Pilot
                 {
                     // Same Ganjineh identifier: identical payload is idempotent; changed payload is a conflict.
                     if (!SameTradePayload(existing, draft)) throw new TradeConflict();
-                    return TradeView(existing);
+                    return TradeView(existing, viewer: actor.TelegramId);
                 }
             }
             else if (state.Trades.FirstOrDefault(x => SameTradePayload(x, draft)) is { } similar)
@@ -239,7 +289,7 @@ sealed partial class Pilot
                 state.TradeChanges.Add(new(trade.Id, "create", trade.CreatedAt, actor.TelegramId, null, trade));
                 Log("trade", null, null, $"id={trade.Id};action=create;actor={actor.TelegramId};status={trade.Status}");
             });
-            return TradeView(trade);
+            return TradeView(trade, viewer: actor.TelegramId);
         }
     }
 
@@ -262,7 +312,7 @@ sealed partial class Pilot
                 CreatedBy = current.CreatedBy, CreatedAt = current.CreatedAt
             };
             SaveTradeChange(index, "edit", actor, current, updated, null);
-            return TradeView(updated);
+            return TradeView(updated, viewer: actor.TelegramId);
         }
     }
 
@@ -278,7 +328,7 @@ sealed partial class Pilot
             if (current.Status != "draft") throw new TradeConflict();
             var updated = current with { Status = "pending_approval", Version = checked(current.Version + 1) };
             SaveTradeChange(index, "submit", actor, current, updated, null);
-            return TradeView(updated);
+            return TradeView(updated, viewer: actor.TelegramId);
         }
     }
 
@@ -300,7 +350,7 @@ sealed partial class Pilot
                 // Same valuation payload returns the stored record without a new change row; anything else conflicts.
                 if (current.MozneaIrr == moznea && current.WeightGramsX100 == weight &&
                     current.WeightState == TradeValuation.WeightState && current.FormulaVersion == TradeValuation.FormulaVersion)
-                    return TradeView(current);
+                    return TradeView(current, viewer: actor.TelegramId);
                 throw new TradeConflict();
             }
             if (input.ExpectedVersion != current.Version) throw new TradeConflict();
@@ -311,7 +361,7 @@ sealed partial class Pilot
                 FormulaVersion = TradeValuation.FormulaVersion
             };
             SaveTradeChange(index, "valuation", actor, current, updated, null);
-            return TradeView(updated);
+            return TradeView(updated, viewer: actor.TelegramId);
         }
     }
 
@@ -344,7 +394,7 @@ sealed partial class Pilot
                 ApprovedBy = actor.TelegramId, ApprovedAt = clock.GetUtcNow()
             };
             SaveTradeChange(index, "approve", actor, current, updated, null);
-            return TradeView(updated);
+            return TradeView(updated, viewer: actor.TelegramId);
         }
     }
 
@@ -364,7 +414,7 @@ sealed partial class Pilot
                 Status = "rejected", Version = checked(current.Version + 1), RejectReason = reason
             };
             SaveTradeChange(index, "reject", actor, current, updated, reason);
-            return TradeView(updated);
+            return TradeView(updated, viewer: actor.TelegramId);
         }
     }
 
@@ -391,7 +441,7 @@ sealed partial class Pilot
             var index = state.Trades.FindIndex(x => x.Id == id);
             if (index < 0) throw new ScopeDenied();
             var current = state.Trades[index];
-            if (state.Obligations.Any(x => x.SourceTradeId == id)) return TradeDetailView(current);
+            if (state.Obligations.Any(x => x.SourceTradeId == id)) return TradeDetailView(current, actor);
             if (current.Status != "valued") throw new TradeConflict();
             if (input.ExpectedVersion != current.Version) throw new TradeConflict();
             if (current.ApprovedAt is not DateTimeOffset approvedAt) throw new TradeConflict();
@@ -408,7 +458,7 @@ sealed partial class Pilot
                 Log("trade", null, null,
                     $"id={updated.Id};action=obligation;actor={actor.TelegramId};status={updated.Status};obligation={obligation.Id}");
             });
-            return TradeDetailView(updated);
+            return TradeDetailView(updated, actor);
         }
     }
 
@@ -424,7 +474,7 @@ sealed partial class Pilot
             if (index < 0) throw new ScopeDenied();
             var current = state.Trades[index];
             var obligation = state.Obligations.FirstOrDefault(x => x.SourceTradeId == id);
-            if (current.Status == "posted" && obligation is not null) return TradeDetailView(current);
+            if (current.Status == "posted" && obligation is not null) return TradeDetailView(current, actor);
             if (current.Status is not ("obligation_created" or "posting_pending" or "unknown" or "failed") || obligation is null)
                 throw new TradeConflict();
             if (input.ExpectedVersion != current.Version) throw new TradeConflict();
@@ -440,7 +490,7 @@ sealed partial class Pilot
                 PersistTradePosting(index, actor, record, "posting_pending");
             }
             AdvanceTradePosting(index, actor, obligation);
-            return TradeDetailView(state.Trades[index]);
+            return TradeDetailView(state.Trades[index], actor);
         }
     }
 

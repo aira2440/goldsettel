@@ -691,6 +691,148 @@ public sealed partial class BaselineTests
         }
     }
 
+    // D01U additive reads (G2): GET /api/trades/{id} exposes append-only changes plus
+    // createdByMe, and GET /api/trades/customers is a permitted TradeWriter-only selector
+    // (active profiles, code + name only). No business logic, no customer PII, the owner-only
+    // /api/customers authorization is unchanged, and no financial effect is created.
+    [StageFact]
+    public async Task TRD_DetailReadsExposeChangesAndPermittedTradeCustomers()
+    {
+        using var sandbox = new Sandbox(additionalStaff: [TradeOperator, TradeAccountant, TradeManager, TradeSupport]);
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var clock = new TestClock { Now = DateTimeOffset.FromUnixTimeSeconds(Sent) };
+        // Authoritative FakeKimia S13 journal (one synthetic cash snapshot) for mock trade posting.
+        using var fakeKimia = new FakeKimia(sandbox.DataPath, "S13", clock);
+        fakeKimia.SetCashBalance("12", new DateOnly(2026, 1, 15), 1_000_000_000);
+        using var host = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: true, clock: clock, posting: fakeKimia);
+        using var owner = Client(host);
+        using var op = TradeClient(host, new string('b', 64));
+        using var accountant = TradeClient(host, new string('c', 64));
+        using var manager = TradeClient(host, new string('d', 64));
+        using var support = TradeClient(host, new string('e', 64));
+        var pilot = host.Services.GetRequiredService<Pilot>();
+
+        // Synthetic active/inactive profiles through the real customer service; only code/name may be exposed.
+        pilot.CreateCustomer(OwnerAccount, new CustomerDraft("0042", "Individual", "سارا", "آزمایشی", null,
+            "سارا آزمایشی فعال", "09120000042", null, null, null, Guid.NewGuid()));
+        pilot.CreateCustomer(OwnerAccount, new CustomerDraft("0043", "Organization", null, null, "سازمان آزمایشی",
+            "سازمان غیرفعال آزمایشی", "09120000043", null, null, null, Guid.NewGuid()));
+        var inactive = pilot.Snapshot().CustomerProfiles.Single(x => x.KimiaCode == "0043");
+        pilot.ChangeCustomerStatus(OwnerAccount, inactive.Id, new CustomerStatusInput("INACTIVE", 1, "آزمون مصنوعی"));
+
+        // Permitted trade-writer customer selector: active only, code + name only; Manager/Support 403.
+        using var unauthCustomers = await host.CreateClient().GetAsync("/api/trades/customers");
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthCustomers.StatusCode);
+        foreach (var (client, expected) in new[] { (owner, HttpStatusCode.OK), (op, HttpStatusCode.OK),
+                     (accountant, HttpStatusCode.OK), (manager, HttpStatusCode.Forbidden), (support, HttpStatusCode.Forbidden) })
+        {
+            using var response = await client.GetAsync("/api/trades/customers");
+            Assert.Equal(expected, response.StatusCode);
+        }
+        var customers = await TradeJson(await op.GetAsync("/api/trades/customers"));
+        var codes = customers.GetProperty("items").EnumerateArray().Select(x => x.GetProperty("code").GetString()).ToArray();
+        Assert.Contains("0042", codes);
+        Assert.DoesNotContain("0043", codes);
+        Assert.Equal(customers.GetProperty("total").GetInt32(), codes.Length);
+        var activeItem = customers.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("code").GetString() == "0042");
+        Assert.Equal("سارا آزمایشی فعال", activeItem.GetProperty("name").GetString());
+        Assert.Equal(new[] { "code", "name" }, activeItem.EnumerateObject().Select(x => x.Name).ToArray());
+        // Owner-only Customers endpoint remains owner-only; the trades selector never weakens it.
+        using (var opCustomers = await op.GetAsync("/api/customers"))
+            Assert.Equal(HttpStatusCode.Forbidden, opCustomers.StatusCode);
+        using (var managerCustomers = await manager.GetAsync("/api/customers"))
+            Assert.Equal(HttpStatusCode.Forbidden, managerCustomers.StatusCode);
+        using (var ownerCustomers = await owner.GetAsync("/api/customers"))
+            Assert.Equal(HttpStatusCode.OK, ownerCustomers.StatusCode);
+
+        // Full lifecycle: detail reads carry the append-only timeline with actor/before/after/reason.
+        var created = await TradeJson(await op.PostAsJsonAsync("/api/trades", TradeDraftOf(amount: "20000", ganjinehTradeId: "U-001")));
+        var tradeId = created.GetProperty("id").GetGuid();
+        Assert.True(created.GetProperty("createdByMe").GetBoolean());
+        var detail = await TradeJson(await op.GetAsync($"/api/trades/{tradeId}"));
+        Assert.True(detail.GetProperty("createdByMe").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, detail.GetProperty("obligation").ValueKind);
+        Assert.Equal(JsonValueKind.Null, detail.GetProperty("posting").ValueKind);
+        var changes = detail.GetProperty("changes");
+        Assert.Equal(1, changes.GetArrayLength());
+        Assert.Equal("create", changes[0].GetProperty("action").GetString());
+        Assert.Equal("102", changes[0].GetProperty("actor").GetString());
+        Assert.Equal(JsonValueKind.Null, changes[0].GetProperty("before").ValueKind);
+        Assert.Equal("draft", changes[0].GetProperty("after").GetProperty("status").GetString());
+        Assert.Equal("200000", changes[0].GetProperty("after").GetProperty("amountIrr").GetString());
+        Assert.Equal(JsonValueKind.Null, changes[0].GetProperty("reason").ValueKind);
+        // Another reader is never marked as the creator.
+        var accountantRead = await TradeJson(await accountant.GetAsync($"/api/trades/{tradeId}"));
+        Assert.False(accountantRead.GetProperty("createdByMe").GetBoolean());
+        var managerRead = await TradeJson(await manager.GetAsync($"/api/trades/{tradeId}"));
+        Assert.False(managerRead.GetProperty("createdByMe").GetBoolean());
+        using (var supportRead = await support.GetAsync($"/api/trades/{tradeId}"))
+            Assert.Equal(HttpStatusCode.Forbidden, supportRead.StatusCode);
+
+        await TradeJson(await op.PutAsJsonAsync($"/api/trades/{tradeId}", TradeDraftOf(amount: "21000", ganjinehTradeId: "U-001", expectedVersion: 1)));
+        await TradeJson(await op.PostAsJsonAsync($"/api/trades/{tradeId}/submit", new TradeAction(2)));
+        await TradeJson(await accountant.PostAsJsonAsync($"/api/trades/{tradeId}/approve", new TradeAction(3)));
+        await TradeJson(await op.PostAsJsonAsync($"/api/trades/{tradeId}/valuation", new TradeValuationInput(null, null, 4)));
+        await TradeJson(await op.PostAsJsonAsync($"/api/trades/{tradeId}/obligation", new TradeAction(5)));
+        await TradeJson(await op.PostAsJsonAsync($"/api/trades/{tradeId}/post", new TradeAction(6)));
+        var final = await TradeJson(await op.GetAsync($"/api/trades/{tradeId}"));
+        Assert.Equal("posted", final.GetProperty("status").GetString());
+        var timeline = final.GetProperty("changes").EnumerateArray().ToArray();
+        Assert.Equal(new[] { "create", "edit", "submit", "approve", "valuation", "obligation", "posting", "posting" },
+            timeline.Select(x => x.GetProperty("action").GetString()).ToArray());
+        var edit = timeline[1];
+        Assert.Equal("200000", edit.GetProperty("before").GetProperty("amountIrr").GetString());
+        Assert.Equal("210000", edit.GetProperty("after").GetProperty("amountIrr").GetString());
+        Assert.Equal("102", edit.GetProperty("actor").GetString());
+        var submit = timeline[2];
+        Assert.Equal("draft", submit.GetProperty("before").GetProperty("status").GetString());
+        Assert.Equal("pending_approval", submit.GetProperty("after").GetProperty("status").GetString());
+        var approve = timeline[3];
+        Assert.Equal("103", approve.GetProperty("actor").GetString());
+        Assert.Equal("pending_approval", approve.GetProperty("before").GetProperty("status").GetString());
+        Assert.Equal("approved", approve.GetProperty("after").GetProperty("status").GetString());
+        Assert.Equal("103", approve.GetProperty("after").GetProperty("approvedBy").GetString());
+        var valuation = timeline[4];
+        Assert.Equal("approved", valuation.GetProperty("before").GetProperty("status").GetString());
+        Assert.Equal("valued", valuation.GetProperty("after").GetProperty("status").GetString());
+        Assert.Equal("10", valuation.GetProperty("after").GetProperty("weightGramsX100").GetString());
+        Assert.Equal("obligation_created", timeline[5].GetProperty("after").GetProperty("status").GetString());
+        Assert.Equal("posting_pending", timeline[6].GetProperty("after").GetProperty("status").GetString());
+        Assert.Equal("posted", timeline[7].GetProperty("after").GetProperty("status").GetString());
+        Assert.NotEqual(JsonValueKind.Null, final.GetProperty("obligation").ValueKind);
+        Assert.NotEqual(JsonValueKind.Null, final.GetProperty("posting").ValueKind);
+        // List items expose the same additive reads and viewer flag.
+        var list = await TradeJson(await op.GetAsync("/api/trades"));
+        var listed = list.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == tradeId);
+        Assert.True(listed.GetProperty("createdByMe").GetBoolean());
+        Assert.Equal(8, listed.GetProperty("changes").GetArrayLength());
+        // Reads are side-effect free: repeated GETs and list reads never append history.
+        var historyCount = pilot.Snapshot().TradeChanges.Count;
+        await TradeJson(await op.GetAsync($"/api/trades/{tradeId}"));
+        await TradeJson(await op.GetAsync("/api/trades"));
+        Assert.Equal(historyCount, pilot.Snapshot().TradeChanges.Count);
+
+        // Rejected history keeps the reason and the before/after snapshots.
+        var rejectedDraft = await TradeJson(await op.PostAsJsonAsync("/api/trades", TradeDraftOf(amount: "30000", ganjinehTradeId: "U-002")));
+        var rejectedId = rejectedDraft.GetProperty("id").GetGuid();
+        await TradeJson(await op.PostAsJsonAsync($"/api/trades/{rejectedId}/reject", new TradeRejection(1, "رد آزمایشی مصنوعی")));
+        var rejected = await TradeJson(await op.GetAsync($"/api/trades/{rejectedId}"));
+        var rejectChange = rejected.GetProperty("changes").EnumerateArray().Last();
+        Assert.Equal("reject", rejectChange.GetProperty("action").GetString());
+        Assert.Equal("رد آزمایشی مصنوعی", rejectChange.GetProperty("reason").GetString());
+        Assert.Equal("draft", rejectChange.GetProperty("before").GetProperty("status").GetString());
+        Assert.Equal("rejected", rejectChange.GetProperty("after").GetProperty("status").GetString());
+        Assert.Equal("رد آزمایشی مصنوعی", rejectChange.GetProperty("after").GetProperty("rejectReason").GetString());
+        // No financial rows, no schema change and no new stored state fields from these additive reads.
+        using var db = new StoreDb(database.Connection);
+        Assert.Equal(17, RuntimeStore.CurrentSchemaVersion);
+        Assert.Equal(17, db.Checkpoints.Single().SchemaVersion);
+        Assert.Empty(db.Orders);
+        Assert.Empty(db.Entries);
+        Assert.Empty(db.Outbox);
+    }
+
     // E2E-D01B-3 (JSON store): a schema-16 record written before FormulaVersion existed loads with null
     // valuation fields, can be valued, and the valuation persists across a fresh Pilot instance.
     [Fact]

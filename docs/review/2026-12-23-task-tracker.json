@@ -1241,42 +1241,42 @@
         "E01"
       ],
       "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-02 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-17 resolved; Q-21 Definition B approved; Q-05 approved 2026-12-24 — approved trades are final/immutable, S-02 shows final/immutable notice with no amendment/cancel controls and retains draft edit/reject; S-13/D01DU retired; L3-real UI E2E E2E-D01U-7 mandatory (approved trade cannot be edited/cancelled); Q-23/AMB-05 approved 2026-12-25 — S-02 displays server-returned obligation due as approval Tehran date + «۱۸:۰۰ تهران», no due input/override/rollover; E2E-D01U-4 asserts Q-23 due rule; depends D01C (ready 2026-12-25) + E01 done.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D01U.md",
       "commitSha": null,
       "designRef": "docs/review/2026-12-23-ui-specs.md §4 (S-02); design pack prototype.html?screen=trades; boards.html?screen=trades; plan §3",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = Q-17 UI APPROVED 2026-12-24 for S-02 (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Amended by Q-21 Definition B (approved 2026-12-24, implemented by D01B), Q-05 (approved 2026-12-24 — approved trades final/immutable; S-02 final notice, no edit/amend/cancel/delete controls; S-13/D01DU retired), and Q-23/AMB-05 (approved 2026-12-25 — due = approval Tehran date + «۱۸:۰۰ تهران», no due input/override/rollover). Dependencies D01C and E01 are done; planApproved true. Design refs read: ui-specs.md §4 (S-02), q17 implementation plan §3, design pack prototype/boards ?screen=trades. Pre-edit graphify 2796 nodes/12279 edges/88 communities/149 files (source SHA256 ceff0fc6a0f934ebda1ab2e651a8f17a3f7ccfcdc82f8dd2a23cc81323bd5751); gaps verified additively (no changes timeline, no permitted trade-writer customer read, no viewer marker, no trades nav/screen, no FakeKimia S13 fixture journal); no STOP condition; P01 real Kimia blocked (mock only)."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj built server + tests (clean); real E2E harness published and started the panel (health/live 204, real host serving rebuilt bundle); cd web && npm run build -> built in 884ms, dist/assets/index-CqiLz7Ye.js + index-BZfr8nhs.css (final CSS with prototype-aligned desktop nowrap list). No new dotnet/npm dependency."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "GOLDSETTLE_TEST_PG=disposable gs-d01u-pg (postgres:16-alpine loopback 127.0.0.1:55440, removed after runs): --filter \"FullyQualifiedName~TRD_\" -> Passed 17, Failed 0, Skipped 0, Total 17 (16 prior + new TRD_DetailReadsExposeChangesAndPermittedTradeCustomers covering /api/trades/customers writer-only 401/200/403, active-only code+name, owner-only /api/customers unchanged, changes timeline + createdByMe, side-effect-free reads, schema 17). Full backend suite --logger \"console;verbosity=normal\" -> Test Run Successful, Total 351, Passed 349, Skipped 2, Failed 0 (3.97 min); skips are pre-existing tool-gated BaselineTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend and BaselineTests.S09RealPdfAndLocalOcrSmoke."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Real browser->API->PostgreSQL E2E tests/e2e-real/15-trade-registry.cjs (zero /api/** interception, real Chromium -> compiled panel -> real API host -> disposable PG -> FakeKimia S13 + real Telegram sensitive-approval relay): 10/10 passed, report %TEMP%/gs-e2e-real-reports/15-trade-registry-1798198046059.json. Covers E2E-D01U-1 (Persian-digit draft persisted, exact validation messages, idempotent duplicate note, 409 conflict, zero obligations), E2E-D01U-2 (creator disabled approve + hint, direct self-approval 403 after real challenge, second-staff approval via .cm-approval dialog, reject with required reason), E2E-D01U-3 (Definition B 20-vector matrix via API, 20e9@100e6 -> 866.37/866.36, no Half-up text/value, valued weight 86637/moznea-v2/amount unchanged), E2E-D01U-4 (obligation confirm side/amount/server due «۱۴۰۴/۱۰/۲۵ · ۱۸:۰۰ تهران» = approval Tehran date not creation date, Q-23 helper, zero due inputs; obligation card/customer 12 receivable 20e9 due 2026-01-15 open; commit-then-timeout mock posting -> unknown, no refs, key trade:202601150000000000000000000000d1:post:5, calls [lookup,submit,lookup]; retry -> posted, opaque distinct refs KIMIA-FAKE-S13-00000002-A/B, same key, calls [lookup,submit,lookup,lookup,reference A,reference B], submitCount 1, 8 history changes posting_pending/unknown/posted), E2E-D01U-5 (similar no-ID announcement -> review list only, no trade/obligation), E2E-D01U-6 (accountant nav + permitted customers 200 code+name; zero /api/customers calls from trades panels; manager read 200, customers 403, create 403, manager shell unchanged; visual 1440/1024/768/390 light + 1440/390 dark: rtl, fa, Vazirmatn, tokens, no page overflow, no demo controls, 1440 desktop list nowrap + internal .table scroll, screenshots in %TEMP%/gs-d01u-shots), E2E-D01U-7 (Q-05: final notice, zero action controls, direct PUT/reject/submit 409, approve 403, cancel/amend/DELETE 404, detail unchanged, reload/restart persistence, fresh owner sees final/no controls, fresh operator edits + rejects draft with reason and creates/submits/approves trade 4), clean console/loopback/no interception, orders/entries unchanged, exactly 1 obligation for seed with due 2026-01-15. L3-real regressions: 01 8/8, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6. Red-check: HEAD web/src/main.jsx+style.css build failed at e2e-d01u-1 (missing trades rail link); restored and green."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L1 fixture suite node tests/e2e/run-all.cjs: 13 scripts PASS, 14-real-panel skipped without env; ui-control coverage 420/420 (100%) screens: 52; business-scenario coverage 41/42 (97.6%; BS-42 env-gated real panel); report %TEMP%/gs-e2e-report-1798198278991.json (fixture-intercepted supplementary only). Compiled pre-D01U baseline panel regressions on loopback 51961: 14-real-panel 1/1, ui-baseline, ui-panel-approval, ui-customers pass. Full backend 349 pass/2 skip/0 fail; TRD_ 17/17; L3-real regressions listed under G3 all pass. Updated L1 tests (12 additive trades empty-state; 13/33/14 tab heading wait relaxed to .first() for S-02 page-head h1; manifest tabs; default /api/trades fixtures) keep previous coverage unchanged."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After final source edits and staging intended code/tests: python scripts/code_graph.py -> 2880 nodes, 12497 edges, 104 communities (150 files); python scripts/code_graph.py --check -> Graphify current: 150 files, source SHA256 a7ab6236d76da3da5753b54dc6dcf3497f4e7ccba2c554578fcefec4618150bd. Baseline before D01U edits: 2796 nodes/12279 edges/88 communities/149 files, source SHA256 ceff0fc6a0f934ebda1ab2e651a8f17a3f7ccfcdc82f8dd2a23cc81323bd5751. graphify-out/ ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Mock-only/synthetic: FakeKimia S13 local temp journal with opaque refs; synthetic staff tokens/ids, customer codes 12/21 and synthetic Persian-digit amounts only; trades UI never calls owner-only GET /api/customers and its authorization is unchanged; GET /api/trades/customers is writer-only code+name for active customers, no PII; no schema change (still 17); no real financial rows/funds transfer/real Kimia/Ganjineh/Telegram traffic; test-only env-gated fixture GOLDSETTLE_REAL_E2E_D01U=1 (off by default), test-host-only /__test/kimia/* + E2EPostingProbe + staff-id Telegram approve relay; disposable gs-d01u-pg loopback 55440 removed after runs with %TEMP%/gs-d01u/; screenshots only in %TEMP%/gs-d01u-shots (not committed); unrelated .claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/dist/, graphify-out/ untouched/unstaged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/D01U.md with pre-edit verification, changed files, behavior, E2E table, gate evidence, migration/rollback, failures, graphify result; implementation commit recorded in tracker commitSha and handoff by the follow-up SHA record commit; pushed to origin/main with remote SHA verified and handoffs/D01U.md visible on origin/main; SHA record commit follows."
         }
       },
       "implementation": {
@@ -1299,7 +1299,10 @@
         "E2E-D01U-5 similar no-Ganjineh-ID announcement -> human review list, no trade/obligation",
         "E2E-D01U-6 permission/operator/accountant visibility, dark/mobile/no overflow/no console errors",
         "E2E-D01U-7 Q-05 mandatory: approved trade shows final/immutable notice and no edit/amend/cancel/delete control; direct API edit and cancel/DELETE rejected (409 or 404/405); data/history unchanged after reload/restart; draft edit/reject and pending approve/reject still work"
-      ]
+      ],
+      "started": "2026-12-25",
+      "startingSha": "e4d619f85c306fe768b34198ec4b2fbc3161aa50",
+      "completed": "2026-12-25"
     },
     {
       "id": "D01D",

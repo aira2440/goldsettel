@@ -83,7 +83,7 @@ async function goTab(page, tab, width) {
   }
   await page.locator('.rail-nav .rail-link').filter({ hasText: tab }).click();
   await page.waitForFunction(label => document.querySelector('.topbar-crumb strong')?.textContent.trim() === label, tab);
-  await page.getByRole('heading', { name: tab, level: 2, exact: true }).waitFor();
+  await page.getByRole('heading', { name: tab, exact: true }).first().waitFor();
   await page.waitForTimeout(120);
 }
 
@@ -228,7 +228,7 @@ async function goTab(page, tab, width) {
       await page.waitForFunction(label => document.querySelector('.topbar-crumb strong')?.textContent.trim() === label, targetLabel);
       const current = await page.locator('.rail-link[aria-current="page"] .rail-label').innerText();
       assert.equal(current.trim(), targetLabel);
-      await page.getByRole('heading', { name: targetLabel, level: 2, exact: true }).waitFor();
+      await page.getByRole('heading', { name: targetLabel, exact: true }).first().waitFor();
 
       // The tabbar/rail and topbar link roles stay RTL.
       assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');

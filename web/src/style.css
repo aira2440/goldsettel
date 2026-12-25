@@ -407,6 +407,87 @@ table.r-table tr.is-warn { background: var(--warn-soft); }
   .bell-popover { position: fixed; top: 60px; inset-inline: 8px; width: auto; max-height: 70vh; overflow: auto; }
 }
 
+/* ---- D01U (Q-17 S-02): trades and valuation workspace — additive, token-based ---- */
+.trades-screen .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.trades-screen .page-head .eyebrow { color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.trades-screen .page-head .lede { color: var(--muted); margin: 4px 0 0; max-width: 70ch; }
+.trades-screen .panel { margin-bottom: var(--gap-stack); }
+.trades-screen .panel-head h2 { margin: 0; }
+.trades-screen .workspace { margin-bottom: var(--gap-stack); }
+.trades-screen .workspace > .panel { margin-bottom: 0; min-width: 0; }
+.trades-screen .workspace.wide-detail { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr); gap: 14px; align-items: start; }
+.trades-screen .empty-state { display: grid; gap: 8px; justify-items: center; padding: 28px 16px; }
+.trades-screen .empty-state span { font-size: 12.5px; }
+.trades-screen .trade-form { margin-bottom: var(--gap-stack); }
+.trades-screen .trade-form .entryform { margin-top: 0; }
+.trades-screen .trade-form .field, .trades-screen .field { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.trades-screen .field label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.trades-screen .field-error { display: block; font-size: 11.5px; color: var(--danger); margin-top: 2px; }
+.trades-screen [aria-invalid="true"] { border-color: var(--danger); }
+.trades-screen .trade-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 10px; align-items: end; }
+.trades-screen .trade-filters label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.trades-screen .trade-filters input, .trades-screen .trade-filters select { width: 100%; min-width: 0; }
+.trades-screen .trade-id { font-family: var(--font-mono); font-size: 12px; color: var(--ink); }
+.trades-screen table.r-table tr.is-selected { background: var(--sel-bg); }
+.trades-screen .tag.danger { background: var(--danger-soft); color: var(--danger); }
+.trades-screen .tag.gold { background: var(--gold-soft); color: var(--warn); }
+.trades-screen .tag { white-space: nowrap; }
+.trades-screen .kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 13px 0; }
+.trades-screen .kv.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.trades-screen .kv > div { border: 1px solid var(--line); padding: 10px 12px; border-radius: var(--r-input); min-width: 0; background: var(--surface-2); }
+.trades-screen .kv dt { color: var(--muted); font-size: 12px; margin: 0; }
+.trades-screen .kv dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.trades-screen .stepper { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; list-style: none; padding: 0; margin: 8px 0 12px; }
+.trades-screen .stepper li { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); white-space: nowrap; }
+.trades-screen .stepper li.done { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.trades-screen .stepper li.now { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.trades-screen .stepper li + li::before { content: "←"; margin-inline-end: 4px; color: var(--muted); }
+.trades-screen .subpanel { background: var(--surface-2); margin: 12px 0; }
+.trades-screen details.subpanel > summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+.trades-screen .timeline { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.trades-screen .timeline li { border-inline-start: 3px solid var(--line-strong); padding: 2px 0 2px 10px; margin-inline-start: 4px; font-size: 12.5px; }
+.trades-screen .timeline li.ok { border-color: var(--ok); }
+.trades-screen .timeline li.now { border-color: var(--gold); }
+.trades-screen .timeline small { margin-top: 2px; }
+.trades-screen .preview-box { border: 1px dashed var(--line-strong); border-radius: var(--r-input); padding: 12px 14px; background: var(--surface); margin: 10px 0; }
+.trades-screen .skeleton { display: grid; gap: 10px; padding: 8px 0; }
+.trades-screen .skeleton i { display: block; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; animation: trade-sk 1.4s linear infinite; }
+.trades-screen .skeleton i.tall { height: 42px; }
+@keyframes trade-sk { to { background-position: -200% 0; } }
+.trades-screen button.ghost { background: transparent; }
+@media (min-width: 1101px) {
+  /* D01U desktop list matches the approved S-02 design reference: one-line cells inside the
+     panel's own scrolling .table (the mockup's base table is nowrap), so long trade/Ganjineh
+     identifiers and amounts never break mid-token. The app-wide .r-table normal wrap stays
+     for mobile card layout below 1101px. */
+  .trades-screen section[aria-label="دفتر معاملات"] table.r-table,
+  .trades-screen section[aria-label="دفتر معاملات"] table.r-table th,
+  .trades-screen section[aria-label="دفتر معاملات"] table.r-table td { white-space: nowrap; }
+  .trades-screen section[aria-label="دفتر معاملات"] table.r-table td { overflow-wrap: normal; padding: 9px 10px; }
+}
+.trades-screen .preview-box p { margin: 6px 0 0; }
+.trades-screen .small { font-size: 12px; }
+.trades-screen .mb0 { margin-bottom: 0; }
+.trades-screen .cm-approval label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.trades-screen .cm-approval h3 { margin-bottom: 6px; font-size: 16px; }
+.trades-screen .cm-approval p { margin: 6px 0; }
+.trades-screen .cm-approval textarea { width: 100%; }
+@media (max-width: 1100px) {
+  .trades-screen .workspace.wide-detail { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 960px) {
+  .trades-screen .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trades-screen .kv.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .trades-screen .form-grid, .trades-screen .form-grid.two-col { grid-template-columns: 1fr; }
+  .trades-screen .kv, .trades-screen .kv.four { grid-template-columns: 1fr 1fr; }
+  .trades-screen .page-head { align-items: flex-start; }
+}
+@media (max-width: 560px) {
+  .trades-screen .kv, .trades-screen .kv.four { grid-template-columns: 1fr; }
+}
+
 /* UXC4 (G-10): honor reduced-motion preference across shell transitions and animations. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

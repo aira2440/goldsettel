@@ -55,7 +55,7 @@ const token = process.env.GOLDSETTLE_TEST_PANEL_TOKEN || 'a'.repeat(64);
       for (const tab of manifest.ROLE_TABS[role] || manifest.ROLE_TABS.owner) {
         await page.locator('.rail-nav .rail-link').filter({ hasText: tab }).click();
         await page.waitForFunction(label => document.querySelector('.topbar-crumb strong')?.textContent.trim() === label, tab);
-        await page.getByRole('heading', { name: tab, level: 2, exact: true }).waitFor();
+        await page.getByRole('heading', { name: tab, exact: true }).first().waitFor();
         assert.equal(await page.locator('.rail-link[aria-current="page"]').count(), 1, `${tab}: single current tab`);
         const wide = await h.overflow(page);
         assert.equal(wide.overflow, false, `${tab}: page-level horizontal overflow ${wide.sw} > ${wide.iw}`);

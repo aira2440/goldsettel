@@ -129,11 +129,12 @@ function Table({head, children}) {
 }
 const roleNames = {owner:'مالک', operator:'اپراتور', accountant:'حسابدار', manager:'مدیر', support:'پشتیبان'};
 const NAV_GROUPS = [
-  {label:'گردش کار روزانه', items:['inbox','requests','reviews','orders']},
+  {label:'گردش کار روزانه', items:['inbox','trades','requests','reviews','orders']},
   {label:'مدیریت و پایش', items:['settlement','groups','customers','dashboard','activity']}
 ];
 const NAV_ICONS = {
   inbox: <><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/></>,
+  trades: <><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="15" r="3"/><path d="M18 13.5V15l1 .8"/></>,
   requests: <><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></>,
   reviews: <><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/><path d="M8.5 11l1.8 1.8 3.2-3.6"/></>,
   orders: <><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6"/></>,
@@ -518,6 +519,621 @@ function ConnectedGroup({customer, group, headers, canOwn, post, busy, refresh})
   </>;
 }
 
+// D01U (Q-17 S-02): trade registry, approval, valuation, obligation and mock posting UI.
+// Server is authority for valuation/obligation/posting; the UI never computes the obligation due
+// from the browser clock and offers no due input/override/rollover. Approved trades are final
+// and immutable (Q-05): no edit/amend/cancel/delete controls after approval.
+const tradeStatusLabels = {
+  draft:'پیش‌نویس', pending_approval:'در انتظار تأیید', approved:'تأییدشده', valued:'ارزش‌گذاری‌شده',
+  obligation_created:'تعهد ایجادشده', posting_pending:'در انتظار ثبت کیمیا', posted:'ثبت‌شده در کیمیا (ماک)',
+  unknown:'نتیجهٔ ثبت نامعلوم', failed:'ثبت ناموفق', rejected:'ردشده'
+};
+const tradeStatusClasses = {
+  pending_approval:'amber', approved:'green', valued:'gold', obligation_created:'gold',
+  posting_pending:'amber', posted:'green', unknown:'amber', failed:'danger', rejected:'danger'
+};
+const tradeDirectionLabels = { CompanySale:'فروش شرکت', CompanyPurchase:'خرید شرکت' };
+const tradeKindLabels = { InsideGanjineh:'داخل گنجینه', OutsideGanjineh:'خارج گنجینه' };
+const tradeActionLabels = {
+  create:'ثبت پیش‌نویس', edit:'ویرایش پیش‌نویس', submit:'ارسال برای تأیید', approve:'تأیید کارمند دیگر',
+  reject:'رد', valuation:'ارزش‌گذاری', obligation:'ایجاد تعهد', posting:'ثبت در کیمیا (ماک)'
+};
+const tradeFinalStatuses = ['approved','valued','obligation_created','posting_pending','posted','unknown','failed'];
+const tradeObligationSide = side => ({ receivable:'دریافتنی (شرکت)', payable:'قابل پرداخت (شرکت)' })[side] ?? side ?? '—';
+const tradeDirectedSide = direction => direction === 'CompanySale' ? 'receivable' : 'payable';
+const tradeWeightFormat = new Intl.NumberFormat('fa-IR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const tradeWeightText = value => value == null ? '—' : tradeWeightFormat.format(Number(value) / 100) + ' گرم';
+const tradeIrrText = value => value == null ? '—' : fa.format(Number(value)) + ' ریال';
+const tradeTomanText = value => value == null ? '—' : displayIrrInToman(BigInt(value));
+const tradeDueText = day => day ? formatPersianDate(day) + ' · ۱۸:۰۰ تهران' : '—';
+const tradeTehranDay = value => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Tehran', year:'numeric', month:'2-digit', day:'2-digit' }).format(date);
+};
+const tradeDigits = value => digit(String(value ?? ''));
+const tradeCleanAmount = value => tradeDigits(value).replace(/[,٬\s]/g, '');
+const tradeCleanIdentifier = value => tradeDigits(value)
+  .replace(/^[\s؜‎‏‪-‮⁦-⁩]+|[\s؜‎‏‪-‮⁦-⁩]+$/g, '');
+const tradePositiveDigits = value => /^\d+$/.test(value) && /[1-9]/.test(value);
+const tradeEmptyForm = { customer:'', direction:'', kind:'', amount:'', unit:'irr', moznea:'', ganjinehTradeId:'', source:'' };
+const tradeEmptyFilters = { search:'', status:'', direction:'', kind:'' };
+
+function tradeValidateForm(values) {
+  const errors = {};
+  if (!values.customer) errors.customer = 'مشتری موردنظر یافت نشد.';
+  if (!values.direction) errors.direction = 'جهت معامله را انتخاب کنید.';
+  if (!values.kind) errors.kind = 'نوع معامله را انتخاب کنید.';
+  if (!values.unit) errors.unit = 'واحد مبلغ معامله را انتخاب کنید.';
+  if (!tradePositiveDigits(tradeCleanAmount(values.amount))) errors.amount = 'مبلغ معامله باید مثبت باشد.';
+  if (String(values.moznea ?? '').trim() !== '' && !tradePositiveDigits(tradeCleanAmount(values.moznea))) errors.moznea = 'مظنه باید مثبت باشد.';
+  if (!String(values.source ?? '').trim()) errors.source = 'منشأ ثبت معامله لازم است.';
+  const rawId = String(values.ganjinehTradeId ?? '').trim();
+  if (rawId !== '') {
+    const gid = tradeCleanIdentifier(rawId);
+    if (gid.length === 0 || gid.length > 128 || /[\s؜‎‏‪-‮⁦-⁩]/.test(gid) ||
+      [...gid].some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)) errors.ganjinehTradeId = 'شناسهٔ معاملهٔ گنجینه نامعتبر است.';
+  }
+  return errors;
+}
+
+function Trades({headers, role}) {
+  const [list,setList] = useState(null);
+  const [customers,setCustomers] = useState([]);
+  const [selectedId,setSelectedId] = useState(null);
+  const [detail,setDetail] = useState(null);
+  const [error,setError] = useState('');
+  const [notice,setNotice] = useState('');
+  const [conflict,setConflict] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [form,setForm] = useState(null);
+  const [valuation,setValuation] = useState({moznea:'', unit:'irr', error:''});
+  const [showValuation,setShowValuation] = useState(false);
+  const [confirmAction,setConfirmAction] = useState(null);
+  const [rejecting,setRejecting] = useState(null);
+  const [filtersDraft,setFiltersDraft] = useState(tradeEmptyFilters);
+  const [filters,setFilters] = useState(tradeEmptyFilters);
+  const [approval,setApproval] = useState(null);
+  const approvalWait = useRef(null);
+  const canWrite = ['owner','operator','accountant'].includes(role);
+
+  useEffect(() => () => { approvalWait.current?.(false); approvalWait.current = null; }, []);
+
+  async function tradeRequest(path, method = 'GET', body, subject = '') {
+    const raw = body === undefined ? undefined : JSON.stringify(body);
+    const send = approvalId => fetch('/api/' + path, {
+      method, cache:'no-store',
+      headers: {...headers, ...(raw !== undefined ? {'Content-Type':'application/json'} : {}),
+        ...(approvalId ? {'X-GoldSettle-Approval': approvalId} : {})},
+      ...(raw !== undefined ? {body: raw} : {})
+    });
+    let response = await send();
+    let result = await response.json().catch(() => ({}));
+    if (response.status === 403 && result.approvalRequired && result.approval) {
+      const prompt = result.approval;
+      let hint = '';
+      try {
+        while (Date.now() < Date.parse(prompt.expires)) {
+          const proceed = await new Promise(resolve => {
+            approvalWait.current = resolve;
+            setApproval({...prompt, subject, hint});
+          });
+          approvalWait.current = null;
+          if (!proceed) {
+            const cancelled = await fetch('/api/approvals/' + prompt.id + '/cancel', {method:'POST', headers, cache:'no-store'});
+            if (!cancelled.ok) throw new Error('لغو تأیید قابل بررسی نبود؛ تا انقضا دوباره از فرمان استفاده نکنید.');
+            throw new Error('درخواست لغو شد.');
+          }
+          if (Date.now() >= Date.parse(prompt.expires)) break;
+          response = await send(prompt.id);
+          result = await response.json().catch(() => ({}));
+          if (response.ok) return {ok:true, status:response.status, body:result};
+          if (response.status !== 403) return {ok:false, status:response.status, body:result};
+          if (result.approvalPending) {
+            hint = 'تأیید هنوز دریافت نشده یا درخواست تغییر کرده است. پس از تأیید در تلگرام دوباره تلاش کنید.';
+            continue;
+          }
+          return {ok:false, status:response.status, body:result};
+        }
+        throw new Error('زمان تأیید تمام شد؛ عملیات را دوباره آغاز کنید.');
+      } finally { setApproval(null); }
+    }
+    return {ok:response.ok, status:response.status, body:result};
+  }
+
+  const customerName = code => customers.find(item => item.code === code)?.name ?? '—';
+
+  async function load(focusId) {
+    const response = await tradeRequest('trades');
+    if (!response.ok) {
+      setError(response.body?.error || 'خواندن معاملات ناموفق بود.');
+      return;
+    }
+    const data = response.body;
+    setList(data);
+    const items = data.items ?? [];
+    const wanted = focusId !== undefined ? focusId : selectedId;
+    const target = wanted && items.some(item => item.id === wanted) ? wanted : (items[0]?.id ?? null);
+    setSelectedId(target);
+    if (target) {
+      const detailResponse = await tradeRequest('trades/' + target);
+      if (detailResponse.ok) setDetail(detailResponse.body);
+    } else {
+      setDetail(null);
+    }
+  }
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const customersResponse = await tradeRequest('trades/customers');
+        if (alive && customersResponse.ok) setCustomers(customersResponse.body.items ?? []);
+        if (!alive) return;
+        await load();
+      } catch (e) { if (alive) setError(e.message || 'خواندن معاملات ناموفق بود.'); }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  async function selectTrade(id) {
+    setSelectedId(id);
+    setShowValuation(false);
+    setConfirmAction(null);
+    setError('');
+    setNotice('');
+    setConflict(false);
+    try {
+      const response = await tradeRequest('trades/' + id);
+      if (response.ok) setDetail(response.body);
+    } catch (e) { setError(e.message || 'خواندن معامله ناموفق بود.'); }
+  }
+
+  async function runAction(execute, successMessage, focusId) {
+    setBusy(true); setError(''); setNotice(''); setConflict(false);
+    try {
+      const outcome = await execute();
+      if (!outcome.ok) {
+        if (outcome.status === 409) {
+          setConflict(true);
+          setError('وضعیت معامله تغییر کرده است؛ فهرست را تازه کنید.');
+        } else setError(outcome.body?.error || 'عملیات انجام نشد.');
+        return false;
+      }
+      if (successMessage) setNotice(typeof successMessage === 'function' ? successMessage(outcome.body) : successMessage);
+      await load(focusId ?? outcome.body?.id);
+      return true;
+    } catch (e) { setError(e.message || 'عملیات انجام نشد.'); return false; }
+    finally { setBusy(false); }
+  }
+
+  function openCreate() {
+    setForm({mode:'create', id:null, expectedVersion:null, values:{...tradeEmptyForm}, errors:{}});
+    setShowValuation(false); setConfirmAction(null); setRejecting(null); setError(''); setNotice(''); setConflict(false);
+  }
+
+  function openEdit(trade) {
+    setForm({mode:'edit', id:trade.id, expectedVersion:trade.version,
+      values:{customer:trade.customer, direction:trade.direction, kind:trade.kind, amount:trade.amountIrr,
+        unit:'irr', moznea:trade.mozneaIrr ?? '', ganjinehTradeId:trade.ganjinehTradeId ?? '', source:trade.source}, errors:{}});
+    setShowValuation(false); setConfirmAction(null); setError(''); setNotice(''); setConflict(false);
+  }
+
+  const changeForm = (name, value) => setForm(old => old ? {...old, values:{...old.values, [name]:value},
+    errors:{...old.errors, [name]:undefined}} : old);
+
+  async function submitForm(event) {
+    event.preventDefault();
+    if (!form) return;
+    const errors = tradeValidateForm(form.values);
+    if (Object.keys(errors).length) { setForm({...form, errors}); return; }
+    setForm({...form, errors:{}});
+    setBusy(true); setError(''); setNotice(''); setConflict(false);
+    try {
+      const amount = tradeCleanAmount(form.values.amount);
+      const mozneaRaw = String(form.values.moznea ?? '').trim();
+      const moznea = mozneaRaw === '' ? null : tradeCleanAmount(mozneaRaw);
+      const gidRaw = String(form.values.ganjinehTradeId ?? '').trim();
+      const gid = gidRaw === '' ? null : tradeCleanIdentifier(gidRaw);
+      const body = {customer:form.values.customer, direction:form.values.direction, kind:form.values.kind,
+        amount, unit:form.values.unit, moznea, ganjinehTradeId:gid, source:form.values.source.trim(),
+        expectedVersion:form.mode === 'edit' ? form.expectedVersion : null};
+      const existing = form.mode === 'create' && gid
+        ? (list?.items ?? []).find(item => item.ganjinehTradeId === gid) : null;
+      const outcome = await tradeRequest(form.mode === 'edit' ? 'trades/' + form.id : 'trades',
+        form.mode === 'edit' ? 'PUT' : 'POST', body, form.mode === 'edit' ? 'ویرایش پیش‌نویس معامله' : 'ثبت معامله');
+      if (!outcome.ok) {
+        if (outcome.status === 409) {
+          if (form.mode === 'edit') setConflict(true);
+          setError(form.mode === 'edit' ? 'وضعیت معامله تغییر کرده است؛ فهرست را تازه کنید.'
+            : 'معاملهٔ دیگری با این شناسهٔ گنجینه ثبت شده است.');
+        } else setError(outcome.body?.error || 'ثبت معامله انجام نشد.');
+        return;
+      }
+      const created = outcome.body;
+      if (form.mode === 'create' && gid && existing?.id === created.id) {
+        setNotice('این معامله قبلاً با همین شناسه ثبت شده است.');
+        setForm(null);
+        await load(created.id);
+      } else if (created.status === 'review') {
+        setNotice('معاملهٔ مشابه بدون شناسه برای بررسی انسانی ثبت شد و تعهدی ایجاد نمی‌کند.');
+        setForm(null);
+        await load(undefined);
+      } else {
+        setNotice(form.mode === 'edit' ? 'تغییرات پیش‌نویس ذخیره شد.' : 'معامله ثبت شد.');
+        setForm(null);
+        await load(created.id);
+      }
+    } catch (e) { setError(e.message || 'ثبت معامله انجام نشد.'); }
+    finally { setBusy(false); }
+  }
+
+  function openReject(trade) {
+    setRejecting({id:trade.id, expectedVersion:trade.version, reason:'', error:''});
+    setShowValuation(false); setConfirmAction(null); setError(''); setNotice('');
+  }
+
+  async function submitReject() {
+    if (!rejecting) return;
+    const reason = rejecting.reason.trim();
+    if (!reason) { setRejecting({...rejecting, error:'دلیل رد معامله لازم است.'}); return; }
+    setBusy(true); setError(''); setNotice(''); setConflict(false);
+    try {
+      const outcome = await tradeRequest('trades/' + rejecting.id + '/reject', 'POST',
+        {expectedVersion:rejecting.expectedVersion, reason}, 'رد معامله');
+      if (!outcome.ok) {
+        if (outcome.status === 409) {
+          setConflict(true);
+          setError('وضعیت معامله تغییر کرده است؛ فهرست را تازه کنید.');
+        } else setError(outcome.body?.error || 'رد معامله انجام نشد.');
+        setRejecting(null);
+        return;
+      }
+      const id = outcome.body.id;
+      setRejecting(null);
+      setNotice('معامله رد شد.');
+      await load(id);
+    } catch (e) { setError(e.message || 'رد معامله انجام نشد.'); }
+    finally { setBusy(false); }
+  }
+
+  function openValuation(trade) {
+    setShowValuation(true);
+    setConfirmAction(null);
+    setValuation({moznea:trade.mozneaIrr ?? '', unit:'irr', error:''});
+  }
+
+  async function submitValuation(trade) {
+    const raw = String(valuation.moznea ?? '').trim();
+    if (raw === '') {
+      if (!trade.mozneaIrr) { setValuation(old => ({...old, error:'مظنهٔ معامله ثبت نشده است؛ مظنه را وارد کنید.'})); return; }
+    } else if (!tradePositiveDigits(tradeCleanAmount(raw))) {
+      setValuation(old => ({...old, error:'مظنه باید مثبت باشد.'})); return;
+    }
+    const moznea = raw === '' ? null : tradeCleanAmount(raw);
+    setBusy(true); setError(''); setNotice(''); setConflict(false);
+    try {
+      const outcome = await tradeRequest('trades/' + trade.id + '/valuation', 'POST',
+        {moznea, unit:valuation.unit, expectedVersion:trade.version}, 'ارزش‌گذاری معامله');
+      if (!outcome.ok) {
+        if (outcome.status === 409) {
+          setConflict(true);
+          setError('وضعیت معامله تغییر کرده است؛ فهرست را تازه کنید.');
+        } else setError(outcome.body?.error || 'ارزش‌گذاری ثبت نشد.');
+        return;
+      }
+      setNotice(`ارزش‌گذاری ثبت شد: وزن ${tradeWeightText(outcome.body?.weightGramsX100)}`);
+      setShowValuation(false);
+      await load(trade.id);
+    } catch (e) { setError(e.message || 'ارزش‌گذاری ثبت نشد.'); }
+    finally { setBusy(false); }
+  }
+
+  async function submitObligation(trade) {
+    setConfirmAction(null);
+    await runAction(() => tradeRequest('trades/' + trade.id + '/obligation', 'POST',
+      {expectedVersion:trade.version}, 'ایجاد تعهد'), 'تعهد ایجاد شد.', trade.id);
+  }
+
+  async function submitPosting(trade, subject) {
+    setConfirmAction(null);
+    setBusy(true); setError(''); setNotice(''); setConflict(false);
+    try {
+      const outcome = await tradeRequest('trades/' + trade.id + '/post', 'POST',
+        {expectedVersion:trade.version}, subject);
+      if (!outcome.ok) {
+        if (outcome.status === 409) {
+          setConflict(true);
+          setError('وضعیت معامله تغییر کرده است؛ فهرست را تازه کنید.');
+        } else setError(outcome.body?.error || 'ثبت در کیمیا (ماک) انجام نشد.');
+        return;
+      }
+      const status = outcome.body?.status;
+      if (status === 'posted') setNotice('ثبت در کیمیا (ماک) انجام شد.');
+      else if (status === 'unknown') setNotice('نتیجهٔ ثبت نامعلوم است؛ «بررسی دوبارهٔ نتیجه» را از همان کلید پایدار اجرا کنید.');
+      else if (status === 'failed') setNotice('ثبت ماک ناموفق شد؛ با همان کلید پایدار «بررسی دوبارهٔ نتیجه» را اجرا کنید.');
+      else setNotice('');
+      await load(trade.id);
+    } catch (e) { setError(e.message || 'ثبت در کیمیا (ماک) انجام نشد.'); }
+    finally { setBusy(false); }
+  }
+
+  const copyApproval = async command => {
+    const copied = await copyTextValue(command);
+    if (copied) setNotice('فرمان کپی شد.');
+    else setError('کپی خودکار ممکن نیست؛ فرمان را انتخاب و کپی کنید.');
+  };
+
+  const items = list?.items ?? [];
+  const searchText = tradeDigits(filters.search).trim().toLowerCase();
+  const filtered = items.filter(item => {
+    if (filters.status && item.status !== filters.status) return false;
+    if (filters.direction && item.direction !== filters.direction) return false;
+    if (filters.kind && item.kind !== filters.kind) return false;
+    if (!searchText) return true;
+    return [item.customer, item.ganjinehTradeId ?? '', item.id]
+      .some(value => String(value).toLowerCase().includes(searchText));
+  });
+  const selectedTrade = detail && detail.id === selectedId ? detail
+    : items.find(item => item.id === selectedId) ?? null;
+  const changes = selectedTrade?.changes ?? [];
+  const customersForForm = form && form.values.customer && !customers.some(item => item.code === form.values.customer)
+    ? [{code:form.values.customer, name:customerName(form.values.customer)}, ...customers]
+    : customers;
+  const countStatus = statuses => items.filter(item => statuses.includes(item.status)).length;
+
+  return <section className="trades-screen" aria-label="معاملات و ارزش‌گذاری">
+    <div className="page-head">
+      <div>
+        <div className="eyebrow">گردش کار روزانه</div>
+        <h1>معاملات و ارزش‌گذاری</h1>
+        <p className="lede">ثبت، تأیید کارمند دیگر، ارزش‌گذاری، ایجاد تعهد و ثبت ماک کیمیا</p>
+      </div>
+      <div className="actions-row">
+        <Button primary onClick={openCreate} disabled={busy || !canWrite}>ثبت معاملهٔ جدید</Button>
+      </div>
+    </div>
+    {error && <p className="error" role="alert">{error} <button type="button" onClick={()=>{setConflict(false);setError('');void load();}}>{conflict ? 'تازه‌سازی فهرست' : 'تلاش دوباره'}</button></p>}
+    {notice && <p className="note" role="status">{notice}</p>}
+    <div className="metrics">
+      <article><span>در انتظار تأیید</span><strong>{fa.format(countStatus(['pending_approval']))}</strong><small>تأییدکننده نباید ثبت‌کننده باشد</small></article>
+      <article><span>آمادهٔ ارزش‌گذاری</span><strong>{fa.format(countStatus(['approved']))}</strong><small>مظنه/واحد لازم است</small></article>
+      <article><span>آمادهٔ ایجاد تعهد</span><strong>{fa.format(countStatus(['valued']))}</strong><small>فقط معاملهٔ ارزش‌گذاری‌شده</small></article>
+      <article><span>ثبت ماک کیمیا</span><strong>{fa.format(countStatus(['posted']))}</strong><small>دو مرجع ناشفاف</small></article>
+    </div>
+    {form && <section className="panel trade-form">
+      <div className="panel-head"><div><h2>{form.mode === 'edit' ? 'ویرایش پیش‌نویس' : 'ثبت معاملهٔ جدید'}</h2><p>همهٔ مبالغ به ریال ذخیره می‌شوند؛ واحد انتخابی فقط برای ورود و نمایش است.</p></div>
+        <Button className="sm" onClick={()=>setForm(null)} disabled={busy}>بستن</Button></div>
+      <div className="padded">
+        <form aria-label={form.mode === 'edit' ? 'ویرایش پیش‌نویس' : 'ثبت معاملهٔ جدید'} noValidate onSubmit={submitForm} className="entryform">
+          <div className="form-grid">
+            <div className="field"><label>مشتری<select name="customer" value={form.values.customer} aria-invalid={!!form.errors.customer} onChange={e=>changeForm('customer', e.target.value)}>
+              <option value="">انتخاب مشتری…</option>
+              {customersForForm.map(customer=><option key={customer.code} value={customer.code}>{customer.code} · {customer.name ?? '—'}</option>)}
+            </select></label>{form.errors.customer && <span className="field-error" role="alert">{form.errors.customer}</span>}<span className="help">انتخاب از پرونده‌های موجود؛ ساخت مشتری جدید فقط از «مدیریت مشتریان».</span></div>
+            <div className="field"><label>جهت معامله<select name="direction" value={form.values.direction} aria-invalid={!!form.errors.direction} onChange={e=>changeForm('direction', e.target.value)}>
+              <option value="">انتخاب کنید…</option>
+              {Object.entries(tradeDirectionLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+            </select></label>{form.errors.direction && <span className="field-error" role="alert">{form.errors.direction}</span>}</div>
+            <div className="field"><label>نوع معامله<select name="kind" value={form.values.kind} aria-invalid={!!form.errors.kind} onChange={e=>changeForm('kind', e.target.value)}>
+              <option value="">انتخاب کنید…</option>
+              {Object.entries(tradeKindLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+            </select></label>{form.errors.kind && <span className="field-error" role="alert">{form.errors.kind}</span>}</div>
+            <div className="field"><label>مبلغ<input name="amount" inputMode="decimal" value={form.values.amount} aria-invalid={!!form.errors.amount} onChange={e=>changeForm('amount', e.target.value)} placeholder="مثلاً ۲۰۰۰۰۰۰۰۰۰"/></label>{form.errors.amount && <span className="field-error" role="alert">{form.errors.amount}</span>}<span className="help">ارقام فارسی/عربی پذیرفته و نرمال می‌شوند.</span></div>
+            <div className="field"><label>واحد مبلغ<select name="unit" value={form.values.unit} aria-invalid={!!form.errors.unit} onChange={e=>changeForm('unit', e.target.value)}>
+              <option value="irr">ریال</option><option value="toman">تومان</option>
+            </select></label>{form.errors.unit && <span className="field-error" role="alert">{form.errors.unit}</span>}</div>
+            <div className="field"><label>مظنه (اختیاری)<input name="moznea" inputMode="decimal" value={form.values.moznea} aria-invalid={!!form.errors.moznea} onChange={e=>changeForm('moznea', e.target.value)} placeholder="برای ارزش‌گذاری لازم است"/></label>{form.errors.moznea && <span className="field-error" role="alert">{form.errors.moznea}</span>}<span className="help">در صورت ثبت، ارزش‌گذاری پس از تأیید محاسبه می‌شود.</span></div>
+            <div className="field"><label>شناسهٔ معاملهٔ گنجینه (اختیاری)<input name="ganjinehTradeId" dir="ltr" value={form.values.ganjinehTradeId} aria-invalid={!!form.errors.ganjinehTradeId} onChange={e=>changeForm('ganjinehTradeId', e.target.value)} placeholder="مثلاً 000123456789"/></label>{form.errors.ganjinehTradeId && <span className="field-error" role="alert">{form.errors.ganjinehTradeId}</span>}<span className="help">شناسهٔ اصلی گنجینه؛ صفرهای ابتدایی حفظ می‌شود. بدون شناسه، اعلامیهٔ مشابه به بررسی انسانی می‌رود.</span></div>
+            <div className="field"><label>منشأ ثبت معامله<input name="source" value={form.values.source} aria-invalid={!!form.errors.source} onChange={e=>changeForm('source', e.target.value)} placeholder="اعلامیهٔ کتبی/شفاهی، مرجع و زمان"/></label>{form.errors.source && <span className="field-error" role="alert">{form.errors.source}</span>}<span className="help">متن آزاد؛ اعلامیهٔ صریح معامله لازم است.</span></div>
+          </div>
+          <p className="note">این ثبت فقط «پیش‌نویس» می‌سازد؛ تعهد، تخصیص یا ثبت کیمیا ایجاد نمی‌شود. تأیید باید توسط کارمند دیگری انجام شود.</p>
+          <div className="form-actions">
+            <Button primary type="submit" disabled={busy}>{form.mode === 'edit' ? 'ذخیرهٔ تغییرات' : 'ثبت پیش‌نویس'}</Button>
+            <Button onClick={()=>setForm(null)} disabled={busy}>انصراف</Button>
+          </div>
+        </form>
+      </div>
+    </section>}
+    <div className="workspace wide-detail">
+      <section className="panel" aria-label="دفتر معاملات">
+        <div className="panel-head"><div><h2>دفتر معاملات</h2><p>{fa.format(list?.total ?? 0)} معامله · {fa.format(countStatus(['pending_approval']))} در انتظار تأیید · {fa.format(countStatus(['draft','rejected']))} پیش‌نویس/ردشده</p></div>
+          <Button primary onClick={openCreate} disabled={busy || !canWrite}>ثبت معاملهٔ جدید</Button></div>
+        <div className="padded">
+          <div className="trade-filters">
+            <label>جستجو (کد مشتری، شناسهٔ گنجینه یا شمارهٔ معامله)<input name="tradeSearch" value={filtersDraft.search} onChange={e=>setFiltersDraft(old=>({...old, search:e.target.value}))} placeholder="مثلاً 10012 یا 000900445566"/></label>
+            <label>وضعیت<select name="tradeStatus" value={filtersDraft.status} onChange={e=>setFiltersDraft(old=>({...old, status:e.target.value}))}>
+              <option value="">همه</option>{Object.entries(tradeStatusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+            </select></label>
+            <label>جهت<select name="tradeDirection" value={filtersDraft.direction} onChange={e=>setFiltersDraft(old=>({...old, direction:e.target.value}))}>
+              <option value="">همه</option>{Object.entries(tradeDirectionLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+            </select></label>
+            <label>نوع<select name="tradeKind" value={filtersDraft.kind} onChange={e=>setFiltersDraft(old=>({...old, kind:e.target.value}))}>
+              <option value="">همه</option>{Object.entries(tradeKindLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+            </select></label>
+          </div>
+          <div className="form-actions">
+            <Button onClick={()=>setFilters({...filtersDraft})} disabled={busy}>اعمال فیلتر</Button>
+            <Button onClick={()=>{setFiltersDraft(tradeEmptyFilters);setFilters(tradeEmptyFilters);}} disabled={busy}>پاک‌کردن</Button>
+          </div>
+          {!list ? <div className="padded"><div className="skeleton" role="status" aria-busy="true" aria-label="در حال خواندن"><i className="tall"></i><i></i><i></i><i></i><i style={{width:'62%'}}></i></div><p className="empty">در حال خواندن معاملات…</p></div>
+            : items.length === 0 ? <div className="empty-state"><strong>هنوز معامله‌ای ثبت نشده است</strong><span>اعلامیهٔ معامله را ثبت کنید تا پس از تأیید کارمند دیگر ارزش‌گذاری و به تعهد تبدیل شود.</span>{canWrite && <Button primary onClick={openCreate} disabled={busy}>ثبت معاملهٔ جدید</Button>}</div>
+            : filtered.length === 0 ? <p className="empty">معامله‌ای با این فیلترها یافت نشد.</p>
+            : <div className="table"><table className="r-table"><thead><tr><th>معامله</th><th>مشتری</th><th>جهت / نوع</th><th>مبلغ</th><th>وزن طلا</th><th>وضعیت</th><th>ثبت‌کننده / تأییدکننده</th><th>عملیات</th></tr></thead><tbody>
+              {filtered.map(item=><tr key={item.id} className={selectedId === item.id ? 'is-selected' : undefined}>
+                <td data-l="معامله"><bdi className="bdi-box trade-id">{item.id}</bdi><small>{item.ganjinehTradeId ? <>گنجینه: <bdi className="bdi-box">{item.ganjinehTradeId}</bdi></> : 'بدون شناسهٔ گنجینه'}</small></td>
+                <td data-l="مشتری"><bdi>{item.customer}</bdi> · {customerName(item.customer)}</td>
+                <td data-l="جهت / نوع">{tradeDirectionLabels[item.direction] ?? item.direction}<small>{tradeKindLabels[item.kind] ?? item.kind}</small></td>
+                <td data-l="مبلغ"><bdi>{tradeTomanText(item.amountIrr)}</bdi><small>{tradeIrrText(item.amountIrr)}</small></td>
+                <td data-l="وزن طلا">{item.weightGramsX100 != null ? <><bdi>{tradeWeightText(item.weightGramsX100)}</bdi><small>{item.weightState ?? ''}</small></> : '—'}</td>
+                <td data-l="وضعیت"><span className={'tag ' + (tradeStatusClasses[item.status] ?? '')}>{tradeStatusLabels[item.status] ?? item.status}</span></td>
+                <td data-l="ثبت‌کننده / تأییدکننده"><bdi>{item.createdBy}</bdi>{item.approvedBy && <small>تأیید: <bdi>{item.approvedBy}</bdi></small>}</td>
+                <td data-l="عملیات"><button type="button" className="sm" aria-label={'مشاهدهٔ معاملهٔ ' + item.id} onClick={()=>selectTrade(item.id)}>مشاهده</button></td>
+              </tr>)}
+            </tbody></table></div>}
+          <p className="help">شناسه‌ها و کدها با ارقام لاتین و نمایش داده می‌شوند تا صفرهای ابتدایی حفظ شود؛ مبالغ به تومان با معادل ریالی نمایش داده می‌شوند. مبالغ ورودی می‌توانند ارقام فارسی/عربی داشته باشند و به ارقام لاتین نرمال می‌شوند.</p>
+        </div>
+      </section>
+      <section className="panel" aria-label="جزئیات معامله">
+        {!selectedTrade ? <div className="padded"><p className="empty">معامله‌ای برای نمایش انتخاب نشده است.</p></div>
+        : <>
+          <div className="panel-head"><div><h2>معاملهٔ <bdi>{selectedTrade.id}</bdi> · {customerName(selectedTrade.customer)}</h2>
+            <p><bdi>{selectedTrade.customer}</bdi> · {tradeDirectionLabels[selectedTrade.direction] ?? selectedTrade.direction} · {tradeKindLabels[selectedTrade.kind] ?? selectedTrade.kind} · ثبت {currentTime(selectedTrade.createdAt)}</p></div>
+            <span className={'tag ' + (tradeStatusClasses[selectedTrade.status] ?? '')}>{tradeStatusLabels[selectedTrade.status] ?? selectedTrade.status}</span></div>
+          <div className="padded">
+            {selectedTrade.status === 'rejected'
+              ? <p className="error" role="alert">دلیل رد: {selectedTrade.rejectReason || '—'}</p>
+              : <ol className="stepper" aria-label="مراحل معامله">
+                  {['پیش‌نویس','در انتظار تأیید','تأییدشده','ارزش‌گذاری‌شده','تعهد ایجادشده','ثبت ماک کیمیا'].map((label, index) => {
+                    const currentStep = ({draft:0,pending_approval:1,approved:2,valued:3,obligation_created:4,posting_pending:5,posted:6,unknown:5,failed:5})[selectedTrade.status] ?? 0;
+                    const cls = index < currentStep ? 'done' : index === currentStep ? 'now' : '';
+                    return <li key={label} className={cls}>{index + 1}. {label}</li>;
+                  })}
+                </ol>}
+            <dl className="kv">
+              <div><dt>مبلغ</dt><dd>{tradeTomanText(selectedTrade.amountIrr)}<small>{tradeIrrText(selectedTrade.amountIrr)}</small></dd></div>
+              <div><dt>مظنه</dt><dd>{selectedTrade.mozneaIrr ? tradeTomanText(selectedTrade.mozneaIrr) : 'ثبت نشده'}</dd></div>
+              <div><dt>وزن طلا (۲ رقم اعشار)</dt><dd>{selectedTrade.weightGramsX100 != null ? <><bdi>{tradeWeightText(selectedTrade.weightGramsX100)}</bdi><small>وضعیت: {selectedTrade.weightState ?? '—'}</small></> : '—'}</dd></div>
+              <div><dt>شناسهٔ گنجینه</dt><dd>{selectedTrade.ganjinehTradeId ? <bdi className="bdi-box">{selectedTrade.ganjinehTradeId}</bdi> : 'ندارد'}</dd></div>
+              <div><dt>منشأ ثبت</dt><dd>{selectedTrade.source}</dd></div>
+              <div><dt>ثبت‌کننده</dt><dd><bdi>{selectedTrade.createdBy}</bdi>{selectedTrade.createdByMe && <small>شما</small>}</dd></div>
+              <div><dt>تأییدکننده</dt><dd>{selectedTrade.approvedBy ? <><bdi>{selectedTrade.approvedBy}</bdi><small>{currentTime(selectedTrade.approvedAt)}</small></> : '—'}</dd></div>
+              <div><dt>نسخه</dt><dd>{fa.format(selectedTrade.version)}</dd></div>
+            </dl>
+            {tradeFinalStatuses.includes(selectedTrade.status) && <div className="note" role="note"><span className="note-icon">◈</span>این معامله تأیید شده و نهایی است؛ اصلاح یا لغو پس از تأیید مجاز نیست.<small>Q-05 مصوب ۲۰۲۶-۱۲-۲۴</small></div>}
+            <div className="form-actions">
+              {canWrite && selectedTrade.status === 'draft' && <>
+                <Button onClick={()=>openEdit(selectedTrade)} disabled={busy}>ویرایش پیش‌نویس</Button>
+                <Button primary disabled={busy} onClick={()=>runAction(()=>tradeRequest('trades/' + selectedTrade.id + '/submit', 'POST', {expectedVersion:selectedTrade.version}, 'ارسال برای تأیید'), 'معامله برای تأیید ارسال شد.', selectedTrade.id)}>ارسال برای تأیید</Button>
+                <Button className="danger" onClick={()=>openReject(selectedTrade)} disabled={busy}>رد پیش‌نویس</Button>
+              </>}
+              {canWrite && selectedTrade.status === 'pending_approval' && <>
+                {selectedTrade.createdByMe
+                  ? <Button primary disabled title="ثبت‌کننده نمی‌تواند معاملهٔ خود را تأیید کند">تأیید معامله</Button>
+                  : <Button primary disabled={busy} onClick={()=>runAction(()=>tradeRequest('trades/' + selectedTrade.id + '/approve', 'POST', {expectedVersion:selectedTrade.version}, 'تأیید معامله'), 'معامله تأیید شد.', selectedTrade.id)}>تأیید معامله</Button>}
+                <Button className="danger" onClick={()=>openReject(selectedTrade)} disabled={busy}>رد معامله</Button>
+              </>}
+              {canWrite && selectedTrade.status === 'approved' && <Button primary disabled={busy} onClick={()=>openValuation(selectedTrade)}>محاسبه و ثبت ارزش‌گذاری</Button>}
+              {canWrite && selectedTrade.status === 'valued' && <Button primary disabled={busy} onClick={()=>setConfirmAction('obligation')}>ایجاد تعهد</Button>}
+              {canWrite && selectedTrade.status === 'obligation_created' && <Button primary disabled={busy} onClick={()=>setConfirmAction('posting')}>ثبت در کیمیا (ماک)</Button>}
+              {canWrite && ['posting_pending','unknown','failed'].includes(selectedTrade.status) && <Button disabled={busy} onClick={()=>submitPosting(selectedTrade, 'بررسی دوبارهٔ نتیجه')}>بررسی دوبارهٔ نتیجه</Button>}
+            </div>
+            {canWrite && selectedTrade.status === 'pending_approval' && selectedTrade.createdByMe && <p className="help mb0">ثبت‌کننده نمی‌تواند معاملهٔ خود را تأیید کند؛ کارمند دیگری باید تأیید یا رد کند.</p>}
+            {selectedTrade.status === 'approved' && showValuation && <div className="subpanel" aria-label="ارزش‌گذاری مظنه‌ای">
+              <h4>محاسبه و ثبت ارزش‌گذاری</h4>
+              <div className="form-grid two-col">
+                <label>مظنه (ریال)<input name="valuationMoznea" inputMode="decimal" value={valuation.moznea} aria-invalid={!!valuation.error} onChange={e=>setValuation(old=>({...old, moznea:e.target.value, error:''}))}/></label>
+                <label>واحد<select name="valuationUnit" value={valuation.unit} onChange={e=>setValuation(old=>({...old, unit:e.target.value}))}><option value="irr">ریال</option><option value="toman">تومان</option></select></label>
+              </div>
+              {valuation.error && <p className="field-error" role="alert">{valuation.error}</p>}
+              <div className="preview-box">
+                <strong>پیش‌نمایش محاسبه (Q-21 تعریف ب — مصوب ۲۰۲۶-۱۲-۲۴)</strong>
+                <p className="small">۲۰٬۰۰۰٬۰۰۰٬۰۰۰ ریال ÷ ۱۰۰٬۰۰۰٬۰۰۰ ریال = ۲۰۰ × ضریب ۴٫۳۳۱۸۰۲ = ۸۶۶٫۳۶۰۴ → خرید مشتری (CompanySale): <b>۸۶۶٫۳۷ گرم</b> · فروش مشتری (CompanyPurchase): <b>۸۶۶٫۳۶ گرم</b></p>
+                <p className="help">مبلغ ÷ مظنه = نسبت × ۴٫۳۳۱۸۰۲ → وزن (گرد کردن به نفع مشتری — Q-21 مصوب: خرید مشتری به بالا، فروش مشتری به پایین)</p>
+                <p className="help">گرد کردن به نفع مشتری برای هر معامله (Q-21/OI-25 مصوب — تعریف ب): برای فروش شرکت / خرید مشتری (CompanySale) گرد کردن به بالا تا ۲ رقم اعشار؛ برای خرید شرکت / فروش مشتری (CompanyPurchase) گرد کردن به پایین تا ۲ رقم اعشار؛ مقدار دقیق دو رقمی بدون تغییر؛ مبلغ توافقی بدون تغییر؛ تمام دقت محاسبه تا گام نهایی حفظ می‌شود. نسخهٔ فرمول: moznea-v2.</p>
+              </div>
+              <div className="form-actions"><Button primary disabled={busy} onClick={()=>submitValuation(selectedTrade)}>ثبت ارزش‌گذاری</Button><Button disabled={busy} onClick={()=>setShowValuation(false)}>انصراف</Button></div>
+            </div>}
+            {selectedTrade.status === 'valued' && confirmAction === 'obligation' && <div className="subpanel" aria-label="تأیید ایجاد تعهد">
+              <h4>تأیید ایجاد تعهد</h4>
+              <dl className="kv four">
+                <div><dt>سمت تعهد</dt><dd>{tradeObligationSide(tradeDirectedSide(selectedTrade.direction))}</dd></div>
+                <div><dt>مبلغ</dt><dd>{tradeTomanText(selectedTrade.amountIrr)}<small>{tradeIrrText(selectedTrade.amountIrr)}</small></dd></div>
+                <div><dt>سررسید</dt><dd><bdi>{tradeDueText(tradeTehranDay(selectedTrade.approvedAt))}</bdi></dd></div>
+                <div><dt>وضعیت پس از تأیید</dt><dd>تعهد ایجادشده</dd></div>
+              </dl>
+              <p className="help">سررسید اولیه همان روز تأیید معامله در ساعت ۱۸:۰۰ تهران است (Q-23 مصوب ۲۰۲۶-۱۲-۲۵)؛ مرز ۱۸:۰۰، روزهای تعطیل صریح و قواعد پس از مهلت طبق C-03 بدون تغییر است.</p>
+              <div className="form-actions"><Button primary disabled={busy} onClick={()=>submitObligation(selectedTrade)}>تأیید ایجاد تعهد</Button><Button disabled={busy} onClick={()=>setConfirmAction(null)}>انصراف</Button></div>
+            </div>}
+            {selectedTrade.obligation && <div className="subpanel" aria-label="تعهد ایجادشده">
+              <h4>تعهد ایجادشده</h4>
+              <dl className="kv four">
+                <div><dt>شناسهٔ تعهد</dt><dd><bdi className="bdi-box">{selectedTrade.obligation.id}</bdi></dd></div>
+                <div><dt>سمت</dt><dd>{tradeObligationSide(selectedTrade.obligation.side)}</dd></div>
+                <div><dt>مبلغ اصلی</dt><dd>{tradeTomanText(selectedTrade.obligation.originalIrr)}</dd></div>
+                <div><dt>مانده</dt><dd>{tradeTomanText(selectedTrade.obligation.openIrr)}</dd></div>
+                <div><dt>سررسید</dt><dd><bdi>{tradeDueText(selectedTrade.obligation.due)}</bdi></dd></div>
+                <div><dt>وضعیت</dt><dd><span className="tag green">{selectedTrade.obligation.status === 'open' ? 'باز' : selectedTrade.obligation.status}</span></dd></div>
+              </dl>
+              <p className="help">سررسید اولیه همان روز تأیید معامله در ساعت ۱۸:۰۰ تهران است (Q-23 مصوب ۲۰۲۶-۱۲-۲۵)؛ مرز ۱۸:۰۰، روزهای تعطیل صریح و قواعد پس از مهلت طبق C-03 بدون تغییر است.</p>
+              <p className="help">یک معامله = یک تعهد؛ تعهد فقط از معاملهٔ ارزش‌گذاری‌شده ساخته می‌شود.</p>
+            </div>}
+            {selectedTrade.status === 'obligation_created' && confirmAction === 'posting' && <div className="subpanel" aria-label="تأیید ثبت در کیمیا (ماک)">
+              <h4>تأیید ثبت در کیمیا (ماک)</h4>
+              <dl className="kv four">
+                <div><dt>شناسهٔ تعهد</dt><dd><bdi className="bdi-box">{selectedTrade.obligation?.id ?? '—'}</bdi></dd></div>
+                <div><dt>سمت</dt><dd>{tradeObligationSide(selectedTrade.obligation?.side)}</dd></div>
+                <div><dt>مبلغ</dt><dd>{tradeTomanText(selectedTrade.obligation?.originalIrr)}</dd></div>
+                <div><dt>سررسید</dt><dd><bdi>{tradeDueText(selectedTrade.obligation?.due)}</bdi></dd></div>
+              </dl>
+              <p className="note">این نسخه فقط کیمیای ماک است؛ هیچ وجه واقعی جابه‌جا نمی‌شود و ثبت پس از نتیجهٔ نامعلوم با همان کلید پایدار و «جستجو پیش از تلاش دوباره» پیگیری می‌شود.</p>
+              <div className="form-actions"><Button primary disabled={busy} onClick={()=>submitPosting(selectedTrade, 'ثبت در کیمیا (ماک)')}>تأیید و ثبت در کیمیا (ماک)</Button><Button disabled={busy} onClick={()=>setConfirmAction(null)}>انصراف</Button></div>
+            </div>}
+            {selectedTrade.posting && <div className="subpanel" aria-label="ثبت ماک کیمیا">
+              <h4>ثبت در کیمیا (ماک)</h4>
+              <dl className="kv four">
+                <div><dt>وضعیت</dt><dd><span className={'tag ' + (tradeStatusClasses[selectedTrade.posting.status] ?? '')}>{tradeStatusLabels[selectedTrade.posting.status] ?? selectedTrade.posting.status}</span></dd></div>
+                <div><dt>مرجع ناشفاف A</dt><dd><bdi className="bdi-box">{selectedTrade.posting.refA ?? '—'}</bdi></dd></div>
+                <div><dt>مرجع ناشفاف B</dt><dd><bdi className="bdi-box">{selectedTrade.posting.refB ?? '—'}</bdi></dd></div>
+                <div><dt>زمان ثبت</dt><dd>{currentTime(selectedTrade.posting.at)}</dd></div>
+              </dl>
+              <p className="help">کلید پایدار عملیات: <bdi className="bdi-box">{selectedTrade.posting.operationKey}</bdi></p>
+              <p className="note">این نسخه فقط کیمیای ماک است؛ هیچ وجه واقعی جابه‌جا نمی‌شود و ثبت پس از نتیجهٔ نامعلوم با همان کلید پایدار و «جستجو پیش از تلاش دوباره» پیگیری می‌شود.</p>
+            </div>}
+            <details className="subpanel"><summary>سابقهٔ تغییرات (append-only)</summary>
+              {changes.length ? <ul className="timeline">{changes.map((change, index)=><li key={change.at + ':' + change.action + ':' + index} className={index === changes.length - 1 ? 'now' : 'ok'}>
+                <strong>{tradeActionLabels[change.action] ?? change.action}</strong>
+                <small>{currentTime(change.at)} · <bdi>{change.actor}</bdi></small>
+                <small>{change.before ? (tradeStatusLabels[change.before.status] ?? change.before.status) : '—'} → {tradeStatusLabels[change.after?.status] ?? change.after?.status}</small>
+                {change.reason && <small>دلیل: {change.reason}</small>}
+              </li>)}</ul> : <p className="empty">سابقه‌ای ثبت نشده است.</p>}
+            </details>
+          </div>
+        </>}
+      </section>
+    </div>
+    <section className="panel" aria-label="موارد مشابه نیازمند بررسی انسانی">
+      <div className="panel-head"><div><h2>موارد مشابه نیازمند بررسی انسانی</h2><p>اعلامیهٔ مشابه بدون شناسهٔ گنجینه هرگز معاملهٔ دوم یا تعهد نمی‌سازد.</p></div></div>
+      <div className="padded">
+        {!list ? <p className="empty" role="status">در حال خواندن…</p>
+          : (list.reviews ?? []).length === 0 ? <p className="empty">مورد مشابهی برای بررسی انسانی ثبت نشده است.</p>
+          : <div className="table"><table className="r-table"><thead><tr><th>مورد</th><th>مشتری</th><th>جهت / نوع</th><th>مبلغ</th><th>دلیل</th><th>معاملهٔ مشابه</th><th>وضعیت</th></tr></thead><tbody>
+            {(list.reviews ?? []).map(review=><tr key={review.id}>
+              <td data-l="مورد"><bdi className="bdi-box trade-id">{review.id}</bdi><small>{currentTime(review.createdAt)}</small></td>
+              <td data-l="مشتری"><bdi>{review.customer}</bdi> · {customerName(review.customer)}</td>
+              <td data-l="جهت / نوع">{tradeDirectionLabels[review.direction] ?? review.direction} · {tradeKindLabels[review.kind] ?? review.kind}</td>
+              <td data-l="مبلغ">{tradeTomanText(review.amountIrr)}</td>
+              <td data-l="دلیل">{review.reason === 'similar_without_identifier' ? 'اعلامیهٔ مشابه بدون شناسهٔ گنجینه' : review.reason}</td>
+              <td data-l="معاملهٔ مشابه"><bdi className="bdi-box">{review.similarTradeId ?? '—'}</bdi></td>
+              <td data-l="وضعیت"><span className="tag amber">{review.status === 'review' ? 'در انتظار بررسی انسانی' : review.status}</span></td>
+            </tr>)}
+          </tbody></table></div>}
+      </div>
+    </section>
+    {rejecting && <div className="cm-approval-backdrop"><section className="panel cm-approval" role="dialog" aria-modal="true" aria-label="رد معامله">
+      <h3>رد معامله</h3>
+      <p>معاملهٔ <bdi>{rejecting.id}</bdi></p>
+      <label>دلیل رد<textarea name="rejectReason" rows="3" value={rejecting.reason} onChange={e=>setRejecting({...rejecting, reason:e.target.value, error:''})}/></label>
+      {rejecting.error && <p className="error" role="alert">{rejecting.error}</p>}
+      <div className="cm-actions"><button type="button" className="danger" disabled={busy} onClick={submitReject}>ثبت رد</button><button type="button" disabled={busy} onClick={()=>setRejecting(null)}>انصراف</button></div>
+    </section></div>}
+    {approval && <div className="cm-approval-backdrop"><section className="panel cm-approval" role="dialog" aria-modal="true" aria-label="تأیید مستقل عملیات">
+      <h3>تأیید مستقل عملیات</h3>
+      <p><strong>{approval.action}</strong> · {approval.subject}</p>
+      <p>اعتبار تا {currentTime(approval.expires)}</p>
+      <p>فقط اگر این عملیات را خودتان آغاز کرده‌اید، فرمان زیر را در گفت‌وگوی خصوصی ربات با همان حساب بفرستید. آن را در گروه یا برای فرد دیگری نفرستید.</p>
+      <code dir="ltr">{approval.command}</code>
+      <button type="button" onClick={()=>copyApproval(approval.command)}>کپی فرمان تأیید</button>
+      {approval.hint && <p role="alert" className="error">{approval.hint}</p>}
+      <div className="cm-actions">
+        <button type="button" className="primary" onClick={()=>{const cb=approvalWait.current;approvalWait.current=null;setApproval(null);cb?.(true);}}>تأیید کردم؛ ادامه عملیات</button>
+        <button type="button" onClick={()=>{const cb=approvalWait.current;approvalWait.current=null;setApproval(null);cb?.(false);}}>انصراف</button>
+      </div>
+    </section></div>}
+  </section>;
+}
+
 function App() {
   const [data,setData] = useState(null);
   const [token,setToken] = useState('');
@@ -686,7 +1302,7 @@ function App() {
     tomanToIrr(item.allocationToman ?? item.amount)), 0n);
   const customerCodes = data.customerCodes ?? ["12","21"];
   const paid = state.orders.reduce((sum,item) => sum + tomanToIrr(item.paidToman ?? item.paid), 0n);
-  const actions = {dashboard:'داشبورد تسویه',inbox:'صف پیام‌ها',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',customers:'مدیریت مشتریان',activity:'سابقه ارسال و دریافت'};
+  const actions = {dashboard:'داشبورد تسویه',inbox:'صف پیام‌ها',trades:'معاملات و ارزش‌گذاری',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',customers:'مدیریت مشتریان',activity:'سابقه ارسال و دریافت'};
   if (data.role==='accountant') {delete actions.reviews;delete actions.requests;delete actions.settlement;}
   if (data.role && data.role!=='owner') {delete actions.groups;delete actions.customers;delete actions.activity;}
   const openRow = id => {setTab('inbox');setSelected(id);setError('');setNotice('');};
@@ -746,6 +1362,7 @@ function App() {
         </React.Fragment>)}
       </div></div>
     <main>
+      {tab==='trades' ? <Trades headers={headers} role={data.role}/> : <>
       <section className="hero"><div><h1>مرکز عملیات GoldSettle</h1><p>پیام تلگرام، دستور پرداخت و دو سند ماک در یک پرونده</p></div>{canOwn && <Button primary onClick={offline} disabled={busy}>بارگذاری نمونه آفلاین</Button>}</section>
       <div className="metrics">
         <article><span>گروه‌های متصل</span><strong>{fa.format(state.groups.length)} · {fa.format(customerCodes.length)} مشتری</strong></article>
@@ -867,6 +1484,7 @@ function App() {
           <Button type="submit" disabled={busy}>ارسال پرسش به همان گروه</Button></form>}
           {['increase','cancel'].includes(row.intent) && <p className="note">افزایش مبلغ و لغو در صف بررسی می‌مانند و مانده را خودکار تغییر نمی‌دهند.</p>}
         </div></section>}
+      </>}
     </main></div>
   </div>;
 }

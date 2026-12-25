@@ -59,6 +59,10 @@ async function goto(page, tab) {
       await goto(page, 'سابقه ارسال و دریافت');
       await page.getByText('رویدادی ثبت نشده است.', { exact: true }).waitFor();
 
+      // D01U S-02 trades empty state + review list (fixture default: no trades).
+      await goto(page, 'معاملات و ارزش‌گذاری');
+      await page.getByText('هنوز معامله‌ای ثبت نشده است', { exact: true }).waitFor();
+      await page.getByText('مورد مشابهی برای بررسی انسانی ثبت نشده است.', { exact: true }).waitFor();
       // Orders table with long bdi values stays inside the page.
       await goto(page, 'دستورهای پرداخت');
       await page.getByText(longToken, { exact: true }).first().waitFor();
