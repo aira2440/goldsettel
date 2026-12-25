@@ -113,6 +113,6 @@ Disposable PostgreSQL: Docker `gs-uxc4-pg` (`postgres:16-alpine`, loopback `127.
 
 ## Commit / push
 
-- Implementation commit: recorded in the follow-up SHA-record commit (tracker `commitSha` + this section updated there).
-- SHA record commit: the follow-up commit that records the implementation SHA in this handoff and in the tracker.
-- Push: `origin/main`; remote SHA verified; `handoffs/UXC4.md` visible on `origin/main` (verified after push).
+- Implementation commit: `f4030d39f9e8aad66c04fe57e5d6ea4f2e47d9fc` — `UXC4: align typography, page container, base elements and reduced motion (G-08/G-09/G-10)`.
+- SHA record commit: the follow-up commit that records this SHA in this handoff and in the tracker.
+- Push: `origin/main`; remote SHA verified at `f4030d39f9e8aad66c04fe57e5d6ea4f2e47d9fc` after the implementation push; `handoffs/UXC4.md` and `tests/e2e-real/33-visual-tokens.cjs` visible on `origin/main`.
