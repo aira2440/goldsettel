@@ -1217,7 +1217,8 @@
         "posting": "Stable operation key trade:{tradeId:N}:post:{postingKeyVersion}, where postingKeyVersion is captured at first post initiation from the obligation_created trade version and stored/reused on every lookup/retry (never recomputed from later trade version). Lookup-before-submit and lookup-before-retry via IKimiaPosting; opaque pair/refs; receivable = customer -> company, payable = company -> customer using synthetic mock company label; Partial retains RefA and status unknown; posted only after key+both refs readback; Conflict/unverifiable -> failed; mock only, no real financial rows/outbox/Kimia traffic.",
         "schema": "CurrentSchemaVersion 16 -> 17; append trailing optional List<Obligation>? Obligations = null and List<TradePosting>? TradePostings = null to SecurityProjection after TradeReviews; thread through RuntimeStore/TransactionalStore/LegacyStage.Import/PilotState Restore/Save; old v16 state loads empty lists.",
         "files": "server/Trades.cs, server/Program.cs, server/Authorization.cs (SecurityProjection) + RuntimeStore/TransactionalStore/LegacyStage/PilotState plumbing, server/Kimia.cs|FakeKimia.cs only for opaque mock extension if needed, tests/GoldSettle.Tests/TradeTests.cs or TradeObligationTests.cs, handoffs/D01C.md. Do not modify SettlementDay/Allocations/InstructionDispatch/ManagerDashboard cutoff, holiday or after-cutoff behavior.",
-        "stopConditions": "Stop and report if an unstated approval-at/after-cutoff, explicit-closed-day, or downstream edge case needs a new policy; do not invent it. Do not implement Q-25 carry-over, real Kimia/P01, or post-approval trade edit/cancel (Q-05)."
+        "stopConditions": "Stop and report if an unstated approval-at/after-cutoff, explicit-closed-day, or downstream edge case needs a new policy; do not invent it. Do not implement Q-25 carry-over, real Kimia/P01, or post-approval trade edit/cancel (Q-05).",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
         "E2E-D01C-1 full valued trade -> obligation_created -> posting_pending -> posted with stable key, opaque refs, single obligation and audit.",
@@ -3285,7 +3286,8 @@
       "implementation": {
         "files": "tests/e2e-real/10-cross-trade-credit-settlement.cjs, report fixture, handoffs/E02.md",
         "scenario": "Register trade (operator UI) -> second staff approves via real private approval -> valuation (Q-21 Definition B) -> obligation (Q-23 due same day 18:00 Tehran) + mock posting -> credit dossier Kimia-authoritative balance/ceiling/consumption (Q-03; unknown never 0/unlimited) -> receipt closest-amount match (Q-22) and posting -> balance reduces; assert draft zero obligations, self-approval rejected, one Kimia pair, shared credit ceiling enforced and not bypassed, Persian dates/RTL/no console errors.",
-        "stopConditions": "missing prerequisite UI approval/feature; defect found -> record, do not patch product here; no real Kimia/real payment."
+        "stopConditions": "missing prerequisite UI approval/feature; defect found -> record, do not patch product here; no real Kimia/real payment.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
         "XE2E-01 full journey via tests/e2e-real/10-cross-trade-credit-settlement.cjs real browser->API->PG"
@@ -3339,7 +3341,8 @@
       "implementation": {
         "files": "tests/e2e-real/11-cross-over-ceiling-repayment.cjs, handoffs/E03.md",
         "scenario": "Seed/consume above ceiling; real UI/API posts repayment/receipt; assert debt-reducing succeeds and consumption reduces; assert new debt-increasing blocked/review per B-02 and Kimia-authoritative balance (Q-03); no false block of repayment.",
-        "stopConditions": "classification missing -> blocked; defect found -> record, do not patch product here."
+        "stopConditions": "classification missing -> blocked; defect found -> record, do not patch product here.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
         "XE2E-02 via tests/e2e-real/11-cross-over-ceiling-repayment.cjs real browser->API->PG"
@@ -3396,7 +3399,8 @@
       "implementation": {
         "files": "tests/e2e-real/12-cross-allocation-carry.cjs (replace old reallocation script; no reallocation scenario), handoff",
         "scenario": "A/B coverage via Manager criteria order preview/edit/confirm (max coverage/min payments, oldest-request tie-break) -> partial same-debtor carry-over -> next-day run executes separately while original due/overdue/history unchanged -> rerun uses free balances only (no new frequency limit); assert original overdue preserved, next-day execution separately tracked, no reallocation-to-another-debtor step, no auto-release, no duplicate orders, capacity safeguards respected.",
-        "stopConditions": "prerequisite blocked; request to test reallocation to another debtor -> stop (Q-08 retired); defect found -> record, do not patch product here."
+        "stopConditions": "prerequisite blocked; request to test reallocation to another debtor -> stop (Q-08 retired); defect found -> record, do not patch product here.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
         "XE2E-03 allocation->same-debtor carry-over via tests/e2e-real/12-cross-allocation-carry.cjs; no reallocation scenario or assertions"
@@ -3457,7 +3461,8 @@
       "implementation": {
         "files": "tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs, handoff",
         "scenario": "3-obligation closest-amount shares (300/500/200 + 600) -> valid Group slip posting (one pair) -> Operator on-time non-collection report queues existing correction once with no second financial effect (plus late-report branch shows late flag/reconciliation review, no auto-correction) -> overpayment creates Accountant-approved creditor balance with no auto-net/refund/ceiling change -> recipient message/preview exactly six approved fields, original receipt unchanged/never sent; assert shares sum gross, no forbidden personal/internal fields, no cumulative/remaining (C-01), no real Kimia/real bank.",
-        "stopConditions": "prerequisite blocked; defect found -> record, do not patch product here."
+        "stopConditions": "prerequisite blocked; defect found -> record, do not patch product here.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
         "XE2E-04 via tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs real browser->API->PG"
@@ -3512,7 +3517,8 @@
       "implementation": {
         "files": "tests/e2e-real/14-cross-queue-release.cjs, handoff",
         "scenario": "Manager configures queue inactivity warning duration -> idle claimed case triggers warning/escalation audit; existing role permissions and independent approval flows remain intact (no value-based monetary ceilings or second approvals added); S26 release stop/resume/rollback still works through real UI/API; assert no production/real Kimia.",
-        "stopConditions": "prerequisite/dependency defect or request for value-based authority gate (retired — do not implement); defect found -> record, do not patch product here."
+        "stopConditions": "prerequisite/dependency defect or request for value-based authority gate (retired — do not implement); defect found -> record, do not patch product here.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
         "XE2E-05 via tests/e2e-real/14-cross-queue-release.cjs; no above-ceiling second-approval scenario"
@@ -3996,6 +4002,13 @@
       "ref": "Rev 3.9 completeness audit — structured implementation/e2eScenarios added to D01U, D01D, D10 tracker entries",
       "quote": "No new policy; planning-only completeness for Sonnet execution.",
       "summary": "Backfilled structured implementation and e2eScenarios fields for D01U (S-02 trade UI), D01D (Q-05 immutability API) and D10 (blocked-external Ganjineh) so every active tracker entry carries exact source/design refs, scope, contracts, stop conditions and real E2E scenarios; task-breakdown cards already contained the detail. Statuses, dependencies and counts unchanged (done 22, ready 3: D01C/D07A/D09B, blocked-owner 0, blocked-prereq 28, blocked-external 1, deferred 14). No application or test code changed.",
+      "scope": "planning-docs-only; no implementation"
+    },
+    {
+      "date": "2026-12-25",
+      "ref": "Rev 3.9 Sonnet-compatibility audit — command fields added to D01C and E02–E06 tracker implementations",
+      "quote": "Planning-only completeness check for Sonnet execution.",
+      "summary": "Completed the structured implementation.commands field on D01C and E02–E06 tracker entries (cards already carried commands/acceptance in task-breakdown). No status, dependency, decision, or scope change. Every active task now has ownerGate, structured implementation (files/contracts or scenario/commands/stopConditions) and E2E scenarios; no application or test code changed.",
       "scope": "planning-docs-only; no implementation"
     }
   ],
