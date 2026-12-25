@@ -1164,7 +1164,7 @@
         "D01A",
         "D01B"
       ],
-      "ownerGate": "Q-23/AMB-05 APPROVED 2026-12-25 — initial obligation due same Tehran day as trade approval at 18:00 Asia/Tehran (OWNER-DECISIONS.md §I; decision-list §2/§5): \"Owner decision Q-23 / AMB-05: The initial obligation is due on the same day as trade approval, at 18:00 Asia/Tehran. Preserve the existing approved cutoff, holiday, and after-cutoff rules. Do not invent any missing edge-case policy.\" Binding rule: Obligation.Due = TehranClock.Day(Trade.ApprovedAt) (Asia/Tehran calendar date of stored approval time, never UTC date, creation date, or browser time); due instant = TehranClock.At(Due, TehranClock.Cutoff) = 18:00 Asia/Tehran. No due-date input, override, creation-date fallback, next-day rollover, grace period, or new holiday calculator. Preserve C-03 fixed 18:00 Tehran cutoff, explicit close-days/operator-review holiday handling, and existing after-cutoff/boundary/late/post-close/allocation/dispatch rules untouched. If an unstated edge case requires a new rule, stop and report instead of inventing policy. Q-21 Definition B approved 2026-12-24 and implemented by D01B (done 2026-12-25). Depends D01A + D01B both done. Q-25 carry-over/effective due remains open and is not implemented.",
+      "ownerGate": "Q-23/AMB-05 APPROVED 2026-12-25 — initial obligation due same Tehran day as trade approval at 18:00 Asia/Tehran (OWNER-DECISIONS.md §I; decision-list §2/§5): \"Owner decision Q-23 / AMB-05: The initial obligation is due on the same day as trade approval, at 18:00 Asia/Tehran. Preserve the existing approved cutoff, holiday, and after-cutoff rules. Do not invent any missing edge-case policy.\" Binding rule: Obligation.Due = TehranClock.Day(Trade.ApprovedAt) (Asia/Tehran calendar date of stored approval time, never UTC date, creation date, or browser time); due instant = TehranClock.At(Due, TehranClock.Cutoff) = 18:00 Asia/Tehran. No due-date input, override, creation-date fallback, next-day rollover, grace period, or new holiday calculator. Preserve C-03 fixed 18:00 Tehran cutoff, explicit close-days/operator-review holiday handling, and existing after-cutoff/boundary/late/post-close/allocation/dispatch rules untouched. If an unstated edge case requires a new rule, stop and report instead of inventing policy. Q-21 Definition B approved 2026-12-24 and implemented by D01B (done 2026-12-25). Depends D01A + D01B both done. Q-25 carry-over/effective due is approved 2026-12-25 and is implemented by D03A1/D03A2/D03U, not D01C.",
       "status": "ready",
       "handoff": "handoffs/D01C.md",
       "commitSha": null,
@@ -1367,12 +1367,12 @@
     },
     {
       "id": "D05A1",
-      "title": "Multi-obligation receipt share model/matching",
+      "title": "Multi-obligation share model and Q-22 closest-amount matching",
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "Q-22/AMB-04 PENDING: obligation selection/order when receipt amount is less than the customer's total obligations (documented 2026-12-24: one receipt belongs to one direct customer and may cover multiple obligations with separate shares; ambiguous assignment to multiple similar instructions stops for human review; order/selection rule still open). Depends D01C.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-22 APPROVED 2026-12-25 (§J): \"Allocate a receipt to the customer's closest outstanding obligation by amount. Recalculate using the remaining receipt amount at each step. Apply only up to the obligation's outstanding balance. On equal amount distance, prioritize the older obligation. Example: debts 300/500/200 million and receipt 600 million → settle 500 million first, then allocate 100 million to the 200 million debt. Preserve same-customer scope, duplicate prevention and human review of genuinely ambiguous receipt identity.\" AMB-04 documented rule preserved. No open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D05A1.md",
       "commitSha": null,
       "gates": {
@@ -1408,7 +1408,40 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/PaymentMatching.cs (PaymentClaim, Reportable => pending_credited|successful && PAYA/SATNA, duplicate/ambiguous matching, ClaimMatch)",
+          "server/Authorization.cs/stores trailing optional list",
+          "server/Program.cs view DTO"
+        ],
+        "files": "server/PaymentMatching.cs, server/Authorization.cs + stores schema bump (PaymentShares), server/Program.cs, tests/MultiObligationTests.cs, handoffs/D05A1.md",
+        "contracts": [
+          "record ObligationShare(Guid Id, Guid PaymentClaimId, Guid ObligationId, long AmountIrr, string Status)",
+          "PaymentClaim may link multiple obligations of one direct customer; existing single-obligation path stays compatible",
+          "shares sum claim gross for one direct customer; cross-customer rejected/held; over-total remainder -> existing split/surplus path; ambiguous receipt identity -> human review"
+        ],
+        "algorithm": "R = remaining receipt; O = same-customer outstanding obligations OpenIrr>0 not yet settled by this receipt. While R>0 and O non-empty: choose o minimizing |o.OpenIrr - R|; tie -> older obligation (earlier creation timestamp, then obligation ID ascending); a = min(R, o.OpenIrr); append share (o,a); R -= a; o.OpenIrr -= a; remove o if zero. Stop when R==0; if O empty and R>0 -> over-total split/surplus path. No other order, no creditworthiness score.",
+        "states": "claim created pending with shares; obligation balances change only on posting (D05A2); duplicate upload returns existing claim/idempotent; amount capped by outstanding at posting recheck (D05A2).",
+        "boundaries": [
+          "300/500/200 + 600 -> 500 then 100 on 200 debt",
+          "300/500/200 + 1,000 -> 500, 300, 200 (sum 1,000)",
+          "300/500/200 + 100 -> distance tie |300-100|=|200-100|=200 -> older obligation (creation time/ID)",
+          "100/100 + 100 -> older",
+          "500 + 600 -> 500 share + 100 surplus path (no auto-net)"
+        ],
+        "stopConditions": "dependency not done; Q-22 tie/edge not deterministically specified -> stop/report; never remove human review for ambiguous identity; never auto-net over-total; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D05A1-1 300M/500M/200M obligations vs 600M receipt -> 500M share then 100M share on 200M obligation (exact order/amounts)",
+        "E2E-D05A1-2 1,000M receipt -> 3 shares sum gross",
+        "E2E-D05A1-3 equal-distance tie selects older obligation",
+        "E2E-D05A1-4 cross-customer rejected/held",
+        "E2E-D05A1-5 existing single-obligation matching unchanged",
+        "E2E-D05A1-6 duplicate/retry no double consume",
+        "E2E-D05A1-7 genuinely ambiguous receipt identity -> human review, no auto-match"
+      ]
     },
     {
       "id": "D05A2",
@@ -1416,7 +1449,7 @@
       "dependsOn": [
         "D05A1"
       ],
-      "ownerGate": "plan approval; Q-22/AMB-04 via D05A1 (selection/order when receipt < total)",
+      "ownerGate": "Q-22 APPROVED 2026-12-25 (§J); no open owner gate.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D05A2.md",
       "commitSha": null,
@@ -1453,7 +1486,25 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "server/PaymentPosting.cs, server/PaymentSplits.cs (preserve), tests, handoffs/D05A2.md",
+        "rules": "Post one Kimia pair per receipt; apply D05A1 shares exactly once; recheck each obligation outstanding/open and capacity at posting time and fail closed if stale/changed (never over-apply); over-total remainder uses existing split/surplus path; duplicate upload no double consumption; partial receipt applies actual accepted amount; preserve single-order regression; idempotent operation key; audit; existing permissions/approval unchanged.",
+        "boundaries": [
+          "shares 500/100 with 200 obligation reduced to 50 before posting -> fail closed, never apply 100 over 50",
+          "duplicate same claim -> one pair and one share application",
+          "over-total 600 on 500 debt -> 500 share + 100 split/surplus record"
+        ],
+        "stopConditions": "dependency not done; ambiguous share posting order; no partial fix; never apply a second financial effect; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D05A2-1 3-share posting one pair balances once",
+        "E2E-D05A2-2 over-total split",
+        "E2E-D05A2-3 recheck/timing/stop fail-closed",
+        "E2E-D05A2-4 duplicate",
+        "E2E-D05A2-5 S17/S17A/S18 regressions"
+      ]
     },
     {
       "id": "D05U",
@@ -1462,7 +1513,7 @@
         "D05A2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-05 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-22/AMB-04 via D05A2/D05A1 (blocked-owner); depends D05A2 (blocked-prereq).",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-05) + Q-22 APPROVED 2026-12-25 (§J); no open owner gate.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D05U.md",
       "commitSha": null,
@@ -1500,16 +1551,28 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §7 (S-05); design pack prototype.html?screen=shares; boards.html?screen=shares; plan §6"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §7 (S-05) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §6; design pack screen shares",
+      "implementation": {
+        "files": "review/posting screen components (web/src/ReviewQueue/PaymentMatch components in main.jsx), tests/e2e-real/04-multi-obligation.cjs, existing UI tests, handoffs/D05U.md",
+        "uiSpec": "Shares table with obligation IDs/amounts/total, deterministic closest-amount allocation order and remaining amount; total = gross; over-total remainder shown separately as split/surplus path, not as obligation share; existing controls preserved; RTL/dark/mobile.",
+        "stopConditions": "dependency not done; design/API contract conflict -> stop/report; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/04-multi-obligation.cjs"
+      },
+      "e2eScenarios": [
+        "E2E-D05U-1 300/500/200 + 600 renders shares 500 then 100 on 200 with total = gross from real API/PG",
+        "E2E-D05U-2 existing payment-review controls/labels preserved",
+        "E2E-D05U-3 unauthorized controls hidden/server 403",
+        "E2E-D05U-4 dark/mobile/no overflow/no console errors"
+      ]
     },
     {
       "id": "D08A1",
-      "title": "Credit ceiling config + consumption ledger API",
+      "title": "Credit ceiling config + Kimia-authoritative balance API",
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "Q-03 remainder / OI-14: reconciliation owner + exact as-of rule when systems disagree (Kimia is authoritative source of customer balances, approved 2026-12-24; OWNER-DECISIONS.md section E)",
-      "status": "blocked-owner",
+      "ownerGate": "Q-03 APPROVED 2026-12-25 (OWNER-DECISIONS.md §J; decision-list rev 3.9 §2/§5): \"Q-03: Kimia is the authoritative balance source. Reconciliation is the Accountant's responsibility, or an authorized Manager if no Accountant is available. Use the latest verified Kimia balance at the time of the operation. Unknown balances must never be treated as zero or unlimited.\" EDGE-Q03-1 flagged. No open owner gate; EDGE-Q03-1 (meaning of \"no Accountant available\") flagged in decision-list §4.1: Accountant always allowed; Manager only when no active Accountant is available; stop/report if staff availability cannot be determined; never widen Manager bypass.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D08A1.md",
       "commitSha": null,
       "gates": {
@@ -1545,7 +1608,44 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/Kimia.cs (KimiaSnapshot, IKimiaBalances)",
+          "server/ManagerPolicies.cs (ReadBalance returns (KimiaSnapshot? Snapshot, string State) states unavailable|missing|invalid|fresh|stale; SnapshotFresh uses SnapshotMaxAgeSeconds)",
+          "server/Authorization.cs (StaffRole Owner/Operator/Accountant/Manager/Support; trailing optional SecurityProjection; current schema v16 -> D01C 17)",
+          "server/Allocations.cs (PayerCapacity reads snapshot.CashIrr)"
+        ],
+        "files": "new server/Credit.cs; server/ManagerPolicies.cs (reuse ReadBalance); server/Authorization.cs + RuntimeStore/TransactionalStore/LegacyStage.Import/PilotState trailing optional lists; server/Program.cs; tests/GoldSettle.Tests/CreditTests.cs; handoffs/D08A1.md",
+        "contracts": [
+          "record CreditCeiling(string Customer, long CeilingIrr, long Version, long ApprovedBy, DateTimeOffset ApprovedAt, string? Reason = null)",
+          "record CreditReconciliation(Guid Id, string Customer, long? KimiaBalanceIrr, string State /* fresh|stale|unavailable|missing|invalid */, DateTimeOffset? AsOf, string Note, StaffRole ActorRole, long Actor, DateTimeOffset At, long Version)",
+          "record CreditView(string Customer, long? CeilingIrr, long? KimiaBalanceIrr, string Source /* Kimia */, DateTimeOffset? AsOf, string BalanceState, string? UnknownReason, CreditCeiling[] History, CreditReconciliation[] Reconciliations)",
+          "GET /api/customers/{id:guid}/credit (TradeReader roles Owner/Manager/Operator/Accountant)",
+          "POST /api/customers/{id:guid}/credit-ceiling/preview and /confirm (CreditCeilingInput{AmountIrr, ExpectedVersion, Reason}; Owner/Manager + existing panel approval/independence; stale 409)",
+          "POST /api/customers/{id:guid}/credit/reconcile (CreditReconcileInput{Note, ExpectedVersion}): Accountant always; Manager only when no active Accountant available (EDGE-Q03-1); Support/Operator 403; records observation/audit only"
+        ],
+        "rules": "Kimia is authoritative; read via ReadBalance at operation time; never internal ledger as authoritative; never sum conflicting snapshots. Fresh -> CashIrr with Source=Kimia + AsOf. unavailable/missing/invalid -> KimiaBalanceIrr null and state explicit; never 0 or unlimited. stale -> existing ReadBalance freshness contract; never present stale as fresh; stop/report if a new stale policy is needed. Reconciliation records observation only; latest verified Kimia balance remains authoritative at operation. Reservations/introductions never reduce balance; no score; MinimumCreditIrr untouched; no enforcement here. Schema trailing optional lists; old state loads empty; restart verified.",
+        "boundaries": [
+          "fresh 120M -> KimiaBalanceIrr=120000000",
+          "Kimia unavailable -> null + BalanceState=unavailable (not 0, not unlimited)",
+          "stale snapshot -> stale per existing freshness contract",
+          "Manager reconcile with active Accountant -> 403/409 per EDGE-Q03-1; stop/report if availability undeterminable",
+          "Operator reconcile -> 403"
+        ],
+        "steps": "add records/projection/schema; implement Kimia-backed CreditView; ceiling preview/confirm; reconcile with audit/version/role checks; routes; tests; handoff.",
+        "stopConditions": "dependency not done; EDGE-Q03-1 blocks role decision (staff availability undeterminable) -> stop/report; required stale-balance rule not in existing code -> stop/report; never treat unknown as 0/unlimited; never replace Kimia with internal ledger; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D08A1-1 set ceiling via approved flow and read back",
+        "E2E-D08A1-2 fresh Kimia snapshot returned as authoritative balance with Source=Kimia and AsOf",
+        "E2E-D08A1-3 Kimia unavailable/missing/invalid returns null balance, never 0/unlimited",
+        "E2E-D08A1-4 Accountant reconciliation records observation/audit; Manager allowed only when no active Accountant (EDGE-Q03-1); Operator/Support 403",
+        "E2E-D08A1-5 stale snapshot follows existing freshness contract, never presented as fresh",
+        "E2E-D08A1-6 history/audit and restart migration",
+        "E2E-D08A1-7 disagreement Kimia vs local uses Kimia as authoritative and does not sum/replace with internal data"
+      ]
     },
     {
       "id": "D08A2",
@@ -1553,7 +1653,7 @@
       "dependsOn": [
         "D08A1"
       ],
-      "ownerGate": "classification approved B-02 (2026-12-23); blocked only on D08A1",
+      "ownerGate": "Q-03 APPROVED 2026-12-25 (§J) for authoritative balance source; B-02 classification approved 2026-12-23. No open owner gate.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D08A2.md",
       "commitSha": null,
@@ -1590,7 +1690,30 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "server/Credit.cs, server/Allocations.cs, server/Trades.cs/obligation and debt-increasing posting paths, server/Netting.cs/PaymentPosting.cs only for classification hooks, tests CreditTests.cs, handoffs/D08A2.md",
+        "contracts": [
+          "enum CreditTransactionKind { DebtIncreasing, DebtReducing, Neutral }",
+          "CreditAssessment Assess(CreditView, CreditTransactionKind, long AmountIrr) with Allowed/Blocked/Review/Unknown",
+          "operation-to-kind table in code must cite owner clarification B-02"
+        ],
+        "rules": "Debt-increasing checks consumed + amount <= ceiling against latest verified Kimia balance at operation (Q-03); unknown balance never 0/unlimited and never auto-approves an increase (block/review). Debt-reducing (receipt/payment/repayment, collection/correction confirmation, netting, debt-reducing corrections) always allowed regardless of ceiling and reduces consumption only once. Reservations/account introductions neutral. Payment must never reduce balance twice on confirmation. Never block repayment for over-ceiling customer. No debt-increasing operation may bypass approved shared credit-ceiling controls. MinimumCreditIrr stays separate.",
+        "boundaries": [
+          "consumed 900M + ceiling 1,000M + new debt 150M -> review/block per B-02",
+          "repayment 100M at ceiling 0 -> allowed and reduces consumption",
+          "Kimia unknown -> debt increase never auto-approved",
+          "reservation/introduction -> neutral"
+        ],
+        "stopConditions": "classification B-02 conflict, unknown auto-approve, or any bypass of shared ceiling controls -> stop; confirmation must never re-apply financial effect.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D08A2-1 over-ceiling new debt blocked/review per B-02",
+        "E2E-D08A2-2 same customer repayment/receipt still posts and reduces consumption",
+        "E2E-D08A2-3 unknown Kimia balance/ceiling/consumption never auto-approves increase",
+        "E2E-D08A2-4 reservation/introduction neutral; existing allocation tests green"
+      ]
     },
     {
       "id": "D08AU",
@@ -1599,7 +1722,7 @@
         "D08A2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-03 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-03 remainder via D08A1 (blocked-owner) + D08A2; depends D08A2 (blocked-prereq).",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-03) + Q-03/Q-14 APPROVED 2026-12-25 (§J); no open owner gate.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D08AU.md",
       "commitSha": null,
@@ -1637,7 +1760,19 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §5 (S-03); design pack prototype.html?screen=credit; boards.html?screen=credit; plan §4"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §5 (S-03) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §4; design pack screen credit",
+      "implementation": {
+        "files": "web/src/PartnerDossier.jsx (or approved credit screen), tests/e2e-real/02-credit-dossier.cjs, existing UI tests, handoffs/D08AU.md",
+        "uiSpec": "Credit dossier shows ceiling, latest verified Kimia balance (Source=Kimia, AsOf, balance state), remaining/unknown badge (نامشخص; never render 0 or unlimited), history, Accountant reconciliation action (Manager only when no Accountant available per EDGE-Q03-1; hidden otherwise), manager set-ceiling dialog with preview/approval; no score, no value-based second-approval copy; existing tabs/classes; RTL/dark/mobile.",
+        "stopConditions": "dependency not done; design/API contract conflict; never render unknown as 0/unlimited; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/02-credit-dossier.cjs"
+      },
+      "e2eScenarios": [
+        "E2E-D08AU-1 set ceiling via real UI->API->PG with preview/approval",
+        "E2E-D08AU-2 Kimia balance/unknown badge rendered from real API (unknown never 0/unlimited)",
+        "E2E-D08AU-3 unauthorized role hides controls and server 403",
+        "E2E-D08AU-4 persisted after reload, dark/mobile/no overflow/no console errors"
+      ]
     },
     {
       "id": "D08B1",
@@ -1646,8 +1781,8 @@
         "D01C",
         "D08A1"
       ],
-      "ownerGate": "Q-12 remainder: agreement-evidence format only (other netting rules approved B-10/OI-16)",
-      "status": "blocked-owner",
+      "ownerGate": "Q-12 APPROVED 2026-12-25 (§J): \"A valid payment slip is sufficient evidence of the agreement for manual netting. No additional separate agreement document is required. Preserve authorized approval, eligible free-portion checks, traceability and audit controls.\" B-10/OI-16 rules remain approved. No open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D08B1.md",
       "commitSha": null,
       "gates": {
@@ -1683,7 +1818,32 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/PaymentSplits.cs (SplitApproval, CanApproveSplit configured SplitApprovers)",
+          "server/Allocations.cs (free-portion computation)",
+          "server/PaymentPosting.cs (payment slip/evidence reference)",
+          "server/Authorization.cs"
+        ],
+        "files": "new server/Netting.cs; schema trailing optional projection list; server/Program.cs; tests/NettingTests.cs; handoffs/D08B1.md",
+        "contracts": [
+          "record NettingProposal(Guid Id, string Customer, NettingItem[] Items, string AgreementEvidence, string Status /* proposed|approved|applied|rejected */, long Version, long CreatedBy, DateTimeOffset CreatedAt, long? ApprovedBy, DateTimeOffset? ApprovedAt, string? Reason)",
+          "NettingItem(Guid ObligationId, long FreeIrr, Guid? CounterObligationId)",
+          "AgreementEvidence = valid payment-slip reference (existing slip/instruction/tracking identifier); no separate document field/upload/placeholder",
+          "POST /api/netting-proposals; GET /api/netting-proposals/{id}; POST /api/netting-proposals/{id}/approve (independent approver per existing CanApproveSplit/split approval; creator cannot self-approve); POST /api/netting-proposals/{id}/apply (idempotent netting:{id}:apply)"
+        ],
+        "rules": "Only free portion eligible (introduced amount excluded; e.g. introduced 400M + active instruction 250M -> only 150M free); obligation rows preserved with netting reference; valid payment slip is sufficient agreement evidence and must exist/belong to same customer/payment; no separate document; authorized approval + audit + traceability; idempotent; overpayment stays SurplusCase/creditor-balance path (D06B1), never auto-net; states proposed->approved->applied or proposed->rejected; stale 409; unauthorized 403.",
+        "stopConditions": "dependency not done; free-portion formula or approval authority conflict -> stop/report; never require separate agreement document (Q-12); never auto-net overpayment; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D08B1-1 introduced 400M + active instruction 250M -> only 150M free",
+        "E2E-D08B1-2 valid payment slip reference accepted as agreement evidence (no separate document) and missing/invalid slip rejected",
+        "E2E-D08B1-3 obligation rows preserved with netting reference",
+        "E2E-D08B1-4 overpayment not auto-netted",
+        "E2E-D08B1-5 approval independence/unauthorized 403 and idempotent/restart"
+      ]
     },
     {
       "id": "D08BU",
@@ -1692,8 +1852,8 @@
         "D08B1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-04 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-12 remainder REMAINS OPEN (netting agreement-evidence format); depends D08B1 (blocked-owner Q-12).",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-04) + Q-12 APPROVED 2026-12-25 (§J); no open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D08BU.md",
       "commitSha": null,
       "gates": {
@@ -1730,7 +1890,19 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §6 (S-04); design pack prototype.html?screen=netting; boards.html?screen=netting; plan §5"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §6 (S-04) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §5; design pack screen netting",
+      "implementation": {
+        "files": "new screen per approved spec (likely web/src/Netting.jsx + nav), tests/e2e-real/03-netting.cjs, handoffs/D08BU.md",
+        "uiSpec": "Proposal builder showing free portions; payment-slip reference as agreement evidence (no document upload field); approval state; preserved rows read-only; authorized approver controls role-aware; reuse shell/tokens; RTL/dark/mobile.",
+        "stopConditions": "dependency not done; design/API contract conflict; do not add separate agreement-document UI (Q-12); no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/03-netting.cjs"
+      },
+      "e2eScenarios": [
+        "E2E-D08BU-1 proposal->payment-slip reference->approval->applied via real UI->API->PG",
+        "E2E-D08BU-2 free-portion boundary (400M introduced + 250M active -> 150M free) rendered and enforced",
+        "E2E-D08BU-3 separate agreement document/upload field absent and no auto-net",
+        "E2E-D08BU-4 unauthorized controls hidden/server 403, dark/mobile/no overflow/no console errors"
+      ]
     },
     {
       "id": "D02A",
@@ -1738,8 +1910,8 @@
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "Q-07 remainder (unresolved numerical limits/thresholds only; criteria model/objective approved B-05) + Q-24/AMB-07 PENDING: exact allocation criteria catalogue/definitions and tie-break rule (manager selection/order, preview/edit/approve, maximum coverage with minimum payments approved B-05; creditworthiness only with approved formula)",
-      "status": "blocked-owner",
+      "ownerGate": "Q-07 APPROVED 2026-12-25 (§J): \"No new business limits on minimum payment amount, number of payers, or rerun frequency for now. Preserve positive-amount validation, free-balance capacity checks, duplicate prevention, and existing financial safeguards.\" Q-24 APPROVED 2026-12-25 (§J): \"Approved allocation criteria are earlier due date, urgency and minimum number of payments, with priority order configurable by the Manager. For equivalent results, prioritize the oldest request. Preserve maximum coverage, preview/manual adjustment, and existing capacity safeguards. Make criteria definitions and deterministic technical tie-breaks explicit; do not invent a creditworthiness score.\" No open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D02A.md",
       "commitSha": null,
       "gates": {
@@ -1775,7 +1947,44 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "criteriaDefinitions": [
+          "EarlierDueDate: compare Obligation.Due (DateOnly) ascending; earlier due date first.",
+          "Urgency: compare approved due instant TehranClock.At(Obligation.Due, TehranClock.Cutoff) (18:00 Asia/Tehran, C-03) ascending from operation time; overdue first then nearer upcoming; no new holiday calculator/grace/after-cutoff policy.",
+          "MinimumNumberOfPayments: prefer plan/allocation with fewer payer shares/payments (smaller integer share count).",
+          "CriteriaOrder is a permutation of exactly these three names chosen/ordered by Manager; no other criteria; no creditworthiness score.",
+          "Equivalent results -> oldest request (earlier request creation timestamp, then request ID ascending); within request: earlier due instant, then obligation creation timestamp, then obligation ID ascending; payers by stable payer/account ID ascending; deterministic independent of dictionary order/parallelism."
+        ],
+        "sourceRefs": [
+          "server/Allocations.cs (PlanShares, Covered, CanCover, ReceiveLimits; PayerCapacity reads snapshot.CashIrr; no criteria catalogue/settings yet)",
+          "server/ManagerPolicies.cs (candidate/stage policy pattern)",
+          "server/Authorization.cs"
+        ],
+        "files": "new server/AllocationSettings.cs; server/Allocations.cs; Program.cs; schema; tests/AllocationCriteriaTests.cs; handoffs/D02A.md",
+        "contracts": [
+          "record AllocationCriteriaSettings(long Version, string[] CriteriaOrder, string UpdatedBy, DateTimeOffset UpdatedAt); reject duplicates/unknown names/empty",
+          "GET /api/allocation/settings; POST /api/allocation/settings/preview; POST /api/allocation/settings/confirm (Manager/Owner + existing panel approval/audit; stale ExpectedVersion 409)",
+          "AllocationProposal DTO gains CriteriaVersion, CriteriaOrder, Reasons per share/decision"
+        ],
+        "rules": "Settings versioned/audited; if no approved settings exist preview stops/reports (no invented default order); objective maximum coverage with minimum payments within approved criteria order (B-05); Q-07 no new limits (existing ReceiveLimits preserved: positive-amount validation, free-balance capacity checks, duplicate prevention, existing safeguards); preview shows criteria version/reasons/remaining; no manual edit yet.",
+        "boundaries": [
+          "eligible obligations due 2026-12-25 vs 2026-12-26 -> EarlierDueDate picks 25th",
+          "overdue 2026-12-24 vs future 2026-12-26 -> Urgency picks overdue",
+          "plan A 2 shares vs plan B 1 share -> MinimumNumberOfPayments picks B",
+          "two requests equal coverage -> older request wins",
+          "manager reorders criteria -> deterministic different result"
+        ],
+        "stopConditions": "dependency not done; request for numerical limits beyond existing ReceiveLimits or creditworthiness score -> stop/report (Q-07/Q-24); criteria/tie-break conflict -> stop/report; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D02A-1 settings approved/versioned and audit",
+        "E2E-D02A-2 preview reasons/remaining reflect criteria order and version",
+        "E2E-D02A-3 unauthorized 403 and stale version 409",
+        "E2E-D02A-4 equivalent results select oldest request",
+        "E2E-D02A-5 no creditworthiness-score criterion accepted; existing allocation tests green"
+      ]
     },
     {
       "id": "D02B1",
@@ -1783,8 +1992,8 @@
       "dependsOn": [
         "D02A"
       ],
-      "ownerGate": "Q-07 remainder + Q-24/AMB-07 PENDING: criteria catalogue/definitions/tie-break",
-      "status": "blocked-owner",
+      "ownerGate": "Q-03, Q-07, Q-24 APPROVED 2026-12-25 (§J); no open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D02B1.md",
       "commitSha": null,
       "gates": {
@@ -1820,7 +2029,33 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/Allocations.cs (greedy PlanShares/Covered path; PayerCapacity snapshot.CashIrr)",
+          "server/ManagerPolicies.cs (ReadBalance)",
+          "server/AllocationSettings.cs"
+        ],
+        "files": "server/Allocations.cs, new server/AllocationPlanner.cs, tests, handoffs/D02B1.md",
+        "rules": "Planner honors approved CriteriaOrder (EarlierDueDate/Urgency/MinimumNumberOfPayments), capacities, slots, existing ReceiveLimits (Q-07 no new numbers), priority/exclusive/stop policies, deterministic tie-breaks; capacities from latest verified Kimia balance at operation (Q-03 ReadBalance; unknown/stale/unavailable never 0/unlimited and never auto-approved); objective maximum coverage with minimum payments; preserve preview/manual adjustment/capacity safeguards; POST /api/receive-requests/{id:int}/allocation-proposal returns plan with per-share reasons and criteria version; covers A/B case; never bypasses shared credit-ceiling controls.",
+        "boundaries": [
+          "two 500M accounts, debtor A both/debtor B first -> 1,000M coverage B->first/A->second",
+          "identical equivalent coverage -> older request wins",
+          "unknown Kimia capacity -> no auto-allocation",
+          "3 payers vs 1 payer same coverage -> fewer payments wins",
+          "no invented payer-count/amount/rerun limits"
+        ],
+        "stopConditions": "dependency not done; solver conflicts with approved criteria/policy or existing limits -> stop/report; never invent numbers or credit score; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D02B1-1 two 500M accounts, debtor A both/debtor B first -> 1,000M coverage B->first/A->second",
+        "E2E-D02B1-2 capacities/slots/existing limits respected",
+        "E2E-D02B1-3 policy blocks preserved",
+        "E2E-D02B1-4 PG concurrency one winner",
+        "E2E-D02B1-5 criteria-order and oldest-request tie-break produce deterministic plans",
+        "E2E-D02B1-6 unknown Kimia balance does not auto-approve/allocate"
+      ]
     },
     {
       "id": "D02B2",
@@ -1828,8 +2063,8 @@
       "dependsOn": [
         "D02B1"
       ],
-      "ownerGate": "Q-07 remainder + Q-24/AMB-07 PENDING: criteria catalogue/definitions/tie-break",
-      "status": "blocked-owner",
+      "ownerGate": "Q-07 and Q-24 APPROVED 2026-12-25 (§J); no open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D02B2.md",
       "commitSha": null,
       "gates": {
@@ -1865,7 +2100,32 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "server/Allocations.cs, Program.cs, tests, handoffs/D02B2.md",
+        "contracts": [
+          "POST /api/receive-requests/{id:int}/allocation-proposal/edit (AllocationEditInput{PlanId, Versions, EditedShares[]}) validates both capacities/limits/policy version and latest verified Kimia balance; conflicts 409",
+          "POST /api/receive-requests/{id:int}/allocation-proposal accepts optional Rerun=true on free balances; reservation stores edited plan; settings version stored with run; per-share reasons preserved"
+        ],
+        "rules": "Preview/manual adjustment allowed within approved criteria/capacity safeguards and audited (B-05/Q-24); reruns use free balances only and preserve previous instructions (pp.11-12); no new rerun-frequency limit (Q-07); no new numerical limits; repeated reruns idempotent per operation key and no duplicate instructions.",
+        "boundaries": [
+          "edit reducing share valid",
+          "edit exceeding capacity or stale version -> 409",
+          "rerun after new account uses free balance, preserves prior orders/instructions",
+          "any number of reruns without invented frequency cap and no duplicate instructions",
+          "manual edit records who/why/version"
+        ],
+        "stopConditions": "dependency not done; edit semantics conflict with approved criteria or unapproved new limit requested -> stop/report; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D02B2-1 edit valid shares with audit/version",
+        "E2E-D02B2-2 over-capacity/stale version 409",
+        "E2E-D02B2-3 rerun after new account uses free balance, preserves prior orders, no duplicate",
+        "E2E-D02B2-4 concurrency",
+        "E2E-D02B2-5 existing S14 tests green",
+        "E2E-D02B2-6 repeated reruns without invented frequency cap and no duplicate instructions"
+      ]
     },
     {
       "id": "D02BU",
@@ -1874,7 +2134,7 @@
         "D02B2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-06 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-07 + Q-24/AMB-07 via D02B2/D02A (blocked-owner); depends D02B2.",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-06) + Q-03/Q-07/Q-24 APPROVED 2026-12-25 (§J); no open owner gate.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D02BU.md",
       "commitSha": null,
@@ -1912,7 +2172,20 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §8 (S-06); design pack prototype.html?screen=allocation; boards.html?screen=allocation; plan §7"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §8 (S-06) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §7; design pack screen allocation",
+      "implementation": {
+        "files": "allocation UI components in web/src/, tests/e2e-real/05-allocation-preview.cjs, existing tests/ui-allocations.cjs, handoffs/D02BU.md",
+        "uiSpec": "Criteria-order panel offers exactly Earlier due date / Urgency / Minimum number of payments (reorderable; no score criterion); plan table with reasons/remaining/version; editable shares; stale/conflict messages; rerun button with no invented frequency limit; Kimia unknown capacity shown unknown, never 0/unlimited; existing controls preserved; RTL/dark/mobile.",
+        "stopConditions": "dependency not done; design/API contract conflict -> stop/report; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/05-allocation-preview.cjs"
+      },
+      "e2eScenarios": [
+        "E2E-D02BU-1 criteria-order panel + preview reasons/remaining from real API/PG",
+        "E2E-D02BU-2 manual edit/confirm persists versioned plan",
+        "E2E-D02BU-3 stale-version/conflict display",
+        "E2E-D02BU-4 existing tests/ui-allocations.cjs contracts, dark/mobile/no overflow/no console errors",
+        "E2E-D02BU-5 no creditworthiness-score criterion in UI"
+      ]
     },
     {
       "id": "D03A1",
@@ -1920,8 +2193,8 @@
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "Q-25/AMB-13 PENDING: carry-over effective due date and overdue effect for a row selected for the next working day (documented 2026-12-24: remainder stays today's allocation; active allocation not moved without disposition; C-03 fixed 18:00 + explicit close days; working-day reference target Ganjineh calendar; effective due date/overdue effect still open).",
-      "status": "blocked-owner",
+      "ownerGate": "Q-25 APPROVED 2026-12-25 (§J): \"Carry-over to the next working day does not reset or erase the original overdue status. Preserve original due date and history, and track next-day execution separately.\" C-03 fixed 18:00 Tehran cutoff/close-day rules unchanged. No open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D03A1.md",
       "commitSha": null,
       "gates": {
@@ -1957,7 +2230,37 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/SettlementDay.cs/server/Allocations.cs (existing fixed cutoff/close-day behavior; keep unchanged)",
+          "server/Authorization.cs",
+          "handoffs/D01C.md obligation fields"
+        ],
+        "files": "new server/CarryOver.cs; schema trailing optional lists; Program.cs; tests/CarryOverTests.cs; handoffs/D03A1.md",
+        "contracts": [
+          "record CarryOver(Guid Id, DateOnly FromDay, DateOnly ToDay, CarryOverItem[] Items, string Status /* selected|previewed|applied */, long Version, long CreatedBy, DateTimeOffset CreatedAt, string? Reason)",
+          "CarryOverItem(Guid ObligationId, long AmountIrr, DateOnly OriginalDue, string OriginalOverdueStatus) — read-only snapshot; never writes/clears original",
+          "record NextDayExecution(Guid Id, Guid CarryOverId, Guid ObligationId, long AmountIrr, DateOnly ExecutionDay, string Status /* scheduled|executed|failed */, string? OperationKey, DateTimeOffset UpdatedAt)",
+          "POST /api/settlement-day/carry-over (CarryOverInput{Day, Items, Reason}); GET /api/settlement-day/carry-over?day=; writer roles per existing settlement-day permissions + existing panel approval/review pattern"
+        ],
+        "rules": "Select full/partial obligation not locked by active allocation; totals; remainder stays today's allocation; active allocation not moved without disposition; original Obligation.Due/overdue status/history never reset/erased/rewritten; next-day execution tracked in separate record linked to original obligation; no financial effect before next-day run; idempotent; audit; fixed 18:00 cutoff/close behavior unchanged; account introduction amount mandatory (B-12); no reallocation to another debtor (Q-08 retired).",
+        "boundaries": [
+          "due 2026-12-25 18:00 Tehran carried to next working day 2026-12-26 -> original due stays 2026-12-25, overdue stays true, history preserved, NextDayExecution.ExecutionDay=2026-12-26 status scheduled",
+          "partial carry 400 of 500 -> remainder 100 stays today",
+          "repeat same operation key -> same result",
+          "closed day follows existing explicit close-day handling only"
+        ],
+        "stopConditions": "dependency not done; requested behavior resets/erases original overdue/due/history (contradicts Q-25) -> stop/report; cutoff/close-day change -> stop (C-03); no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D03A1-1 full/partial selection totals and remainder stays today",
+        "E2E-D03A1-2 active hold locked/not moved",
+        "E2E-D03A1-3 repeat/restart idempotent",
+        "E2E-D03A1-4 unauthorized 403",
+        "E2E-D03A1-5 original due/overdue status/history unchanged after carry selection and next-day execution tracked separately; existing S16 tests green"
+      ]
     },
     {
       "id": "D03A2",
@@ -1966,7 +2269,7 @@
         "D03A1",
         "D02B1"
       ],
-      "ownerGate": "plan approval; Q-25/AMB-13 via D03A1 + Q-24/AMB-07 via D02B1",
+      "ownerGate": "Q-25 APPROVED 2026-12-25 (§J); Q-03/Q-24 apply; no open owner gate.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D03A2.md",
       "commitSha": null,
@@ -2003,7 +2306,29 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "server/CarryOver.cs/Allocations.cs integration, Program.cs, tests, handoffs/D03A2.md",
+        "contracts": [
+          "POST /api/settlement-day/carry-over/{id:guid}/preview (planner on remaining allocatable obligations excluding carried parts)",
+          "POST /api/settlement-day/carry-over/{id:guid}/confirm (reserve/issue per existing approval; idempotent key carry:{id}:run)"
+        ],
+        "rules": "Next-day run updates NextDayExecution scheduled->executed|failed only; never mutates original Obligation.Due or original overdue status/history; original/replacement next-day links preserved; Q-24 criteria/plan and Q-03 verified Kimia capacity apply; no company-account deficit/surplus (D03A3 deferred); no duplicate orders/notices.",
+        "boundaries": [
+          "next-day run executes 400/400 with original obligation still overdue at original due date",
+          "carried day vs execution day both visible in history",
+          "confirm retried -> one execution/no duplicate order",
+          "original history query returns original due/overdue unchanged"
+        ],
+        "stopConditions": "dependency not done; deficit/surplus needed -> defer D03A3; requested reset of original overdue -> stop (Q-25); no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D03A2-1 next-day run excludes carried part and is idempotent",
+        "E2E-D03A2-2 no duplicate orders/notices",
+        "E2E-D03A2-3 reservation atomic/concurrency",
+        "E2E-D03A2-4 original due/overdue/history unchanged and next-day execution tracked separately; existing allocation/S16 green"
+      ]
     },
     {
       "id": "D03U",
@@ -2012,7 +2337,7 @@
         "D03A2",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-07 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-25/AMB-13 via D03A2/D03A1 (blocked-owner); depends D03A2.",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-07) + Q-25 APPROVED 2026-12-25 (§J); no open owner gate.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D03U.md",
       "commitSha": null,
@@ -2050,16 +2375,26 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §9 (S-07); design pack prototype.html?screen=carryover; boards.html?screen=carryover; plan §8"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §9 (S-07) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §8; design pack screen carryover",
+      "implementation": {
+        "files": "settlement-day screen component, tests/e2e-real/06-carry-over.cjs, existing tests/ui-settlement-day.cjs, handoffs/D03U.md",
+        "uiSpec": "Day selector; obligation rows with original due date and persistent overdue badge/history; partial amount input (Persian digits); totals; locked indicator; preview/confirm; next-day execution shown separately from original due/overdue (never reset/cleared); fixed cutoff 18:00 Tehran shown unchanged; no reallocation controls (Q-08 retired); RTL/dark/mobile.",
+        "stopConditions": "dependency not done; design/API conflict or any UI behavior resetting overdue status -> stop/report; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/06-carry-over.cjs"
+      },
+      "e2eScenarios": [
+        "E2E-D03U-1 partial/full selection with Persian digits persists",
+        "E2E-D03U-2 preview/confirm through real API/PG",
+        "E2E-D03U-3 totals and active-allocation locks shown",
+        "E2E-D03U-4 original overdue/due and next-day execution rendered separately after carry; existing tests/ui-settlement-day.cjs contracts, dark/mobile/no overflow/no console errors"
+      ]
     },
     {
       "id": "D04A",
-      "title": "Reallocation proposal/auth/in-flight check",
-      "dependsOn": [
-        "D03A2"
-      ],
-      "ownerGate": "Q-08 remainder: authority and acceptable in-flight evidence only (expiry/link/review rules approved B-06)",
-      "status": "blocked-owner",
+      "title": "Reallocation proposal/authorization/in-flight check (RETIRED by Q-08 2026-12-25 — deferred; do not implement)",
+      "dependsOn": [],
+      "ownerGate": "Q-08 APPROVED 2026-12-25 (§J): \"Reallocation of an existing unpaid balance to another debtor is out of scope. Retire the corresponding implementation cards and UI design, including D04A/D04B/D04U, and reconcile dependent E2E journeys. Do not remove ordinary allocation or approved carry-over for the same debtor.\" Reallocation to another debtor out of scope; dependsOn cleared; ordinary allocation and same-debtor carry-over (D03A1/D03A2/D03U) unchanged.",
+      "status": "deferred",
       "handoff": "handoffs/D04A.md",
       "commitSha": null,
       "gates": {
@@ -2095,16 +2430,20 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "disposition": "No files, routes, contracts or E2E to implement; retired scope not counted as required development. Re-open only on written owner reversal.",
+        "stopConditions": "Approved — retired; do not implement unless owner records written reversal.",
+        "commands": "not applicable (deferred/retired)"
+      },
+      "e2eScenarios": []
     },
     {
       "id": "D04B",
-      "title": "Reallocation execution/link/over-collection/concurrency",
-      "dependsOn": [
-        "D04A"
-      ],
-      "ownerGate": "Q-08 remainder",
-      "status": "blocked-owner",
+      "title": "Reallocation execution, links, over-collection, concurrency (RETIRED by Q-08 2026-12-25 — deferred; do not implement)",
+      "dependsOn": [],
+      "ownerGate": "Q-08 APPROVED 2026-12-25 (§J): \"Reallocation of an existing unpaid balance to another debtor is out of scope. Retire the corresponding implementation cards and UI design, including D04A/D04B/D04U, and reconcile dependent E2E journeys. Do not remove ordinary allocation or approved carry-over for the same debtor.\" Reallocation to another debtor out of scope; no replacement-order/reallocation execution; D05A2/D06B1 safeguards remain.",
+      "status": "deferred",
       "handoff": "handoffs/D04B.md",
       "commitSha": null,
       "gates": {
@@ -2140,17 +2479,20 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "disposition": "No files, routes, contracts or E2E to implement; retired scope not counted as required development. Re-open only on written owner reversal.",
+        "stopConditions": "Approved — retired; do not implement unless owner records written reversal.",
+        "commands": "not applicable (deferred/retired)"
+      },
+      "e2eScenarios": []
     },
     {
       "id": "D04U",
-      "title": "Reallocation UI",
-      "dependsOn": [
-        "D04B",
-        "E01"
-      ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-08 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-08 remainder REMAINS OPEN (reallocation authority/in-flight evidence); depends D04B (blocked-owner Q-08).",
-      "status": "blocked-owner",
+      "title": "Reallocation UI (RETIRED by Q-08 2026-12-25 — deferred; do not implement)",
+      "dependsOn": [],
+      "ownerGate": "Q-08 APPROVED 2026-12-25 (§J): \"Reallocation of an existing unpaid balance to another debtor is out of scope. Retire the corresponding implementation cards and UI design, including D04A/D04B/D04U, and reconcile dependent E2E journeys. Do not remove ordinary allocation or approved carry-over for the same debtor.\" Screen S-08 retired; Q-17 S-08 approval retained as history only; do not create tests/e2e-real/07-reallocation.cjs; design pack reallocation retired.",
+      "status": "deferred",
       "handoff": "handoffs/D04U.md",
       "commitSha": null,
       "gates": {
@@ -2187,17 +2529,24 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §10 (S-08); design pack prototype.html?screen=reallocation; boards.html?screen=reallocation; plan §9"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §10 (S-08); design pack prototype.html?screen=reallocation; boards.html?screen=reallocation; plan §9",
+      "implementation": {
+        "disposition": "No files, routes, contracts or E2E to implement; retired scope not counted as required development. Re-open only on written owner reversal.",
+        "stopConditions": "Approved — retired; do not implement unless owner records written reversal.",
+        "commands": "not applicable (deferred/retired)",
+        "designRef": "RETIRED — docs/review/2026-12-23-ui-specs.md §10 (S-08 retired); design pack screen reallocation retired; q17 plan §9 retired"
+      },
+      "e2eScenarios": []
     },
     {
       "id": "D06A1",
-      "title": "Positive collection confirmation backend",
+      "title": "Non-collection report, reconciliation and correction backend",
       "dependsOn": [
         "D01C",
         "D05A2"
       ],
-      "ownerGate": "Q-09 remainder: evidence, responsible role and objection period only (independence/no double effect/PAYA-SATNA approved B-07/C-08)",
-      "status": "blocked-owner",
+      "ownerGate": "Q-09 APPROVED 2026-12-25 (§J): \"Receipt of a valid payment slip in the Telegram group constitutes payment after the existing validation controls. If funds are not collected, the Operator must report non-collection as soon as possible, by 18:00 Tehran on the same day. Create a reconciliation and correction workflow using the existing approved accounting correction mechanism. Do not apply a second financial effect or assume confirmed bank collection merely from the slip. Preserve audit history and flag any unresolved late-report edge cases.\" EDGE-Q09-1 late-report and EDGE-Q09-2 anchor-day flagged. EDGE-Q09-1 (late report) and EDGE-Q09-2 (anchor day for same day) flagged in decision-list §4.1. No open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D06A1.md",
       "commitSha": null,
       "gates": {
@@ -2233,16 +2582,50 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/PaymentPosting.cs (PostingSummary, NonPaymentReport, ReportNonPayment Operator-only, SaveNonPaymentReport -> NonPaymentReports.Add + HoldSummary + QueueCorrection(original); QueueCorrection key original.Key+\":non-payment\" with OriginalKey: original.Key; ReadPosting statuses unknown/reported_unpaid/corrected; existing Correct mechanism; PostingSummaryFor/AuthorizedSummary allowlisted)",
+          "server/Program.cs /api/payments/{paymentId}/non-payment (PanelAccess(true, Operator) + CustomerApprovalScope(NonPayment))",
+          "server/Kimia.cs IKimiaDocuments.Correct",
+          "server/Authorization.cs StaffRole.Operator"
+        ],
+        "files": "server/PaymentPosting.cs, server/Program.cs, server/Authorization.cs + stores only if trailing optional fields/lists needed, tests/CollectionTests.cs, handoffs/D06A1.md. Do not rewrite working non-payment/correction code; extend and verify.",
+        "contracts": [
+          "NonPaymentReport additive trailing optional fields: DateTimeOffset? ReportedAt, DateTimeOffset? DueAt (18:00 Asia/Tehran on anchor day), bool? OnTime, bool? LateFlag, string? ReconciliationStatus /* reported|correction_queued|corrected|late_review */, string? ReconciliationNote, long? ActorRole; existing fields untouched",
+          "Keep POST /api/payments/{paymentId:guid}/non-payment Operator-only with existing panel approval/customer-approval scope; keep GET and statuses unknown/reported_unpaid/corrected",
+          "Optional GET /api/payments/{paymentId:guid}/collection (Owner/Operator/Accountant) returns existing posting/summary status plus report/correction audit; no raw media/personal fields in recipient-facing payload (Q-11)",
+          "Corrections use existing Correct + QueueCorrection operation key original.Key+\":non-payment\" OriginalKey; one correction per report; no new financial posting path"
+        ],
+        "rules": "Valid payment slip in Telegram group constitutes payment after existing validation (Reportable pending_credited/successful + PAYA/SATNA); no extra confirmed-bank-collection step and none assumed beyond existing statuses. Operator reports non-collection ASAP and by 18:00 Asia/Tehran same day; on-time report queues correction via existing Correct, marks reported_unpaid/correction_queued, preserves audit/history. No second financial effect: reporting is correction workflow on original posting, not a new posting/pair. Late report (ReportedAt > DueAt): LateFlag=true + audit, route reconciliation review, no auto-apply correction or auto-reject; stop/report if new policy needed (EDGE-Q09-1). Anchor day ambiguity (EDGE-Q09-2): use existing slip/bank-day and receipt timestamp evidence; do not invent anchor; flag/stop/report if ambiguous. Reconciliation notes/audit only; no invented accounting.",
+        "states": "pending_credited|successful -> reported_unpaid (on-time report, correction queued) -> corrected (existing correction completes); late report -> late_review with LateFlag=true; duplicate report same payment idempotent/409 (no second correction key/financial effect); unauthorized 403.",
+        "boundaries": [
+          "slip 10:00 Tehran, report 15:00 same day -> on-time, one correction via original.Key+\":non-payment\"",
+          "report 19:00 same day -> LateFlag=true, no auto correction/rejection, reconciliation review",
+          "duplicate report -> same record/idempotent",
+          "valid slip without report -> remains payment; no assumed bank collection beyond existing status",
+          "Operator-only report enforced"
+        ],
+        "stopConditions": "dependency not done; EDGE-Q09-1/EDGE-Q09-2 requires new policy -> flag/route review and stop/report; existing correction mechanism cannot support case -> stop/report; never add second financial effect or assume confirmed bank collection from slip; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D06A1-1 valid group slip is payment via existing validation; Operator on-time non-collection report queues existing Correct once with no second financial effect",
+        "E2E-D06A1-2 collection status reflects report/correction without assuming bank collection/positive confirmation",
+        "E2E-D06A1-3 late report stored with late flag + audit, no auto-correction/auto-rejection",
+        "E2E-D06A1-4 unauthorized roles 403 and Operator-only enforcement",
+        "E2E-D06A1-5 existing S18B/S22 non-payment/correction tests unchanged",
+        "E2E-D06A1-6 duplicate report idempotent and restart/audit persistence"
+      ]
     },
     {
       "id": "D06AU",
-      "title": "Collection UI",
+      "title": "Non-collection report/reconciliation UI",
       "dependsOn": [
         "D06A1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-09 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-09 remainder via D06A1 (blocked-owner); depends D06A1.",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-09) + Q-09 APPROVED 2026-12-25 (§J); no open owner gate.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D06AU.md",
       "commitSha": null,
@@ -2280,17 +2663,30 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §11 (S-09); design pack prototype.html?screen=collection; boards.html?screen=collection; plan §10"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §11 (S-09) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §10; design pack screen collection",
+      "implementation": {
+        "files": "screen per spec, tests/e2e-real/08-non-collection.cjs (or approved script name recorded in handoff), handoffs/D06AU.md",
+        "uiSpec": "Operator non-collection report form/status with 18:00 Tehran same-day deadline; late-report flag/reconciliation review display; Operator-only report controls role-aware; audit/history; no positive collection-confirmation or objection-period controls (removed by Q-09); no assumed bank collection label; existing payment screens preserved; RTL/dark/mobile.",
+        "stopConditions": "dependency not done; design/API conflict or any positive-collection-confirmation/objection-period UI contradicting Q-09 -> stop/report; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script"
+      },
+      "e2eScenarios": [
+        "E2E-D06AU-1 Operator reports non-collection via real UI->API->PG and existing correction queued once",
+        "E2E-D06AU-2 role-aware controls and audit/history rendered",
+        "E2E-D06AU-3 unauthorized 403/hidden controls",
+        "E2E-D06AU-4 late report shows late flag/reconciliation review, no auto-correction",
+        "E2E-D06AU-5 existing payment screens and dark/mobile/no overflow/no console errors"
+      ]
     },
     {
       "id": "D06B1",
-      "title": "Surplus disposition backend",
+      "title": "Customer creditor balance backend",
       "dependsOn": [
         "D01C",
         "D05A2"
       ],
-      "ownerGate": "Q-10 remainder: approved disposition options and decision authority only (partial/no auto-offset approved B-08)",
-      "status": "blocked-owner",
+      "ownerGate": "Q-10 APPROVED 2026-12-25 (§J): \"An overpayment creates a customer creditor balance, approved by the Accountant. Example: debt 500 million, payment 550 million, credited surplus 50 million. No automatic netting, invented refunds, or changes to the credit ceiling.\" B-08 partial/no-auto-offset remains. No open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D06B1.md",
       "commitSha": null,
       "gates": {
@@ -2326,16 +2722,49 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/PaymentSplits.cs (SurplusCase(Guid Id, long AmountIrr), SplitApproval(SplitAudit Audit, Guid OrdinaryId, SurplusCase Surplus), PaymentSplit, SurplusCase record-only, CanApproveSplit configured SplitApprovers)",
+          "server/Program.cs /api/payment-splits/{paymentId} (queueSensitive = PanelAccess(true, Owner, Operator))",
+          "server/Authorization.cs StaffRole.Accountant"
+        ],
+        "files": "server/PaymentSplits.cs, new server/CreditorBalance.cs (or PaymentSplits), schema, Program.cs, tests/CreditorBalanceTests.cs, handoffs/D06B1.md",
+        "contracts": [
+          "record CustomerCreditorBalance(Guid Id, string Customer, Guid PaymentId, long AmountIrr, string Status /* pending|approved|rejected */, long Version, long CreatedBy, DateTimeOffset CreatedAt, long? ApprovedBy, DateTimeOffset? ApprovedAt, string? Reason)",
+          "SurplusCase remains record-only; no disposition options (assign/transfer/refund/return) or execution routes excluded by Q-10",
+          "GET /api/customers/{id:guid}/creditor-balance (Owner/Manager/Operator/Accountant)",
+          "POST /api/payment-splits/{paymentId:guid}/creditor-balance/preview and /confirm (CreditorBalanceInput{AmountIrr, ExpectedVersion, Reason}); Accountant approval required; Owner/Operator cannot self-approve; existing panel approval/independence; stale 409; unauthorized 403; idempotent surplus:{paymentId}:creditor"
+        ],
+        "rules": "Partial payments reduce balance by accepted amount; overpayment remainder (gross - settled obligations) creates customer creditor balance after Accountant approval — 500M debt + 550M payment -> 500M applied, 50M creditor balance approved by Accountant; Accountant may reject with reason (no creditor balance created); NO automatic netting, NO refund execution/invented refund options, NO credit-ceiling/MinimumCreditIrr change, NO auto-settle; obligation rows preserved; audit/history preserved.",
+        "states": "pending -> approved (Accountant) or pending -> rejected; approved creditor balance readable; double confirm idempotent no second financial effect; no automatic offset.",
+        "boundaries": [
+          "500M obligation + 550M payment -> 500M applied + 50M approved creditor balance",
+          "Accountant rejects -> remainder not credited and flagged for review",
+          "attempt auto-offset against 100M obligation -> not performed",
+          "credit ceiling unchanged before/after",
+          "Operator confirm -> 403",
+          "300M payment on 500M obligation -> partial 300M applied, no creditor balance"
+        ],
+        "stopConditions": "dependency not done; request for automatic netting/refund/disposition/ceiling change -> stop/report (Q-10 excludes); Accountant approval cannot be enforced -> stop/report; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D06B1-1 500M debt + 550M payment -> 500M applied and 50M creditor balance approved by Accountant with audit",
+        "E2E-D06B1-2 unauthorized (Operator/Owner-only) rejected 403 and Accountant approval required",
+        "E2E-D06B1-3 no automatic netting/refund/credit-ceiling change and no disposition options",
+        "E2E-D06B1-4 partial payment no creditor balance",
+        "E2E-D06B1-5 existing split tests green and duplicate/restart idempotent"
+      ]
     },
     {
       "id": "D06BU",
-      "title": "Surplus disposition UI",
+      "title": "Creditor balance UI",
       "dependsOn": [
         "D06B1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-10 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-10 remainder via D06B1 (blocked-owner); depends D06B1.",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-10) + Q-10 APPROVED 2026-12-25 (§J); no open owner gate.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D06BU.md",
       "commitSha": null,
@@ -2373,14 +2802,26 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §12 (S-10); design pack prototype.html?screen=surplus; boards.html?screen=surplus; plan §11"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §12 (S-10) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §11; design pack screen surplus",
+      "implementation": {
+        "files": "surplus/creditor-balance screen, tests/e2e-real/09-creditor-balance.cjs, handoffs/D06BU.md",
+        "uiSpec": "Shows surplus amount (e.g. 50M), customer creditor balance status pending/approved/rejected, Accountant approval control role-aware, reason/audit; NO disposition-option selector, refund button, auto-netting button or credit-ceiling edit; existing split UI contracts preserved; RTL/dark/mobile.",
+        "stopConditions": "dependency not done; design/API conflict or any netting/refund/ceiling UI contradicting Q-10 -> stop/report; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/09-creditor-balance.cjs"
+      },
+      "e2eScenarios": [
+        "E2E-D06BU-1 500M debt + 550M payment -> 50M creditor balance approved by Accountant via real UI->API->PG",
+        "E2E-D06BU-2 no disposition/refund/netting/ceiling controls present or callable",
+        "E2E-D06BU-3 approval state, rejection reason and audit/history shown",
+        "E2E-D06BU-4 unauthorized controls hidden/server 403, existing split UI contracts, dark/mobile/no overflow/no console errors"
+      ]
     },
     {
       "id": "D07A",
-      "title": "Receipt masking copy backend",
+      "title": "Six-field creditor copy guard/verification backend",
       "dependsOn": [],
-      "ownerGate": "Q-11 remainder: precise redaction policy only (existing confidentiality controls continue; B-09)",
-      "status": "blocked-owner",
+      "ownerGate": "Q-11 APPROVED 2026-12-25 (§J): \"The creditor-facing copy contains only the existing six approved fields: instruction ID, amount, bank date/time, status, bank name and tracking number. Hide all personal and internal information, including payer identity, source account/card, phone and Telegram group information. Preserve the original receipt securely; never send the original media to the creditor.\" B-09/C-01 keep current. No open owner gate.",
+      "status": "ready",
       "handoff": "handoffs/D07A.md",
       "commitSha": null,
       "gates": {
@@ -2416,16 +2857,45 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/SettlementSummary.cs (SettlementSummary(InstructionId, Amount, BankTime, Status, Bank, Tracking) exactly six fields; Render; AuthorizedSummary; DispatchSummary text-only, no original media; existing baseline already matches Q-11)",
+          "server/PaymentPosting.cs PostingSummaryFor/AuthorizedSummary allowlist",
+          "server/Authorization.cs"
+        ],
+        "files": "server/SettlementSummary.cs, tests/GoldSettle.Tests/SummaryMaskingTests.cs, handoffs/D07A.md. No new policy selector/settings route; verify and harden working code rather than rewriting.",
+        "contracts": [
+          "Recipient-facing summary/dispatch payload exactly six fields: InstructionId, Amount, BankTime (bank date/time), Status, Bank, Tracking; no extra fields",
+          "Forbidden: cumulative/remaining (C-01), payer identity, source account/card, phone, Telegram group info, internal IDs/operation keys, raw receipt bytes/media, original media URLs/attachments",
+          "Preserve original receipt bytes/hash unchanged; dispatch/render never deletes/alters original; never sends original media to creditor",
+          "If any payload leaks a forbidden field, harden minimally via allowlist DTO and document discovery; stop/report if required behavior beyond allowlist is missing; no new API unless needed for recipient path with exact six-field DTO and role checks"
+        ],
+        "boundaries": [
+          "summary JSON keys exactly {instructionId, amount, bankTime, status, bank, tracking}",
+          "payer name/card/phone/Telegram group/raw image absent",
+          "original receipt SHA-256 unchanged before/after render",
+          "render twice same text and no media path",
+          "unauthorized role -> 403; cumulative/remaining absent"
+        ],
+        "stopConditions": "existing behavior conflicts with six-field allowlist and fix needs new policy -> stop/report; owner requests cumulative/remaining without reversing C-01 -> stop; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D07A-1 recipient copy contains exactly the six fields with synthetic posting data",
+        "E2E-D07A-2 forbidden personal/internal fields and original media absent from every recipient-facing payload",
+        "E2E-D07A-3 original receipt bytes/hash unchanged after render/dispatch",
+        "E2E-D07A-4 6-field allowlist regression S19/AC22 green and no cumulative/remaining; unauthorized 403"
+      ]
     },
     {
       "id": "D07U",
-      "title": "Masking policy UI",
+      "title": "Six-field creditor copy preview UI",
       "dependsOn": [
         "D07A",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-11 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-11 remainder via D07A (blocked-owner); depends D07A.",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-11) + Q-11 APPROVED 2026-12-25 (§J); no open owner gate.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D07U.md",
       "commitSha": null,
@@ -2463,14 +2933,26 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §13 (S-11); design pack prototype.html?screen=masking; boards.html?screen=masking; plan §12"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §13 (S-11) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §12; design pack screen masking",
+      "implementation": {
+        "files": "settings/preview screen, tests/e2e-real/15-creditor-copy-preview.cjs (or approved script name recorded in handoff), handoffs/D07U.md",
+        "uiSpec": "Fixed-policy read-only preview of six-field creditor copy (no masking-policy selector/options; no cumulative/remaining); original-untouched indicator; role-aware access; no forbidden personal/internal fields in preview or payload (payer identity, source account/card, phone, Telegram group info); never display/send original media to creditor; RTL/dark/mobile.",
+        "stopConditions": "dependency not done; design/API conflict or any policy-selector/cumulative/remaining UI contradicting Q-11/C-01 -> stop/report; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script"
+      },
+      "e2eScenarios": [
+        "E2E-D07U-1 preview renders exactly six approved fields from real API/PG",
+        "E2E-D07U-2 no policy selector and original-untouched indicator",
+        "E2E-D07U-3 recipient payload contains no forbidden fields and no original media",
+        "E2E-D07U-4 unauthorized controls hidden/server 403, existing UI contracts, dark/mobile/no overflow/no console errors"
+      ]
     },
     {
       "id": "D09A",
-      "title": "Authority ceilings + second approval backend",
+      "title": "Value-based authority ceilings & value-based second approval (RETIRED by Q-14 2026-12-25 — deferred; do not implement)",
       "dependsOn": [],
-      "ownerGate": "Q-14 remainder: actual staff roles + numerical authority ceilings (sample table NOT approved; queue rules defined B-11)",
-      "status": "blocked-owner",
+      "ownerGate": "Q-14 APPROVED 2026-12-25 (§J): \"Do not introduce monetary authority ceilings or additional approvals solely because of transaction value. Existing role permissions, independent approvals and security controls remain intact. A valid group payment slip is sufficient as payment evidence. The Manager can configure the queue inactivity warning duration.\" No monetary authority ceilings or value-based additional approvals; existing role permissions/independent approvals/security controls remain; discovery sample table NOT approved; queue warning is D09B/D09U only; E06 re-scoped.",
+      "status": "deferred",
       "handoff": "handoffs/D09A.md",
       "commitSha": null,
       "gates": {
@@ -2506,14 +2988,20 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "disposition": "No files, routes, contracts or E2E to implement; retired scope not counted as required development. Re-open only on written owner reversal.",
+        "stopConditions": "Approved — retired; do not implement unless owner records written reversal.",
+        "commands": "not applicable (deferred/retired)"
+      },
+      "e2eScenarios": []
     },
     {
       "id": "D09B",
-      "title": "Queue long-stop backend",
+      "title": "Queue inactivity warning duration backend",
       "dependsOn": [],
-      "ownerGate": "Q-14 remainder: warning duration (actual staff roles; B-11)",
-      "status": "blocked-owner",
+      "ownerGate": "Q-14 APPROVED 2026-12-25 (§J): \"Do not introduce monetary authority ceilings or additional approvals solely because of transaction value. Existing role permissions, independent approvals and security controls remain intact. A valid group payment slip is sufficient as payment evidence. The Manager can configure the queue inactivity warning duration.\" B-11 queue rules remain approved. No open owner gate.",
+      "status": "ready",
       "handoff": "handoffs/D09B.md",
       "commitSha": null,
       "gates": {
@@ -2549,18 +3037,49 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/ReviewQueue.cs (claims/transfers/lease/return; ReviewPolicy has Enabled, LeaseSeconds, Capacity; no inactivity warning threshold yet)",
+          "server/ManagerPolicies.cs (candidate/stage/confirm policy pattern)",
+          "server/Program.cs /api/review/queue (queue readers Owner/Operator)",
+          "server/Authorization.cs StaffRole.Manager"
+        ],
+        "files": "server/ReviewQueue.cs, settings/schema trailing optional, server/Program.cs, tests/ReviewQueueTests.cs, handoffs/D09B.md",
+        "contracts": [
+          "record QueueInactivityWarningSettings(int? WarningMinutes, long Version, string UpdatedBy, DateTimeOffset UpdatedAt); positive integer minutes; null disables warning",
+          "GET /api/review/queue/settings; POST /api/review/queue/settings/preview; POST /api/review/queue/settings/confirm (Manager/Owner + existing panel approval/independence/audit; stale 409; invalid <=0 rejected)",
+          "No monetary ceiling fields"
+        ],
+        "rules": "Manager configures queue inactivity warning duration; evaluation on claimed cases compares elapsed time since last case activity/lease using existing queue timestamps/clock (injected clock where existing test pattern provides) against WarningMinutes; exceeded -> warning/escalation audit + notification using existing roles/notifications; advisory warning only (no auto-release/auto-transfer/auto-approve or change to existing return/release/lease unless already implemented); one warning per case/threshold crossing idempotent; existing shared queue/exclusive handling/return/release/audit unchanged; no value-based approval; no real customer notifications.",
+        "states": "claimed case idle past WarningMinutes -> warning + audit queue_warning; activity/transfer/return resets inactivity clock; new crossing may warn once; null -> no warning; settings versioned/audited for subsequent evaluations.",
+        "boundaries": [
+          "warning 30 min, idle 25 -> no warning",
+          "idle 31 -> one warning + audit",
+          "activity at 20 resets clock -> no warning at 31",
+          "WarningMinutes <= 0 -> 400",
+          "Operator/Support settings -> 403",
+          "confirm retry idempotent per version"
+        ],
+        "stopConditions": "existing queue semantics conflict with advisory warning and no approved policy -> stop/report; request to add monetary ceilings/value-based approvals -> stop (Q-14); no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D09B-1 Manager configures duration via approved flow and reads back/versioned",
+        "E2E-D09B-2 claimed case past threshold -> configured warning/escalation + audit once (injected clock)",
+        "E2E-D09B-3 activity resets clock / no duplicate warning",
+        "E2E-D09B-4 return/release lets another claim, existing review tests green; unauthorized 403 and restart persistence"
+      ]
     },
     {
       "id": "D09U",
-      "title": "Authority/queue UI",
+      "title": "Queue warning settings/audit UI",
       "dependsOn": [
-        "D09A",
         "D09B",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-12 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-14 remainder REMAINS OPEN (actual staff roles/ceilings/warning duration); depends D09A/D09B.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-12) + Q-14 APPROVED 2026-12-25 (§J); no open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/D09U.md",
       "commitSha": null,
       "gates": {
@@ -2597,7 +3116,19 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-23-ui-specs.md §14 (S-12); design pack prototype.html?screen=authority; boards.html?screen=authority; plan §13"
+      "designRef": "docs/review/2026-12-23-ui-specs.md §14 (S-12) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §13; design pack screen authority (retitled queue warning)",
+      "implementation": {
+        "files": "settings/queue screens, real-browser E2E script (record exact file in handoff), handoffs/D09U.md",
+        "uiSpec": "Manager configures queue inactivity warning duration (positive minutes/disable) with preview/confirm/version; queue warnings/escalation audit display; NO authority table, monetary ceilings, value-based second-approval flags or sample-table values; existing role permissions/independent approvals shown as existing; role-aware; RTL/dark/mobile.",
+        "stopConditions": "dependency not done; design/API conflict or any authority-ceiling/value-based-approval UI contradicting Q-14 -> stop/report; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script"
+      },
+      "e2eScenarios": [
+        "E2E-D09U-1 Manager configures warning duration via real UI->API->PG (preview/confirm/version)",
+        "E2E-D09U-2 queue warning/escalation visible with audit",
+        "E2E-D09U-3 no authority-ceiling/value-based second-approval controls exist",
+        "E2E-D09U-4 unauthorized hidden/403, existing UI contracts, dark/mobile/no overflow/no console errors"
+      ]
     },
     {
       "id": "D10",
@@ -2605,7 +3136,7 @@
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "Q-15 remainder: permissions/member-management details + authorized external contract + Q-26/AMB-14 PENDING: similarity/identity-proof threshold (original Ganjineh ID preserved; re-announcement same trade no new obligation; similar without identity proof -> human review; D01A opaque deterministic behavior stays unchanged); migration deferred B-14",
+      "ownerGate": "blocked-external: authorized Ganjineh contract/sandbox + Q-15 remainder (permissions/member-management details) + Q-26 remains open where applicable. Real Ganjineh/Kimia integration remains blocked; mock Kimia only.",
       "status": "blocked-external",
       "handoff": "handoffs/D10.md",
       "commitSha": null,
@@ -2692,7 +3223,15 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "tests/e2e-real/10-cross-trade-credit-settlement.cjs, report fixture, handoffs/E02.md",
+        "scenario": "Register trade (operator UI) -> second staff approves via real private approval -> valuation (Q-21 Definition B) -> obligation (Q-23 due same day 18:00 Tehran) + mock posting -> credit dossier Kimia-authoritative balance/ceiling/consumption (Q-03; unknown never 0/unlimited) -> receipt closest-amount match (Q-22) and posting -> balance reduces; assert draft zero obligations, self-approval rejected, one Kimia pair, shared credit ceiling enforced and not bypassed, Persian dates/RTL/no console errors.",
+        "stopConditions": "missing prerequisite UI approval/feature; defect found -> record, do not patch product here; no real Kimia/real payment."
+      },
+      "e2eScenarios": [
+        "XE2E-01 full journey via tests/e2e-real/10-cross-trade-credit-settlement.cjs real browser->API->PG"
+      ]
     },
     {
       "id": "E03",
@@ -2738,19 +3277,28 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "tests/e2e-real/11-cross-over-ceiling-repayment.cjs, handoffs/E03.md",
+        "scenario": "Seed/consume above ceiling; real UI/API posts repayment/receipt; assert debt-reducing succeeds and consumption reduces; assert new debt-increasing blocked/review per B-02 and Kimia-authoritative balance (Q-03); no false block of repayment.",
+        "stopConditions": "classification missing -> blocked; defect found -> record, do not patch product here."
+      },
+      "e2eScenarios": [
+        "XE2E-02 via tests/e2e-real/11-cross-over-ceiling-repayment.cjs real browser->API->PG"
+      ]
     },
     {
       "id": "E04",
-      "title": "XE2E allocation v2->carry-over->reallocation",
+      "title": "XE2E-03 allocation v2->same-debtor carry-over (re-scoped by Q-08)",
       "dependsOn": [
         "D02B2",
         "D03A2",
-        "D04B",
+        "D02BU",
+        "D03U",
         "E01"
       ],
-      "ownerGate": "Q-07/Q-08 remainders",
-      "status": "blocked-owner",
+      "ownerGate": "Q-08 APPROVED 2026-12-25 (§J) reallocated E04 to allocation->carry-over only; Q-07/Q-24/Q-25 apply; no open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/E04.md",
       "commitSha": null,
       "gates": {
@@ -2786,20 +3334,32 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "tests/e2e-real/12-cross-allocation-carry.cjs (replace old reallocation script; no reallocation scenario), handoff",
+        "scenario": "A/B coverage via Manager criteria order preview/edit/confirm (max coverage/min payments, oldest-request tie-break) -> partial same-debtor carry-over -> next-day run executes separately while original due/overdue/history unchanged -> rerun uses free balances only (no new frequency limit); assert original overdue preserved, next-day execution separately tracked, no reallocation-to-another-debtor step, no auto-release, no duplicate orders, capacity safeguards respected.",
+        "stopConditions": "prerequisite blocked; request to test reallocation to another debtor -> stop (Q-08 retired); defect found -> record, do not patch product here."
+      },
+      "e2eScenarios": [
+        "XE2E-03 allocation->same-debtor carry-over via tests/e2e-real/12-cross-allocation-carry.cjs; no reallocation scenario or assertions"
+      ]
     },
     {
       "id": "E05",
-      "title": "XE2E receipt->multi-obligation->collection->surplus/masking",
+      "title": "XE2E-04 receipt->multi-obligation->non-collection correction->creditor balance/masking",
       "dependsOn": [
         "D05A2",
         "D06A1",
         "D06B1",
         "D07A",
+        "D05U",
+        "D06AU",
+        "D06BU",
+        "D07U",
         "E01"
       ],
-      "ownerGate": "Q-09/Q-10/Q-11 remainders",
-      "status": "blocked-owner",
+      "ownerGate": "Q-09/Q-10/Q-11/Q-22 APPROVED 2026-12-25 (§J); no open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/E05.md",
       "commitSha": null,
       "gates": {
@@ -2835,18 +3395,26 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs, handoff",
+        "scenario": "3-obligation closest-amount shares (300/500/200 + 600) -> valid Group slip posting (one pair) -> Operator on-time non-collection report queues existing correction once with no second financial effect (plus late-report branch shows late flag/reconciliation review, no auto-correction) -> overpayment creates Accountant-approved creditor balance with no auto-net/refund/ceiling change -> recipient message/preview exactly six approved fields, original receipt unchanged/never sent; assert shares sum gross, no forbidden personal/internal fields, no cumulative/remaining (C-01), no real Kimia/real bank.",
+        "stopConditions": "prerequisite blocked; defect found -> record, do not patch product here."
+      },
+      "e2eScenarios": [
+        "XE2E-04 via tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs real browser->API->PG"
+      ]
     },
     {
       "id": "E06",
-      "title": "XE2E authority/queue/release regression",
+      "title": "XE2E-05 queue warning/existing approvals + S26 release regression (re-scoped by Q-14)",
       "dependsOn": [
-        "D09A",
         "D09B",
+        "D09U",
         "E01"
       ],
-      "ownerGate": "Q-14 remainder",
-      "status": "blocked-owner",
+      "ownerGate": "Q-14 APPROVED 2026-12-25 (§J) retired value-based D09A and re-scoped E06; no open owner gate.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/E06.md",
       "commitSha": null,
       "gates": {
@@ -2882,7 +3450,15 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "tests/e2e-real/14-cross-queue-release.cjs, handoff",
+        "scenario": "Manager configures queue inactivity warning duration -> idle claimed case triggers warning/escalation audit; existing role permissions and independent approval flows remain intact (no value-based monetary ceilings or second approvals added); S26 release stop/resume/rollback still works through real UI/API; assert no production/real Kimia.",
+        "stopConditions": "prerequisite/dependency defect or request for value-based authority gate (retired — do not implement); defect found -> record, do not patch product here."
+      },
+      "e2eScenarios": [
+        "XE2E-05 via tests/e2e-real/14-cross-queue-release.cjs; no above-ceiling second-approval scenario"
+      ]
     },
     {
       "id": "D03A3",
@@ -3151,7 +3727,7 @@
         "D05A2",
         "D02B2"
       ],
-      "ownerGate": "deferred: auto-accept; B-05 criteria model approved; Q-07 numerical limits remainder",
+      "ownerGate": "deferred: auto-accept receipt policy; B-05 criteria model approved; Q-07 approved 2026-12-25 (no new limits); requires D05A2/D02B2 done and a separate owner decision",
       "status": "deferred",
       "handoff": "handoffs/D13.md",
       "commitSha": null,
@@ -3278,7 +3854,7 @@
     }
   ],
   "updated": "2026-12-25",
-  "revision": "3.8",
+  "revision": "3.9",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -3349,6 +3925,13 @@
       "quote": "Owner decision Q-23 / AMB-05: The initial obligation is due on the same day as trade approval, at 18:00 Asia/Tehran. Preserve the existing approved cutoff, holiday, and after-cutoff rules. Do not invent any missing edge-case policy.",
       "summary": "Recorded Q-23/AMB-05 approved 2026-12-25 (OWNER-DECISIONS.md §I; decision-list rev 3.8 §2/§5/§1.1): Obligation.Due = TehranClock.Day(trade.ApprovedAt); due instant = TehranClock.At(Due, TehranClock.Cutoff) = 18:00 Asia/Tehran; no due input/override/creation-date fallback/next-day rollover/grace/new holiday calculator; preserve C-03 fixed cutoff, explicit close-days/operator-review holiday handling, and existing after-cutoff/boundary/late/post-close/allocation/dispatch rules; stop and report if an unstated edge case requires a new rule. D01C (Obligation creation + mock-Kimia trade posting) status blocked-owner→ready with full Q-23 implementation contract, stable posting key, schema 16→17, routes, E2E-D01C-1..7. D01U/D01D remain blocked-prereq on D01C only (Q-23 removed from their gates). Reconciled replan, task-breakdown, decision-list, kickoff-prompt, requirements-traceability, Farsi ambiguity/questions docs, UI spec/plan and design-pack sample T-1005/T-1006 due dates. No unrelated card unblocked; all other owner gates remain open. Counts: done 22, ready 1 (D01C), blocked-owner 20, blocked-prereq 14, blocked-external 1, deferred 10; next eligible D01C. No application or test code changed.",
       "scope": "planning-docs-and-design-artifacts-only; no implementation"
+    },
+    {
+      "date": "2026-12-25",
+      "ref": "Q-03/Q-07/Q-08/Q-09/Q-10/Q-11/Q-12/Q-14/Q-22/Q-24/Q-25 APPROVED — plan/tracker/UI reconciliation (rev 3.9)",
+      "quote": "Owner decisions approved 2026-12-25: Q-03 Kimia authoritative balance source/reconciliation; Q-07 no new limits; Q-08 reallocation out of scope (retire D04A/D04B/D04U); Q-09 valid group slip payment + Operator non-collection report by 18:00 Tehran same day + existing correction mechanism; Q-10 customer creditor balance approved by Accountant; Q-11 six-field creditor copy; Q-12 valid payment slip sufficient agreement evidence; Q-14 no value-based authority ceilings, Manager configures queue warning; Q-22 closest-amount allocation; Q-24 approved criteria; Q-25 carry-over preserves original overdue/history.",
+      "summary": "Recorded Q-03, Q-07, Q-08, Q-09, Q-10, Q-11, Q-12, Q-14, Q-22, Q-24, Q-25 approved 2026-12-25 (OWNER-DECISIONS.md §J; decision-list rev 3.9 §2/§5/§1.1/§4.1). D04A/D04B/D04U/S-08 retired/deferred by Q-08; D09A retired/deferred by Q-14; D07A and D09B ready (dependsOn []); D01C remains first eligible; all remaining non-done cards blocked-prereq except D10 blocked-external (Q-15/Q-26, Ganjineh; real Kimia P01 pending). Edge cases flagged: EDGE-Q03-1 (no Accountant available), EDGE-Q09-1 (late non-collection report), EDGE-Q09-2 (same-day anchor). No open blocked-owner cards. Counts: done 22, ready 3 (D01C, D07A, D09B), blocked-owner 0, blocked-prereq 28, blocked-external 1, deferred 14. No application or test code changed.",
+      "scope": "planning-docs-and-design-artifacts-only; no implementation"
     }
   ],
   "uiDesignPack": {
@@ -3365,10 +3948,21 @@
       "note": "Design-only approval; no business gate resolved; UI cards still need dependsOn done and their remaining owner gates."
     },
     "retiredScreens": [
+      "S-08",
       "S-13"
     ],
     "retired": {
-      "S-13": "Retired/deferred by Q-05 approved 2026-12-24: approved trades are final and immutable; no post-approval amendment/cancel UI. D01DU deferred; UI E2E folded into D01U E2E-D01U-7. Q-17 S-13 approval (2026-12-24) retained as history."
+      "S-13": "Retired/deferred by Q-05 approved 2026-12-24: approved trades are final and immutable; no post-approval amendment/cancel UI. D01DU deferred; UI E2E folded into D01U E2E-D01U-7. Q-17 S-13 approval (2026-12-24) retained as history.",
+      "S-08": "Retired/deferred by Q-08 approved 2026-12-25: reallocation of existing unpaid balance to another debtor is out of scope; D04U deferred; E04 re-scoped; Q-17 S-08 approval (2026-12-24) retained as history.",
+      "S-12": "Re-scoped by Q-14 approved 2026-12-25: queue inactivity warning duration settings/audit only; no authority ceilings/value-based second approvals.",
+      "S-09": "Re-scoped by Q-09 approved 2026-12-25: non-collection report/reconciliation UI; no positive collection confirmation/objection period.",
+      "S-10": "Re-scoped by Q-10 approved 2026-12-25: customer creditor balance approved by Accountant; no disposition/refund/netting options.",
+      "S-11": "Re-scoped by Q-11 approved 2026-12-25: fixed six-field creditor copy preview; no policy selector.",
+      "S-03": "Updated by Q-03 approved 2026-12-25: Kimia-authoritative balance and reconciliation roles.",
+      "S-04": "Updated by Q-12 approved 2026-12-25: valid payment slip as agreement evidence; no separate document.",
+      "S-05": "Updated by Q-22 approved 2026-12-25: closest-amount allocation order.",
+      "S-06": "Updated by Q-24/Q-07 approved 2026-12-25: three approved criteria, no score, no new limits.",
+      "S-07": "Updated by Q-25 approved 2026-12-25: original overdue/due/history preserved; next-day execution separate."
     }
   }
 }

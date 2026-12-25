@@ -1,5 +1,6 @@
 # GoldSettle — Q-17 UI/UX Sonnet Implementation Plan (2026-12-24)
 
+- **Revision 3.9 / amendment 2026-12-25b (2026-12-25, planning and design artifacts only — no application/test code changed):** owner decisions Q-03, Q-07, Q-08, Q-09, Q-10, Q-11, Q-12, Q-14, Q-22, Q-24, Q-25 approved (`OWNER-DECISIONS.md` §J; decision-list rev 3.9): D04U/S-08 reallocation RETIRED/deferred by Q-08 (do not implement); D09A retired and D09U/S-12 re-scoped by Q-14 to queue inactivity warning settings/audit; D06AU/S-09 re-scoped by Q-09 to non-collection report/reconciliation (no positive confirmation/objection); D06BU/S-10 re-scoped by Q-10 to Accountant-approved customer creditor balance (no disposition/refund/netting/ceiling); D07U/S-11 re-scoped by Q-11 to fixed six-field creditor copy preview (no policy selector); D08BU/S-04 Q-12 payment-slip evidence; D08AU/S-03 Q-03 Kimia-authoritative balance; D05U/S-05 Q-22 closest-amount order; D02BU/S-06 Q-07/Q-24 three criteria/no score/no new limits; D03U/S-07 Q-25 original overdue/due/history preserved and next-day execution separate. All active UI cards have no open owner gate; Q-15/Q-26 remain open only for external D10. Tracker rev 3.9: done 22, ready 3 (D01C, D07A, D09B), blocked-owner 0, blocked-prereq 28, blocked-external 1, deferred 14. No implementation started.
 - **Status:** planning only — **Q-17 APPROVED 2026-12-24 (S-01–S-13; Q-17 closed)**. Owner: «I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).» (`OWNER-DECISIONS.md` §G; `ui-specs.md` §18). No application code or test was changed. This plan turns the Q-17 spec book (`docs/review/2026-12-23-ui-specs.md`, rev 1.0 + amendments 2026-12-24b/c and 2026-12-25a Q-23 approved) and design pack (`docs/review/ui-design-2026-12-24/`) into small, independently executable Sonnet tasks. **Amendment 2026-12-24 (Q-21):** owner approved **Q-21 Definition B** — customer-favorable gold-weight rounding for every transaction: `CompanySale` (customer buys gold) round **up/ceiling** to 2 decimals; `CompanyPurchase` (customer sells gold) round **down/floor** to 2 decimals; exact 2dp unchanged; agreed monetary amount unchanged (weight-only); full precision until the single final rounding step; label `moznea-v2`. Former Q-04/OI-25 Half-up is withdrawn and must not be implemented (`OWNER-DECISIONS.md` §F). `D01B` done 2026-12-25. **Amendment 2026-12-24c (Q-05 APPROVED — approved trades final and immutable):** once a trade is approved it is final and immutable; no post-approval amendment or cancellation is permitted; draft edit/reject (B-04) and pending_approval approve/reject are preserved (`OWNER-DECISIONS.md` §H). `D01DU`/screen `S-13` are **RETIRED/deferred** by Q-05 (do not implement; S-13 approval retained as history); `D01U`/S-02 shows a final/immutable notice with no edit/amend/cancel/delete controls and adds mandatory L3-real **`E2E-D01U-7`**; `D01D` is re-scoped to API immutability enforcement (`E2E-D01D-1…6`). **Amendment 2026-12-25a (Q-23/AMB-05 APPROVED — initial obligation due date):** initial obligation is due on the same Tehran day as trade approval at 18:00 Asia/Tehran; preserve existing approved cutoff, holiday and after-cutoff rules; do not invent missing edge-case policy (`OWNER-DECISIONS.md` §I). `D01C` status `ready`; `D01U` and `D01D` remain `blocked-prereq` on `D01C` only; `D01DU` `deferred`.
 - **Q-21 note (approved Definition B):** `D01U` valuation preview note/values must follow Q-21 Definition B only — `CompanySale` customer buys → ceiling, `CompanyPurchase` customer sells → floor, exact two-decimal values unchanged, agreed monetary amount unchanged, full precision until final rounding; documented sample 20e9/100e6 = 866.3604 → **866.37 g customer buys / 866.36 g customer sells**; **no Half-up wording or values**. `D01B` is done; **Q-23 note (approved 2026-12-25):** `D01U`/S-02 displays the server-returned obligation `due` as the approval Tehran date + «۱۸:۰۰ تهران», with **no due-date input/selector/override** and no rollover; helper copy explains the Q-23 rule and preserved C-03 cutoff/holiday/after-cutoff rules; `E2E-D01U-4` asserts the Q-23 due rule. `D01U` requires `D01C` done + Q-17 approval (Q-17 approved 2026-12-24).
 - **One card per fresh Sonnet session.** A card may start only when: (1) its tracker `status` is `ready`/`in-progress` for that card, (2) every `dependsOn` is `done`, (3) its owner/UI gate (`G0`) is recorded in the tracker — for UI cards this means the owner's explicit Q-17 approval of the exact screen code(s) in `ui-specs.md` §18 and the owner answers to every open rule listed on the card, (4) the owner answer requirements in the card's **Stop** section are satisfied.
@@ -8,10 +9,10 @@
 
 ## 0. Common conventions (apply to every card)
 
-**Read first:** `AGENTS.md`; `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.7); `docs/review/2026-12-23-decision-list.md` (rev 3.7); `docs/review/2026-12-23-task-breakdown.md` (card section); `docs/review/2026-12-23-ui-specs.md` (card screen section; amendments 2026-12-24b and 2026-12-24c); `docs/review/2026-12-24-q17-ui-implementation-plan.md` (this card); `docs/review/mockup-b/DESIGN-REFERENCE.md`; `docs/review/2026-12-24-mockup-b-ui-corrective-plan.md` (common rules for `web/` changes); `AGENTS` graphify rules; relevant existing source/tests.
+**Read first:** `AGENTS.md`; `docs/review/2026-12-23-consolidated-development-replan.md` (rev 3.9); `docs/review/2026-12-23-decision-list.md` (rev 3.7); `docs/review/2026-12-23-task-breakdown.md` (card section); `docs/review/2026-12-23-ui-specs.md` (card screen section; amendments 2026-12-24b/c, 2026-12-25a and 2026-12-25b); `docs/review/2026-12-24-q17-ui-implementation-plan.md` (this card); `docs/review/mockup-b/DESIGN-REFERENCE.md`; `docs/review/2026-12-24-mockup-b-ui-corrective-plan.md` (common rules for `web/` changes); `AGENTS` graphify rules; relevant existing source/tests.
 
 **Hard rules:**
-- No server/API/authz/business-rule changes unless the card explicitly lists a **permitted additive read** with an L2 test. No new policy, numbers, roles, options, or defaults for open owner rules (Q-03 remainder, Q-07, Q-08, Q-09, Q-10, Q-11, Q-12, Q-14). Q-05 is approved 2026-12-24: approved trades are final and immutable — no post-approval amendment/cancel/delete behavior or UI; `D01DU`/S-13 retired. Real Kimia remains P01 blocked; mock only; 18:00 Tehran cutoff unchanged; synthetic data only; no secrets/customer data/production writes; no new npm dependency.
+- No server/API/authz/business-rule changes unless the card explicitly lists a **permitted additive read** with an L2 test. All active UI owner gates are closed (Q-03/Q-07/Q-08/Q-09/Q-10/Q-11/Q-12/Q-14/Q-22/Q-24/Q-25 approved 2026-12-25; Q-23/Q-21/Q-17/Q-05 approved). Q-08 retires D04U/S-08 reallocation; Q-14 retires D09A/value-based authority ceilings and re-scopes D09U to queue warning. Q-15/Q-26 remain open only for external D10. Flagged edges EDGE-Q03-1/EDGE-Q09-1/EDGE-Q09-2 must stop/report; no invented defaults. Q-05 is approved 2026-12-24: approved trades are final and immutable — no post-approval amendment/cancel/delete behavior or UI; `D01DU`/S-13 retired. Real Kimia remains P01 blocked; mock only; 18:00 Tehran cutoff unchanged; synthetic data only; no secrets/customer data/production writes; no new npm dependency.
 - Reuse Mockup B shell/tokens (`web/src/style.css`), bundled Vazirmatn, RTL, light/dark, `PersianDateInput`/`persianDate.js`, existing nav patterns, existing approval mechanism (`panelRequest` prompt on `main.jsx`; Customers `.cm-approval` modal; new screens use the `.cm-approval` modal pattern via a shared in-panel helper). Preserve existing accessible names, labels, `name=` attributes and selectors unless the card explicitly changes them and updates the manifest/L1 tests.
 - New UI controls must be added to `tests/e2e/manifest.cjs` (and a supporting L1 test) in the same card; existing assertions are never weakened. New rail tabs: update `OWNER_TABS`/`OPERATOR_TABS`/`ACCOUNTANT_TABS` and the tab-enumerating L1 scripts only to add the new tab (see §1.2 of `ui-specs.md`).
 - `E01` (`tests/e2e-real/`) is a hard prerequisite for `G3`; no `page.route('**/api/**', …)`; assert real API/PG state; extend `tests/GoldSettle.Tests/RealE2EFixture.cs` only for synthetic seed needed by the L3-real script (test-only, never a production backdoor). Fixtures/screenshots/report stay in temp.
@@ -44,18 +45,18 @@ Authoritative order remains the tracker `order`; this plan adds `D01U` after `D0
 | after C10B | C10U | S-01/S-01b | C10B, E01 | Q-17 approved 2026-12-24 (S-01/S-01b); C-10/OI-11 baseline already approved | C10B done |
 | after D01C | **D01U (new)** | S-02 | D01C, E01 | Q-17 approved 2026-12-24 (S-02); approved flows D01A/D01B/D01C; Q-21 Definition B approved; **Q-23 approved 2026-12-25 — S-02 displays server-returned due as approval Tehran date + «۱۸:۰۰ تهران», no due input/override/rollover; `E2E-D01U-4` asserts Q-23 due**; **Q-05 approved 2026-12-24 — approved trades final/immutable; final notice, no amendment/cancel/delete controls; draft edit/reject and pending approve/reject preserved; mandatory `E2E-D01U-7`** | D01C done + E01 done |
 | — | **D01DU (new) — RETIRED/deferred by Q-05 2026-12-24; do not implement** | S-13 (history) | — | Q-17 approved 2026-12-24 (S-13, historical); **Q-05 approved 2026-12-24 — no post-approval amendment/cancel UI** | never (only a written owner reversal of Q-05) |
-| after D08A2 | D08AU | S-03 | D08A2, E01 | Q-17 approved 2026-12-24 (S-03); **Q-03 remainder** (reconciliation owner/as-of) remains open and must not be invented | D08A2 done; any Q-03-remainder-dependent behavior only after answer |
-| after D08B1 | D08BU | S-04 | D08B1, E01 | Q-17 approved 2026-12-24 (S-04) + **Q-12** | D08B1 done + Q-12 answered |
-| after D05A2 | D05U | S-05 | D05A2, E01 | Q-17 approved 2026-12-24 (S-05) | D05A2 done |
-| after D02B2 | D02BU | S-06 | D02B2, E01 | Q-17 approved 2026-12-24 (S-06); **Q-07** numerical limits open (no numbers) | D02B2 done; limits come from server/request |
-| after D03A2 | D03U | S-07 | D03A2, E01 | Q-17 approved 2026-12-24 (S-07) | D03A2 done |
-| after D04B | D04U | S-08 | D04B, E01 | Q-17 approved 2026-12-24 (S-08) + **Q-08** | D04B done + Q-08 answered |
-| after D06A1 | D06AU | S-09 | D06A1, E01 | Q-17 approved 2026-12-24 (S-09) + **Q-09** | D06A1 done + Q-09 answered |
-| after D06B1 | D06BU | S-10 | D06B1, E01 | Q-17 approved 2026-12-24 (S-10) + **Q-10** | D06B1 done + Q-10 answered |
-| after D07A | D07U | S-11 | D07A, E01 | Q-17 approved 2026-12-24 (S-11) + **Q-11** | D07A done + Q-11 answered |
-| after D09B | D09U | S-12 | D09A, D09B, E01 | Q-17 approved 2026-12-24 (S-12) + **Q-14** | D09A/D09B done + Q-14 answered |
+| after D08A2 | D08AU | S-03 | D08A2, E01 | Q-17 approved 2026-12-24 (S-03); Q-03 approved 2026-12-25 (Kimia authoritative balance, unknown never 0/unlimited, reconciliation roles, EDGE-Q03-1) | D08A2 done + E01 done |
+| after D08B1 | D08BU | S-04 | D08B1, E01 | Q-17 approved 2026-12-24 (S-04); Q-12 approved 2026-12-25 (payment-slip reference is sufficient agreement evidence; no separate document) | D08B1 done + E01 done |
+| after D05A2 | D05U | S-05 | D05A2, E01 | Q-17 approved 2026-12-24 (S-05); Q-22 approved 2026-12-25 (closest-amount allocation) | D05A2 done + E01 done |
+| after D02B2 | D02BU | S-06 | D02B2, E01 | Q-17 approved 2026-12-24 (S-06); Q-07/Q-24 approved 2026-12-25 (three criteria, Manager order, oldest-request tie-break, no score, no new limits) | D02B2 done + E01 done |
+| after D03A2 | D03U | S-07 | D03A2, E01 | Q-17 approved 2026-12-24 (S-07); Q-25 approved 2026-12-25 (original overdue/due/history preserved; next-day execution separate) | D03A2 done + E01 done |
+| — | D04U — **RETIRED/deferred by Q-08 2026-12-25; do not implement** | S-08 (history) | — | Q-17 S-08 approval historical; Q-08 out of scope | never (only written owner reversal of Q-08) |
+| after D06A1 | D06AU | S-09 | D06A1, E01 | Q-17 approved 2026-12-24 (S-09); Q-09 approved 2026-12-25 (Operator non-collection report by 18:00 Tehran same day, existing correction, no positive confirmation/objection, EDGE-Q09-1/EDGE-Q09-2) | D06A1 done + E01 done |
+| after D06B1 | D06BU | S-10 | D06B1, E01 | Q-17 approved 2026-12-24 (S-10); Q-10 approved 2026-12-25 (Accountant-approved creditor balance; no auto-net/refund/ceiling change) | D06B1 done + E01 done |
+| after D07A | D07U | S-11 | D07A, E01 | Q-17 approved 2026-12-24 (S-11); Q-11 approved 2026-12-25 (fixed six-field copy; no policy selector/cumulative/remaining) | D07A done + E01 done |
+| after D09B | D09U | S-12 | D09B, E01 | Q-17 approved 2026-12-24 (S-12); Q-14 approved 2026-12-25 (Manager configures queue inactivity warning duration; no authority ceilings/value-based approvals; D09A retired) | D09B done + E01 done |
 
-**E2E script numbering (no collisions):** `tests/e2e-real/15-trade-registry.cjs`, `16-trade-amendment.cjs`, `23-group-members.cjs`, `02-credit-dossier.cjs`, `03-netting.cjs`, `04-multi-obligation-shares.cjs`, `05-allocation-preview.cjs`, `06-carry-over.cjs`, `07-reallocation.cjs`, `08-collection.cjs`, `09-surplus-disposition.cjs`, `40-masking-policy.cjs`, `41-authority-queue.cjs`. Cross-workstream `E02`–`E06` keep `10`–`14`. `20`–`22` stay U01–U03; `30`–`34` UXC1–5; `01` E01.
+**E2E script numbering (no collisions):** `tests/e2e-real/15-trade-registry.cjs`, `23-group-members.cjs`, `02-credit-dossier.cjs`, `03-netting.cjs`, `04-multi-obligation.cjs`, `05-allocation-preview.cjs`, `06-carry-over.cjs`, `08-non-collection.cjs`, `09-creditor-balance.cjs`, `15-creditor-copy-preview.cjs`, `14-cross-queue-release.cjs` (or queue warning script recorded in handoff). `16-trade-amendment.cjs` and `07-reallocation.cjs` are retired — do not create. Cross-workstream `E02`–`E06` keep `10`–`14` (E04 `12-cross-allocation-carry.cjs`, E06 `14-cross-queue-release.cjs`). `20`–`22` stay U01–U03; `30`–`34` UXC1–5; `01` E01.
 
 **Common web/test notes:**
 - Add reusable CSS for new patterns in `web/src/style.css` only as needed and prefixed/scoped (e.g., `.page-head`, `.r-table` mobile cards, `.popover`, `.stat-grid`, `.stepper`, `.note.pending`, `.modal-approval`). Existing global selectors/rules must not change behaviour (UXC cards own fixes to existing tokens/components).
@@ -130,249 +131,124 @@ Gates: G1 web+server build; G2 L2 for any additive server read; G3 tests/e2e-rea
 
 ---
 
-## 4. D08AU — Credit dossier UI (S-03)
+## 4. D08AU — Credit dossier UI (S-03) — **Q-03 approved 2026-12-25**
 
-- **Design refs:** `prototype.html?screen=credit` (+ `variant=pending|validation`); `boards.html?screen=credit`; spec §5.
-- **Existing implementation & gaps:** Customers detail has 10 tabs with numeric index mapping to `PartnerDossier` (`tab>=6` → `dossierSections[tab-6]`) and a «مانده حساب» tab; no credit tab/ceiling UI/unknown state/history. D08A1 provides credit endpoints (planned). Customers routes are Owner-only.
-- **Files:** `web/src/Customers.jsx` (convert tabs to keyed `{key,label}` preserving order/labels; insert `credit` «اعتبار مشتری» after `balances`; new `CreditDossier` component or `web/src/CreditDossier.jsx`; keep dossier section mapping key-based), `web/src/style.css`, `tests/e2e-real/02-credit-dossier.cjs`, `tests/GoldSettle.Tests/RealE2EFixture.cs` (synthetic customer/credit ceiling history only if needed), `tests/e2e/manifest.cjs` + supporting L1, `handoffs/D08AU.md`.
-- **Data contract:** D08A1 `GET /api/customers/{id}/credit` (must include `version`; if missing coordinate additive read), `POST …/credit-ceiling/preview` and `/confirm` with `{AmountIrr, ExpectedVersion, Reason}`; toman input ×10 → IRR via BigInt; server authority. No score; null never 0/unlimited. Do not change `CustomerOwner` authz. Manager access note: do not add a manager customer path here.
-- **Steps:**
-  1. code_graph; inspect Customers tabs/render and `ui-customers.cjs`, `ui-partner-dossier.cjs`, `e2e/09-customers.cjs`.
-  2. Keyed tabs refactor with identical labels/order + new «اعتبار مشتری»; verify dossier tabs still render correct sections.
-  3. Implement spec §5: stat tiles (ceiling/consumed/remaining/source-as-of; null unknown tags + helper), unknown and over-ceiling banners, policy note (no score, MinimumCreditIrr separate, Kimia authoritative), set-ceiling form (validation, preview, approval via existing Customers `api()` modal flow → confirm), history `.r-table`, empty/loading/error/success/conflict.
-  4. Q-03 remainder: display API source/asOf/unknownReason only; no reconciliation/as-of computation; note text allowed as in spec (no invented rule).
-  5. Manifest/L1 controls additive; no label renames.
-- **E2E (L3-real):** `tests/e2e-real/02-credit-dossier.cjs` — `E2E-D08AU-1` dossier shows ceiling/consumed/remaining/source from real API/PG; `E2E-D08AU-2` set ceiling via preview + real approval, persisted after reload; `E2E-D08AU-3` unknown source renders «نامشخص» never 0; `E2E-D08AU-4` role without access cannot open Customers; dark/mobile/no overflow.
-- **Visual acceptance:** tiles/tags/notes per pack; tokens/Vazirmatn/RTL; no score tile; zero overflow; no console errors.
-- **Commands/regression:** common; `dotnet test --filter "FullyQualifiedName~Credit"` + full suite if backend touched; L3-real; `ui-customers.cjs`, `ui-partner-dossier.cjs`, `e2e/09-customers.cjs`; graphify/check.
-- **Rollback:** revert; no schema change in UI card.
-- **Stop:** D08A1 not done; Q-03 remainder required beyond displaying API fields; keyed tab refactor breaks existing tab tests irreparably; adding manager access would require weakening customer authz.
-- **Kickoff prompt:**
-```
-You are continuing GoldSettle on branch main. Task: D08AU — Credit dossier UI (screen S-03).
-Read: AGENTS.md; tracker D08AU; task-breakdown D08AU/D08A1; docs/review/2026-12-23-ui-specs.md §5 (S-03); this plan §4; prototype.html?screen=credit (+pending,validation); mockup-b DESIGN-REFERENCE.md; web/src/Customers.jsx, PartnerDossier.jsx, style.css; tests/ui-customers.cjs, ui-partner-dossier.cjs, e2e/09-customers.cjs.
-Verify D08A2 done, D08AU G0 quotes owner Q-17 approved 2026-12-24 (S-03), and no Q-03-remainder policy is invented. Run python scripts/code_graph.py first. Implement keyed tabs + «اعتبار مشتری» tab exactly per spec (unknown never 0/unlimited, no score, set ceiling preview+approval, history, states), additive manifest/L1 only. Do not change customer authorization.
-Gates G1–G7 per plan; G3 tests/e2e-real/02-credit-dossier.cjs real browser→API→PG; full regression; graphify/check; handoff handoffs/D08AU.md; commit `<ID>` + push origin/main + verify remote SHA. Stop if gates/owner gates unmet. Report in Persian.
-```
+- **Depends/status:** `D08A2` + `E01`; tracker `blocked-prereq` on those dependencies only (no owner gate).
+- **Owner gate (G0 quote):** Q-17 approved 2026-12-24 (S-03); Q-03 approved 2026-12-25 — Kimia authoritative balance source; latest verified balance at operation; unknown never zero/unlimited; reconciliation by Accountant or authorized Manager if no Accountant available (EDGE-Q03-1).
+- **Spec refs:** `docs/review/2026-12-23-ui-specs.md` §5 (S-03) + amendment 2026-12-25b; design pack `prototype.html?screen=credit`, `boards.html?screen=credit`.
+- **Files:** `web/src/PartnerDossier.jsx` (keyed «اعتبار مشتری» tab), `web/src/main.jsx`/styles if needed, `tests/e2e-real/02-credit-dossier.cjs`, `tests/e2e/manifest.cjs` additive control entries, supporting L1 tests, `handoffs/D08AU.md`.
+- **Contract:** `GET /api/customers/{id}/credit` (`CreditView{Customer, CeilingIrr, KimiaBalanceIrr, Source="Kimia", AsOf, BalanceState, UnknownReason, History, Reconciliations, Version?}`); `POST …/credit-ceiling/preview|confirm` (`CreditCeilingInput{AmountIrr, ExpectedVersion, Reason}`); `POST …/credit/reconcile` (`{Note, ExpectedVersion}`). UI renders server fields only: unknown/stale/unavailable never 0 or unlimited (show «نامشخص» + helper), source «کیمیا», AsOf; reconciliation control visible to Accountant always and Manager only when server indicates no active Accountant (EDGE-Q03-1), hidden otherwise; set-ceiling preview/approval; history tables; policy note; no score.
+- **Steps:** add keyed tab after «مانده حساب» preserving other labels/order; implement stat tiles/banners/reconcile/set-ceiling/history; wire approval modal; add manifest/L1 coverage; write real browser E2E red first; implement; screenshot 1440/1024/768/390 light/dark.
+- **E2E (L3-real, mandatory G3):** `tests/e2e-real/02-credit-dossier.cjs` — `E2E-D08AU-1` set ceiling via real UI→API→PG with preview/approval; `E2E-D08AU-2` Kimia authoritative balance/AsOf and unknown badge from real API (unknown never 0/unlimited); `E2E-D08AU-3` Accountant reconciliation role-aware (`EDGE-Q03-1`), unauthorized hidden/server 403; `E2E-D08AU-4` persisted after reload, dark/mobile/no overflow/no console errors.
+- **Commands:** common commands (`python scripts/code_graph.py`; web build; server build; backend tests with disposable PG; L3-real script; graphify fresh + `--check`).
+- **Rollback:** revert card commit (UI + additive read wiring only); no destructive DB change.
+- **Stop:** dependency not done; API lacks required fields and additive read would change business rules → stop; any design need to render unknown as 0/unlimited → stop; missing Playwright/Chromium/PG → stop with blocker.
 
----
+## 5. D08BU — Netting UI (S-04) — **Q-12 approved 2026-12-25**
 
-## 5. D08BU — Netting UI (S-04)
+- **Depends/status:** `D08B1` + `E01`; `blocked-prereq`.
+- **G0 quote:** Q-17 approved 2026-12-24 (S-04); Q-12 approved 2026-12-25 — valid payment slip sufficient agreement evidence; no separate agreement document; preserve approval/free-portion/traceability/audit.
+- **Spec refs:** ui-specs §6 (S-04) + amendment 2026-12-25b; design pack screen `netting`.
+- **Files:** `web/src/Netting.jsx` (new rail `netting` «تهاتر مطالبات») + nav wiring, `tests/e2e-real/03-netting.cjs`, manifest/L1 updates, `handoffs/D08BU.md`.
+- **Contract:** `GET /api/netting-proposals?customer=&status=`, `POST /api/netting-proposals`, `GET /api/netting-proposals/{id}`, `POST …/{id}/approve`, `POST …/{id}/apply`; evidence field is valid payment-slip reference (`agreementEvidence`) only — no document upload/type/placeholder; free portions server-validated; approval creator cannot self-approve; apply idempotent; preserved rows read-only; no auto-net.
+- **Steps:** add rail/nav per spec; build proposals list + builder/detail; evidence subpanel with slip reference; approval modal; apply; manifest/L1; E2E red first; screenshots.
+- **E2E (L3-real):** `tests/e2e-real/03-netting.cjs` — `E2E-D08BU-1` proposal→payment-slip reference→approval→applied via real UI→API→PG; `E2E-D08BU-2` free-portion boundary (400M introduced + 250M active → 150M free) displayed/enforced; `E2E-D08BU-3` separate document/upload absent and no auto-net; `E2E-D08BU-4` unauthorized hidden/403, dark/mobile/no overflow/no console errors.
+- **Rollback/stop:** revert commit; stop if dependency not done, API contract conflict, or any separate agreement document/upload is required (Q-12 contradicts) or missing tools.
 
-- **Design refs:** `prototype.html?screen=netting`; `boards.html?screen=netting`; spec §6.
-- **Existing implementation & gaps:** no netting screen/rail item; D08B1 backend (planned) blocked on Q-12.
-- **Files:** new `web/src/Netting.jsx`, `web/src/main.jsx` (nav `netting` «تهاتر مطالبات» after `customers`, render tab), `web/src/style.css`, `tests/e2e-real/03-netting.cjs`, `tests/GoldSettle.Tests/RealE2EFixture.cs` (synthetic netting data if needed), manifest/tab L1 updates, `handoffs/D08BU.md`.
-- **Data contract:** D08B1 `GET /api/netting-proposals?customer=&status=` (required read shape in spec §6; adapt names if D08B1 differs), `GET /api/netting-proposals/{id}`, `POST /api/netting-proposals`, `POST …/{id}/agree|approve|apply`; agreement evidence fields **per owner Q-12 answer** — fill the pending subpanel in `ui-specs.md` §6 before coding; options/validations from server.
-- **Steps:** code_graph; verify Q-12 answered + G0 approval; add nav; implement page head/metrics/proposals table/builder (eligible obligations with free/introduced/active/share inputs, counter select, totals, validation) / detail with status, agreement evidence (per Q-12), preserved obligations read-only table, «ثبت پیشنهاد»، «ثبت توافق»، «اعمال تهاتر» (approval modal, idempotent), states (loading/empty/error/validation/success/confirm/permission/conflict); manifest/L1; no auto-net/overpayment behavior.
-- **E2E (L3-real):** `tests/e2e-real/03-netting.cjs` — `E2E-D08BU-1` builder free-portion math display + validation; `E2E-D08BU-2` propose→agree→approve→apply via real API/PG, rows preserved with netting ref; `E2E-D08BU-3` permission/empty/pending; dark/mobile/no overflow.
-- **Visual acceptance:** per pack; tokens/RTL/Vazirmatn; no invented options/defaults.
-- **Commands/regression:** common; netting backend filter (`NettingTests`) if backend touched; L3-real; affected UI/manifest; graphify/check.
-- **Rollback:** revert commit; new file/nav only; no data migration.
-- **Stop:** Q-12 unanswered; D08B1 not done; read-model shape ambiguous (coordinate, do not invent rules); approval/second-approval mismatch.
-- **Kickoff prompt:**
-```
-You are continuing GoldSettle on branch main. Task: D08BU — Netting UI (screen S-04).
-Read: AGENTS.md; tracker D08BU; task-breakdown D08BU/D08B1; docs/review/2026-12-23-ui-specs.md §6 (S-04); this plan §5; prototype.html?screen=netting; mockup-b DESIGN-REFERENCE.md; server/Netting.cs (if present); web/src/main.jsx nav/tabs; tests/e2e/manifest.cjs.
-Verify D08B1 done, Q-12 answered and recorded (update spec §6 evidence fields accordingly) and D08BU G0 quotes owner Q-17 approved 2026-12-24 (S-04). Run python scripts/code_graph.py first. Implement new rail tab «تهاتر مطالبات», Netting.jsx per spec (free-portion only, introduced excluded, both-party agreement evidence per Q-12, independent approval, preserved rows, apply idempotent, states), manifest/L1 additive.
-Gates G1–G7; G3 tests/e2e-real/03-netting.cjs real browser→API→PG; regression; graphify/check; handoffs/D08BU.md; commit `<ID>` + push + verify remote SHA. Stop if owner gate/rule missing. Report in Persian.
-```
+## 6. D05U — Multi-obligation shares UI (S-05) — **Q-22 approved 2026-12-25**
 
----
+- **Depends/status:** `D05A2` + `E01`; `blocked-prereq`.
+- **G0 quote:** Q-17 approved 2026-12-24 (S-05); Q-22 approved 2026-12-25 — closest outstanding obligation by amount, recalculate remaining receipt each step, apply only up to outstanding, equal distance → older obligation (300/500/200 + 600 → 500 then 100 to 200); preserve same-customer/duplicate/human-review.
+- **Spec refs:** ui-specs §7 (S-05) + amendment 2026-12-25b; design pack screen `shares`.
+- **Files:** `web/src/main.jsx` (ReviewQueue detail subpanel), `tests/e2e-real/04-multi-obligation.cjs`, manifest/L1 updates, `handoffs/D05U.md`.
+- **Contract:** additive review item fields `shares:[{obligationId, side, due, originalIrr, openIrr, shareIrr, remainingAfterIrr, order, status}]`, `sharesTotalIrr`, `sharesSumMatchesGross`. Show allocation order and remaining receipt per step; total = gross; over-total remainder shown separately as split/surplus, not as share; posting delegates existing flow; preserve existing controls/labels.
+- **Steps:** add subpanel above `PostingReview`; render tiles/shares/order/remaining/status; mismatch disables posting; manifest/L1; E2E red first; screenshots.
+- **E2E (L3-real):** `tests/e2e-real/04-multi-obligation.cjs` — `E2E-D05U-1` 300/500/200 + 600 renders 500 then 100 on 200 with total = gross from real API/PG; `E2E-D05U-2` posting succeeds once, balances reduce once, existing payment-review controls/labels preserved; `E2E-D05U-3` mismatch blocked, unauthorized hidden/403; `E2E-D05U-4` dark/mobile/no overflow/no console errors.
+- **Rollback/stop:** revert commit; stop if dependency not done, API shape missing without additive read-only fields, or any tie/order UI ambiguity → stop/report; missing tools.
 
-## 6. D05U — Multi-obligation shares UI (S-05)
+## 7. D02BU — Allocation preview/edit UI (S-06) — **Q-07/Q-24 approved 2026-12-25**
 
-- **Design refs:** `prototype.html?screen=shares` (`variant=validation`); `boards.html?screen=shares`; spec §7.
-- **Existing implementation & gaps:** ReviewQueue detail (`main.jsx`) has `PostingReview`/`SplitReview`/fields/history/claim; no shares table/total validation; review item lacks shares.
-- **Files:** `web/src/main.jsx` (ReviewQueue detail shares subpanel + styles class), `web/src/style.css`, `tests/e2e-real/04-multi-obligation-shares.cjs`, fixture if needed, manifest/L1, `handoffs/D05U.md`.
-- **Data contract (additive read fields on review queue item):** `shares:[{obligationId, side, due, originalIrr, openIrr, shareIrr, status}]`, `sharesTotalIrr`/`sharesSumMatchesGross` (or compute display total; server validates posting). D05A1/D05A2 ownership; D05U adapts; posting action reuses existing posting command path (no second posting path).
-- **Steps:** code_graph; inspect ReviewQueue/PostingReview/SplitReview, `tests/ui-payment-match.cjs`, `ui-payment-posting.cjs`, `ui-payment-split.cjs`, `ui-review.cjs`, e2e/06-reviews; add subpanel per spec §7 (4 stats incl. equality tag, mismatch `.error`, read-only shares `.r-table`, note one pair/gross/over-total split, «ثبت جفت سند و اعمال سهم‌ها» delegating existing posting flow, «ارجاع به بررسی» existing workflow), collapse/hide for single obligation; preserve all existing controls/history and names; states loading/empty/error/mismatch/confirm/success; manifest/L1 additive.
-- **E2E (L3-real):** `tests/e2e-real/04-multi-obligation-shares.cjs` — `E2E-D05U-1` 3 shares from real API/PG render, total=gross; `E2E-D05U-2` posting once, balances reduce once (assert DB/API); `E2E-D05U-3` mismatch blocked; existing UI tests pass.
-- **Visual acceptance:** per pack; tokens/RTL/dark/mobile; existing ReviewQueue layout preserved around subpanel.
-- **Commands/regression:** common; L3-real; `ui-review`, `ui-payment-match`, `ui-payment-posting`, `ui-payment-split`; e2e/06-reviews L1; graphify/check.
-- **Rollback:** revert commit.
-- **Stop:** shares read model not provided by D05A1/D05A2 and would require inventing matching rules; existing review controls would need renaming.
-- **Kickoff prompt:**
-```
-You are continuing GoldSettle on branch main. Task: D05U — Multi-obligation shares UI (screen S-05).
-Read: AGENTS.md; tracker D05U; task-breakdown D05U/D05A1/D05A2; docs/review/2026-12-23-ui-specs.md §7 (S-05); this plan §6; prototype.html?screen=shares; mockup-b DESIGN-REFERENCE.md; web/src/main.jsx ReviewQueue/PostingReview/SplitReview; tests/ui-review.cjs, ui-payment-match.cjs, ui-payment-posting.cjs, ui-payment-split.cjs; e2e/06-reviews.cjs.
-Verify D05A2 done and D05U G0 quotes owner Q-17 approved 2026-12-24 (S-05). Run python scripts/code_graph.py first. Add the read-only shares subpanel with total=gross validation and existing posting path delegation; preserve all existing controls/names; states per spec; manifest/L1 additive.
-Gates G1–G7; G3 tests/e2e-real/04-multi-obligation-shares.cjs real browser→API→PG; regression; graphify/check; handoffs/D05U.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
-```
+- **Depends/status:** `D02B2` + `E01`; `blocked-prereq`.
+- **G0 quote:** Q-17 approved 2026-12-24 (S-06); Q-07 approved 2026-12-25 (no new limits; preserve positive-amount validation, free-balance capacity checks, duplicate prevention, existing safeguards); Q-24 approved 2026-12-25 (criteria earlier due date, urgency, minimum number of payments; Manager order; equivalent → oldest request; max coverage/preview/manual/capacity; no credit score).
+- **Spec refs:** ui-specs §8 (S-06) + amendment 2026-12-25b; design pack screen `allocation`.
+- **Files:** `web/src/main.jsx` (AllocationProposal inside `ReceiveRequest`), `tests/e2e-real/05-allocation-preview.cjs`, `tests/ui-allocations.cjs` compatibility, manifest/L1, `handoffs/D02BU.md`.
+- **Contract:** settings `GET /api/allocation/settings`, `POST …/preview|confirm` (`AllocationCriteriaSettings{CriteriaOrder[], Version}`); plan `GET`/`POST /api/receive-requests/{id}/allocation-proposal` (+ `Rerun=true`), `POST …/edit` (`AllocationEditInput{PlanId, Versions, EditedShares[]}`), `…/allocation-reservation` existing. Criteria panel exactly «سررسید زودتر»، «فوریت»، «کمترین تعداد پرداخت» (reorderable by Manager/Owner; no score); no new limits beyond server `request.limits`; unknown Kimia capacity shown «نامشخص»; stale 409 refresh; rerun preserves prior instructions and has no invented frequency limit.
+- **Steps:** extend existing AllocationProposal UI without weakening existing controls; criteria panel/preview/confirm; plan table reasons/remaining/version; editable shares+save; rerun; 409 handling; manifest/L1; E2E red first; screenshots.
+- **E2E (L3-real):** `tests/e2e-real/05-allocation-preview.cjs` — `E2E-D02BU-1` criteria-order panel (three only, no score) + preview reasons/capacities/version from real API/PG; `E2E-D02BU-2` edit valid share + save, reserve; `E2E-D02BU-3` invalid share/409 conflict shown and blocked; `E2E-D02BU-4` rerun on free balances preserves prior order (no frequency limit); `E2E-D02BU-5` existing `tests/ui-allocations.cjs` pass, dark/mobile/no overflow/no console errors.
+- **Rollback/stop:** revert commit; stop if dependency not done, any request to add a fourth criterion/score/numerical limit → stop/report (Q-24/Q-07); missing tools.
 
----
+## 8. D03U — Carry-over UI (S-07) — **Q-25 approved 2026-12-25**
 
-## 7. D02BU — Allocation preview/edit UI (S-06)
+- **Depends/status:** `D03A2` + `E01`; `blocked-prereq`.
+- **G0 quote:** Q-17 approved 2026-12-24 (S-07); Q-25 approved 2026-12-25 — carry-over does not reset or erase original overdue status; preserve original due date/history; track next-day execution separately; C-03 fixed 18:00/close-days unchanged; no reallocation controls (Q-08 retired).
+- **Spec refs:** ui-specs §9 (S-07) + amendment 2026-12-25b; design pack screen `carryover`.
+- **Files:** SettlementDay component in `web/src/main.jsx` (or existing module), `tests/e2e-real/06-carry-over.cjs`, `tests/ui-settlement-day.cjs` compatibility, manifest/L1, `handoffs/D03U.md`.
+- **Contract:** `GET /api/settlement-day/carry-over?day=`, `POST /api/settlement-day/carry-over {day, items:[{obligationId, amountIrr}], reason}`, `POST …/{id}/preview`, `POST …/confirm`; read model includes `originalDue`, `originalOverdueStatus`, `nextDayExecution?`. Show original due + persistent overdue badge/history and separate next-day execution status/day; never reset/clear overdue in display or request; partial/full inputs toman→IRR Persian digits; locked rows excluded; fixed cutoff note; no reallocation controls.
+- **Steps:** add carry-over section preserving close-day UI; obligations table/inputs/totals/locks; save/preview/confirm; next-day execution section; manifest/L1; E2E red first; screenshots.
+- **E2E (L3-real):** `tests/e2e-real/06-carry-over.cjs` — `E2E-D03U-1` full/partial selection + totals + locked row with Persian digits; `E2E-D03U-2` save + preview + confirm via real API/PG, idempotent, no duplicate orders; `E2E-D03U-3` original overdue/due and next-day execution rendered separately after carry; `E2E-D03U-4` existing `tests/ui-settlement-day.cjs` pass, dark/mobile/no overflow/no console errors.
+- **Rollback/stop:** revert commit; stop if dependency not done, any behavior resetting original overdue/due/history → stop/report (Q-25), or missing tools.
 
-- **Design refs:** `prototype.html?screen=allocation` (`form` edit, `validation` conflict); `boards.html?screen=allocation`; spec §8.
-- **Existing implementation & gaps:** `AllocationProposal` in `main.jsx`: method, «محاسبهٔ پیشنهاد», simple shares table, candidates, «ثبت رزرو»; missing criteria panel/version, editable shares, per-row validations/409, re-run free balances, remaining summary.
-- **Files:** `web/src/main.jsx` (AllocationProposal rewrite/extend; preserve existing button names asserted by `tests/ui-allocations.cjs` — read that script first), `web/src/style.css`, `tests/e2e-real/05-allocation-preview.cjs`, manifest, `handoffs/D02BU.md`.
-- **Data contract:** D02A/D02B2: settings endpoints `GET/POST /api/allocation/settings(/preview|/confirm)`; proposal `POST /api/receive-requests/{id}/allocation-proposal` (+`Rerun=true`), edit `POST …/allocation-proposal/edit` (`{PlanId, Versions, EditedShares[]}`), reservation existing `…/allocation-reservation`; DTO additions `criteriaVersion`, `reasons`, `planId`, `versions`, editable share fields, remaining/capacities. Use `request.limits` for limits (no Q-07 numbers invented; note pending in help only).
-- **Steps:** code_graph; read `AllocationProposal` + `allocationReasons` + `ui-allocations.cjs`; implement criteria panel (view for permitted; manager edit preview/confirm approval per D02A), plan summary KV, conflict 409 banner + refresh, editable shares table with row validation + capacities/remaining + reason tags, actions («ویرایش دستی سهم‌ها/پایان ویرایش»، «ذخیرهٔ ویرایش»، «اجرای مجدد روی مانده‌های آزاد»، «ثبت رزرو»), states (loading/empty with candidate reasons/error/validation/conflict/success/permission), keep existing selectors (`محاسبهٔ پیشنهاد`, `ثبت رزرو`, details summary) where tests assert them; manifest additive.
-- **E2E (L3-real):** `tests/e2e-real/05-allocation-preview.cjs` — `E2E-D02BU-1` preview reasons/capacities/version; `E2E-D02BU-2` edit valid + reserve via real API/PG; `E2E-D02BU-3` invalid share/409 blocked; `E2E-D02BU-4` re-run free balance preserves prior orders; `ui-allocations.cjs` passes.
-- **Visual acceptance:** per pack; tokens/RTL/dark/mobile.
-- **Commands/regression:** common; L3-real; `tests/ui-allocations.cjs`, `tests/ui-receive.cjs`; full backend suite (if backend touched); graphify/check.
-- **Rollback:** revert commit.
-- **Stop:** Q-07 numbers required (never invent); D02B2 contract missing; existing tests require renaming controls.
-- **Kickoff prompt:**
-```
-You are continuing GoldSettle on branch main. Task: D02BU — Allocation preview/edit UI (screen S-06).
-Read: AGENTS.md; tracker D02BU; task-breakdown D02BU/D02A/D02B1/D02B2; docs/review/2026-12-23-ui-specs.md §8 (S-06); this plan §7; prototype.html?screen=allocation (+form,validation); mockup-b DESIGN-REFERENCE.md; web/src/main.jsx AllocationProposal & allocationReasons; tests/ui-allocations.cjs, ui-receive.cjs.
-Verify D02B2 done and D02BU G0 quotes owner Q-17 approved 2026-12-24 (S-06). Do not invent Q-07 numbers. Run python scripts/code_graph.py first. Implement per spec §8 preserving existing selectors/button names asserted by ui-allocations.cjs; states and validations; manifest additive.
-Gates G1–G7; G3 tests/e2e-real/05-allocation-preview.cjs real browser→API→PG; regression; graphify/check; handoffs/D02BU.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
-```
+## 9. D04U — Reallocation UI (S-08) — **RETIRED / DEFERRED by Q-08 approved 2026-12-25 (design history only; do not implement)**
 
----
+- **Status/depends:** `deferred`, `dependsOn: []` — retired by Q-08 approved 2026-12-25: reallocation of an existing unpaid balance to another debtor is out of scope. Do not implement `D04U`/S-08; do not create `tests/e2e-real/07-reallocation.cjs`; no rail/panel/controls/E2E; Q-17 S-08 approval retained as history only. E04 is re-scoped to allocation→same-debtor carry-over (no reallocation scenario). Re-open only on written owner reversal of Q-08. **Commands:** not applicable. **Rollback:** not applicable.
 
-## 8. D03U — Carry-over UI (S-07)
+## 10. D06AU — Non-collection report/reconciliation UI (S-09) — **Q-09 approved 2026-12-25**
 
-- **Design refs:** `prototype.html?screen=carryover`; `boards.html?screen=carryover`; spec §9.
-- **Existing implementation & gaps:** `SettlementDay` (`main.jsx`) has close day, closed days, timing cases, extra ledger; no carry-over selection/preview UI.
-- **Files:** `web/src/main.jsx` (CarryOver section inside SettlementDay; keep existing close-day UI/tests), `web/src/style.css`, `tests/e2e-real/06-carry-over.cjs`, manifest, `handoffs/D03U.md`.
-- **Data contract:** D03A1/D03A2: `GET/POST /api/settlement-day/carry-over`, `POST /api/settlement-day/carry-over/{id}/preview|confirm`; read model day obligations `{obligationId, customer, side, originalIrr, openIrr, locked, lockReason?}`; toman input → IRR. Cutoff 18:00 fixed display unchanged.
-- **Steps:** code_graph; read SettlementDay + `ui-settlement-day.cjs`; add section/tab «انتقال به روز بعد» with day selector, «نمایش تعهدات روز», obligations table (locked rows disabled+tokens, partial inputs Persian digits, validation 1..open), totals summary, reason input, «ذخیرهٔ انتخاب انتقال»، «پیش‌نمایش اجرای روز بعد»، «تأیید اجرای روز بعد» (confirm/approval per existing reserve flow), states (loading/empty/error/validation/success/confirm/permission/conflict), idempotent handling from server; preserve existing SettlementDay labels/controls and tests; manifest additive.
-- **E2E (L3-real):** `tests/e2e-real/06-carry-over.cjs` — `E2E-D03U-1` full/partial selection totals + locked row; `E2E-D03U-2` save→preview→confirm via real API/PG, idempotent, no duplicate orders; `E2E-D03U-3` `ui-settlement-day.cjs` passes; dark/mobile.
-- **Visual acceptance:** per pack; fixed cutoff note; tokens/RTL/dark/mobile.
-- **Commands/regression:** common; L3-real; `ui-settlement-day.cjs`; e2e/07-settlement-timing L1; full backend suite if touched; graphify/check.
-- **Rollback:** revert commit.
-- **Stop:** D03A2 not done; lock semantics unclear (do not assume); cutoff/close behavior would change.
-- **Kickoff prompt:**
-```
-You are continuing GoldSettle on branch main. Task: D03U — Carry-over UI (screen S-07).
-Read: AGENTS.md; tracker D03U; task-breakdown D03U/D03A1/D03A2; docs/review/2026-12-23-ui-specs.md §9 (S-07); this plan §8; prototype.html?screen=carryover; mockup-b DESIGN-REFERENCE.md; web/src/main.jsx SettlementDay; tests/ui-settlement-day.cjs, tests/e2e/07-settlement-timing.cjs.
-Verify D03A2 done and D03U G0 quotes owner Q-17 approved 2026-12-24 (S-07). Run python scripts/code_graph.py first. Add carry-over section inside SettlementDay per spec §9 (full/partial, locked, totals, preview/confirm, fixed 18:00); preserve existing controls/tests; manifest additive.
-Gates G1–G7; G3 tests/e2e-real/06-carry-over.cjs real browser→API→PG; regression; graphify/check; handoffs/D03U.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
-```
+- **Depends/status:** `D06A1` + `E01`; `blocked-prereq`.
+- **G0 quote:** Q-17 approved 2026-12-24 (S-09); Q-09 approved 2026-12-25 — valid group payment slip constitutes payment after existing validation; Operator must report non-collection ASAP and by 18:00 Tehran same day; reconciliation/correction via existing approved accounting correction mechanism; no second financial effect or assumed confirmed bank collection; audit preserved; late-report edge EDGE-Q09-1 and anchor EDGE-Q09-2 flagged.
+- **Spec refs:** ui-specs §11 (S-09) + amendment 2026-12-25b; design pack screen `collection`.
+- **Files:** `web/src/main.jsx` (ReviewQueue detail subpanel), `tests/e2e-real/08-non-collection.cjs`, manifest/L1, existing payment UI tests, `handoffs/D06AU.md`.
+- **Contract:** `GET /api/payments/{paymentId}/collection`; existing `POST /api/payments/{paymentId}/non-payment` (Operator-only + approval) with additive `reportedAt/dueAt/onTime/lateFlag/reconciliationStatus/reconciliationNote/actorRole`. UI shows payment/report status, 18:00 Tehran deadline, Operator-only report form (role-aware), late flag/reconciliation review and audit/history; **no** positive collection confirmation or objection-period controls; no assumed bank collection label; preserve existing `PostingReview` controls.
+- **Steps:** add non-collection subpanel/timeline; deadline + late flag + reconciliation states; Operator-only role-aware report via existing approval; manifest/L1; E2E red first; screenshots.
+- **E2E (L3-real):** `tests/e2e-real/08-non-collection.cjs` — `E2E-D06AU-1` Operator reports non-collection via real UI→API→PG and existing correction queued once; `E2E-D06AU-2` role-aware controls and audit/history rendered; `E2E-D06AU-3` unauthorized 403/hidden controls; `E2E-D06AU-4` late report shows late flag/reconciliation review, no auto-correction; `E2E-D06AU-5` existing payment screens and dark/mobile/no overflow/no console errors.
+- **Rollback/stop:** revert commit; stop if dependency not done, any positive-confirmation/objection UI contradicting Q-09 → stop/report, or missing tools.
 
----
+## 11. D06BU — Customer creditor balance UI (S-10) — **Q-10 approved 2026-12-25**
 
-## 9. D04U — Reallocation UI (S-08)
+- **Depends/status:** `D06B1` + `E01`; `blocked-prereq`.
+- **G0 quote:** Q-17 approved 2026-12-24 (S-10); Q-10 approved 2026-12-25 — overpayment creates customer creditor balance approved by Accountant (500M debt + 550M payment → 50M credited); no automatic netting, invented refunds, or count credit-ceiling change.
+- **Spec refs:** ui-specs §12 (S-10) + amendment 2026-12-25b; design pack screen `surplus`.
+- **Files:** `web/src/main.jsx` (ReviewQueue `SplitReview` surplus area), `tests/e2e-real/09-creditor-balance.cjs`, manifest/L1, `handoffs/D06BU.md`.
+- **Contract:** `GET /api/customers/{id}/creditor-balance`; `POST /api/payment-splits/{paymentId}/creditor-balance/preview|confirm` (`CreditorBalanceInput{AmountIrr, ExpectedVersion, Reason}`); status `pending/approved/rejected`; Accountant-only confirm/reject controls role-aware; reason/audit/history; **no** disposition-option selector/refund/transfer/assign/apply/auto-net/credit-ceiling controls; existing split UI preserved.
+- **Steps:** add creditor-balance subpanel + Accountant approval/rejection; status/audit timeline; manifest/L1; E2E red first; screenshots.
+- **E2E (L3-real):** `tests/e2e-real/09-creditor-balance.cjs` — `E2E-D06BU-1` 500M debt + 550M payment → 50M creditor balance approved by Accountant via real UI→API→PG; `E2E-D06BU-2` no disposition/refund/netting/ceiling controls present or callable; `E2E-D06BU-3` approval state, rejection reason and audit/history shown; `E2E-D06BU-4` unauthorized hidden/403, existing split UI tests pass, dark/mobile/no overflow/no console errors.
+- **Rollback/stop:** revert commit; stop if dependency not done, any disposition/refund/netting/ceiling UI contradicting Q-10 → stop/report, or missing tools.
 
-- **Design refs:** `prototype.html?screen=reallocation` (`pending` over-collection); `boards.html?screen=reallocation`; spec §10.
-- **Existing implementation & gaps:** Orders tab lists orders with `InstructionActions`; no reallocation panel/links/over-collection display; D04A/D04B planned (Q-08 open).
-- **Files:** `web/src/main.jsx` (Orders screen + ReallocationPanel; preserve existing order columns/actions/tests), `web/src/style.css`, `tests/e2e-real/07-reallocation.cjs`, manifest, `handoffs/D04U.md`.
-- **Data contract:** D04A/B `GET/POST /api/orders/{id}/reallocation(/proposal|/confirm)`, proposal body `{remainingIrr, replacementPayer, reason, inFlightCheck:{confirmed, evidence}}`, read flags from server, `OverCollectionCase`; Q-08: role/evidence per owner answer — update spec §10 and evidence field label/requiredness before coding.
-- **Steps:** code_graph; verify Q-08; read Orders/InstructionActions + `ui-instructions.cjs`, e2e/05-orders; add «جابه‌جایی» row action (server-permitted) opening panel (order header, 4 stats, over-collection alert, proposal form with remaining disabled/replacement select/reason/in-flight checkbox+evidence, «ثبت پیشنهاد»/«ذخیرهٔ پیش‌نویس», links/history timeline + expiry/late note), confirm via existing sensitive approval path, states (loading/empty/error/validation/success/confirm/permission/pending/over-collection/conflict); no auto-post of over-collection; manifest additive.
-- **E2E (L3-real):** `tests/e2e-real/07-reallocation.cjs` — `E2E-D04U-1` proposal→confirm real API/PG link shown; `E2E-D04U-2` in-flight required; `E2E-D04U-3` over-collection flagged only; `E2E-D04U-4` unauthorized hidden; dark/mobile.
-- **Visual acceptance:** per pack; tokens/RTL/dark/mobile.
-- **Commands/regression:** common; L3-real; `ui-instructions.cjs`, e2e/05-orders L1; full suite if touched; graphify/check.
-- **Rollback:** revert commit.
-- **Stop:** Q-08 unanswered; D04B not done; authority/evidence would be invented.
-- **Kickoff prompt:**
-```
-You are continuing GoldSettle on branch main. Task: D04U — Reallocation UI (screen S-08).
-Read: AGENTS.md; tracker D04U; task-breakdown D04U/D04A/D04B; docs/review/2026-12-23-ui-specs.md §10 (S-08); this plan §9; prototype.html?screen=reallocation (+pending); mockup-b DESIGN-REFERENCE.md; web/src/main.jsx Orders/InstructionActions; tests/ui-instructions.cjs, tests/e2e/05-orders.cjs.
-Verify D04B done, Q-08 answered/recorded and D04U G0 quotes owner Q-17 approved 2026-12-24 (S-08). Run python scripts/code_graph.py first. Implement reallocation panel per spec §10 using server permission flags and approved Q-08 fields only; preserve existing orders UI/tests; manifest additive.
-Gates G1–G7; G3 tests/e2e-real/07-reallocation.cjs real browser→API→PG; regression; graphify/check; handoffs/D04U.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
-```
+## 12. D07U — Six-field creditor copy preview UI (S-11) — **Q-11 approved 2026-12-25**
 
----
+- **Depends/status:** `D07A` + `E01`; `blocked-prereq`.
+- **G0 quote:** Q-17 approved 2026-12-24 (S-11); Q-11 approved 2026-12-25 — creditor-facing copy contains only six approved fields (instruction ID, amount, bank date/time, status, bank name, tracking number); hide all personal/internal info including payer identity/source account/card/phone/Telegram group info; preserve original receipt securely; never send original media to creditor.
+- **Spec refs:** ui-specs §13 (S-11) + amendment 2026-12-25b; design pack screen `masking`.
+- **Files:** `ManagerDashboard.jsx` panel (authorized role) or approved location, `tests/e2e-real/15-creditor-copy-preview.cjs` (record exact name in handoff), manifest/L1, `handoffs/D07U.md`.
+- **Contract:** preview from server six-field DTO `{instructionId, amount, bankTime, status, bank, tracking}`; original-untouched indicator; UI never constructs masked text/selector; **no** policy selector/options, no cumulative/remaining (C-01), no forbidden personal/internal fields, no original media display/URL; role-aware access; remove/retire old masking-policy UI placeholders.
+- **Steps:** replace old masking settings panel with fixed-policy preview; render six fields/tags/indicator; permission gating; manifest/L1; E2E red first; screenshots.
+- **E2E (L3-real):** real browser script — `E2E-D07U-1` preview renders exactly six approved fields from real API/PG; `E2E-D07U-2` no policy selector and original-untouched indicator; `E2E-D07U-3` recipient payload contains no forbidden fields and no original media; `E2E-D07U-4` unauthorized hidden/403, existing UI contracts, dark/mobile/no overflow/no console errors.
+- **Rollback/stop:** revert commit; stop if dependency not done, any policy-selector/cumulative/remaining/original-media UI contradicting Q-11/C-01 → stop/report, or missing tools.
 
-## 10. D06AU — Collection UI (S-09)
+## 13. D09U — Queue inactivity warning settings/audit UI (S-12) — **Q-14 approved 2026-12-25**
 
-- **Design refs:** `prototype.html?screen=collection`; `boards.html?screen=collection`; spec §11.
-- **Existing implementation & gaps:** `PostingReview` shows collection status + non-payment form; `PartnerDossier` shows collectionStatus; no collection confirmation/object/history panel; D06A1 planned (Q-09 open).
-- **Files:** `web/src/main.jsx` (ReviewQueue detail `CollectionPanel`; keep existing PostingReview/non-payment behavior unless D06A1 explicitly supersedes — read `ui-payment-posting.cjs` and payment tests), `web/src/style.css`, `tests/e2e-real/08-collection.cjs`, manifest, `handoffs/D06AU.md`.
-- **Data contract:** D06A1 `GET/POST /api/payments/{paymentId}/collection`; `CollectionRecord` statuses; payload per Q-09-approved contract (evidence/role/objection period); append-only; no financial effect re-application. Update spec §11 placeholders with Q-09 answer before coding.
-- **Steps:** code_graph; verify Q-09 + D06A1; read ReviewQueue/PostingReview + payment tests; add subpanel `aria-label="وصول بانکی"` with independence note, 4 stats, evidence+note form, role-aware buttons from server flags («ثبت وصول تأییدشده»، «ثبت اعتراض»، «گزارش عدم وصول»، correction if supported), history timeline; states (loading/empty/error/validation/success/confirm/permission/pending/conflict); preserve existing controls/names; no second financial posting path; manifest additive.
-- **E2E (L3-real):** `tests/e2e-real/08-collection.cjs` — `E2E-D06AU-1` confirm collection real API/PG; balances/postings unchanged; `E2E-D06AU-2` object/report per Q-09; `E2E-D06AU-3` unauthorized hidden; existing S18B/S22 UI tests pass; dark/mobile.
-- **Visual acceptance:** per pack; independence note; tokens/RTL/dark/mobile.
-- **Commands/regression:** common; L3-real; `ui-payment-posting.cjs`, `ui-payment-match.cjs`, `ui-payment-split.cjs`, `ui-review.cjs`; e2e/06-reviews L1; full suite if touched; graphify/check.
-- **Rollback:** revert commit.
-- **Stop:** Q-09 unanswered; D06A1 not done; would require changing existing non-payment/correction behavior beyond D06A1 contract.
-- **Kickoff prompt:**
-```
-You are continuing GoldSettle on branch main. Task: D06AU — Collection UI (screen S-09).
-Read: AGENTS.md; tracker D06AU; task-breakdown D06AU/D06A1; docs/review/2026-12-23-ui-specs.md §11 (S-09); this plan §10; prototype.html?screen=collection; mockup-b DESIGN-REFERENCE.md; web/src/main.jsx ReviewQueue/PostingReview; tests/ui-payment-posting.cjs, ui-payment-match.cjs, ui-payment-split.cjs, ui-review.cjs; e2e/06-reviews.cjs.
-Verify D06A1 done, Q-09 answered/recorded and D06AU G0 quotes owner Q-17 approved 2026-12-24 (S-09). Run python scripts/code_graph.py first. Add collection panel per spec §11 (independent bank collection, no second financial effect, role-aware controls from server flags, history, states); preserve existing controls; manifest additive.
-Gates G1–G7; G3 tests/e2e-real/08-collection.cjs real browser→API→PG; regression; graphify/check; handoffs/D06AU.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
-```
-
----
-
-## 11. D06BU — Surplus disposition UI (S-10)
-
-- **Design refs:** `prototype.html?screen=surplus` (`form`/`validation`); `boards.html?screen=surplus`; spec §12.
-- **Existing implementation & gaps:** `SplitReview` shows split proposals and ordinary/extra portions; no disposition options/preview/apply/audit; D06B1 planned (Q-10 open).
-- **Files:** `web/src/main.jsx` (Surplus disposition subpanel in ReviewQueue/SplitReview area), `web/src/style.css`, `tests/e2e-real/09-surplus-disposition.cjs`, manifest, `handoffs/D06BU.md`.
-- **Data contract:** D06B1 `POST /api/payment-splits/{paymentId}/disposition/preview|confirm` (+ apply per D06B1), read model `surplus:{amountIrr, options:[{key,title,description}], status, version, history}`; options only from server/owner Q-10 answer — update spec §12 before coding; no auto-net/auto-offset.
-- **Steps:** code_graph; verify Q-10 + D06B1; read SplitReview + `ui-payment-split.cjs`, `ui-payment-posting.cjs`; add surplus subpanel (summary, no-auto-net note, radio option cards from server, target fields per option, evidence/reason, final ref, preview/confirm/apply, audit timeline), states (loading/empty/error/validation/success/confirm/permission/pending/conflict), preserve existing SplitReview controls/tests; manifest additive.
-- **E2E (L3-real):** `tests/e2e-real/09-surplus-disposition.cjs` — `E2E-D06BU-1` preview→confirm→apply real API/PG with audit/final ref; `E2E-D06BU-2` no auto-net (other obligations unchanged); `E2E-D06BU-3` unauthorized hidden; existing split UI tests pass.
-- **Visual acceptance:** per pack; tokens/RTL/dark/mobile.
-- **Commands/regression:** common; L3-real; `ui-payment-split.cjs`, `ui-payment-posting.cjs`, `ui-payment-match.cjs`; e2e/06-reviews L1; full suite if touched; graphify/check.
-- **Rollback:** revert commit.
-- **Stop:** Q-10 unanswered; D06B1 not done; options/authority would be invented; auto-offset temptation → never.
-- **Kickoff prompt:**
-```
-You are continuing GoldSettle on branch main. Task: D06BU — Surplus disposition UI (screen S-10).
-Read: AGENTS.md; tracker D06BU; task-breakdown D06BU/D06B1; docs/review/2026-12-23-ui-specs.md §12 (S-10); this plan §11; prototype.html?screen=surplus (+form,validation); mockup-b DESIGN-REFERENCE.md; web/src/main.jsx SplitReview; tests/ui-payment-split.cjs, ui-payment-posting.cjs; e2e/06-reviews.cjs.
-Verify D06B1 done, Q-10 answered/recorded and D06BU G0 quotes owner Q-17 approved 2026-12-24 (S-10). Run python scripts/code_graph.py first. Add surplus disposition panel per spec §12 (server options only, evidence/reason, preview, independent approval, apply, audit, no auto-net); preserve existing split controls/tests; manifest additive.
-Gates G1–G7; G3 tests/e2e-real/09-surplus-disposition.cjs real browser→API→PG; regression; graphify/check; handoffs/D06BU.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
-```
-
----
-
-## 12. D07U — Masking policy UI (S-11)
-
-- **Design refs:** `prototype.html?screen=masking` (`empty`); `boards.html?screen=masking`; spec §13.
-- **Existing implementation & gaps:** ManagerDashboard has policy commands + report; no masking panel/preview; D07A planned (Q-11 open).
-- **Files:** `web/src/ManagerDashboard.jsx` (owner-only MaskingPolicy panel), `web/src/style.css`, `tests/e2e-real/40-masking-policy.cjs`, manifest, `handoffs/D07U.md`.
-- **Data contract:** D07A `GET/PUT /api/settings/summary-masking` (+approval); read `{version, policyKey, policies[], active, preview:{fields[], originalUnchanged}, history}`; preview from server only; six-field allowlist C-01 unchanged; Q-11 answer determines policy options/labels; update spec §13 before coding.
-- **Steps:** code_graph; verify Q-11 + D07A; read ManagerDashboard + `ui-manager-dashboard.cjs`, `ui-manager-reports.cjs`; add owner-only panel «سیاست نقاب‌گذاری خلاصه» (policy select from server, approval via existing manager approval pattern for settings (`request`/panelRequest) or `.cm-approval` as appropriate per ManagerDashboard patterns — read how policy confirm works), preview telegram-like message card + original-unchanged tags, history table; states (loading/empty/error/validation/success/confirm/permission/pending); non-owner never renders; manifest additive.
-- **E2E (L3-real):** `tests/e2e-real/40-masking-policy.cjs` — `E2E-D07U-1` owner changes policy via real approval, preview server text; `E2E-D07U-2` original evidence unchanged; `E2E-D07U-3` non-owner no panel/action; recipient summary no debtor identity/cumulative.
-- **Visual acceptance:** per pack; tokens/RTL/dark/mobile.
-- **Commands/regression:** common; L3-real; `ui-manager-dashboard.cjs`, `ui-manager-reports.cjs`, e2e/10-manager-dashboard L1; full suite if touched; graphify/check.
-- **Rollback:** revert commit.
-- **Stop:** Q-11 unanswered; D07A not done; would add cumulative/remaining (C-01) or debtor identity.
-- **Kickoff prompt:**
-```
-You are continuing GoldSettle on branch main. Task: D07U — Masking policy UI (screen S-11).
-Read: AGENTS.md; tracker D07U; task-breakdown D07U/D07A; docs/review/2026-12-23-ui-specs.md §13 (S-11); this plan §12; prototype.html?screen=masking; mockup-b DESIGN-REFERENCE.md; web/src/ManagerDashboard.jsx; tests/ui-manager-dashboard.cjs, ui-manager-reports.cjs.
-Verify D07A done, Q-11 answered/recorded and D07U G0 quotes owner Q-17 approved 2026-12-24 (S-11). Run python scripts/code_graph.py first. Add owner-only masking panel + server-provided preview per spec §13 (six fields only, original untouched, approval, history, states); preserve existing manager dashboard; manifest additive.
-Gates G1–G7; G3 tests/e2e-real/40-masking-policy.cjs real browser→API→PG; regression; graphify/check; handoffs/D07U.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
-```
-
----
-
-## 13. D09U — Authority & queue UI (S-12)
-
-- **Design refs:** `prototype.html?screen=authority` (`empty`/`form` demo-labelled); `boards.html?screen=authority`; spec §14.
-- **Existing implementation & gaps:** ReviewQueue has claim/transfer/release/review actions; no authority settings screen/rail item, no long-stop warning; D09A/D09B planned (Q-14 open; sample table NOT approved).
-- **Files:** new `web/src/AuthorityQueue.jsx` (or in `main.jsx`), `web/src/main.jsx` (nav `authority` «اختیارات و صف» after `dashboard` for owner; manager state-null branch renders same component; ReviewQueue long-stop warning tags), `web/src/style.css`, `tests/e2e-real/41-authority-queue.cjs`, manifest/tab L1, `handoffs/D09U.md`.
-- **Data contract:** D09A `GET/POST /api/authority/rules` + `preview|confirm`; D09B long-stop settings endpoints; read flags/queue warnings `{longStop:{thresholdMinutes, warned, escalatedTo, claimedAt, ageMinutes}}`; roles limited to existing StaffRole names; no default numbers. Q-14 answer determines fields/options; update spec §14 before coding.
-- **Steps:** code_graph; verify Q-14 + D09A/D09B; read ReviewQueue/claim flows + manager shell + `ui-review.cjs`, `e2e/06-reviews`, `e2e/10-manager-dashboard`; add nav tab/owner + manager branch panel; implement sections «سقف‌های اختیار» (empty-first; add/edit rows via owner input, preview, independent approval), «هشدار مهلت صف (Long-stop)» (minutes, escalation target, enable; approval; preview table), ReviewQueue long-stop warning tag/text (no ownership change); states (loading/empty/error/validation/success/confirm/permission/pending/conflict); manifest/tab L1 additive; no invented roles/numbers.
-- **E2E (L3-real):** `tests/e2e-real/41-authority-queue.cjs` — `E2E-D09U-1` owner configures rule + long-stop via real approval, persisted; `E2E-D09U-2` queue warning visible past threshold; `E2E-D09U-3` manager access if permitted + non-authorized hidden; empty state; dark/mobile/no overflow.
-- **Visual acceptance:** per pack; tokens/RTL/dark/mobile; no hardcoded sample values.
-- **Commands/regression:** common; L3-real; `ui-review.cjs`, `e2e/06-reviews`, `e2e/10-manager-dashboard`; full suite if touched; graphify/check.
-- **Rollback:** revert commit; new files/nav only.
-- **Stop:** Q-14 unanswered; D09A/D09B not done; sample authority table used as default (prohibited); warning would change claim ownership.
-- **Kickoff prompt:**
-```
-You are continuing GoldSettle on branch main. Task: D09U — Authority & queue UI (screen S-12).
-Read: AGENTS.md; tracker D09U; task-breakdown D09U/D09A/D09B; docs/review/2026-12-23-ui-specs.md §14 (S-12); this plan §13; prototype.html?screen=authority (+empty,form); mockup-b DESIGN-REFERENCE.md; web/src/main.jsx ReviewQueue & manager branch; tests/ui-review.cjs, e2e/06-reviews.cjs, e2e/10-manager-dashboard.cjs.
-Verify D09A/D09B done, Q-14 answered/recorded (never the unapproved sample table) and D09U G0 quotes owner Q-17 approved 2026-12-24 (S-12). Run python scripts/code_graph.py first. Add «اختیارات و صف» (owner rail + manager branch), authority rules & long-stop settings with server/owner-entered values only, ReviewQueue long-stop warning display, states per spec, manifest/tab L1 additive.
-Gates G1–G7; G3 tests/e2e-real/41-authority-queue.cjs real browser→API→PG; regression; graphify/check; handoffs/D09U.md; commit `<ID>` + push + verify remote SHA. Report in Persian.
-```
-
----
+- **Depends/status:** `D09B` + `E01`; `blocked-prereq`.
+- **G0 quote:** Q-17 approved 2026-12-24 (S-12); Q-14 approved 2026-12-25 — no monetary authority ceilings or additional approvals solely because of transaction value; existing role permissions, independent approvals and security controls remain; valid group payment slip sufficient payment evidence; Manager can configure queue inactivity warning duration.
+- **Spec refs:** ui-specs §14 (S-12) + amendment 2026-12-25b; design pack screen `authority` (retitled queue warning; authority-ceiling sections retired).
+- **Files:** new/existing settings screen + ManagerDashboard branch, `tests/e2e-real/` script recorded in handoff (`41-authority-queue.cjs` may be renamed to queue-warning; no old authority scenario), manifest/L1, `handoffs/D09U.md`.
+- **Contract:** `GET /api/review/queue/settings`, `POST …/preview|confirm` (`QueueInactivityWarningSettings{WarningMinutes, Version}`); queue items gain `queueWarning:{thresholdMinutes, warned, escalatedTo, claimedAt, ageMinutes, lastActivityAt}`. UI: Manager/Owner configure positive minutes or disable with preview/confirm/version; warnings/escalation audit table; ReviewQueue amber warning tag; **no** authority-ceiling table, value-based second-approval flags, or sample values; existing role permissions/approvals remain shown as existing.
+- **Steps:** replace old authority/queue UI with queue-warning settings/audit; role-aware Manager/Owner config; queue warning display; manifest/L1; E2E red first; screenshots.
+- **E2E (L3-real):** `E2E-D09U-1` Manager configures warning duration via real UI→API→PG (preview/confirm/version); `E2E-D09U-2` queue warning/escalation visible with audit; `E2E-D09U-3` no authority-ceiling/value-based second-approval controls exist; `E2E-D09U-4` unauthorized hidden/403, existing UI contracts, dark/mobile/no overflow/no console errors.
+- **Rollback/stop:** revert commit; stop if dependency not done, any authority-ceiling/value-based approval UI contradicting Q-14 → stop/report, or missing tools.
 
 ## 14. D01DU — Post-approval trade amendment/cancel UI (S-13 · new card) — **RETIRED / DEFERRED by Q-05 approved 2026-12-24 (design history only; do not implement)**
 
-- **Design refs (history only):** `prototype.html?screen=trade-amendment` (retired); `boards.html?screen=trade-amendment` (retired); `ui-specs.md` §15. Q-17 S-13 design approval (2026-12-24) is retained as history.
-- **Status:** **deferred — retired by Q-05 approved 2026-12-24** (`OWNER-DECISIONS.md` §H): once a trade is approved it is final and immutable; no post-approval amendment or cancellation is permitted. Do not implement this card or screen S-13; do not create `tests/e2e-real/16-trade-amendment.cjs`. The prior draft steps (amendment/cancel panel, linked obligation/order/posting, active-allocation lock, independent approval chain) are permanently withdrawn and retained only as history.
-- **Disposition:** UI E2E proving an approved trade cannot be edited or cancelled is folded into `D01U` as `E2E-D01U-7` (S-02 final/immutable notice, no edit/amend/cancel/delete controls, draft edit/reject and pending approve/reject preserved); API enforcement and E2E are `D01D` (`E2E-D01D-1…6`, blocked-prereq on `D01C` only; Q-23 approved 2026-12-25).
-- **Re-open condition:** only a written owner reversal of Q-05; then re-plan from scratch.
-- **Stop:** Q-05 approved — retired; do not implement.
-- **Kickoff prompt:** none — this card must not be selected or started.
+- **Status/depends:** `deferred`, `dependsOn: []` — retired by Q-05 approved 2026-12-24: approved trades are final and immutable; no post-approval amendment or cancellation UI. Do not create `tests/e2e-real/16-trade-amendment.cjs`; UI immutability E2E is `D01U` `E2E-D01U-7`; API is `D01D` `E2E-D01D-1…6`. Q-17 S-13 approval retained as history only. Re-open only on written owner reversal of Q-05. **Commands/rollback:** not applicable.
 
-## 15. Tracker and roadmap integration (performed in this planning session)
+## 15. Tracker and roadmap integration (reconciled revision 3.9, 2026-12-25)
 
-- Added tasks **`D01U`** and **`D01DU`** to `docs/review/2026-12-23-task-tracker.json` (rev 3.4): `D01U` after `D01C` (dependsOn `["D01C","E01"]`, status `blocked-owner` pending Q-17); `D01DU` after `D01D` (dependsOn `["D01D","E01"]`, status `blocked-owner` pending Q-05 + Q-17). `E02.dependsOn` extended with `D01U` and `D08AU` (matches replan table and the UI journey).
-- Each UI task entry gets a `designRef` field pointing to its `ui-specs.md` section and prototype screen; existing `dependsOn`, `ownerGate`, statuses and all historical evidence are preserved. Counts after integration: 68 tasks — done 7 / ready 9 / blocked-owner 34 / blocked-prereq 8 / blocked-external 1 / deferred 9. No UI card changes from `blocked-owner` to `ready` in this session: **Q-17 approvals remain pending.** *(Historical rev 3.4 note; Q-17 approved 2026-12-24; Q-05 approved 2026-12-24 — `D01DU`/S-13 retired/deferred, `D01D` re-scoped to API immutability enforcement, tracker rev 3.7.)*
-- Updated companion docs: consolidated replan rev 3.4 (new cards, table rows, UI approval section), task-breakdown rev 3.4 (new cards + references to this spec/plan), decision-list Q-17 row (spec delivered; approval still open), kickoff prompt rev 3.4 (new cards + Q-17 pending), requirements traceability note, AGENTS pointer to the design pack/spec/plan. No decision, acceptance evidence, historical tracker or application/test file was changed.
+- Tracker rev 3.9 (68 tasks): done 22, ready 3 (`D01C`, `D07A`, `D09B`), blocked-owner 0, blocked-prereq 28, blocked-external 1 (`D10`), deferred 14 (`D01DU`, `D04A`, `D04B`, `D04U`, `D09A` retired plus `D03A3`, `D03B`, `D06C`, `D07C`, `D08C`, `D12`, `D13`, `D14`, `S26B`). Next eligible `D01C`. All active UI cards are `blocked-prereq` on backend dependencies only; no open owner gate remains for them.
+- `D04A`, `D04B`, `D04U`/S-08 retired/deferred by Q-08; `D09A` retired/deferred by Q-14; `D01DU`/S-13 retired/deferred by Q-05. E04 re-scoped to allocation→same-debtor carry-over (`tests/e2e-real/12-cross-allocation-carry.cjs`, no reallocation scenario); E06 re-scoped to queue warning/existing approvals + S26 release (`tests/e2e-real/14-cross-queue-release.cjs`, no above-ceiling second-approval scenario); E05 updated for Q-09/Q-10/Q-11/Q-22; E02 updated for Q-03/Q-22/Q-23/Q-24; E03 updated for Q-03.
+- Updated companion docs: consolidated replan rev 3.9, task-breakdown rev 3.9, decision-list rev 3.9, tracker JSON rev 3.9, requirements-traceability rev 3.9, Farsi ambiguity/questions docs, kickoff prompt rev 3.9, AGENTS pointer, UI specs amendment 2026-12-25b, design pack metadata/index. No application or test code changed.
 
 ## 16. Session gate checklist before any UI card runs
 
-1. Owner approves screen code(s) in `ui-specs.md` §18 and tracker `G0` quotes it.
-2. Backend card(s) for that UI are `done` (see §1 table).
-3. Any open owner rule on that screen is answered and copied into `ui-specs.md` (remove placeholders before coding).
+1. Tracker status is `ready` and every `dependsOn` is `done` (see tracker and §1 table); no open owner gate remains on active UI cards (only Q-15/Q-26 remain for external `D10`). `G0` quotes the Q-17 approval 2026-12-24 and the applicable 2026-12-25 decision (Q-03/Q-07/Q-08/Q-09/Q-10/Q-11/Q-12/Q-14/Q-22/Q-24/Q-25/Q-23).
+2. Read the exact selected card in `docs/review/2026-12-23-task-breakdown.md` rev 3.9 and its updated screen spec in `docs/review/2026-12-23-ui-specs.md` (amendment 2026-12-25b); retired S-08/S-13 and D04U/D01DU must never be selected.
+3. Flagged edges `EDGE-Q03-1` (no Accountant available), `EDGE-Q09-1` (late non-collection report), `EDGE-Q09-2` (same-day anchor) must stop/report when encountered; no invented policy/defaults.
 4. Fresh session runs `python scripts/code_graph.py`, implements one card, executes all gates (`G1`–`G7`), pushes `origin/main`, verifies remote SHA, updates `handoffs/<ID>.md`, and stops.

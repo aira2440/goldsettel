@@ -22,20 +22,20 @@ The MVP `progress.json` is complete (32/32) and remains frozen as historical evi
 
 The authoritative plan, task breakdown, decision list, tracker and kickoff prompt for the next implementation sessions are:
 
-- `docs/review/2026-12-23-consolidated-development-replan.md` (revision 3.8, binding scope/order/mapping; owner clarification pass B-01…B-19, Q-21 Definition B, Q-17 approval, Q-05 approved-trade immutability and Q-23/AMB-05 initial obligation due rule applied)
-- `docs/review/2026-12-23-task-breakdown.md` (one card per Sonnet session)
-- `docs/review/2026-12-23-decision-list.md` (documented rules, approved decisions, proposals, genuinely open owner gates, deferred items)
-- `docs/review/2026-12-23-task-tracker.json` (authoritative tracker with per-task gate evidence)
-- `docs/review/2026-12-23-kickoff-prompt.md` (copy-ready fresh-session prompt)
-- `docs/review/2026-12-23-ui-specs.md` (Q-17 per-screen UI/UX specification book S-01…S-13; owner approvals pending — not a substitute for G0 approval)
-- `docs/review/2026-12-24-q17-ui-implementation-plan.md` (Sonnet-ready per-card plan for the Q-17 UI cards: files, contracts, L3-real E2E, commands, rollback, DoD, kickoff prompts)
+- `docs/review/2026-12-23-consolidated-development-replan.md` (revision 3.9, binding scope/order/mapping; Q-03/Q-07/Q-08/Q-09/Q-10/Q-11/Q-12/Q-14/Q-22/Q-24/Q-25 approved 2026-12-25, Q-23/AMB-05 approved 2026-12-25, Q-21 Definition B, Q-17 approval, Q-05 approved-trade immutability; D04A/D04B/D04U/S-08 and D09A retired; D01C first eligible; D07A/D09B ready)
+- `docs/review/2026-12-23-task-breakdown.md` (one card per Sonnet session; revision 3.9 self-contained contracts; retired cards marked)
+- `docs/review/2026-12-23-decision-list.md` (revision 3.9: documented rules, approved decisions, proposals, genuinely open owner gates Q-15/Q-26 only, flagged edges EDGE-Q03-1/EDGE-Q09-1/EDGE-Q09-2, deferred/retired items)
+- `docs/review/2026-12-23-task-tracker.json` (authoritative tracker revision 3.9, 68 tasks, with per-task gate evidence)
+- `docs/review/2026-12-23-kickoff-prompt.md` (copy-ready fresh-session prompt, revision 3.9 — expected selected task D01C)
+- `docs/review/2026-12-23-ui-specs.md` (Q-17 per-screen UI/UX specification book S-01…S-13; owner approved 2026-12-24 design-only; amendment 2026-12-25b updates S-03…S-07, re-scopes S-09…S-12, retires S-08/S-13)
+- `docs/review/2026-12-24-q17-ui-implementation-plan.md` (Sonnet-ready per-card plan for the Q-17 UI cards: files, contracts, L3-real E2E, commands, rollback, DoD, kickoff prompts; reconciled with 2026-12-25 decisions)
 - `docs/review/ui-design-2026-12-24/index.html` (review-only clickable design pack/prototype, synthetic data; never product code)
 
 Rules for this workstream:
 1. Select exactly one task from the tracker in the plan's authoritative execution order. A task is `ready` only when `dependsOn` are `done`, its owner/UI gate is recorded in the decision list/OWNER-DECISIONS, and the plan is approved. Never start a blocked/deferred task.
 2. Per-task gates are recorded inside that task's tracker entry (`G0` owner/UI gate, `G1` build, `G2` L2 real host/API+PostgreSQL E2E, `G3` real browser→API→PostgreSQL E2E where the journey/screen is changed, `G4` regression, `G5` graphify fresh+`--check`, `G6` synthetic/mock safety, `G7` handoff + commit + push with verified remote SHA). Shared gate evidence from another task must never be reused.
 3. Real browser→API→PostgreSQL automated E2E is required for critical user journeys and every changed screen. Fixture-intercepted UI tests (`tests/e2e/01…13-*.cjs`) are supplementary UI-contract evidence only, never backend E2E acceptance. Unit tests are supporting only.
-4. The 18:00 Tehran cutoff remains unchanged (C-03 keep current). Real Kimia integration remains P01 and blocked. All mock-only safety rules above continue to apply. Preserve verified MVP/S26/UX-B1..B6/UI-DATE-FA/D11 work.
+4. The 18:00 Tehran cutoff remains unchanged (C-03 keep current). Real Kimia integration remains P01 and blocked. All mock-only safety rules above continue to apply. Preserve verified MVP/S26/UX-B1..B6/UI-DATE-FA/D11 work. Debt-increasing operations must never bypass the approved shared credit-ceiling controls. Retired scope (`D04A`, `D04B`, `D04U`, `S-08`, `D09A`, `D01DU`, `S-13`) is not required development. Remaining owner gates are Q-15 and Q-26 (external `D10` only); edge cases `EDGE-Q03-1`, `EDGE-Q09-1`, `EDGE-Q09-2` are flagged in decision-list §4.1 and must stop/report if encountered.
 5. Commit and push each completed task to `origin/main` and verify the remote SHA (same rule as step 6 above). Documentation-only tasks do not require graphify regeneration.
 
 ## Graphify for every coding session

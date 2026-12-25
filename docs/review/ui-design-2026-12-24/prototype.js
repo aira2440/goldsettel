@@ -153,29 +153,29 @@
 
   const SCREEN_META = {
     trades: { title: 'معاملات و ارزش‌گذاری', nav: 'trades', task: 'D01U', spec: 'S-02', roles: ['owner', 'operator', 'accountant', 'manager'], note: 'ثبت، تأیید کارمند دیگر، ارزش‌گذاری، ایجاد تعهد و ثبت ماک کیمیا' },
-    credit: { title: 'اعتبار مشتری', nav: 'customers', task: 'D08AU', spec: 'S-03', roles: ['owner'], pending: 'Q-03', context: 'مدیریت مشتریان › شرکت زرین‌مهر (10012)' },
-    netting: { title: 'تهاتر مطالبات', nav: 'netting', task: 'D08BU', spec: 'S-04', roles: ['owner'], pending: 'Q-12' },
+    credit: { title: 'اعتبار مشتری (منبع کیمیا؛ نامشخص هرگز صفر/نامحدود نیست)', nav: 'customers', task: 'D08AU', spec: 'S-03', roles: ['owner'], context: 'مدیریت مشتریان › شرکت زرین‌مهر (10012)' },
+    netting: { title: 'تهاتر مطالبات (فیش پرداخت به‌عنوان شاهد توافق)', nav: 'netting', task: 'D08BU', spec: 'S-04', roles: ['owner'] },
     shares: { title: 'سهم‌های چندتعهدی فیش', nav: 'reviews', task: 'D05U', spec: 'S-05', roles: ['owner', 'operator'], context: 'صف بررسی فیش › فیش ۱۰۴۲' },
-    allocation: { title: 'پیش‌نمایش و ویرایش تخصیص', nav: 'requests', task: 'D02BU', spec: 'S-06', roles: ['owner', 'operator'], pending: 'Q-07', context: 'درخواست‌های حساب › درخواست ۵۰۱' },
-    carryover: { title: 'انتقال به روز بعد', nav: 'settlement', task: 'D03U', spec: 'S-07', roles: ['owner', 'operator', 'manager'], context: 'بستن روز و موارد زمانی › انتقال به روز بعد' },
-    reallocation: { title: 'جابه‌جایی دستور', nav: 'orders', task: 'D04U', spec: 'S-08', roles: ['owner', 'operator', 'manager'], pending: 'Q-08', context: 'دستورهای پرداخت › دستور GS-812' },
-    collection: { title: 'تأیید وصول بانکی', nav: 'reviews', task: 'D06AU', spec: 'S-09', roles: ['owner', 'operator'], pending: 'Q-09', context: 'صف بررسی فیش › پرداخت 9e12…5d10' },
-    surplus: { title: 'تعیین تکلیف مازاد', nav: 'reviews', task: 'D06BU', spec: 'S-10', roles: ['owner', 'operator'], pending: 'Q-10', context: 'صف بررسی فیش › مازاد پرداخت 9e12…5d10' },
-    masking: { title: 'سیاست نقاب‌گذاری خلاصه', nav: 'dashboard', task: 'D07U', spec: 'S-11', roles: ['owner'], pending: 'Q-11', context: 'داشبورد تسویه › سیاست‌های خلاصه' },
-    authority: { title: 'اختیارات و صف', nav: 'authority', task: 'D09U', spec: 'S-12', roles: ['owner', 'manager'], pending: 'Q-14' },
+    allocation: { title: 'پیش‌نمایش و ویرایش تخصیص (سه معیار مصوب؛ بدون امتیاز)', nav: 'requests', task: 'D02BU', spec: 'S-06', roles: ['owner', 'operator'], context: 'درخواست‌های حساب › درخواست ۵۰۱' },
+    carryover: { title: 'انتقال به روز بعد (حفظ سررسید و معوق اصلی)', nav: 'settlement', task: 'D03U', spec: 'S-07', roles: ['owner', 'operator', 'manager'], context: 'بستن روز و موارد زمانی › انتقال به روز بعد' },
+    reallocation: { title: 'جابه‌جایی دستور — بازنشسته با Q-08 (تاریخچه)', nav: 'orders', task: 'D04U', spec: 'S-08', roles: ['owner', 'operator', 'manager'], context: 'دستورهای پرداخت › دستور GS-812' },
+    collection: { title: 'گزارش عدم وصول و هم‌ترازی', nav: 'reviews', task: 'D06AU', spec: 'S-09', roles: ['owner', 'operator', 'accountant'], context: 'صف بررسی فیش › پرداخت 9e12…5d10' },
+    surplus: { title: 'ماندهٔ طلبکار مشتری (تأیید حسابدار)', nav: 'reviews', task: 'D06BU', spec: 'S-10', roles: ['owner', 'operator', 'accountant'], context: 'صف بررسی فیش › مازاد پرداخت 9e12…5d10' },
+    masking: { title: 'پیش‌نمایش نسخهٔ طلبکار (شش‌فیلدی ثابت)', nav: 'dashboard', task: 'D07U', spec: 'S-11', roles: ['owner'], context: 'داشبورد تسویه › پیش‌نمایش نسخهٔ طلبکار' },
+    authority: { title: 'هشدار عدم فعالیت صف', nav: 'authority', task: 'D09U', spec: 'S-12', roles: ['owner', 'manager'] },
     members: { title: 'اعضا و دسترسی گروه', nav: 'groups', task: 'C10U', spec: 'S-01', roles: ['owner', 'operator'], context: 'اتصال گروه‌ها › گروه زرین‌مهر' },
     'members-customer': { title: 'انتخاب عضو در مشتری و نماینده', nav: 'customers', task: 'C10U', spec: 'S-01', roles: ['owner'], context: 'مدیریت مشتریان › شرکت زرین‌مهر › نمایندگان مجاز' }
   };
 
-  const PENDING_TEXT = {
-    credit: 'بخش باقی‌ماندهٔ Q-03/OI-14 باز است: منبع مرجع ماندهٔ مشتری «کیمیا» تصویب شده است؛ مالکیت تطبیق و قاعدهٔ «از تاریخ» هنوز تصویب نشده و در این طراحی قاعده‌ای ساخته نشده است (فیلدهای منبع/از تاریخ فقط از API نمایش داده می‌شوند).',
-    netting: 'Q-12 باز است: قالب «شاهد توافق دو طرف» هنوز تصویب نشده است. فیلدهای شاهد فقط به‌صورت جای‌نگهدار طراحی شده‌اند و تا ابلاغ مالک مقدار یا قاعده‌ای برای آن‌ها تعیین نمی‌شود.',
-    allocation: 'Q-07 باز است: حدود عددی (حداقل مبلغ، حداکثر پرداخت‌کننده، سقف اجرای مجدد ماندهٔ آزاد) هنوز تصویب نشده‌اند. این صفحه حدود را فقط از پاسخ سرور نمایش می‌دهد و هیچ عدد پیش‌فرضی ندارد.',
-    reallocation: 'Q-08 باز است: نقش مجاز جابه‌جایی و شاهد قابل‌قبول «پرداخت در جریان» هنوز تصویب نشده است. کنترل‌ها فقط بر اساس مجوزهای پاسخ سرور نمایش داده می‌شوند.',
-    collection: 'Q-09 باز است: شاهد لازم، نقش مسئول ثبت/تأیید و مدت مهلت اعتراض/عدم وصول هنوز تصویب نشده است. کنترل‌ها فقط بر اساس مجوزهای پاسخ سرور نمایش داده می‌شوند.',
-    surplus: 'Q-10 باز است: گزینه‌های مجاز تعیین تکلیف مازاد و مرجع تصمیم‌گیری هنوز تصویب نشده‌اند. گزینه‌ها فقط از پاسخ سرور خوانده می‌شوند و هیچ گزینه یا مرجع پیش‌فرضی وجود ندارد.',
-    masking: 'Q-11 باز است: سیاست دقیق نقاب‌گذاری/حذف اطلاعات در نسخهٔ ارسالی هنوز تصویب نشده است. کنترل‌های محرمانگی موجود تا ابلاغ مالک بدون تغییر می‌مانند.',
-    authority: 'Q-14 باز است: نقش‌های واقعی کارکنان، سقف‌های عددی اختیار و مدت هشدار مهلت صف هنوز تصویب نشده‌اند (جدول نمونهٔ سند کشف تصویب نشده است). هیچ عدد یا قاعده‌ای پیش‌فرض اعمال نمی‌شود؛ نقش‌ها و تأیید مستقل تلگرام فعلی پابرجاست.'
+    const PENDING_TEXT = {
+    credit: 'Q-03 مصوب ۲۰۲۶-۱۲-۲۵: کیمیا منبع مرجع مانده است؛ آخرین ماندهٔ تأییدشدهٔ کیمیا در زمان عملیات استفاده می‌شود؛ ماندهٔ نامشخص هرگز صفر یا نامحدود فرض نمی‌شود؛ تطبیق با حسابدار یا مدیر مجاز در نبود حسابدار است (EDGE-Q03-1).',
+    netting: 'Q-12 مصوب ۲۰۲۶-۱۲-۲۵: فیش پرداخت معتبر به‌تنهایی شاهد توافق برای تهاتر دستی است؛ سند جداگانه لازم نیست؛ فقط بخش آزاد قابل تهاتر است و تأیید مستقل و سابقه حفظ می‌شود.',
+    allocation: 'Q-07 و Q-24 مصوب ۲۰۲۶-۱۲-۲۵: سه معیار مصوب «سررسید زودتر»، «فوریت»، «کمترین تعداد پرداخت» با ترتیب قابل تنظیم مدیر؛ نتیجهٔ معادل → قدیمی‌ترین درخواست؛ بدون امتیاز اعتباری؛ بدون سقف عددی جدید (مقادیر فقط از سرور).',
+    reallocation: 'Q-08 مصوب ۲۰۲۶-۱۲-۲۵: جابه‌جایی مانده به بدهکار دیگر خارج از دامنه است؛ D04A/D04B/D04U و S-08 بازنشسته‌اند و پیاده‌سازی نمی‌شوند.',
+    collection: 'Q-09 مصوب ۲۰۲۶-۱۲-۲۵: فیش پرداخت معتبر گروه پرداخت محسوب می‌شود؛ در صورت عدم وصول، اپراتور تا ساعت ۱۸:۰۰ تهران همان روز گزارش می‌دهد؛ اصلاح با سازوکار حسابداری موجود و بدون اثر مالی دوم؛ EDGE-Q09-1/EDGE-Q09-2 علامت‌گذاری شد.',
+    surplus: 'Q-10 مصوب ۲۰۲۶-۱۲-۲۵: اضافه‌پرداخت مانده طلبکار مشتری با تأیید حسابدار ایجاد می‌کند (۵۰۰ میلیون بدهی + ۵۵۰ میلیون پرداخت → ۵۰ میلیون اعتبار)؛ بدون تهاتر خودکار، بازپرداخت اختراعی یا تغییر سقف اعتبار.',
+    masking: 'Q-11 مصوب ۲۰۲۶-۱۲-۲۵: نسخهٔ طلبکار فقط شش فیلد مصوب دارد؛ اطلاعات شخصی/داخلی پنهان می‌شود؛ اصل مدرک حفظ می‌شود و مدرک اصلی هرگز به طلبکار ارسال نمی‌شود؛ سیاست قابل انتخاب نیست.',
+    authority: 'Q-14 مصوب ۲۰۲۶-۱۲-۲۵: بدون سقف‌های اختیار مالی یا تأیید اضافه بر اساس مبلغ؛ اختیارات نقش‌ها/تأیید مستقل/کنترل‌های امنیتی موجود حفظ می‌شود؛ مدیر مدت هشدار عدم فعالیت صف را تنظیم می‌کند؛ D09A بازنشسته شد.'
   };
   const SUCCESS_TEXT = {
     trades: 'معاملهٔ T-1005 برای ثبت در کیمیای ماک ارسال شد؛ نتیجه از طریق همان کلید پایدار خوانده می‌شود.',
@@ -655,191 +655,40 @@
   }
 
   function screenReallocation() {
-    if (S.variant === 'loading') return loadingBlock();
-    if (S.variant === 'error') return errorBlock();
-    if (S.variant === 'permission') return permissionBlock('جابه‌جایی دستور فقط برای نقش‌های مجاز (بر اساس پاسخ سرور) نمایش داده می‌شود.');
-    if (S.variant === 'empty') return pageHead('دستورهای پرداخت', 'جابه‌جایی دستور', 'جابه‌جایی ماندهٔ پرداخت‌نشده با تصمیم مجاز و بررسی پرداخت در جریان.', '') + emptyBlock('جابه‌جایی برای این دستور ثبت نشده است', 'ماندهٔ پرداخت‌نشده: ' + toman(5000000000) + ' · نسخهٔ دستور ۳');
-    const r = SYN.reallocation;
-    const invalid = S.variant === 'validation';
-    const over = S.variant === 'pending';
-    const o = r.order;
-    return pageHead('دستورهای پرداخت', 'جابه‌جایی دستور', 'ماندهٔ پرداخت‌نشده با تصمیم مجاز و بررسی صریح نبود پرداخت در جریان؛ پیوند اصلی/جایگزین و هشدار وصول اضافه.', `<span class="pill gold">GS-${o.id}</span>`)
-      + successBanner() + pendingBanner()
-      + `<div class="panel"><div class="panel-head"><div><h2>دستور <bdi>GS-${o.id}</bdi> · ${esc(o.name)} ← ${esc(o.receiverName)}</h2><p>سررسید <bdi>${esc(o.due)}</bdi> · مبلغ ${toman(o.amountIrr)} · پرداخت‌شده ${toman(o.paidIrr)}</p></div>${tag(o.status, 'amber')}</div><div class="padded">
-        ${contextCrumb('دستورهای پرداخت › GS-812 › جابه‌جایی')}
-        <div class="stat-grid">
-          <div class="stat"><span>ماندهٔ پرداخت‌نشده (قابل جابه‌جایی)</span><strong>${toman(o.remainingIrr)}</strong><small>مبلغ پرداخت‌شده کسر شد</small></div>
-          <div class="stat"><span>دستور اصلی</span><strong><bdi>GS-${o.id}</bdi></strong><small>${esc(o.name)}</small></div>
-          <div class="stat"><span>دستور جایگزین</span><strong><bdi>GS-${r.replacement.id}</bdi></strong><small>${esc(r.replacement.name)} · ${tag(r.replacement.status, 'amber')}</small></div>
-          <div class="stat"><span>پرداخت در جریان</span><strong>${r.inFlight.split('—')[0]}</strong><small>${esc(r.inFlight)}</small></div>
-        </div>
-        ${over ? `<p class="error" role="alert">وصول اضافه پس از جابه‌جایی شناسایی شد: ۵۰۰٬۰۰۰٬۰۰۰ تومان. این مازاد به‌عنوان استثنای مستقل علامت‌گذاری شد و خودکار ثبت یا تهاتر نمی‌شود.</p>` : ''}
-        <div class="split">
-          <section class="subpanel" aria-label="پیشنهاد جابه‌جایی">
-            <h3>پیشنهاد جابه‌جایی</h3>
-            <div class="form-grid two-col">
-              <label class="field">مبلغ ماندهٔ قابل جابه‌جایی<input value="${fa(o.remainingIrr / 10)} تومان" disabled></label>
-              <label class="field">پرداخت‌کنندهٔ جایگزین<select name="replacementPayer">${options([['10033', '10033 · آقای بهرام نادری'], ['10012', '10012 · شرکت زرین‌مهر']], '10033')}</select></label>
-            </div>
-            <label class="field">دلیل جابه‌جایی<textarea name="reallocationReason" rows="2" required placeholder="دلیل تصمیم مجاز و ارجاع آن">${invalid ? '' : ''}</textarea>${invalid ? '<span class="field-error" role="alert">دلیل جابه‌جایی و تأیید بررسی پرداخت در جریان لازم است.</span>' : ''}</label>
-            <div class="subpanel" style="margin-top:10px"><h4>بررسی پرداخت در جریان <span class="pill amber">طبق Q-08</span></h4>
-              <label class="check"><input type="checkbox" name="noPaymentInFlight" ${invalid ? '' : 'checked'}> بررسی کردم که پرداختی برای این دستور در جریان یا انجام‌شده نیست</label>
-              <label class="field mt8">شاهد بررسی (ارجاع/توضیح)<input name="inFlightEvidence" placeholder="نوع شاهد پس از ابلاغ Q-08" value="${esc(r.inFlight)}"></label>
-              <p class="help">نقش مجاز و شاهد قابل‌قبول در Q-08 باز است؛ کنترل‌ها فقط بر اساس مجوز سرور نمایش داده می‌شوند.</p>
-            </div>
-            <div class="form-actions"><button type="button" class="primary" ${act('approval', 'data-action="ثبت پیشنهاد جابه‌جایی" data-subject="GS-812 ← جایگزین · مانده ۵۰۰٬۰۰۰٬۰۰۰ تومان"')} ${invalid ? 'disabled' : ''}>ثبت پیشنهاد</button><button type="button" ${act('notice', 'data-message="پیش‌نویس پیشنهاد ذخیره شد (نمونه)."')}>ذخیرهٔ پیش‌نویس</button></div>
-          </section>
-          <section class="subpanel" aria-label="پیوندها و تاریخچه">
-            <h3>پیوند اصلی/جایگزین و تاریخچه</h3>
-            <ul class="timeline">
-              <li class="ok"><strong>GS-812 · دستور اصلی</strong><small>۱۴۰۴/۱۰/۲۳ ۱۰:۰۰ · مبلغ ۸۰۰٬۰۰۰٬۰۰۰ تومان · ${esc(o.name)}</small></li>
-              <li class="ok"><strong>پرداخت ۳۰۰٬۰۰۰٬۰۰۰ تومان ثبت شد</strong><small>ماندهٔ جدید ۵۰۰٬۰۰۰٬۰۰۰ تومان</small></li>
-              <li class="now"><strong>GS-845 · جایگزین (پیشنهادشده)</strong><small>${esc(r.replacement.name)} · در انتظار تأیید مستقل</small></li>
-            </ul>
-            <p class="note">انقضای مهلت هیچ‌گاه به‌خودی‌خود دستور را لغو یا رزرو را آزاد نمی‌کند؛ رسید دیرهنگام پس از جایگزینی برای بررسی نگه داشته می‌شود و هر دو دستور به هم پیوند می‌مانند (B-06).</p>
-            <div class="form-actions"><button type="button" ${act('notice', 'data-message="نمایش پیوند GS-812 ↔ GS-845 در تاریخچه (نمونه)."')}>مشاهدهٔ تاریخچهٔ کامل</button></div>
-          </section>
-        </div>
-      </div></div>`;
+    return pageHead('دستورهای پرداخت', 'جابه‌جایی دستور — بازنشسته (Q-08)', 'جابه‌جایی ماندهٔ پرداخت‌نشده به بدهکار دیگر خارج از دامنه است؛ D04A/D04B/D04U و صفحهٔ S-08 بازنشسته‌اند. تخصیص عادی و انتقال همان بدهکار حفظ می‌شود.', '')
+      + '<div class="panel"><div class="padded"><p class="note">این صفحه فقط تاریخچهٔ طراحی است و با Q-08 مصوب ۲۰۲۶-۱۲-۲۵ پیاده‌سازی نمی‌شود؛ هیچ کنترل جابه‌جایی در محصول ساخته نمی‌شود.</p></div></div>';
   }
 
   function screenCollection() {
     if (S.variant === 'loading') return loadingBlock();
     if (S.variant === 'error') return errorBlock();
-    if (S.variant === 'permission') return permissionBlock('ثبت وصول بانکی فقط برای نقش‌های مجاز نمایش داده می‌شود.');
-    if (S.variant === 'empty') return pageHead('صف بررسی فیش', 'تأیید وصول بانکی', 'خوانایی، پذیرش/ثبت مالی و وصول بانکی مستقل‌اند؛ تأیید وصول اثر مالی دوباره ایجاد نمی‌کند.', '') + emptyBlock('سابقهٔ وصول برای این پرداخت ثبت نشده است', 'وضعیت فعلی: نامشخص · مبلغ: ۱٬۰۰۰٬۰۰۰٬۰۰۰ تومان');
-    const d = SYN.collection;
-    const invalid = S.variant === 'validation';
-    return pageHead('صف بررسی فیش', 'تأیید وصول بانکی', 'وضعیت وصول بانکی پرداخت به‌صورت مستقل از ثبت مالی و خوانایی فیش ثبت می‌شود.', `<span class="pill gold">پرداخت 9e12…5d10</span>`)
+    return pageHead('صف بررسی فیش', 'گزارش عدم وصول و هم‌ترازی', 'فیش پرداخت معتبر گروه پس از کنترل‌های موجود پرداخت محسوب می‌شود؛ در صورت عدم وصول، اپراتور تا ساعت ۱۸:۰۰ تهران همان روز گزارش می‌دهد؛ اصلاح با سازوکار حسابداری موجود و بدون اثر مالی دوم انجام می‌شود (Q-09 مصوب ۲۰۲۶-۱۲-۲۵).', '')
       + successBanner() + pendingBanner()
-      + `<div class="panel"><div class="panel-head"><div><h2>وصول بانکی پرداخت <bdi class="bdi-box">9e12f7b0…5d10</bdi></h2><p>مبلغ ${toman(d.amountIrr)} · مشتری <bdi>10012</bdi> · فیش ۱۰۴۲</p></div>${tag('نامشخص', 'amber')}</div><div class="padded">
-        <p class="note">خوانایی فیش، پذیرش/ثبت مالی و وصول بانکی سه کنترل مستقل‌اند. ثبت یا تأیید وصول هرگز مبلغ را دوباره در تراز مالی اعمال نمی‌کند؛ «پایا/ساتنا در انتظار» در صورت تأیید سایر کنترل‌ها پرداخت‌شده محسوب می‌شود (C-08/B-07).</p>
-        <div class="stat-grid">
-          <div class="stat"><span>وضعیت وصول</span><strong>${tag('نامشخص', 'amber')}</strong><small>آخرین به‌روزرسانی: ثبت مالی ۱۴۰۴/۱۰/۲۴ ۱۰:۰۵</small></div>
-          <div class="stat"><span>وضعیت ثبت مالی</span><strong>${tag('دو مرجع تأیید شد', 'green')}</strong><small>مستقل از وصول بانکی</small></div>
-          <div class="stat"><span>شاهد/مهلت اعتراض</span><strong>${tag('در انتظار Q-09', 'amber')}</strong><small>نوع شاهد و مدت اعتراض هنوز تصویب نشده</small></div>
-          <div class="stat"><span>اثر مالی</span><strong>بدون اعمال دوباره</strong><small>فقط تغییر وضعیت وصول</small></div>
-        </div>
-        <div class="split">
-          <section class="subpanel" aria-label="ثبت وضعیت وصول">
-            <h3>ثبت وضعیت وصول</h3>
-            <div class="form-grid two-col">
-              <label class="field">شاهد وصول (ارجاع/توضیح)<input name="collectionEvidence" required placeholder="پس از ابلاغ Q-09">${invalid ? '<span class="field-error" role="alert">شاهد وصول طبق سیاست مصوب Q-09 لازم است.</span>' : ''}</label>
-              <label class="field">یادداشت<input name="collectionNote" placeholder="توضیح تکمیلی"></label>
-            </div>
-            <div class="form-actions">
-              <button type="button" class="primary" ${act('approval', 'data-action="ثبت وصول بانکی" data-subject="پرداخت 9e12…5d10 · ۱٬۰۰۰٬۰۰۰٬۰۰۰ تومان"')} ${invalid ? 'disabled' : ''}>ثبت وصول تأییدشده</button>
-              <button type="button" ${act('approval', 'data-action="ثبت اعتراض وصول" data-subject="پرداخت 9e12…5d10"')}>ثبت اعتراض</button>
-              <button type="button" class="danger" ${act('approval', 'data-action="گزارش عدم وصول" data-subject="پرداخت 9e12…5d10"')}>گزارش عدم وصول</button>
-            </div>
-            <p class="help">نقش مسئول ثبت/تأیید و مهلت اعتراض/عدم وصول در Q-09 باز است؛ این دکمه‌ها فقط در صورت مجوز سرور نمایش داده می‌شوند.</p>
-          </section>
-          <section class="subpanel" aria-label="تاریخچهٔ وصول">
-            <h3>تاریخچهٔ وصول</h3>
-            <ul class="timeline"><li class="ok"><strong>نامشخص (ثبت اولیه)</strong><small>۱۴۰۴/۱۰/۲۴ ۱۰:۰۵ · سامانه · ثبت مالی انجام شد؛ وضعیت وصول مستقل است.</small></li></ul>
-            <p class="help">سوابق فقط افزوده می‌شوند؛ نسخهٔ رکورد در هر تغییر افزایش می‌یابد.</p>
-          </section>
-        </div>
-      </div></div>`;
+      + '<div class="panel"><div class="padded"><div class="stat-grid"><div class="stat"><span>وضعیت پرداخت/وصول</span><strong>نامعلوم</strong><small>هیچ وصول بانکی فرض نمی‌شود</small></div><div class="stat"><span>مهلت گزارش عدم وصول</span><strong>۱۸:۰۰ تهران همان روز</strong><small>EDGE-Q09-2: روز مبنا در صورت ابهام علامت‌گذاری می‌شود</small></div><div class="stat"><span>وضعیت اصلاح</span><strong>در انتظار گزارش</strong><small>سازوکار اصلاح حسابداری موجود؛ بدون اثر مالی دوم</small></div><div class="stat"><span>گزارش دیرهنگام</span><strong>علامت‌گذاری + بررسی هم‌ترازی</strong><small>EDGE-Q09-1: بدون اصلاح یا رد خودکار</small></div></div><p class="note">گزارش عدم وصول فقط توسط اپراتور و با تأیید مستقل ثبت می‌شود؛ هیچ دکمهٔ «تأیید وصول» یا «مهلت اعتراض» وجود ندارد. گزارش دیرهنگام با پرچم و سابقه ثبت و به بررسی هم‌ترازی ارجاع می‌شود.</p></div></div>';
   }
 
   function screenSurplus() {
     if (S.variant === 'loading') return loadingBlock();
     if (S.variant === 'error') return errorBlock();
-    if (S.variant === 'permission') return permissionBlock('تعیین تکلیف مازاد فقط برای نقش‌های مجاز نمایش داده می‌شود.');
-    if (S.variant === 'empty') return pageHead('صف بررسی فیش', 'تعیین تکلیف مازاد', 'مازاد پرداخت مستقل از کسری و تعهدات دیگر است؛ هیچ جبران خودکاری انجام نمی‌شود.', '') + emptyBlock('مازادی برای تعیین تکلیف ثبت نشده است', 'فیش‌های بدون مازاد از مسیر عادی ثبت عبور می‌کنند.');
-    const d = SYN.surplus;
-    const invalid = S.variant === 'validation';
-    const opt = S.surplusOption || (S.variant === 'form' ? 'assign' : '');
-    return pageHead('صف بررسی فیش', 'تعیین تکلیف مازاد', 'انتخاب گزینهٔ مصوب برای مازاد پرداخت با شاهد، دلیل، تأیید مستقل و مرجع نهایی.', `<span class="pill gold">مازاد ۲۵۰٬۰۰۰٬۰۰۰ تومان</span>`)
+    return pageHead('صف بررسی فیش', 'ماندهٔ طلبکار مشتری', 'اضافه‌پرداخت پس از تسویهٔ تعهدات، با تأیید حسابدار به ماندهٔ طلبکار مشتری تبدیل می‌شود؛ بدون تهاتر خودکار، بازپرداخت اختراعی یا تغییر سقف اعتبار (Q-10 مصوب ۲۰۲۶-۱۲-۲۵).', '')
       + successBanner() + pendingBanner()
-      + `<div class="panel"><div class="panel-head"><div><h2>مازاد پرداخت <bdi class="bdi-box">9e12f7b0…5d10</bdi></h2><p>سهم عادی ${toman(d.ordinaryIrr)} · سهم مازاد ${toman(d.extraIrr)} · مشتری <bdi>10012</bdi></p></div>${tag('مازاد تأییدنشده', 'amber')}</div><div class="padded">
-        <p class="note">مازاد پرداخت به‌صورت خودکار با کسری یا تعهد دیگری جبران یا تهاتر نمی‌شود؛ تعیین تکلیف مستقل و تأیید مجاز لازم دارد (B-08). گزینه‌های مجاز و مرجع تصمیم در Q-10 باز است.</p>
-        <div class="subpanel"><h4>گزینهٔ تعیین تکلیف (خوانده‌شده از پاسخ سرور)</h4>
-          <div class="stack">
-            ${d.options.map(o => `<label class="option-card ${opt === o.key ? '' : ''}"><input type="radio" name="surplusOption" value="${o.key}" ${opt === o.key ? 'checked' : ''}><span><strong>${esc(o.title)}</strong><small>${esc(o.desc)}</small></span></label>`).join('')}
-          </div>
-          ${opt === 'assign' ? `<div class="form-grid two-col mt12"><label class="field">تعهد مقصد (همان مشتری)<select name="targetObligation">${options([['', 'انتخاب تعهد باز…'], ['OB-2201', 'OB-2201 · ۳۰۰٬۰۰۰٬۰۰۰ تومان · سررسید ۱۴۰۴/۱۰/۲۸'], ['OB-2202', 'OB-2202 · ۵۰۰٬۰۰۰٬۰۰۰ تومان · سررسید ۱۴۰۴/۱۰/۳۰']], '')}</select>${invalid ? '<span class="field-error" role="alert">تعهد مقصد از تعهدات باز همان مشتری انتخاب شود.</span>' : ''}</label><label class="field">مرجع نهایی<input name="finalReference" placeholder="پس از اعمال ثبت می‌شود"></label></div>` : ''}
-          ${opt === 'transfer' ? `<div class="form-grid two-col mt12"><label class="field">مقصد انتقال<input name="transferTarget" placeholder="مشتری/حساب مقصد (پس از ابلاغ Q-10)">${invalid ? '<span class="field-error" role="alert">مقصد انتقال را وارد کنید.</span>' : ''}</label><label class="field">مرجع نهایی<input name="finalReference"></label></div>` : ''}
-          ${opt === 'return' ? `<div class="form-grid two-col mt12"><label class="field">مرجع بازگشت<input name="returnRef" placeholder="شماره/ارجاع بازگشت">${invalid ? '<span class="field-error" role="alert">مرجع بازگشت را وارد کنید.</span>' : ''}</label><label class="field">مرجع نهایی<input name="finalReference"></label></div>` : ''}
-          <label class="field mt12">شاهد و دلیل<textarea name="surplusReason" rows="2" required placeholder="دلیل تصمیم و ارجاع شاهد">${invalid ? '' : ''}</textarea>${invalid ? '<span class="field-error" role="alert">شاهد و دلیل تعیین تکلیف لازم است.</span>' : ''}</label>
-        </div>
-        <div class="row between mt12"><p class="help">پیش‌نمایش تغییرات پیش از تأیید نمایش داده می‌شود؛ تعهدات اصلی و سوابق حفظ می‌شوند.</p>
-          <div class="actions-row"><button type="button" ${act('notice', 'data-message="پیش‌نمایش تعیین تکلیف مازاد آماده شد (نمونه)."')}>پیش‌نمایش</button><button type="button" class="primary" ${act('approval', 'data-action="ثبت تعیین تکلیف مازاد" data-subject="پرداخت 9e12…5d10 · مازاد ۲۵۰٬۰۰۰٬۰۰۰ تومان"')} ${invalid ? 'disabled' : ''}>ثبت با تأیید مستقل</button><button type="button" ${act('notice', 'data-message="اعمال شد؛ مرجع نهایی ثبت و مازاد بسته شد (نمونه)."')}>اعمال نهایی</button></div></div>
-        <div class="subpanel mt12"><h4>سابقهٔ تصمیم‌ها</h4><ul class="timeline"><li class="now"><strong>مازاد شناسایی شد</strong><small>۱۴۰۴/۱۰/۲۴ ۱۰:۰۵ · در انتظار تعیین تکلیف</small></li></ul></div>
-      </div></div>`;
+      + '<div class="panel"><div class="padded"><div class="stat-grid"><div class="stat"><span>بدهی تسویه‌شده</span><strong>۵۰۰٬۰۰۰٬۰۰۰ تومان</strong><small>نمونهٔ مصوب</small></div><div class="stat"><span>پرداخت</span><strong>۵۵۰٬۰۰۰٬۰۰۰ تومان</strong><small>—</small></div><div class="stat"><span>اضافه‌پرداخت</span><strong>۵۰٬۰۰۰٬۰۰۰ تومان</strong><small>—</small></div><div class="stat"><span>ماندهٔ طلبکار مشتری</span><strong>در انتظار تأیید حسابدار</strong><small>بدون گزینه‌های تعیین تکلیف</small></div></div><p class="note">تأیید یا رد با دلیل فقط توسط حسابدار؛ بدون گزینهٔ انتقال/بازپرداخت/تهاتر خودکار و بدون تغییر سقف اعتبار یا حداقل اعتبار.</p><div class="form-actions"><button type="button" class="primary" data-action="approval" data-act="approval" data-action-name="ثبت مانده طلبکار مشتری">ثبت با تأیید حسابدار</button><button type="button" class="sm">رد با دلیل</button></div></div></div>';
   }
 
   function screenMasking() {
     if (S.variant === 'loading') return loadingBlock();
     if (S.variant === 'error') return errorBlock();
-    if (S.variant === 'permission') return permissionBlock('سیاست نقاب‌گذاری خلاصه فقط برای مالک نمایش داده می‌شود.');
-    if (S.variant === 'empty') return pageHead('داشبورد تسویه', 'سیاست نقاب‌گذاری خلاصه', 'سیاست حذف/نقاب‌گذاری نسخهٔ ارسالی خلاصه به طلبکار؛ اصل مدرک تغییر نمی‌کند.', '') + emptyBlock('سیاستی تنظیم نشده است', 'کنترل‌های محرمانگی موجود تا ابلاغ مالک (Q-11) ادامه دارد.');
-    const m = SYN.masking;
-    const saved = S.variant === 'success';
-    return pageHead('داشبورد تسویه', 'سیاست نقاب‌گذاری خلاصه', 'سیاست دقیق نسخهٔ ارسالی خلاصه؛ اصل مدرک و سوابق داخلی هرگز تغییر نمی‌کنند.', `<span class="tag green">اصل مدرک محفوظ است</span>`)
+    return pageHead('داشبورد تسویه', 'پیش‌نمایش نسخهٔ طلبکار', 'نسخهٔ ارسالی به طلبکار فقط شش فیلد مصوب را دارد؛ اطلاعات شخصی و داخلی پنهان است؛ اصل مدرک حفظ می‌شود و مدرک اصلی هرگز ارسال نمی‌شود (Q-11 مصوب ۲۰۲۶-۱۲-۲۵).', '')
       + successBanner() + pendingBanner()
-      + `<div class="panel"><div class="panel-head"><div><h2>سیاست نقاب‌گذاری خلاصه</h2><p>فقط مالک · نسخهٔ فعلی ${fa(m.version)} · ${esc(m.policy)}</p></div>${tag(m.active ? 'فعال' : 'غیرفعال', m.active ? 'green' : '')}</div><div class="padded">
-        <div class="split">
-          <section class="subpanel" aria-label="تنظیم سیاست">
-            <h3>تنظیم سیاست</h3>
-            <div class="form-grid two-col">
-              <label class="field">سطح نقاب‌گذاری<select name="maskingPolicy">${options([['sh', 'خلاصهٔ شش‌فیلدی — بدون هویت بدهکار'], ['pending', 'سایر سطوح پس از ابلاغ Q-11']], S.maskingPolicy)}</select><span class="help">گزینه‌ها فقط از سیاست‌های تأییدشدهٔ سرور خوانده می‌شوند.</span></label>
-              <label class="field">اعمال از طریق<input value="تأیید مستقل تلگرام" disabled></label>
-            </div>
-            <p class="note">خلاصهٔ ارسالی فقط شش فیلد مصوب را دارد: شناسهٔ دستور، مبلغ و واحد، زمان بانک، وضعیت، بانک و شمارهٔ پیگیری معتبر (C-01). خلاصهٔ تجمعی «دریافت‌شده/باقی‌مانده» و هویت بدهکار، حساب، تلفن یا گفت‌وگوی داخلی هرگز افزوده نمی‌شود.</p>
-            <div class="form-actions"><button type="button" class="primary" ${act('approval', 'data-action="ثبت سیاست نقاب‌گذاری" data-subject="خلاصهٔ شش‌فیلدی — بدون هویت بدهکار · نسخهٔ ۳"')}>ذخیره و اعمال سیاست</button><button type="button" ${act('notice', 'data-message="پیش‌نمایش تغییر سیاست نمایش داده شد (نمونه)."')}>پیش‌نمایش تغییر</button></div>
-          </section>
-          <section class="subpanel" aria-label="پیش‌نمایش نسخهٔ ارسالی">
-            <h3>پیش‌نمایش نسخهٔ ارسالی (نقاب‌شده)</h3>
-            <div class="tg-shell"><div class="tg-msg"><strong>خلاصهٔ پرداخت — دستور <bdi>GS-812</bdi></strong>
-              ${m.summary.map(([k, v]) => `<div><small style="display:inline;color:var(--muted)">${esc(k)}:</small> <bdi>${esc(v)}</bdi></div>`).join('')}
-            </div><small>این پیام نمونه است؛ ارسال واقعی فقط پس از تأیید سیاست و در جریان تحویل انجام می‌شود.</small></div>
-            <div class="row mt12">${tag('اصل مدرک بدون تغییر', 'green')}${tag('هویت بدهکار حذف شده', 'green')}${tag('بدون خلاصهٔ تجمعی', 'green')}</div>
-          </section>
-        </div>
-        <section class="subpanel" aria-label="تاریخچهٔ سیاست">
-          <h3>تاریخچهٔ نسخه‌ها</h3>
-          <div class="table"><table class="r-table"><thead><tr><th>نسخه</th><th>سیاست</th><th>ثبت‌کننده</th><th>زمان</th></tr></thead><tbody>${m.history.map(h => `<tr><td data-l="نسخه">${fa(h.version)}</td><td data-l="سیاست">${esc(h.policy)}</td><td data-l="ثبت‌کننده">${esc(h.by)}</td><td data-l="زمان">${esc(h.at)}</td></tr>`).join('')}</tbody></table></div>
-        </section>
-      </div></div>`;
+      + '<div class="panel"><div class="padded"><p class="note">هیچ انتخابگر سیاست یا سطح نقاب‌گذاری وجود ندارد؛ سیاست ثابت شش‌فیلدی است و خلاصهٔ تجمعی/باقی‌مانده نمایش داده نمی‌شود (C-01).</p><div class="table"><table class="r-table"><thead><tr><th>شماره دستور</th><th>مبلغ</th><th>تاریخ/ساعت بانکی</th><th>وضعیت</th><th>نام بانک</th><th>شماره پیگیری</th></tr></thead><tbody><tr><td data-l="شماره دستور"><bdi dir="ltr">INS-1042</bdi></td><td data-l="مبلغ">۱۰۰٬۰۰۰٬۰۰۰ تومان</td><td data-l="تاریخ/ساعت بانکی">۱۴۰۴/۱۰/۲۳ · ۱۴:۳۰</td><td data-l="وضعیت">ثبت‌شده</td><td data-l="نام بانک">بانک نمونه</td><td data-l="شماره پیگیری"><bdi dir="ltr">TRK-9e12</bdi></td></tr></tbody></table></div><p class="note">اصل مدرک بدون تغییر؛ هویت پرداخت‌کننده، حساب/کارت مبدأ، تلفن و اطلاعات گروه تلگرام حذف شده‌اند؛ نسخهٔ اصلی مدرک در این پیش‌نمایش نمایش داده نمی‌شود.</p></div></div>';
   }
 
   function screenAuthority() {
     if (S.variant === 'loading') return loadingBlock();
     if (S.variant === 'error') return errorBlock();
-    if (S.variant === 'permission') return permissionBlock('اختیارات و صف فقط برای نقش‌های مجاز نمایش داده می‌شود.');
-    if (S.variant === 'empty') return pageHead('مدیریت و پایش', 'اختیارات و صف', 'سقف‌های اختیار، آستانهٔ تأیید دوم و هشدار مهلت صف.', '') + emptyBlock('قاعده‌ای تنظیم نشده است', 'تا ابلاغ سقف‌های عددی و نقش‌ها (Q-14)، نقش‌ها و تأیید مستقل تلگرام فعلی بدون تغییر باقی می‌مانند.');
-    const a = SYN.authority;
-    const demo = S.variant === 'form';
-    const rows = demo ? [
-      { role: 'اپراتور', op: 'ثبت وصول بانکی', min: '—', max: '۱۰۰٬۰۰۰٬۰۰۰ تومان', second: 'خیر' },
-      { role: 'حسابدار', op: 'تأیید تقسیم', min: '—', max: '۵۰۰٬۰۰۰٬۰۰۰ تومان', second: 'بله' },
-      { role: 'مدیر', op: 'تعیین سقف بدهی', min: '—', max: 'نامحدود', second: 'بله' }
-    ] : [];
-    const validation = S.variant === 'validation';
-    return pageHead('مدیریت و پایش', 'اختیارات و صف', 'سقف‌های اختیار کارکنان، آستانهٔ تأیید دوم و هشدار مهلت صف — فقط مقادیر مصوب مالک.', `<span class="pill gold">فقط مقادیر مصوب</span>`)
+    return pageHead('مدیریت و پایش', 'هشدار عدم فعالیت صف', 'مدیر مدت هشدار عدم فعالیت صف را تنظیم می‌کند؛ هشدار فقط اطلاع‌رسانی/سابقه است و مالکیت پرونده را تغییر نمی‌دهد؛ هیچ سقف اختیار مالی یا تأیید دوم بر اساس مبلغ وجود ندارد (Q-14 مصوب ۲۰۲۶-۱۲-۲۵).', '')
       + successBanner() + pendingBanner()
-      + `<div class="panel"><div class="panel-head"><div><h2>سقف‌های اختیار</h2><p>جدول نقش/عملیات؛ تا ابلاغ Q-14 هیچ ردیفی پیش‌فرض ندارد.</p></div>${demo ? `<span class="pill amber">دادهٔ نمونهٔ طراحی — مقدار مصوب نیست</span>` : tag('پیکربندی‌نشده', 'amber')}</div><div class="padded">
-        ${rows.length ? `<div class="table"><table class="r-table"><thead><tr><th>نقش</th><th>عملیات</th><th>حداقل</th><th>حداکثر</th><th>تأیید دوم</th><th>عملیات</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td data-l="نقش">${esc(r.role)}</td><td data-l="عملیات">${esc(r.op)}</td><td data-l="حداقل">${esc(r.min)}</td><td data-l="حداکثر">${esc(r.max)}</td><td data-l="تأیید دوم">${esc(r.second)}</td><td data-l="عملیات"><button type="button" class="sm" ${act('notice', 'data-message="ویرایش ردیف فقط پس از ابلاغ Q-14 (نمونه)."')}>ویرایش</button></td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">قاعده‌ای تنظیم نشده است. نقش‌های موجود و تأیید مستقل تلگرام فعلی تا ابلاغ مالک ادامه دارد.</p>`}
-        ${validation ? `<p class="error" role="alert">حداقل/حداکثر باید عددی مثبت باشد و حداقل از حداکثر بیشتر نباشد.</p>` : ''}
-        <div class="form-actions"><button type="button" ${act('notice', 'data-message="فرم افزودن قاعده باز شد؛ مقادیر باید توسط مالک وارد شود."')}>افزودن قاعده</button><button type="button" ${act('notice', 'data-message="پیش‌نمایش تغییر جدول اختیار آماده شد."')}>پیش‌نمایش تغییرات</button><button type="button" class="primary" ${act('approval', 'data-action="ثبت قواعد اختیار" data-subject="قواعد اختیار کارکنان"')} ${validation ? 'disabled' : ''}>ثبت با تأیید مستقل</button></div>
-      </div></div>
-      <div class="panel"><div class="panel-head"><div><h2>هشدار مهلت صف (Long-stop)</h2><p>مدت هشدار و مسئول ارجاع؛ فقط نمایش/اعلان، بدون تغییر مالکیت پرونده.</p></div>${tag('در انتظار مدت هشدار Q-14', 'amber')}</div><div class="padded">
-        <div class="form-grid">
-          <label class="field">مدت هشدار (دقیقه)<input name="warningMinutes" inputMode="numeric" placeholder="پس از ابلاغ Q-14">${validation ? '<span class="field-error" role="alert">مدت هشدار باید عددی مثبت باشد.</span>' : ''}</label>
-          <label class="field">مسئول ارجاع<select name="escalateTo"><option value="">انتخاب از نقش‌های موجود…</option>${options([['owner', 'مالک'], ['manager', 'مدیر']], '')}</select></label>
-          <label class="field">وضعیت هشدار<select name="warningEnabled"><option>فعال پس از ثبت</option><option>غیرفعال</option></select></label>
-        </div>
-        <p class="note">صف مشترک، تصاحب انحصاری پرونده، بازگشت، آزادسازی مجاز و ثبت رویداد قبل/بعد بدون تغییر باقی می‌مانند (B-11). هشدار مهلت فقط پس از عبور از آستانهٔ تصویب‌شده و برای پرونده‌های تصاحب‌شده ظاهر می‌شود.</p>
-        <div class="form-actions"><button type="button" class="primary" ${act('approval', 'data-action="ثبت هشدار مهلت صف" data-subject="مدت هشدار و مسئول ارجاع"')} ${validation ? 'disabled' : ''}>ثبت با تأیید مستقل</button></div>
-        <div class="subpanel mt12"><h4>نمونهٔ نمایش هشدار در صف بررسی (پس از پیکربندی)</h4>
-          <div class="table"><table class="r-table"><thead><tr><th>پرونده</th><th>مسئول</th><th>زمان تصاحب</th><th>مدت در اختیار</th><th>هشدار</th></tr></thead><tbody>
-            <tr class="is-warn"><td data-l="پرونده"><bdi>TC-41</bdi></td><td data-l="مسئول">اپراتور (۱۰۰۲)</td><td data-l="زمان تصاحب">۱۴۰۴/۱۰/۲۴ ۰۸:۰۰</td><td data-l="مدت در اختیار">${fa(215)} دقیقه</td><td data-l="هشدار">${tag('فراتر از آستانه — نیازمند بررسی', 'amber')}</td></tr>
-          </tbody></table></div>
-          <p class="help">در جدول صف، برچسب «هشدار مهلت» و مرجع ارجاع پیکربندی‌شده نمایش داده می‌شود؛ تملک پرونده تغییر نمی‌کند.</p>
-        </div>
-      </div></div>`;
+      + '<div class="panel"><div class="panel-head"><div><h2>مدت هشدار عدم فعالیت صف</h2><p>مقدار مثبت به دقیقه یا غیرفعال؛ مقدار پیش‌فرض اختراع نمی‌شود.</p></div><span class="tag amber">پیکربندی‌نشده</span></div><div class="padded"><label class="field">مدت هشدار (دقیقه)<input name="warningMinutes" inputMode="numeric" placeholder="مثلاً ۳۰"></label><div class="form-actions"><button type="button" class="primary">ثبت با تأیید مستقل</button></div><p class="note">هیچ جدول سقف اختیار، حداقل/حداکثر مبلغ یا تأیید دوم مبتنی بر ارزش در این صفحه وجود ندارد؛ D09A بازنشسته است و اختیارات نقش‌ها/تأیید مستقل موجود بدون تغییر می‌مانند.</p></div></div>';
   }
 
   function screenMembers() {
