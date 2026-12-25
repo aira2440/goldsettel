@@ -1164,8 +1164,8 @@
         "D01A",
         "D01B"
       ],
-      "ownerGate": "Q-23/AMB-05 PENDING: initial obligation due date (Obligation.Due) not determined by documents and Trade/D01A has no due date; no guessed default. Q-21/OI-25 Definition B APPROVED 2026-12-24 (via D01B ready; Half-up withdrawn). Depends D01B done.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-23/AMB-05 APPROVED 2026-12-25 — initial obligation due same Tehran day as trade approval at 18:00 Asia/Tehran (OWNER-DECISIONS.md §I; decision-list §2/§5): \"Owner decision Q-23 / AMB-05: The initial obligation is due on the same day as trade approval, at 18:00 Asia/Tehran. Preserve the existing approved cutoff, holiday, and after-cutoff rules. Do not invent any missing edge-case policy.\" Binding rule: Obligation.Due = TehranClock.Day(Trade.ApprovedAt) (Asia/Tehran calendar date of stored approval time, never UTC date, creation date, or browser time); due instant = TehranClock.At(Due, TehranClock.Cutoff) = 18:00 Asia/Tehran. No due-date input, override, creation-date fallback, next-day rollover, grace period, or new holiday calculator. Preserve C-03 fixed 18:00 Tehran cutoff, explicit close-days/operator-review holiday handling, and existing after-cutoff/boundary/late/post-close/allocation/dispatch rules untouched. If an unstated edge case requires a new rule, stop and report instead of inventing policy. Q-21 Definition B approved 2026-12-24 and implemented by D01B (done 2026-12-25). Depends D01A + D01B both done. Q-25 carry-over/effective due remains open and is not implemented.",
+      "status": "ready",
       "handoff": "handoffs/D01C.md",
       "commitSha": null,
       "gates": {
@@ -1201,7 +1201,33 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "dueRule": "Obligation.Due = TehranClock.Day(trade.ApprovedAt); due instant = TehranClock.At(Due, TehranClock.Cutoff) (18:00 Asia/Tehran). No due input/override/rollover; preserve existing cutoff/holiday/after-cutoff behavior.",
+        "records": [
+          "Obligation(Guid Id, Guid SourceTradeId, string Customer, string Side, long OriginalIrr, long OpenIrr, DateOnly Due, string Status, long Version)",
+          "TradePosting(Guid TradeId, Guid ObligationId, string OperationKey, string Status, string? RefA = null, string? RefB = null, DateTimeOffset? At = null, long Version = 1)"
+        ],
+        "routes": [
+          "POST /api/trades/{id:guid}/obligation (writer roles Owner/Operator/Accountant; WithPanelApproval + reviewSensitive; PanelOperation «ایجاد تعهد»)",
+          "POST /api/trades/{id:guid}/post body TradeAction{ExpectedVersion} (writer roles Owner/Operator/Accountant; WithPanelApproval + reviewSensitive; PanelOperation «ثبت در کیمیا (ماک)»)",
+          "GET /api/obligations?customer= and additive obligation/posting fields on GET /api/trades/{id} (TradeReader roles Owner/Manager/Operator/Accountant)"
+        ],
+        "states": "valued -> obligation_created -> posting_pending -> posted | unknown | failed; exactly one obligation per trade; idempotent repeats; stale ExpectedVersion 409; posting requires obligation_created; no posting before obligation.",
+        "posting": "Stable operation key trade:{tradeId:N}:post:{postingKeyVersion}, where postingKeyVersion is captured at first post initiation from the obligation_created trade version and stored/reused on every lookup/retry (never recomputed from later trade version). Lookup-before-submit and lookup-before-retry via IKimiaPosting; opaque pair/refs; receivable = customer -> company, payable = company -> customer using synthetic mock company label; Partial retains RefA and status unknown; posted only after key+both refs readback; Conflict/unverifiable -> failed; mock only, no real financial rows/outbox/Kimia traffic.",
+        "schema": "CurrentSchemaVersion 16 -> 17; append trailing optional List<Obligation>? Obligations = null and List<TradePosting>? TradePostings = null to SecurityProjection after TradeReviews; thread through RuntimeStore/TransactionalStore/LegacyStage.Import/PilotState Restore/Save; old v16 state loads empty lists.",
+        "files": "server/Trades.cs, server/Program.cs, server/Authorization.cs (SecurityProjection) + RuntimeStore/TransactionalStore/LegacyStage/PilotState plumbing, server/Kimia.cs|FakeKimia.cs only for opaque mock extension if needed, tests/GoldSettle.Tests/TradeTests.cs or TradeObligationTests.cs, handoffs/D01C.md. Do not modify SettlementDay/Allocations/InstructionDispatch/ManagerDashboard cutoff, holiday or after-cutoff behavior.",
+        "stopConditions": "Stop and report if an unstated approval-at/after-cutoff, explicit-closed-day, or downstream edge case needs a new policy; do not invent it. Do not implement Q-25 carry-over, real Kimia/P01, or post-approval trade edit/cancel (Q-05)."
+      },
+      "e2eScenarios": [
+        "E2E-D01C-1 full valued trade -> obligation_created -> posting_pending -> posted with stable key, opaque refs, single obligation and audit.",
+        "E2E-D01C-2 FakeKimia partial/unknown/conflict/timeout + lookup-before-retry + concurrency: no duplicate posting, correct recovery.",
+        "E2E-D01C-3 restart persistence + v16->v17 migration: no duplicate on retry, obligations/postings reloaded, old v16 state loads empty lists.",
+        "E2E-D01C-4 authorization/state/conflict guards: role 403, wrong state 409, stale ExpectedVersion 409, duplicate idempotent, no posting before obligation.",
+        "E2E-D01C-5 obligation side/amount/due/reads: receivable/payable per TradeDirection, original=open=valued weight/agreed amount, due Q-23 rule, reader roles see additive fields, customer filter works.",
+        "E2E-D01C-6 Q-23 due matrix/cutoff/holiday preservation: Tehran 17:59/18:00/after 18:00, UTC-vs-Tehran boundary, later-day creation still uses stored approval date, explicit closed day does not shift due, due instant 18:00 Tehran, existing cutoff/boundary/after-cutoff behavior unchanged.",
+        "E2E-D01C-7 safety/no financial side effects: no real Kimia/P01 traffic, no real money/outbox/orders/entries, no Q-25 carry-over, no invented edge-case policy."
+      ]
     },
     {
       "id": "D01U",
@@ -1210,7 +1236,7 @@
         "D01C",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-02 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-17 resolved; Q-21 Definition B approved; Q-05 approved 2026-12-24 — approved trades are final/immutable, S-02 shows final/immutable notice with no amendment/cancel controls and retains draft edit/reject; S-13/D01DU retired; L3-real UI E2E E2E-D01U-7 mandatory (approved trade cannot be edited/cancelled); Q-23 via D01C pending; depends D01C (blocked-owner Q-23) + E01 done.",
+      "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-02 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-17 resolved; Q-21 Definition B approved; Q-05 approved 2026-12-24 — approved trades are final/immutable, S-02 shows final/immutable notice with no amendment/cancel controls and retains draft edit/reject; S-13/D01DU retired; L3-real UI E2E E2E-D01U-7 mandatory (approved trade cannot be edited/cancelled); Q-23/AMB-05 approved 2026-12-25 — S-02 displays server-returned obligation due as approval Tehran date + «۱۸:۰۰ تهران», no due input/override/rollover; E2E-D01U-4 asserts Q-23 due rule; depends D01C (ready 2026-12-25) + E01 done.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D01U.md",
       "commitSha": null,
@@ -1256,7 +1282,7 @@
       "dependsOn": [
         "D01C"
       ],
-      "ownerGate": "Q-05 APPROVED 2026-12-24 — once a trade is approved it is final and immutable; no post-approval amendment or cancellation is permitted (OWNER-DECISIONS.md §H; quote in tracker corrections rev 3.7). Preserve existing draft edit/reject behavior (B-04, p.9) and pending_approval approve/reject. Re-scoped from amendment/cancel authority to API immutability enforcement + API E2E (E2E-D01D-1..6) proving approved/valued/obligation/posting states cannot be edited or cancelled and no cancel/delete route exists. Q-05 closed; depends D01C (blocked-owner Q-23); D01A already rejects non-draft edit/reject and has no DELETE/cancel route — D01D verifies/tests and closes any gap.",
+      "ownerGate": "Q-05 APPROVED 2026-12-24 — once a trade is approved it is final and immutable; no post-approval amendment or cancellation is permitted (OWNER-DECISIONS.md §H; quote in tracker corrections rev 3.7). Preserve existing draft edit/reject behavior (B-04, p.9) and pending_approval approve/reject. Re-scoped from amendment/cancel authority to API immutability enforcement + API E2E (E2E-D01D-1..6) proving approved/valued/obligation/posting states cannot be edited or cancelled and no cancel/delete route exists. Q-05 closed; depends D01C (ready 2026-12-25; Q-23 approved); D01A already rejects non-draft edit/reject and has no DELETE/cancel route — D01D verifies/tests and closes any gap.",
       "status": "blocked-prereq",
       "handoff": "handoffs/D01D.md",
       "commitSha": null,
@@ -3251,8 +3277,8 @@
       }
     }
   ],
-  "updated": "2026-12-24",
-  "revision": "3.7",
+  "updated": "2026-12-25",
+  "revision": "3.8",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -3315,6 +3341,13 @@
       "ref": "Q-05 owner decision — approved trades are final and immutable (D01D re-scope, D01DU/S-13 retirement)",
       "quote": "Owner decision Q-05: Once a trade is approved, it is final and immutable. No post-approval amendment or cancellation is permitted. Preserve the existing draft edit/reject behavior. Reconcile D01D, D01DU, S-13 and all affected dependencies, specifications, design artifacts and acceptance scenarios with this decision. Retain the decision history, and require API and UI E2E tests proving that approved trades cannot be edited or cancelled. Update the existing Sonnet-ready plan and tracker; do not start implementation.",
       "summary": "Recorded Q-05 approved 2026-12-24 (OWNER-DECISIONS.md §H; decision-list §2/§5): once a trade is approved it is final and immutable in every later state (approved, valued, obligation_created, posting_pending, posted, unknown, failed); no post-approval amendment, edit, cancellation or deletion. Preserve draft edit/reject (B-04) and pending_approval approve/reject. D01D re-scoped to \"Approved-trade immutability enforcement (API)\" with mandatory API E2E E2E-D01D-1..6 (edit/reject/cancel/delete rejected on approved+ states with unchanged data/history; draft and pending_approval behavior unchanged; no cancel/delete route; 401/403; restart persistence; audit/financial side effects none) and status blocked-owner→blocked-prereq (Q-05 closed; depends D01C blocked-owner Q-23). D01DU/S-13 RETIRED/deferred by Q-05 (no post-approval amendment/cancel UI; status blocked-owner→deferred; dependsOn cleared; Q-17 S-13 approval retained as historical record). D01U ownerGate adds Q-05 approved and mandatory L3-real UI E2E E2E-D01U-7 proving approved trades cannot be edited or cancelled in S-02 while draft edit/reject and pending approve/reject still work; approved trade detail shows final/immutable notice and no amendment/cancel controls. Design pack S-13 marked retired, Q-05 pending subpanels replaced by immutable-final notice. Verified current D01A code already rejects non-draft edit/reject with 409 conflict and exposes no DELETE/cancel route — no corrective card added; D01D verifies/tests. Counts: done 9, ready 12, blocked-owner 21, blocked-prereq 15, blocked-external 1, deferred 10; next eligible F02. No application or test code changed.",
+      "scope": "planning-docs-and-design-artifacts-only; no implementation"
+    },
+    {
+      "date": "2026-12-25",
+      "ref": "Q-23/AMB-05 APPROVED — initial obligation due same day as trade approval at 18:00 Asia/Tehran (D01C ready; rev 3.8)",
+      "quote": "Owner decision Q-23 / AMB-05: The initial obligation is due on the same day as trade approval, at 18:00 Asia/Tehran. Preserve the existing approved cutoff, holiday, and after-cutoff rules. Do not invent any missing edge-case policy.",
+      "summary": "Recorded Q-23/AMB-05 approved 2026-12-25 (OWNER-DECISIONS.md §I; decision-list rev 3.8 §2/§5/§1.1): Obligation.Due = TehranClock.Day(trade.ApprovedAt); due instant = TehranClock.At(Due, TehranClock.Cutoff) = 18:00 Asia/Tehran; no due input/override/creation-date fallback/next-day rollover/grace/new holiday calculator; preserve C-03 fixed cutoff, explicit close-days/operator-review holiday handling, and existing after-cutoff/boundary/late/post-close/allocation/dispatch rules; stop and report if an unstated edge case requires a new rule. D01C (Obligation creation + mock-Kimia trade posting) status blocked-owner→ready with full Q-23 implementation contract, stable posting key, schema 16→17, routes, E2E-D01C-1..7. D01U/D01D remain blocked-prereq on D01C only (Q-23 removed from their gates). Reconciled replan, task-breakdown, decision-list, kickoff-prompt, requirements-traceability, Farsi ambiguity/questions docs, UI spec/plan and design-pack sample T-1005/T-1006 due dates. No unrelated card unblocked; all other owner gates remain open. Counts: done 22, ready 1 (D01C), blocked-owner 20, blocked-prereq 14, blocked-external 1, deferred 10; next eligible D01C. No application or test code changed.",
       "scope": "planning-docs-and-design-artifacts-only; no implementation"
     }
   ],
