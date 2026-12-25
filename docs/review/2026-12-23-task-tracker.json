@@ -1274,7 +1274,28 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "web/src/main.jsx (nav trades «معاملات و ارزش‌گذاری» after inbox for Owner/Operator/Accountant; list/filters, inline registration/edit form, detail panel with stepper/KV/history/trade reviews, valuation/obligation/mock-posting subpanels, .cm-approval modal), web/src/style.css only additive scoped styles if needed, tests/e2e-real/15-trade-registry.cjs, tests/e2e/manifest.cjs additive controls, supporting L1 tests, handoffs/D01U.md",
+        "uiSpec": "docs/review/2026-12-23-ui-specs.md §4 (S-02) + amendments 2026-12-24b/c, 2026-12-25a/b; q17 plan §3; consume D01A/D01B/D01C routes and DTOs; exact Persian labels/validation copy/states/roles from ui-specs §4; no due-date input/override (Q-23 server-returned due), no post-approval edit/amend/cancel/delete controls (Q-05 final/immutable notice), valuation preview per Q-21 Definition B only, no Half-up.",
+        "contracts": [
+          "Consume D01A GET/POST/PUT /api/trades, GET /api/trades/{id}, POST /api/trades/{id}/submit|approve|reject; D01B POST /api/trades/{id}/valuation; D01C POST /api/trades/{id}/obligation|post",
+          "Additive read fields on GET /api/trades/{id} if needed: obligation{id, side, originalIrr, openIrr, due, status}, posting{status, refA, refB, at}, changes[]; permitted additive customer read for trade writers (do not call owner-only GET /api/customers)",
+          "Approval via existing .cm-approval modal pattern; preserve existing selectors/labels and manifest coverage"
+        ],
+        "steps": "add rail/nav per spec; build list/filter/form/detail/valuation/obligation/posting/reviews/history UI; creator approve disabled with hint; final/immutable notice and no mutation controls; preserve draft edit/reject and pending approve/reject; add E2E-D01U-1..7; screenshots 1440/1024/768/390 light/dark.",
+        "stopConditions": "D01C or E01 not done; would add due input/override/rollover or change Q-23/C-03 rules; would add post-approval amendment/cancel/delete UI (Q-05); Half-up or wrong rounding; existing UI test failure or missing Playwright/Chromium/PG -> stop/report.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~Trade\"; L3-real tests/e2e-real/15-trade-registry.cjs"
+      },
+      "e2eScenarios": [
+        "E2E-D01U-1 register draft with Persian digits persisted via real UI->API->PG, zero obligations",
+        "E2E-D01U-2 creator approve disabled/server 403; second staff approves via real independent approval; reject with reason",
+        "E2E-D01U-3 valuation vectors follow Q-21 Definition B only (CompanySale ceiling / CompanyPurchase floor; 20e9@100e6 -> 866.37 buy / 866.36 sell); no Half-up values",
+        "E2E-D01U-4 obligation confirm displays side/amount/server-returned Q-23 due as approval Tehran date + «۱۸:۰۰ تهران», no due input/override/rollover; creation + mock posting opaque refs and lookup-before-retry",
+        "E2E-D01U-5 similar no-Ganjineh-ID announcement -> human review list, no trade/obligation",
+        "E2E-D01U-6 permission/operator/accountant visibility, dark/mobile/no overflow/no console errors",
+        "E2E-D01U-7 Q-05 mandatory: approved trade shows final/immutable notice and no edit/amend/cancel/delete control; direct API edit and cancel/DELETE rejected (409 or 404/405); data/history unchanged after reload/restart; draft edit/reject and pending approve/reject still work"
+      ]
     },
     {
       "id": "D01D",
@@ -1319,7 +1340,26 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/Trades.cs (D01A already rejects non-draft edit/reject with TradeConflict 409; RejectTrade only draft/pending_approval; no DELETE/cancel route)",
+          "server/Program.cs trade routes",
+          "tests/GoldSettle.Tests/TradeTests.cs"
+        ],
+        "files": "server/Trades.cs (centralized post-approval immutable predicate if needed), tests/GoldSettle.Tests/TradeImmutabilityTests.cs, handoffs/D01D.md; no schema migration expected",
+        "rules": "Once a trade reaches approved it is final and immutable in every later state (approved, valued, obligation_created, posting_pending, posted, unknown, failed): no post-approval amendment, edit, cancellation or deletion. Preserve draft edit/reject (B-04) and pending_approval approve/reject. Enumerate every mutation route and confirm no DELETE/cancel/amend route exists; enforce guard centrally and fail closed; append-only history preserved; no financial side effect; no new cancel/delete route.",
+        "stopConditions": "D01C not done; any step would add/invent post-approval amendment/cancel/delete authority or transition (Q-05 prohibits); existing path permits post-approval mutation and closing it would require unapproved policy -> stop/report.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~Trade\""
+      },
+      "e2eScenarios": [
+        "E2E-D01D-1 draft edit + reject before approval still work (B-04 regression)",
+        "E2E-D01D-2 pending_approval approve/reject still work; edit rejected 409 unchanged",
+        "E2E-D01D-3 approved + every later state reject edit and reject with unchanged data/history",
+        "E2E-D01D-4 no DELETE/cancel/amend route exists (404/405) and no cancellation state transition",
+        "E2E-D01D-5 401/403 unauthorized and creator constraints unchanged",
+        "E2E-D01D-6 restart persistence, append-only history intact, no financial side effects"
+      ]
     },
     {
       "id": "D01DU",
@@ -3173,7 +3213,25 @@
           "status": "not-run",
           "evidence": ""
         }
-      }
+      },
+      "implementation": {
+        "files": "new server/Ganjineh/ adapters/interfaces, Customers.cs, migration tooling, synthetic adapter tests, handoffs/D10.md",
+        "interfaces": [
+          "IStaffDirectory",
+          "ICalendar",
+          "IMembershipDirectory",
+          "OnboardingImport dry-run/reconcile"
+        ],
+        "rules": "Authorized Ganjineh contract/sandbox and Q-15/Q-26 answers required before any implementation; target architecture only — keep local current implementation until authorized integration (B-13); migration scope deferred until integration/reconciliation confirmed (B-14); real Ganjineh and real Kimia P01 remain blocked; mock/synthetic adapters only; no production writes/real customer data.",
+        "stopConditions": "Any owner gate Q-15/Q-26 unanswered or external contract unavailable -> stop before editing; never invent permissions, member-management rules, calendar/holiday behavior or migration policy; no real Ganjineh/Kimia integration; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-D10-1 synthetic staff directory maps roles/permissions without inventing policy",
+        "E2E-D10-2 synthetic calendar controls close/holiday without guessing or replacing C-03 fixed cutoff",
+        "E2E-D10-3 bazaar-to-Ganjineh identity link keeps one dossier/no duplicate balance/credit",
+        "E2E-D10-4 OnboardingImport dry-run counts/hashes refuses partial or mismatched imports; real Ganjineh remains blocked"
+      ]
     },
     {
       "id": "E02",
@@ -3932,6 +3990,13 @@
       "quote": "Owner decisions approved 2026-12-25: Q-03 Kimia authoritative balance source/reconciliation; Q-07 no new limits; Q-08 reallocation out of scope (retire D04A/D04B/D04U); Q-09 valid group slip payment + Operator non-collection report by 18:00 Tehran same day + existing correction mechanism; Q-10 customer creditor balance approved by Accountant; Q-11 six-field creditor copy; Q-12 valid payment slip sufficient agreement evidence; Q-14 no value-based authority ceilings, Manager configures queue warning; Q-22 closest-amount allocation; Q-24 approved criteria; Q-25 carry-over preserves original overdue/history.",
       "summary": "Recorded Q-03, Q-07, Q-08, Q-09, Q-10, Q-11, Q-12, Q-14, Q-22, Q-24, Q-25 approved 2026-12-25 (OWNER-DECISIONS.md §J; decision-list rev 3.9 §2/§5/§1.1/§4.1). D04A/D04B/D04U/S-08 retired/deferred by Q-08; D09A retired/deferred by Q-14; D07A and D09B ready (dependsOn []); D01C remains first eligible; all remaining non-done cards blocked-prereq except D10 blocked-external (Q-15/Q-26, Ganjineh; real Kimia P01 pending). Edge cases flagged: EDGE-Q03-1 (no Accountant available), EDGE-Q09-1 (late non-collection report), EDGE-Q09-2 (same-day anchor). No open blocked-owner cards. Counts: done 22, ready 3 (D01C, D07A, D09B), blocked-owner 0, blocked-prereq 28, blocked-external 1, deferred 14. No application or test code changed.",
       "scope": "planning-docs-and-design-artifacts-only; no implementation"
+    },
+    {
+      "date": "2026-12-25",
+      "ref": "Rev 3.9 completeness audit — structured implementation/e2eScenarios added to D01U, D01D, D10 tracker entries",
+      "quote": "No new policy; planning-only completeness for Sonnet execution.",
+      "summary": "Backfilled structured implementation and e2eScenarios fields for D01U (S-02 trade UI), D01D (Q-05 immutability API) and D10 (blocked-external Ganjineh) so every active tracker entry carries exact source/design refs, scope, contracts, stop conditions and real E2E scenarios; task-breakdown cards already contained the detail. Statuses, dependencies and counts unchanged (done 22, ready 3: D01C/D07A/D09B, blocked-owner 0, blocked-prereq 28, blocked-external 1, deferred 14). No application or test code changed.",
+      "scope": "planning-docs-only; no implementation"
     }
   ],
   "uiDesignPack": {
