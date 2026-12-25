@@ -1243,7 +1243,7 @@
       "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-02 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-17 resolved; Q-21 Definition B approved; Q-05 approved 2026-12-24 — approved trades are final/immutable, S-02 shows final/immutable notice with no amendment/cancel controls and retains draft edit/reject; S-13/D01DU retired; L3-real UI E2E E2E-D01U-7 mandatory (approved trade cannot be edited/cancelled); Q-23/AMB-05 approved 2026-12-25 — S-02 displays server-returned obligation due as approval Tehran date + «۱۸:۰۰ تهران», no due input/override/rollover; E2E-D01U-4 asserts Q-23 due rule; depends D01C (ready 2026-12-25) + E01 done.",
       "status": "done",
       "handoff": "handoffs/D01U.md",
-      "commitSha": null,
+      "commitSha": "3459ba68ab04e1f5a417431d6b109a0f48e2a414",
       "designRef": "docs/review/2026-12-23-ui-specs.md §4 (S-02); design pack prototype.html?screen=trades; boards.html?screen=trades; plan §3",
       "gates": {
         "G0": {
@@ -1276,7 +1276,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/D01U.md with pre-edit verification, changed files, behavior, E2E table, gate evidence, migration/rollback, failures, graphify result; implementation commit recorded in tracker commitSha and handoff by the follow-up SHA record commit; pushed to origin/main with remote SHA verified and handoffs/D01U.md visible on origin/main; SHA record commit follows."
+          "evidence": "Handoff handoffs/D01U.md with pre-edit verification, changed files, behavior, E2E table, gate evidence, migration/rollback, failures, graphify result; implementation commit 3459ba68ab04e1f5a417431d6b109a0f48e2a414 recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified at 3459ba68ab04e1f5a417431d6b109a0f48e2a414 and handoffs/D01U.md + tests/e2e-real/15-trade-registry.cjs visible on origin/main; SHA record commit follows."
         }
       },
       "implementation": {
