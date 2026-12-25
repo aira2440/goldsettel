@@ -1023,41 +1023,44 @@
         "E01"
       ],
       "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/UXC5.md",
       "commitSha": null,
+      "started": "2026-12-25",
+      "startingSha": "a497cb7c27dc1d988f12467948a5529ee2dce475",
+      "completed": "2026-12-25",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Approved Mockup B design baseline: owner approval 2026-12-22 and UX-B6 G10 explicit owner visual approval 2026-12-23 («The UI/UX is approved.»; recorded in handoffs/UX-B6.md and docs/review/mockup-b/progress.json). Audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md §UXC5 (audit docs/review/2026-12-24-mockup-b-implementation-audit.md G-11/G-12): button variants (.sm/.danger) and Persian label/placeholder coverage only — no new policy, screen, control, API or auth behavior. Dependencies T00 and E01 are done; planApproved true. No policy invented; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "cd web && npm run build -> built successfully: dist/assets/index-DJZG7ijM.css 29.44 kB, dist/assets/index-Bakn2WN5.js 407.67 kB (index.html 0.57 kB, font 111.15 kB unchanged). dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded. 1 Warning(s) 0 Error(s); the warning is the pre-existing xUnit2031 analyzer warning in untouched BaselineTests.cs(152,20)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No server file changed by UXC5. Real API baseline probes in L3-real tests/e2e-real/34-labels-and-actions.cjs: owner /api/state 200 with real PostgreSQL state (3 seeded orders; 42 activity rows incl. all mapped kinds), /health/live 204. Full backend suite with disposable GOLDSETTLE_TEST_PG (Docker gs-uxc5-pg postgres:16-alpine 127.0.0.1:55467, fsync=off, removed after runs): Passed! - Failed: 0, Passed: 336, Skipped: 2, Total: 338, Duration: 4 m 15 s (pre-existing tool-gated skips S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend and S09RealPdfAndLocalOcrSmoke)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/34-labels-and-actions.cjs (fresh fixture, auto cleanup) -> 34-labels-and-actions: 6/6 passed; report %TEMP%/gs-e2e-real-reports/34-labels-and-actions-1798185686109.json (temp only); real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL with zero /api/** interception (scanForApiRouteInterception + assertClean every panel). E2E-UXC5-1 light/dark: neutral «بارگذاری نمونه آفلاین» baseline 36px/14px; Inbox 2x«بررسی» .sm 29px/12px; Groups «لغو اتصال» danger sm light text rgb(163,52,44) bg rgb(251,232,227) border rgb(238,199,191), hover bg rgb(163,52,44)/white/danger border; Orders GS-2 «ثبت درخواست لغو» and GS-3 «تأیید لغو و آزادسازی» danger sm same colors 29px/12px; Customers 2 rows x4 row actions + قبلی/بعدی .sm 29px/12px and customer 12 groups tab «لغو اتصال» danger sm same colors; dark danger token #f0a39a, danger buttons text rgb(240,163,154) bg rgb(61,33,28) border rgb(94,47,41), hover bg rgb(240,163,154)/white/danger border; accessible names unchanged. E2E-UXC5-2: real /api/state 42 activity rows render Persian labels in light/dark for every mapped kind (customer_sender->فرستندهٔ مجاز مشتری, owner_bootstrap->راه‌اندازی اولیهٔ مالک, group_link->اتصال گروه, allocation_reserved->رزرو تخصیص, sensitive_approval->تأیید حساس تلگرام, app_dispute->اعتراض مشتری در اپ, etc.), zero raw Latin keys; Review filter input[name=owner] placeholder «بدون مسئول» light/dark, accessible label «شناسهٔ مسئول یا بدون مسئول», zero placeholder unassigned. Red-check: pre-UXC5 web build (HEAD style.css/main.jsx/Customers.jsx/PartnerDossier.jsx, index-C3RFy0Jn.css 29.20 kB / index-Brv6qUxj.js 405.24 kB) fails same script at e2e-uxc5-1-danger-buttons-light: Inbox row action «بررسی» #1 carries sm class (report 34-labels-and-actions-1798185646727.json exit 1); UXC5 sources restored, rebuilt index-DJZG7ijM.css 29.44 kB / index-Bakn2WN5.js 407.67 kB and pass 6/6."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite: 336 passed / 2 skipped / 0 failed (338, 4m15s). L1 supplementary node tests/e2e/run-all.cjs without env -> 13 scripts pass (57 tests: 01 7/7, 02 5/5, 03 9/9, 04 3/3, 05 3/3, 06 5/5, 07 2/2, 08 4/4, 09 7/7, 10 4/4, 11 3/3, 12 2/2, 13 3/3; 14-real-panel SKIP), ui-control coverage 417/417 (100%) · screens 52, business 41/42 (BS-42 env-gated), report gs-e2e-report-1798185895950.json. With GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51961 (fresh disposable compiled S01 panel, README synthetic store) -> all 14 files pass (14-real-panel 1/1), 417/417 (100%) · screens 53, business 42/42 (100%), report gs-e2e-report-1798186297298.json; no test skipped/weakened/changed. All 21 tests/ui-*.cjs exit 0: S01 ui-baseline JSON, ui-panel-approval, ui-customers; S21 ui-partner-dossier; S22 ui-manager-dashboard; D11 ui-manager-reports; S20 ui-customer-app; fixture-intercepted ui-allocations, ui-group-members, ui-instructions, ui-payment-match, ui-payment-posting, ui-payment-split, ui-proposals, ui-receipts, ui-receive, ui-requests, ui-review, ui-settlement-day, ui-store, ui-timing-cases. L3-real regressions on fresh fixtures: 01 8/8, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (web/src/style.css, web/src/main.jsx, web/src/Customers.jsx, web/src/PartnerDossier.jsx, tests/GoldSettle.Tests/RealE2EFixture.cs, tests/e2e-real/34-labels-and-actions.cjs, handoffs/UXC5.md, docs/review/2026-12-23-task-tracker.json): python scripts/code_graph.py -> 2731 nodes, 11716 edges, 101 communities (148 files); python scripts/code_graph.py --check -> Graphify current: 148 files, source SHA256 b22cacb7911450672ba6b161574939f7b49bb5f1500cc29df8bbde14908c1aa7 (baseline before edits: 2708 nodes / 11660 edges / 91 communities / 147 files, source SHA256 bfd2506778bdb5a48ef178aee2772a2612a285d6cdb42b05effadd4f8e93d57f). graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fixture-only tokens (a*64/b*64/c*64), fixture ids 101/102/103, synthetic customers 12 and 21, group -1201, synthetic orders GS-2/GS-3 and synthetic activity rows (fixture outcome «آزمون مصنوعی»); disposable goldsettle_stage_* PostgreSQL on Docker gs-uxc5-pg (postgres:16-alpine 127.0.0.1:55467, temp-only password, fsync=off) removed after runs; temp compiled panels stopped (no listeners 51957-51962) and temp workdir %TEMP%/gs-uxc5/ removed; reports under %TEMP%/gs-e2e-real-reports/ and %TEMP%/gs-e2e-report-*.json never committed; loopback only; no real Telegram/Kimia (S01/S21/S22/D11/S20 fixture Telegram/Ollama unset; P01 still blocked); no server/authz/business-rule/API/schema change (CurrentSchemaVersion 16); no new npm dependency; no new controls/labels; 18:00 Tehran cutoff (C-03) untouched; only intended files staged; unrelated .claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/dist/, graphify-out/ not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/UXC5.md with reference comparison, changed files, UI behavior, discoveries, E2E table, gate evidence and graphify result; implementation commit recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified at the implementation commit and handoffs/UXC5.md visible on origin/main; SHA record commit follows."
         }
       }
     },

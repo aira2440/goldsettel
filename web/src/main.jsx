@@ -54,7 +54,22 @@ const labels = {
   text:'متن', photo:'عکس', voice:'صوت', document:'فایل', manual:'ورود دستی',
   quarantined:'قرنطینه', failed:'ناموفق', retry:'در انتظار تلاش دوباره', stored:'اصل پیوست ذخیره شد',
   group_link:'اتصال گروه', edited:'ویرایش پیام', analysis:'بررسی نوع پیام', order:'صدور دستور',
-  question:'پرسش از فرستنده', order_delivery:'ارسال دستور', receipt_delivery:'ارسال نتیجه', receipt_review:'بررسی فیش'
+  question:'پرسش از فرستنده', order_delivery:'ارسال دستور', receipt_delivery:'ارسال نتیجه', receipt_review:'بررسی فیش',
+  receive:'دریافت پیام', allocation_reserved:'رزرو تخصیص', authorization_denied:'دسترسی رد شد',
+  customer_sender:'فرستندهٔ مجاز مشتری', group_discovery:'کشف گروه', group_member:'عضو گروه',
+  group_member_ack:'بررسی اعلان خروج عضو', group_member_refresh:'به‌روزرسانی اعضای گروه',
+  group_migrate:'انتقال گروه', group_revoke:'لغو اتصال گروه', intake_quarantine:'قرنطینهٔ ورودی',
+  manual_import:'ورود دستی مدرک', media_failure:'خطای دریافت پیوست', media_retry:'تلاش دوبارهٔ دریافت پیوست',
+  membership_change:'تغییر عضویت گروه', owner_bootstrap:'راه‌اندازی اولیهٔ مالک', receipt_analysis:'تحلیل فیش',
+  recovery_started:'شروع بازیابی', recovery_resumed:'ادامهٔ بازیابی', release_intake_blocked:'توقف ورودی گروه',
+  release_flag_requested:'درخواست پرچم انتشار', release_flag_approved:'تأیید پرچم انتشار',
+  release_flag_rejected:'رد پرچم انتشار', release_stopped:'توقف انتشار', release_resumed:'ازسرگیری انتشار',
+  release_rolled_back:'بازگردانی انتشار', release_decision:'تصمیم انتشار', release_shadow_matched:'تطابق سایه',
+  release_shadow_discrepancy:'اختلاف سایه', release_discrepancy_resolved:'رفع اختلاف سایه',
+  sensitive_approval:'تأیید حساس تلگرام', settlement_close:'بستن روز', summary_follow_up:'پیگیری خلاصه',
+  trade:'ثبت معامله', trade_review:'بررسی معامله', app_text:'پیام متنی اپ', app_document:'مدرک اپ',
+  app_dispute:'اعتراض مشتری در اپ', app_correction_requested:'درخواست اصلاح مشتری در اپ',
+  app_collection_claim:'ادعای وصول مشتری در اپ', app_receipt_acknowledged:'تأیید رسید مشتری در اپ'
 };
 const label = key => labels[key] ?? key ?? '—';
 const localDay = () => new Intl.DateTimeFormat('sv-SE', { timeZone:'Asia/Tehran', dateStyle:'short' }).format(new Date());
@@ -62,8 +77,9 @@ const digit = value => String(value).replace(/[۰-۹٠-٩]/g, c => String(c.char
 const number = value => Number(digit(value).replace(/[,٬ ]/g, ''));
 const currentTime = value => value ? new Date(value).toLocaleString('fa-IR', { timeZone:'Asia/Tehran' }) : '—';
 
-function Button({children, onClick, primary, type='button', disabled, ...rest}) {
-  return <button type={type} className={primary ? 'primary' : ''} onClick={onClick} disabled={disabled} {...rest}>{children}</button>;
+function Button({children, onClick, primary, className, type='button', disabled, ...rest}) {
+  const classes = [primary ? 'primary' : '', className].filter(Boolean).join(' ');
+  return <button type={type} className={classes} onClick={onClick} disabled={disabled} {...rest}>{children}</button>;
 }
 function Tag({value}) {
   return <span className={'tag ' + (['sent','confirmed','booked','ordered'].includes(value) ? 'green' : ['extra','unknown','late','cancellationPending'].includes(value) ? 'amber' : '')}>{label(value)}</span>;
@@ -94,7 +110,7 @@ function InstructionActions({order, canOwn, enabled, busy, blocked, post}) {
     {canOwn && order.allocationPlanId && !cancellation && <details><summary>درخواست لغو</summary>
       <form onSubmit={event=>cancel(event,'request')}>
         <label>دلیل لغو<input name="reason" maxLength={512} required/></label>
-        <Button type="submit" disabled={busy}>ثبت درخواست لغو</Button>
+        <Button type="submit" className="danger sm" disabled={busy}>ثبت درخواست لغو</Button>
       </form>
     </details>}
     {canOwn && status==='cancellationPending' && ['unneeded','confirmed'].includes(cancellation?.noticeStatus) && <details>
@@ -102,7 +118,7 @@ function InstructionActions({order, canOwn, enabled, busy, blocked, post}) {
       <form onSubmit={event=>cancel(event,'confirm')}>
         <label>ارجاع مدرک بررسی<input name="evidence" maxLength={512} required/></label>
         <label><input type="checkbox" name="verified" required/> نبود پرداخت انجام‌شده یا در جریان را بررسی کردم</label>
-        <Button type="submit" disabled={busy}>تأیید لغو و آزادسازی</Button>
+        <Button type="submit" className="danger sm" disabled={busy}>تأیید لغو و آزادسازی</Button>
       </form>
     </details>}
   </>;
@@ -472,7 +488,7 @@ function ConnectedGroup({customer, group, headers, canOwn, post, busy, refresh})
           </form>
         </section>
       </div>
-      <div className="form-actions"><Button disabled={busyNow} onClick={()=>post('binding/revoke',{chatId},'اتصال لغو شد.')}>لغو اتصال</Button></div>
+      <div className="form-actions"><Button className="danger sm" disabled={busyNow} onClick={()=>post('binding/revoke',{chatId},'اتصال لغو شد.')}>لغو اتصال</Button></div>
     </> : <p className="note">نقش شما اپراتور است: فهرست اعضا و اعلان‌های خروج را می‌بینید؛ تعیین نقش، دسترسی فرستنده، اتصال مشتری و ثبت نماینده فقط توسط مالک با تأیید مستقل انجام می‌شود.</p>}
     {linkMember && <div className="modal-backdrop"><section className="panel modal-dialog" role="dialog" aria-modal="true" aria-label="اتصال عضو به مشتری">
       <h3>اتصال به مشتری…</h3>
@@ -781,7 +797,7 @@ function App() {
         {queue.length ? <Table head={['پیام','مشتری','کانال / قالب','برداشت','وضعیت','اقدام']}>
           {[...queue].reverse().map(item=><tr key={item.id}><td><bdi>#{item.id}</bdi><small>{item.text.slice(0,55) || 'پیوست بدون شرح'}</small></td>
           <td>{item.customer}</td><td>{label(item.mode)} · {label(item.kind)}</td><td>{label(item.intent)}</td>
-          <td><Tag value={item.status}/>{item.edited && <small>ویرایش‌شده</small>}</td><td><Button onClick={()=>openRow(item.id)}>بررسی</Button></td></tr>)}</Table>:
+          <td><Tag value={item.status}/>{item.edited && <small>ویرایش‌شده</small>}</td><td><Button className="sm" onClick={()=>openRow(item.id)}>بررسی</Button></td></tr>)}</Table>:
           <p className="empty">برای شروع یک گروه متصل کنید یا نمونه آفلاین را بارگذاری کنید.</p>}
       </section>}
       {tab==='requests' && <ReceiveRequests requests={state.receiveRequests??[]} approvalsEnabled={data.receiveApprovalsEnabled} allocationEnabled={data.allocationEnabled}
@@ -1043,7 +1059,7 @@ function ReceiveRequest({request,approvalsEnabled,allocationEnabled,onAllocation
         </details>}
       <details><summary>لغو و توقف ارسال</summary>
         <form onSubmit={event=>{event.preventDefault();submit('freeze',fields(new FormData(event.currentTarget),['reason'],String));}}>
-          <label>دلیل لغو<input name="reason" required/></label><Button disabled={busy} type="submit">لغو درخواست</Button>
+          <label>دلیل لغو<input name="reason" required/></label><Button className="danger" disabled={busy} type="submit">لغو درخواست</Button>
         </form>
       </details>
     </>}
@@ -1226,7 +1242,7 @@ function SettlementDay({headers,post,busy,openRow}) {
       {view && (view.cases.length>0 ? <Table head={['مدرک','علت توقف','روز اصلی','زمان بانک','زمان ارسال','زمان دریافت','زمان بستن','مبلغ نگه‌داشته','روز جاری و سن','دستور مرتبط','مسئول و وضعیت']}>
         {view.cases.map(item=><tr key={item.id}>
           <td>{openRow && item.canOpenEvidence !== false
-            ? <Button onClick={()=>openRow(item.messageId)}>فیش {fa.format(item.messageId)}</Button>
+            ? <Button className="sm" onClick={()=>openRow(item.messageId)}>فیش {fa.format(item.messageId)}</Button>
             : <>فیش {fa.format(item.messageId)}</>}
             {item.evidence && <details><summary>{item.evidence}</summary><ul>
               {item.history?.map((observation,index)=><li key={index}>{currentTime(observation.recordedAt)} · {observation.evidence}
@@ -1471,14 +1487,14 @@ function ReviewQueue({headers,state,initialMessage,download}) {
             {['unreadable','late','cross_day_hold','after_cutoff_review','post_close_extra','over_share','bank_date_conflict','evidence_requested','escalated','follow_up','reviewed_pending_validation','rejected']
               .map(value=><option key={value} value={value}>{reviewLabel(value)}</option>)}
           </select></label>
-          <label>شناسهٔ مسئول یا بدون مسئول<input name="owner" placeholder="unassigned"/></label>
+          <label>شناسهٔ مسئول یا بدون مسئول<input name="owner" placeholder="بدون مسئول"/></label>
         </div>
         <Button type="submit">پالایش صف</Button>
         <Button type="button" onClick={()=>{setFilter('');void load('');}}>بارخوانی همه</Button>
       </form>
       {items.length>0 ? <Table head={['پرونده','گروه / بانک','مبلغ','خوانایی','زمان پرداخت','مهلت تهران','وضعیت بررسی','مسئول']}>
         {items.map(row=><tr key={reviewKey(row)}>
-          <td><Button onClick={()=>{setSelected(reviewKey(row));setError('');}}>فیش {fa.format(row.messageId)}</Button></td>
+          <td><Button className="sm" onClick={()=>{setSelected(reviewKey(row));setError('');}}>فیش {fa.format(row.messageId)}</Button></td>
           <td><bdi>{row.group}</bdi> · {row.bank??'—'}</td>
           <td>{row.amountIrr ? fa.format(BigInt(row.amountIrr))+' ریال' : '—'}</td>
           <td>{reviewLabel(row.readability)}</td><td>{reviewLabel(row.timing)}</td>

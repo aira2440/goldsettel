@@ -66,6 +66,29 @@ public sealed class RealE2EFixture
     private static bool AccountantEnabled() =>
         Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_ACCOUNTANT") == "1";
 
+    // UXC5: optional synthetic Activity rows (previously-unmapped server kinds) and two
+    // synthetic orders that expose the order cancellation request/confirm buttons for the
+    // Persian-label and danger-button E2E. Off by default so existing fixtures keep their
+    // exact order/activity sets; enabled only by a test script that sets
+    // GOLDSETTLE_REAL_E2E_UXC5=1.
+    private static bool Uxc5Enabled() =>
+        Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_UXC5") == "1";
+    private static readonly Guid Uxc5RequestCancelPlanId = Guid.Parse("20260115-0000-0000-0000-0000000000c1");
+    private static readonly Guid Uxc5ConfirmCancelPlanId = Guid.Parse("20260115-0000-0000-0000-0000000000c2");
+    private static readonly string[] Uxc5ActivityKinds =
+    [
+        "customer_sender", "owner_bootstrap", "group_link", "group_member", "group_member_ack",
+        "group_member_refresh", "group_migrate", "group_revoke", "group_discovery", "allocation_reserved",
+        "authorization_denied", "intake_quarantine", "manual_import", "media_failure", "media_retry",
+        "membership_change", "receipt_analysis", "recovery_started", "recovery_resumed", "sensitive_approval",
+        "settlement_close", "summary_follow_up", "trade", "trade_review",
+        "release_intake_blocked", "release_flag_requested", "release_flag_approved", "release_flag_rejected",
+        "release_stopped", "release_resumed", "release_rolled_back", "release_decision",
+        "release_shadow_matched", "release_shadow_discrepancy", "release_discrepancy_resolved",
+        "app_text", "app_document", "app_dispute", "app_correction_requested", "app_collection_claim",
+        "app_receipt_acknowledged"
+    ];
+
     [Fact]
     public void RealE2EFixtureGeneratesSyntheticPanelStateAndDisposableDatabase()
     {
@@ -102,6 +125,12 @@ public sealed class RealE2EFixture
             var state = store.Load();
             var order = state.Orders.Single(item => item.Id == AppOrderId);
             state.Orders[state.Orders.IndexOf(order)] = order with { Quarantined = false };
+            if (Uxc5Enabled())
+                foreach (var id in new[] { 2, 3 })
+                {
+                    var seeded = state.Orders.Single(item => item.Id == id);
+                    state.Orders[state.Orders.IndexOf(seeded)] = seeded with { Quarantined = false };
+                }
             store.Save(state, dataPath);
         }
 
@@ -142,6 +171,7 @@ public sealed class RealE2EFixture
             managerId = ManagerId,
             accountantId = AccountantEnabled() ? AccountantId : (long?)null,
             supportId = SupportEnabled() ? SupportId : (long?)null,
+            uxc5 = Uxc5Enabled(),
             groupChatId = GroupChatId,
             groupTitle = "گروه آزمایشی مصنوعی",
             observedMemberId = ObservedMemberId,
@@ -244,10 +274,22 @@ public sealed class RealE2EFixture
         state.Messages.Add(new(3, 0, 0, 0, "21", "photo", "بررسی سند آزمایشی مصنوعی", at, "sample", "review"));
         state.Messages.Add(new(4, -1201, 42, OwnerId, "12", "text", "پیام در صف آزمایشی مصنوعی", at, "live", "received"));
         state.Orders.Add(new(1, "12", "21", "2026-01-15", 800_000_000, 300_000_000, "DEMO-0001", 1, -1201, null));
+        if (Uxc5Enabled())
+        {
+            // Synthetic orders exposing the cancellation request and confirm-release buttons.
+            state.Orders.Add(new(2, "21", "12", "2026-01-15", 100_000_000, 0, "DEMO-0002", 1, null, -1201,
+                AllocationPlanId: Uxc5RequestCancelPlanId, AllocationAmountIrr: 1_000_000_000));
+            state.Orders.Add(new(3, "21", "12", "2026-01-15", 100_000_000, 0, "DEMO-0003", 1, null, -1201,
+                AllocationPlanId: Uxc5ConfirmCancelPlanId, AllocationAmountIrr: 1_000_000_000,
+                Cancellation: new InstructionCancellation(OwnerId, at, "آزمون مصنوعی لغو", "unneeded")));
+        }
         state.Entries.Add(new(2, 1, "TESTBANK", "MOCK", "00041", "2026-01-15", 300_000_000, "DEMO-0001",
             "DOC-D", "DOC-C", "21", "12", "pending"));
         state.PendingTelegram.Add(new(4, null, "", null));
         state.Activity.Add(new(at, "receive", -1201, 42, "synthetic"));
+        if (Uxc5Enabled())
+            foreach (var kind in Uxc5ActivityKinds)
+                state.Activity.Add(new(at, kind, null, null, "آزمون مصنوعی"));
         state.CustomerProfiles.Add(new(AppCustomerId, "12", null, "مشتری", "آزمایشی", null, "مشتری آزمایشی اپ",
             null, null, null, "ACTIVE", "unavailable", true, at, null, at, null, 1));
         state.CustomerProfiles.Add(new(CustomerLinkProfileId, "21", "Individual", "بهرام", "نادری", null, "بهرام نادری",

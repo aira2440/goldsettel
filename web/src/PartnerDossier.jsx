@@ -88,7 +88,7 @@ export default function PartnerDossier({path, section, headers, request}) {
     if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? 'خروجی در دسترس نیست.');
     await save(response, 'partner-dossier.' + format);
   });
-  const evidenceButton = row => row.evidenceUrl && <button disabled={busy} onClick={() => downloadEvidence(row)}>دریافت اصل مدرک</button>;
+  const evidenceButton = row => row.evidenceUrl && <button className="sm" disabled={busy} onClick={() => downloadEvidence(row)}>دریافت اصل مدرک</button>;
   return <section>
     <div className="cm-filters cm-filters-4">
       <label>شناسهٔ کانال<input dir="ltr" value={channel} onChange={change(setChannel)}/></label>
@@ -126,16 +126,16 @@ export default function PartnerDossier({path, section, headers, request}) {
           <td>
             {row.tracking && <div>{row.bank} · {row.trackingLabel} <bdi>{row.tracking}</bdi> · <bdi>{formatPersianDateTime(row.bankTime)}</bdi></div>}
             {[row.parentId, row.refA, row.refB].filter(Boolean).map((reference, i) => <div key={i}><bdi>{reference}</bdi></div>)}
-            {row.evidenceId && <button disabled={busy} onClick={() => drill('receipts', row.evidenceId, row.evidenceRevision)}>مدرک پرداخت</button>}
-            {row.deliveryId && <button disabled={busy} onClick={() => drill('delivery', row.deliveryId)}>سابقهٔ تحویل</button>}
+            {row.evidenceId && <button className="sm" disabled={busy} onClick={() => drill('receipts', row.evidenceId, row.evidenceRevision)}>مدرک پرداخت</button>}
+            {row.deliveryId && <button className="sm" disabled={busy} onClick={() => drill('delivery', row.deliveryId)}>سابقهٔ تحویل</button>}
             {evidenceButton(row)}
           </td>
         </tr>)}</tbody>
       </table></div>)}
     {data && <div className="cm-actions">
-      <button disabled={page <= 1} onClick={() => setPage(page - 1)}>قبلی</button>
+      <button className="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>قبلی</button>
       <span>{data.total} سابقه</span>
-      <button disabled={page * data.pageSize >= data.total} onClick={() => setPage(page + 1)}>بعدی</button>
+      <button className="sm" disabled={page * data.pageSize >= data.total} onClick={() => setPage(page + 1)}>بعدی</button>
     </div>}
   </section>;
 }

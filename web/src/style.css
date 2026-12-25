@@ -83,6 +83,10 @@ button:hover { background: var(--accent-soft); border-color: var(--accent); }
 button:disabled { opacity: .55; cursor: default; }
 .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
 .primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+/* UXC5 (G-11): compact and destructive button variants per Mockup B base.css/b.css. */
+button.sm { min-height: 29px; padding: 3px 12px; font-size: 12px; }
+button.danger { color: var(--danger); border-color: var(--danger-line); background: var(--danger-soft); }
+button.danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* UXC4 (G-09): page container matches Mockup B .page (1320px, 26px 24px 84px; mobile in shell query). */
 main { max-width: 1320px; width: 100%; margin: auto; padding: 26px 24px 84px; min-width: 0; }
