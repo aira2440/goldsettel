@@ -1167,7 +1167,7 @@
       "ownerGate": "Q-23/AMB-05 APPROVED 2026-12-25 — initial obligation due same Tehran day as trade approval at 18:00 Asia/Tehran (OWNER-DECISIONS.md §I; decision-list §2/§5): \"Owner decision Q-23 / AMB-05: The initial obligation is due on the same day as trade approval, at 18:00 Asia/Tehran. Preserve the existing approved cutoff, holiday, and after-cutoff rules. Do not invent any missing edge-case policy.\" Binding rule: Obligation.Due = TehranClock.Day(Trade.ApprovedAt) (Asia/Tehran calendar date of stored approval time, never UTC date, creation date, or browser time); due instant = TehranClock.At(Due, TehranClock.Cutoff) = 18:00 Asia/Tehran. No due-date input, override, creation-date fallback, next-day rollover, grace period, or new holiday calculator. Preserve C-03 fixed 18:00 Tehran cutoff, explicit close-days/operator-review holiday handling, and existing after-cutoff/boundary/late/post-close/allocation/dispatch rules untouched. If an unstated edge case requires a new rule, stop and report instead of inventing policy. Q-21 Definition B approved 2026-12-24 and implemented by D01B (done 2026-12-25). Depends D01A + D01B both done. Q-25 carry-over/effective due is approved 2026-12-25 and is implemented by D03A1/D03A2/D03U, not D01C.",
       "status": "done",
       "handoff": "handoffs/D01C.md",
-      "commitSha": null,
+      "commitSha": "6af03c173922b0a21a49bd3c78850f18fba934f3",
       "gates": {
         "G0": {
           "status": "pass",
@@ -1199,7 +1199,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/D01C.md with pre-edit verification, changed files, behavior, E2E table, real command output, gate evidence, migration/rollback and graphify result; implementation commit recorded in tracker commitSha and handoff by the follow-up SHA record commit; pushed to origin/main with remote SHA verified and handoffs/D01C.md visible on origin/main; SHA record commit follows."
+          "evidence": "Handoff handoffs/D01C.md with pre-edit verification, changed files, behavior, E2E table, real command output, gate evidence, migration/rollback and graphify result; implementation commit 6af03c173922b0a21a49bd3c78850f18fba934f3 recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified at 6af03c173922b0a21a49bd3c78850f18fba934f3 and handoffs/D01C.md visible on origin/main; SHA record commit follows."
         }
       },
       "implementation": {
