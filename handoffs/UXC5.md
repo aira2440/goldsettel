@@ -111,6 +111,6 @@ Disposable PostgreSQL: Docker `gs-uxc5-pg` (`postgres:16-alpine`, loopback `127.
 
 ## Commit / push
 
-- Implementation commit: recorded below after commit.
+- Implementation commit: `f457da19d9700cfa32d11fc2eacac83320ae16a6` — `UXC5: add danger/sm button variants and Persian activity labels (G-11, G-12)`.
 - SHA record commit: the follow-up commit that records this SHA in this handoff and in the tracker.
-- Push: `origin/main`; remote SHA verified after the implementation push; `handoffs/UXC5.md` and `tests/e2e-real/34-labels-and-actions.cjs` visible on `origin/main`.
+- Push: `origin/main`; remote SHA verified at `f457da19d9700cfa32d11fc2eacac83320ae16a6` after the implementation push; `handoffs/UXC5.md` and `tests/e2e-real/34-labels-and-actions.cjs` visible on `origin/main`.
