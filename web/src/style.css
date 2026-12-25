@@ -151,7 +151,11 @@ code { font-family: var(--font-mono); }
 .cm-tabs button { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); border-radius: 8px 8px 0 0; margin-bottom: -1px; padding: 8px 12px; min-height: 36px; }
 .cm-tabs button:hover { color: var(--ink); background: var(--surface-2); }
 .cm-tabs button[aria-selected=true], .cm-tabs [role=tab][aria-selected=true] { border-color: transparent; border-bottom-color: var(--gold); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
-.cm-filters { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(110px, 1fr) minmax(110px, 1fr); gap: 10px; margin-bottom: 12px; }
+.cm-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; align-items: end; }
+.cm-filters-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cm-filters-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cm-filters-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cm-filters-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .cm label { display: grid; gap: 5px; font-size: 12.5px; min-width: 0; }
 .cm input, .cm select { width: 100%; min-width: 0; }
 .cm .table { border: 1px solid var(--line); border-radius: var(--r-input); max-width: 100%; margin: 12px 0; background: var(--surface); }
@@ -171,13 +175,20 @@ code { font-family: var(--font-mono); }
 .cm-record { display: grid; gap: 4px; margin: 6px 0; font-size: 12.5px; }
 .cm-record dt { color: var(--muted); font-size: 11.5px; }
 .cm-record dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .cm-filters-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cm-filters-5 > label:first-child { grid-column: 1 / -1; }
+}
 @media (max-width: 700px) {
-  .cm-filters, .cm-profile { grid-template-columns: 1fr 1fr; }
-  .cm-filters label:first-child { grid-column: 1 / -1; }
+  .cm-filters, .cm-filters-2, .cm-filters-3, .cm-filters-4, .cm-filters-5, .cm-profile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cm .form-grid { grid-template-columns: 1fr; }
   .cm-tabs button { font-size: 12px; }
   .cm > .padded { padding: 10px; }
   .cm .cm-actions { align-items: flex-start; }
+}
+@media (max-width: 480px) {
+  .cm-filters, .cm-filters-2, .cm-filters-3, .cm-filters-4, .cm-filters-5 { grid-template-columns: minmax(0, 1fr); }
+  .cm-filters > label:first-child { grid-column: auto; }
 }
 
 /* Independent approval: keep exact request in memory while owner confirms privately. */

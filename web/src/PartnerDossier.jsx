@@ -90,7 +90,7 @@ export default function PartnerDossier({path, section, headers, request}) {
   });
   const evidenceButton = row => row.evidenceUrl && <button disabled={busy} onClick={() => downloadEvidence(row)}>دریافت اصل مدرک</button>;
   return <section>
-    <div className="cm-filters">
+    <div className="cm-filters cm-filters-4">
       <label>شناسهٔ کانال<input dir="ltr" value={channel} onChange={change(setChannel)}/></label>
       <label>وضعیت سابقه<select value={status} onChange={change(setStatus)}><option value="">همه</option>
         {Object.entries(states).map(([key, title]) => <option key={key} value={key}>{title}</option>)}

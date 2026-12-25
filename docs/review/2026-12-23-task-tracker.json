@@ -925,43 +925,46 @@
         "E01"
       ],
       "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/UXC3.md",
       "commitSha": null,
+      "started": "2026-12-25",
+      "startingSha": "8e80e750ed6280e1e225c860fec960b5535fa1a3",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Approved Mockup B design baseline: owner approval 2026-12-22 and UX-B6 G10 explicit owner visual approval 2026-12-23 («The UI/UX is approved.»; recorded in handoffs/UX-B6.md and docs/review/mockup-b/progress.json). Audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md §UXC3 (audit docs/review/2026-12-24-mockup-b-implementation-audit.md G-07): customer list, dossier and history/audit filter grid alignment is a layout fix only — no new policy, screen, control, API or auth behavior. Dependencies T00 and E01 are done; planApproved true. No policy invented; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "cd web && npm run build -> built successfully: dist/assets/index-Dp7IeYne.css 28.90 kB, dist/assets/index-BAGTvHfm.js 405.24 kB (index.html 0.57 kB, font 111.15 kB unchanged). dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded. 1 Warning(s) 0 Error(s); the warning is the pre-existing xUnit2031 analyzer warning in untouched BaselineTests.cs(152,20)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No server file changed by UXC3. Real API baseline probes in L3-real tests/e2e-real/32-customer-filters.cjs: /api/state owner 200 with real PostgreSQL state; GET /api/customers?page=1&pageSize=15 200 keys items,page,pageSize,total, total 2, codes 12 and 21, 23 item keys; search=بهرام 200 total 1 code 21; GET /api/customers/{id}/dossier?section=trades&page=1&pageSize=20 200 keys customerCode,exportsEnabled,items,page,pageSize,total, customerCode 12, total 3; GET /api/customers/{id}/history?page=1&pageSize=20&kind= 200 keys items,page,pageSize,total, total 7; invalid status 400 «فیلتر یا صفحه نامعتبر است.»; inverted history date range 400 «فیلتر یا صفحه تاریخچه نامعتبر است.». Full backend suite with disposable GOLDSETTLE_TEST_PG (Docker gs-uxc3-pg postgres:16-alpine 127.0.0.1:55465, fsync=off, removed after runs): Passed! - Failed: 0, Passed: 336, Skipped: 2, Total: 338, Duration: 3 m 44 s (pre-existing tool-gated skips S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend and S09RealPdfAndLocalOcrSmoke)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/32-customer-filters.cjs (fresh fixture, auto cleanup) -> 32-customer-filters: 6/6 passed; report %TEMP%/gs-e2e-real-reports/32-customer-filters-1798148672291.json (temp only); real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL with zero /api/** interception (scanForApiRouteInterception + assertClean every panel). E2E-UXC3-1 owner light customers list: 5 unchanged filter controls (جستجو/گروه/کد پیگیری inputs, وضعیت/نوع مشتری selects), modifier cm-filters-5, gap 10, 12.5px labels; 1440 5 cols [5] 206px each; 1024 5 cols [5] 125px; 768 2 cols [1,2,2] 680/335/335; 600 [1,2,2] 542/266/266; 390 1 col [1,1,1,1,1] 340px, no overflow, equal widths/heights, rows start/end at grid edges; real search بهرام -> GET /api/customers 200 total 1 code 21, UI one row بهرام نادری and customer 12 hidden; reset total 2; status ACTIVE + type Individual -> real query 200 total 1 code 21, UI one row; reset total 2. Dossier تراکنش‌ها: 4 controls, cm-filters-4, real dossier trades 200 customerCode 12 total 3; 1440 [4] 261px, 1024 [4] 159px, 768 [4] 162px, 600 [2,2] 266px, 390 [1,1,1,1] 340px; real filters channel -1201 total 3 all channel -1201, status successful total 1 payment successful, from ۱۴۰۴/۱۰/۲۵ -> from=2026-01-15, to ۱۴۰۴/۱۰/۲۶ -> from=2026-01-15&to=2026-01-16 total 1, layout valid after filter; بایگانی رسید/مغایرت‌ها/تحویل خلاصه real totals 0/0/0 with 4 cols [4] at 1440. History تاریخچه عملیات: 4 controls, cm-filters-4, real history total 7; 1440/1024/768/600/390 layouts as dossier; real filters kind payment total 2, status successful total 1, dates total 1 payment successful, layout valid. Audit سوابق تغییرات: 2 controls, cm-filters-2, real history kind=audit total 0; 1440 [2] 531px, 1024 [2] 327px, 768 [2] 335px, 600 [2] 266px, 390 [1,1] 340px; real date filters 200 total 0. Dark panel (root --accent #8fb0e0): list 1440 [5] 206px, 1024 [5] 125px, 768 [1,2,2] 680/335/335, 390 [1,1,1,1,1] 340px; dossier trades and history 1440 [4] 261px, 1024 [4] 159px, 768 [4] 162px, 390 [1,1,1,1] 340px; audit 1440 [2] 531px, 1024 [2] 327px, 768 [2] 335px, 390 [1,1] 340px; no overflow. Contract: manifest customers:list 11, customers:tab-history 8, customers:tab-audit 6, customers:dossier 13 entries exact names/kinds unchanged; rendered 5/4/2/4 filter controls present once; API keys and invalid-filter 400 responses unchanged; added API endpoint paths []. Red-check: pre-UXC3 UI build (HEAD web/src/style.css+Customers.jsx+PartnerDossier.jsx, index-CJ2qkxcq.js 405.18 kB / index-D28rrVN6.css 28.34 kB) fails same script at owner light customers list 1440x900: grid column count 3 !== 5 (report 32-customer-filters-1798148628815.json, exit 1); UXC3 sources restored (identical SHA256), rebuilt index-Dp7IeYne.css 28.90 kB / index-BAGTvHfm.js 405.24 kB and pass 6/6."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite: 336 passed / 2 skipped / 0 failed (338, 3m44s). L1 supplementary node tests/e2e/run-all.cjs without env -> 13 scripts pass (57 tests: 01 7/7, 02 5/5, 03 9/9, 04 3/3, 05 3/3, 06 5/5, 07 2/2, 08 4/4, 09 7/7, 10 4/4, 11 3/3, 12 2/2, 13 3/3; 14-real-panel SKIP), ui-control coverage 417/417 (100%) · screens 52, business 41/42 (97.6%; BS-42 env-gated), report gs-e2e-report-1798149046157.json. With GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51961 (fresh disposable compiled S01 panel, README synthetic store) -> all 14 files pass (14-real-panel 1/1), 417/417 (100%) · screens 53, business 42/42 (100%), report gs-e2e-report-1798148914074.json; no test skipped/weakened/changed. Compiled S01 panel: tests/ui-baseline.cjs output received=true persisted=true classified=true fieldsComplete=false orders=0 entries=0; tests/ui-panel-approval.cjs 'Panel approval cancel and exact retry passed'; tests/e2e/14-real-panel.cjs 1/1 pass; fresh-store restart + tests/ui-customers.cjs exit 0 'CM desktop/mobile real API: PASS, exact string transport; mocked approval retry/cancel exact bytes: PASS; synthetic evidence only'. Compiled S21 panel 127.0.0.1:51958 (GOLDSETTLE_S21_UI_FIXTURE JSON fixture, Telegram/Ollama unset): tests/ui-partner-dossier.cjs exit 0 'S21 browser: scoped tracking/group search, RTL mobile and desktop, evidence drill-down, XLSX download, discrepancies, app separation.'. L3-real regressions on fresh fixtures: 01 8/8, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (web/src/style.css, web/src/Customers.jsx, web/src/PartnerDossier.jsx, tests/e2e-real/32-customer-filters.cjs, handoffs/UXC3.md, docs/review/2026-12-23-task-tracker.json): python scripts/code_graph.py -> 2681 nodes, 11600 edges, 93 communities (146 files); python scripts/code_graph.py --check -> Graphify current: 146 files, source SHA256 080b6f34fea36adcbdf834d0a14c431cd34d1b63a470e7bb7896a5072951c0c6 (baseline before edits: 2653 nodes / 11555 edges / 102 communities / 145 files, source SHA256 e4c57ae0256af2c259103044ece2bad6b02c554e67b0202938fbf4c60c38fc6c). graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fixture-only tokens (owner a*64) and synthetic customers 12 and 21, group -1201; disposable goldsettle_stage_* PostgreSQL on Docker gs-uxc3-pg (postgres:16-alpine 127.0.0.1:55465, temp-only password, fsync=off) removed after runs and no goldsettle database name remains; temp published panel fixtures/processes stopped (no listeners on 51958/51961/51963), temp dirs %TEMP%/gs-uxc3/ and crashed-run leftover %TEMP%/gs-e2e-real-DV7v67 removed; reports %TEMP%/gs-e2e-real-reports/ and %TEMP%/gs-e2e-report-*.json never committed; loopback only; no real Telegram/Kimia (S01/S21 fixture Telegram/Ollama unset; P01 still blocked); no server/authz/business-rule/API/schema change (CurrentSchemaVersion 16); no new npm dependency; no new controls/labels; 18:00 Tehran cutoff (C-03) untouched; only intended files staged; unrelated .claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/dist/, graphify-out/ not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/UXC3.md with reference comparison, changed files, UI behavior, discoveries, E2E table, gate evidence and graphify result; implementation commit recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified and handoffs/UXC3.md visible on origin/main; SHA record commit follows."
         }
-      }
+      },
+      "completed": "2026-12-25"
     },
     {
       "id": "UXC4",
