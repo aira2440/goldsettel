@@ -312,7 +312,7 @@ public sealed partial class BaselineTests
             rejectedId = second.GetProperty("id").GetGuid();
             await TradeJson(await op.PostAsJsonAsync($"/api/trades/{rejectedId}/reject", new TradeRejection(1, "رد آزمایشی")));
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(16, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(17, db.Checkpoints.Single().SchemaVersion);
         }
 
         using (var restarted = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: true, clock: clock))
@@ -343,8 +343,8 @@ public sealed partial class BaselineTests
         }
         using (var schema = new StoreDb(database.Connection))
         {
-            Assert.Equal(16, RuntimeStore.CurrentSchemaVersion);
-            Assert.Equal(16, schema.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(17, RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(17, schema.Checkpoints.Single().SchemaVersion);
             Assert.Contains("\"trades\"", schema.Checkpoints.Single().SecurityProjection!);
             Assert.Empty(schema.Orders);
             Assert.Empty(schema.Entries);
@@ -645,7 +645,7 @@ public sealed partial class BaselineTests
             var valued = await TradeValued(op, tradeId, null, null, 3);
             Assert.Equal("valued", valued.GetProperty("status").GetString());
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(16, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(17, db.Checkpoints.Single().SchemaVersion);
             var projection = db.Checkpoints.Single().SecurityProjection!;
             Assert.Contains("\"weightGramsX100\":\"86637\"", projection);
             Assert.Contains("\"formulaVersion\":\"moznea-v2\"", projection);
@@ -682,8 +682,8 @@ public sealed partial class BaselineTests
         }
         using (var db = new StoreDb(database.Connection))
         {
-            Assert.Equal(16, RuntimeStore.CurrentSchemaVersion);
-            Assert.Equal(16, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(17, RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(17, db.Checkpoints.Single().SchemaVersion);
             Assert.Empty(db.Orders);
             Assert.Empty(db.Entries);
             Assert.Empty(db.Outbox);

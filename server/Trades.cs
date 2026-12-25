@@ -17,6 +17,17 @@ sealed record TradeReview(Guid Id, string Customer, TradeDirection Direction, Tr
     long? MozneaIrr, string? GanjinehTradeId, string Source, string Reason, string Status, long Version, long CreatedBy,
     DateTimeOffset CreatedAt, Guid? SimilarTradeId);
 
+// D01C — obligation created from a valued trade. Due per Q-23 (owner-approved 2026-12-25):
+// TehranClock.Day(Trade.ApprovedAt); the due instant is TehranClock.At(Due, TehranClock.Cutoff) = 18:00 Asia/Tehran.
+// Side: CompanySale (customer buys, debtor) -> receivable; CompanyPurchase (customer sells, creditor) -> payable.
+sealed record Obligation(Guid Id, Guid SourceTradeId, string Customer, string Side, long OriginalIrr, long OpenIrr,
+    DateOnly Due, string Status, long Version);
+
+// D01C — mock-Kimia posting record for one trade obligation. OperationKey is fixed at first post
+// initiation and reused for every lookup/retry/restart; refs are opaque mock references only.
+sealed record TradePosting(Guid TradeId, Guid ObligationId, string OperationKey, string Status, string? RefA = null,
+    string? RefB = null, DateTimeOffset? At = null, long Version = 1);
+
 sealed record TradeDraft(string? Customer, string? Direction, string? Kind, string? Amount, string? Unit,
     string? Moznea = null, string? GanjinehTradeId = null, string? Source = null, long? ExpectedVersion = null);
 sealed record TradeAction(long ExpectedVersion);
@@ -112,7 +123,7 @@ sealed partial class Pilot
         existing.Kind == incoming.Kind && existing.AmountIrr == incoming.AmountIrr &&
         existing.Unit == incoming.Unit && existing.MozneaIrr == incoming.MozneaIrr;
 
-    internal static object TradeView(Trade trade) => new
+    internal static object TradeView(Trade trade, Obligation? obligation = null, TradePosting? posting = null) => new
     {
         trade.Id, trade.Customer, direction = trade.Direction.ToString(), kind = trade.Kind.ToString(),
         amountIrr = trade.AmountIrr.ToString(CultureInfo.InvariantCulture),
@@ -121,8 +132,28 @@ sealed partial class Pilot
         trade.WeightGramsX100, trade.WeightState, trade.FormulaVersion, trade.GanjinehTradeId, trade.Source, trade.Status, trade.Version,
         createdBy = trade.CreatedBy.ToString(CultureInfo.InvariantCulture),
         approvedBy = trade.ApprovedBy?.ToString(CultureInfo.InvariantCulture),
-        trade.CreatedAt, trade.ApprovedAt, trade.RejectReason
+        trade.CreatedAt, trade.ApprovedAt, trade.RejectReason,
+        obligation = obligation is null ? null : ObligationView(obligation),
+        posting = posting is null ? null : TradePostingView(posting)
     };
+
+    internal static object ObligationView(Obligation obligation) => new
+    {
+        obligation.Id, obligation.SourceTradeId, obligation.Customer, obligation.Side,
+        originalIrr = obligation.OriginalIrr.ToString(CultureInfo.InvariantCulture),
+        openIrr = obligation.OpenIrr.ToString(CultureInfo.InvariantCulture),
+        obligation.Due, obligation.Status, obligation.Version
+    };
+
+    internal static object TradePostingView(TradePosting posting) => new
+    {
+        posting.TradeId, posting.ObligationId, posting.OperationKey, posting.Status,
+        posting.RefA, posting.RefB, posting.At, posting.Version
+    };
+
+    private object TradeDetailView(Trade trade) => TradeView(trade,
+        state.Obligations.FirstOrDefault(x => x.SourceTradeId == trade.Id),
+        state.TradePostings.FirstOrDefault(x => x.TradeId == trade.Id));
 
     internal static object TradeReviewView(TradeReview review) => new
     {
@@ -143,7 +174,7 @@ sealed partial class Pilot
             return new
             {
                 total = state.Trades.Count,
-                items = state.Trades.Select(TradeView).ToArray(),
+                items = state.Trades.Select(TradeDetailView).ToArray(),
                 reviews = state.TradeReviews.Select(TradeReviewView).ToArray()
             };
         }
@@ -154,7 +185,19 @@ sealed partial class Pilot
         lock (gate)
         {
             TradeReader(actor);
-            return TradeView(state.Trades.SingleOrDefault(x => x.Id == id) ?? throw new ScopeDenied());
+            return TradeDetailView(state.Trades.SingleOrDefault(x => x.Id == id) ?? throw new ScopeDenied());
+        }
+    }
+
+    internal object ListObligations(StaffAccount actor, string? customer)
+    {
+        lock (gate)
+        {
+            TradeReader(actor);
+            var code = CustomerIdentifiers.Normalize(customer);
+            var items = state.Obligations.Where(x => code.Length == 0 || x.Customer == code)
+                .Select(ObligationView).ToArray();
+            return new { total = items.Length, items };
         }
     }
 
@@ -332,6 +375,214 @@ sealed partial class Pilot
             state.Trades[index] = after;
             state.TradeChanges.Add(new(after.Id, action, clock.GetUtcNow(), actor.TelegramId, before, after, reason));
             Log("trade", null, null, $"id={after.Id};action={action};actor={actor.TelegramId};status={after.Status}");
+        });
+    }
+
+    // D01C — obligation creation. Only from valued with the current version; exactly one obligation
+    // per trade. A repeated call for a trade that already has an obligation returns the existing
+    // trade/obligation idempotently with no new obligation/change. Q-23 (owner-approved 2026-12-25):
+    // Due = TehranClock.Day(Trade.ApprovedAt) — the Asia/Tehran calendar date of the stored approval
+    // timestamp, never creation/valuation time, client input or the UTC date; no due input/override.
+    internal object CreateObligation(StaffAccount actor, Guid id, TradeAction input)
+    {
+        lock (gate)
+        {
+            TradeWriter(actor);
+            var index = state.Trades.FindIndex(x => x.Id == id);
+            if (index < 0) throw new ScopeDenied();
+            var current = state.Trades[index];
+            if (state.Obligations.Any(x => x.SourceTradeId == id)) return TradeDetailView(current);
+            if (current.Status != "valued") throw new TradeConflict();
+            if (input.ExpectedVersion != current.Version) throw new TradeConflict();
+            if (current.ApprovedAt is not DateTimeOffset approvedAt) throw new TradeConflict();
+            var due = TehranClock.Day(approvedAt);
+            var side = current.Direction == TradeDirection.CompanySale ? "receivable" : "payable";
+            var obligation = new Obligation(Guid.NewGuid(), current.Id, current.Customer, side,
+                current.AmountIrr, current.AmountIrr, due, "open", 1);
+            var updated = current with { Status = "obligation_created", Version = checked(current.Version + 1) };
+            SaveSecurity(() =>
+            {
+                state.Trades[index] = updated;
+                state.Obligations.Add(obligation);
+                state.TradeChanges.Add(new(updated.Id, "obligation", clock.GetUtcNow(), actor.TelegramId, current, updated));
+                Log("trade", null, null,
+                    $"id={updated.Id};action=obligation;actor={actor.TelegramId};status={updated.Status};obligation={obligation.Id}");
+            });
+            return TradeDetailView(updated);
+        }
+    }
+
+    // D01C — mock-Kimia trade posting (opaque mock only; no real financial rows/outbox/Kimia traffic).
+    // States: obligation_created -> posting_pending -> posted | unknown | failed. posted is terminal and
+    // idempotent; posting_pending/unknown/failed retry through the same endpoint and stored key.
+    internal object PostTrade(StaffAccount actor, Guid id, TradeAction input)
+    {
+        lock (gate)
+        {
+            TradeWriter(actor);
+            var index = state.Trades.FindIndex(x => x.Id == id);
+            if (index < 0) throw new ScopeDenied();
+            var current = state.Trades[index];
+            var obligation = state.Obligations.FirstOrDefault(x => x.SourceTradeId == id);
+            if (current.Status == "posted" && obligation is not null) return TradeDetailView(current);
+            if (current.Status is not ("obligation_created" or "posting_pending" or "unknown" or "failed") || obligation is null)
+                throw new TradeConflict();
+            if (input.ExpectedVersion != current.Version) throw new TradeConflict();
+            var record = state.TradePostings.FirstOrDefault(x => x.TradeId == id);
+            if (record is null)
+            {
+                if (current.Status != "obligation_created") throw new TradeConflict();
+                // Stable operation key: postingKeyVersion is captured ONCE from the obligation_created
+                // trade version and stored; every lookup/retry/restart reuses it, never recomputed.
+                var key = FormattableString.Invariant($"trade:{current.Id:N}:post:{current.Version}");
+                record = new TradePosting(current.Id, obligation.Id, key, "posting_pending", null, null, clock.GetUtcNow(), 1);
+                // Persist intent before calling the adapter.
+                PersistTradePosting(index, actor, record, "posting_pending");
+            }
+            AdvanceTradePosting(index, actor, obligation);
+            return TradeDetailView(state.Trades[index]);
+        }
+    }
+
+    private const string MockTradeCompany = "company";
+
+    // Opaque mock parties: receivable (customer buys) = customer -> company;
+    // payable (customer sells) = company -> customer. No vendor document semantics.
+    private static (string Payer, string Receiver) TradePostingParties(Trade trade) =>
+        trade.Direction == TradeDirection.CompanySale
+            ? (trade.Customer, MockTradeCompany)
+            : (MockTradeCompany, trade.Customer);
+
+    private static bool MatchesTradePosting(Trade trade, TradePosting record, Obligation obligation,
+        KimiaDocumentPair pair, bool partial)
+    {
+        var (payer, receiver) = TradePostingParties(trade);
+        return pair.OperationKey == record.OperationKey && pair.OriginalKey is null &&
+            pair.AmountIrr == obligation.OriginalIrr && pair.Payer == payer && pair.Receiver == receiver &&
+            pair.Version > 0 && !string.IsNullOrWhiteSpace(pair.RefA) &&
+            (record.RefA is null || pair.RefA == record.RefA) &&
+            (partial ? pair.RefB == "" : !string.IsNullOrWhiteSpace(pair.RefB) && pair.RefA != pair.RefB);
+    }
+
+    // A pair is financial evidence only after an authoritative readback by key AND both references.
+    private bool VerifiedTradePair(Trade trade, TradePosting record, Obligation obligation, KimiaResult result)
+    {
+        if (result.Outcome != KimiaOutcome.VerifiedPair || result.Pair is not { } pair ||
+            !MatchesTradePosting(trade, record, obligation, pair, partial: false)) return false;
+        var byRefA = LookupTradeReference(pair.RefA);
+        var byRefB = LookupTradeReference(pair.RefB);
+        return byRefA == result && byRefB == result;
+    }
+
+    private bool VerifiedTradePartial(Trade trade, TradePosting record, Obligation obligation, KimiaResult result)
+    {
+        if (result.Outcome != KimiaOutcome.Partial || result.Pair is not { } partial ||
+            !MatchesTradePosting(trade, record, obligation, partial, partial: true)) return false;
+        return LookupTradeReference(partial.RefA) == result;
+    }
+
+    private KimiaResult LookupTradeReference(string reference) =>
+        CallPosting(() => posting is null ? new(KimiaOutcome.Unknown) : posting.LookupReference(reference));
+
+    // Lifecycle of one /post attempt. Every call looks up the stored key before any Submit; a submit
+    // acknowledgement is never financial evidence. Partial retains RefA and completes only the missing
+    // reference, then re-reads key + both refs before «posted». Unresolved stays unknown/failed and
+    // never switches to a new key.
+    private void AdvanceTradePosting(int index, StaffAccount actor, Obligation obligation)
+    {
+        var trade = state.Trades[index];
+        var record = state.TradePostings.Single(x => x.TradeId == trade.Id);
+        var (payer, receiver) = TradePostingParties(trade);
+        KimiaResult Lookup(string key) =>
+            CallPosting(() => posting is null ? new(KimiaOutcome.Unknown) : posting.Lookup(key));
+        KimiaResult Submit(string key) =>
+            CallPosting(() => posting is null ? new(KimiaOutcome.Unknown) : posting.Submit(key, obligation.OriginalIrr, payer, receiver));
+
+        var result = Lookup(record.OperationKey);
+        if (result.Outcome == KimiaOutcome.NotFound && record.RefA is not null)
+        {
+            // A first reference was previously proven for this key but can no longer be read: never resubmit.
+            FinishTradePosting(index, actor, record, "failed");
+            return;
+        }
+        if (result.Outcome == KimiaOutcome.NotFound)
+        {
+            var submitted = Submit(record.OperationKey);
+            if (submitted.Outcome == KimiaOutcome.Conflict)
+            {
+                FinishTradePosting(index, actor, record, "failed");
+                return;
+            }
+            // Lookup-before-submit already happened; trust only the authoritative readback after Submit.
+            result = Lookup(record.OperationKey);
+        }
+        if (result.Outcome == KimiaOutcome.Partial)
+        {
+            if (!VerifiedTradePartial(trade, record, obligation, result))
+            {
+                FinishTradePosting(index, actor, record, "failed");
+                return;
+            }
+            if (record.RefA != result.Pair!.RefA)
+            {
+                record = record with { RefA = result.Pair.RefA };
+                // Partial retains RefA and status unknown; the trade never keeps "posting_pending" over a partial.
+                PersistTradePosting(index, actor, record, "unknown");
+            }
+            var completed = CallPosting(() => posting is null
+                ? new KimiaResult(KimiaOutcome.Unknown)
+                : posting.Complete(result.Pair!));
+            if (completed.Outcome == KimiaOutcome.Conflict)
+            {
+                FinishTradePosting(index, actor, record, "failed");
+                return;
+            }
+            result = Lookup(record.OperationKey);
+        }
+        if (result.Outcome == KimiaOutcome.VerifiedPair)
+        {
+            var verified = VerifiedTradePair(trade, record, obligation, result);
+            FinishTradePosting(index, actor, record, verified ? "posted" : "failed",
+                result.Pair?.RefA, result.Pair?.RefB);
+            return;
+        }
+        FinishTradePosting(index, actor, record, result.Outcome == KimiaOutcome.Conflict ? "failed" : "unknown");
+    }
+
+    private void FinishTradePosting(int index, StaffAccount actor, TradePosting record, string status,
+        string? refA = null, string? refB = null)
+    {
+        var stored = state.TradePostings.Single(x => x.TradeId == record.TradeId);
+        var desired = status == "posted"
+            ? record with { Status = status, RefA = refA ?? record.RefA, RefB = refB ?? record.RefB }
+            : record with { Status = status };
+        var postingChanged = (desired with { Version = stored.Version }) != stored;
+        var tradeChanged = state.Trades[index].Status != status;
+        if (!postingChanged && !tradeChanged) return;
+        if (postingChanged) desired = desired with { Version = stored.Version + 1 };
+        PersistTradePosting(index, actor, desired, status);
+    }
+
+    // Persists the posting record (optional) and the trade posting transition in one unit of work.
+    // The trade version increments and one append-only TradeChange/audit row is written only when the
+    // trade status actually changes, so repeated identical outcomes record nothing new.
+    private void PersistTradePosting(int index, StaffAccount actor, TradePosting posting, string? tradeStatus)
+    {
+        SaveSecurity(() =>
+        {
+            var before = state.Trades[index];
+            var after = before;
+            if (tradeStatus is not null && tradeStatus != before.Status)
+                after = before with { Status = tradeStatus, Version = checked(before.Version + 1) };
+            var postingIndex = state.TradePostings.FindIndex(x => x.TradeId == posting.TradeId);
+            if (postingIndex < 0) state.TradePostings.Add(posting);
+            else state.TradePostings[postingIndex] = posting;
+            if (!ReferenceEquals(after, before))
+            {
+                state.Trades[index] = after;
+                state.TradeChanges.Add(new(after.Id, "posting", clock.GetUtcNow(), actor.TelegramId, before, after));
+                Log("trade", null, null, $"id={after.Id};action=posting;actor={actor.TelegramId};status={after.Status}");
+            }
         });
     }
 }

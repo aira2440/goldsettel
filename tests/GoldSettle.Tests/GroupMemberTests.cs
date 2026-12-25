@@ -945,8 +945,8 @@ public sealed partial class BaselineTests
         }
         using (var schema = new StoreDb(database.Connection))
         {
-            Assert.Equal(16, RuntimeStore.CurrentSchemaVersion);
-            Assert.Equal(16, schema.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(17, RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(17, schema.Checkpoints.Single().SchemaVersion);
             Assert.Contains("legacy_grant", schema.Checkpoints.Single().SecurityProjection!);
             Assert.Equal(4, schema.Inbox.Count());
             Assert.Single(schema.Orders);

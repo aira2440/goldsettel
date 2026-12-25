@@ -78,6 +78,8 @@ sealed record PilotState
     public List<Trade> Trades { get; init; } = [];
     public List<TradeChange> TradeChanges { get; init; } = [];
     public List<TradeReview> TradeReviews { get; init; } = [];
+    public List<Obligation> Obligations { get; init; } = [];
+    public List<TradePosting> TradePostings { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable

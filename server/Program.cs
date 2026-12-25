@@ -591,6 +591,15 @@ app.MapPost("/api/trades/{id:guid}/approve", (Guid id, TradeAction input, HttpCo
     .WithMetadata(reviewSensitive, new PanelOperation("تأیید معامله"));
 app.MapPost("/api/trades/{id:guid}/reject", (Guid id, TradeRejection input, HttpContext context, Pilot pilot) =>
     pilot.RejectTrade(Actor(context), id, input)).WithMetadata(review);
+// D01C — obligation creation and mock-Kimia trade posting (sensitive, independent Telegram approval).
+app.MapGet("/api/obligations", (string? customer, HttpContext context, Pilot pilot) =>
+    pilot.ListObligations(Actor(context), customer)).WithMetadata(tradeReaders);
+app.MapPost("/api/trades/{id:guid}/obligation", (Guid id, TradeAction input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.CreateObligation(Actor(context), id, input)))
+    .WithMetadata(reviewSensitive, new PanelOperation("ایجاد تعهد"));
+app.MapPost("/api/trades/{id:guid}/post", (Guid id, TradeAction input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.PostTrade(Actor(context), id, input)))
+    .WithMetadata(reviewSensitive, new PanelOperation("ثبت در کیمیا (ماک)"));
 try { app.Run(); }
 catch (Exception error) when (settings.Operations.Managed)
 {

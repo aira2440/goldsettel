@@ -1165,41 +1165,41 @@
         "D01B"
       ],
       "ownerGate": "Q-23/AMB-05 APPROVED 2026-12-25 — initial obligation due same Tehran day as trade approval at 18:00 Asia/Tehran (OWNER-DECISIONS.md §I; decision-list §2/§5): \"Owner decision Q-23 / AMB-05: The initial obligation is due on the same day as trade approval, at 18:00 Asia/Tehran. Preserve the existing approved cutoff, holiday, and after-cutoff rules. Do not invent any missing edge-case policy.\" Binding rule: Obligation.Due = TehranClock.Day(Trade.ApprovedAt) (Asia/Tehran calendar date of stored approval time, never UTC date, creation date, or browser time); due instant = TehranClock.At(Due, TehranClock.Cutoff) = 18:00 Asia/Tehran. No due-date input, override, creation-date fallback, next-day rollover, grace period, or new holiday calculator. Preserve C-03 fixed 18:00 Tehran cutoff, explicit close-days/operator-review holiday handling, and existing after-cutoff/boundary/late/post-close/allocation/dispatch rules untouched. If an unstated edge case requires a new rule, stop and report instead of inventing policy. Q-21 Definition B approved 2026-12-24 and implemented by D01B (done 2026-12-25). Depends D01A + D01B both done. Q-25 carry-over/effective due is approved 2026-12-25 and is implemented by D03A1/D03A2/D03U, not D01C.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D01C.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = Q-23/AMB-05 APPROVED 2026-12-25 (docs/review/discovery-v0.9/OWNER-DECISIONS.md §I; decision-list §2/§5; tracker ownerGate): \"Owner decision Q-23 / AMB-05: The initial obligation is due on the same day as trade approval, at 18:00 Asia/Tehran. Preserve the existing approved cutoff, holiday, and after-cutoff rules. Do not invent any missing edge-case policy.\" Binding implemented rule: Obligation.Due = TehranClock.Day(Trade.ApprovedAt) (Asia/Tehran calendar date of stored approval time, never UTC date/creation/valuation time/browser time); due instant = TehranClock.At(Due, TehranClock.Cutoff) = 18:00 Asia/Tehran; no due input, selector, override, creation-date fallback, rollover, grace period, or new holiday calculator. Dependencies D01A + D01B done; planApproved true. Pre-edit graphify 2744 nodes/11838 edges/93 communities/148 files and grep found no existing obligation/posting code. No unstated edge case encountered; no new policy invented; Q-25 carry-over/overdue not implemented; P01 real Kimia remains blocked (mock only)."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded. 0 Error(s); the only analyzer warning on a full rebuild is the pre-existing xUnit2031 warning in untouched BaselineTests.cs(152,20); the 3 new-file xUnit2031 warnings were fixed and removed. No web/ source changed; web build not needed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Disposable GOLDSETTLE_TEST_PG (Docker gs-d01c-pg postgres:16-alpine 127.0.0.1:55480, --rm, fsync=off, temp-only password in %TEMP%/gs-d01c/, removed after runs): dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~TRD\" -> Passed! - Failed: 0, Passed: 16, Skipped: 0, Total: 16 (4 pre-existing D01A + 4 D01B + 8 new D01C; the card literal ~Trade matches no test names, TRD_* is the trade suite as in D01A/D01B). E2E-first red confirmed: before implementation TradeObligationTests.cs failed to compile with PilotState missing Obligations/TradePostings and Pilot missing CreateObligation/PostTrade. E2E-D01C-1 TRD_ObligationAndMockPostingFullFlowWithRealApproval: register -> submit -> approve by different staff via real Telegram sensitive approval -> valued 8664 -> obligation_created (receivable, customer 12, original=open=20000000, due 2026-12-25) -> posting_pending -> posted with key trade:{id:N}:post:5, opaque KIMIA-FAKE-D01C refs, calls lookup,submit,lookup,refA,refB, one FakeKimia pair (12 -> company, 20,000,000), history create,submit,approve,valuation,obligation,posting,posting, audit action=obligation + action=posting;status=posted; idempotent repeats 200 with 0 new Kimia calls/rows; GET /api/trades/{id} + GET /api/obligations?customer=12 additive reads; Manager 200, Support 403. E2E-D01C-2 TRD_MockPostingRecoveryLookupConflictAndConcurrency: AfterFirstReference -> Partial retains RefA, complete called once, posted after key+both refs readback, 1 Submit, 1 pair; AfterCommit -> posted via authoritative lookup+refs readback, 0 completion; BeforeCommit -> unknown, no pair, retry posted with same key, every Submit preceded by lookup; lookup Unknown -> unknown, 0 Submit, retry posted same key; Conflict -> failed 0 Submit/no RefA; mismatched VerifiedPair -> failed 0 Submit/no RefA; retry same key posted; 2 concurrent /post -> both 200 posted, 1 Submit, 1 pair, 2 posting transitions. E2E-D01C-3 TRD_ObligationAndPostingPersistAcrossRestart + TRD_Schema16UpgradeLoadsEmptyListsAndThenCreatesObligation + TRD_ObligationJsonStoreLoadsOldRecordAndPersists: PG restart keeps schema 17, obligation, posting, key/refs/changes, repeats idempotent 0 adapter calls; v16 PG state with stripped obligations/tradePostings keys loads empty lists, upgrades to 17, then obligation+posting succeed; JSON v16 record loads empty lists and persists new obligations/postings/history. E2E-D01C-4 TRD_ObligationAuthorizationStateAndConflictGuards: unauthenticated 401; Manager/Support writes 403, Manager reads 200, Support reads 403; obligation expectedVersion 0/3/5 -> 409; post on valued -> 409 0 Kimia calls; draft/pending/approved/rejected -> 409; missing trade -> 403 (ScopeDenied as D01A/D01B); 3x GET no side effect; Owner/Operator/Accountant each create+post -> posted; stale post 409; duplicate obligation/post idempotent. E2E-D01C-5 TRD_ObligationCorrectnessSafetyAndNoFinancialEffect: CompanySale -> receivable (12 -> company, 12,345,679 IRR exact), CompanyPurchase -> payable (company -> 21, 9,876,543 IRR exact), one obligation per trade, customer filter 12/21/99, additive reads. E2E-D01C-6 TRD_ObligationDueDateQ23MatrixAndCutoffHolidayPreservation: Tehran 17:59/18:00/18:01/23:59 on 2026-12-25 all due 2026-12-25 when created 2026-12-27; 2026-12-24T20:45:00Z -> due 2026-12-25; 2026-12-25T20:30:00Z -> due 2026-12-26; 2026-12-25T20:29:59Z -> due 2026-12-25; explicit closed 2026-12-25 -> approval at 18:30 still due 2026-12-25, closure idempotent; AutomaticCloseDays 2026-12-27 auto-closed -> approval 19:00 due 2026-12-27, 2026-12-28 not closed; due instant 18:00 +03:30 = 2026-12-25T14:30:00Z; after due date obligation stays open/due unchanged (no Q-25). E2E-D01C-7 safety assertions in TRD_ObligationCorrectnessSafetyAndNoFinancialEffect: state Orders/Entries/Postings/PaymentClaims/Allocations/ExtraLedger/NonPaymentReports/PendingTelegram/DayNotices/ManagerReports and PG Orders/Entries/Outbox/Jobs empty; projection prior 27 keys in order + trailing obligations/tradePostings; obligation JSON keys only id,sourceTradeId,customer,side,originalIrr,openIrr,due,status,version; no posting/payment/order activity rows; isolated FakeKimia journal is the only posting adapter."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No UI screen changed by D01C (no web/ change). L3-real baseline regression on final code: GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/01-baseline-login-dashboard-report.cjs -> 01-baseline-login-dashboard-report: 8/8 passed (real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL, zero /api/** interception, DB-less negative control, restart persistence; report %TEMP%/gs-e2e-real-reports/01-baseline-login-dashboard-report-1798193227686.json, temp only)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger \"console;verbosity=minimal\" -> Passed! - Failed: 0, Passed: 348, Skipped: 2, Total: 350 (4 m; was 340 passed/2 skipped before D01C; +8 new tests). Skips are the pre-existing tool-gated S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend and S09RealPdfAndLocalOcrSmoke. Named regressions S16/S14/S15 (SettlementDay/Allocation/InstructionDispatch) -> Passed: 39, Failed: 0, Skipped: 0, Total: 39. Card filter FullyQualifiedName~TRD 16/16. No web/UI file changed so no affected tests/ui-*.cjs or L1 script needed modification (same as D01A/D01B); SettlementDay/Allocations/InstructionDispatch/ManagerDashboard files untouched."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (server/Trades.cs, server/Program.cs, server/Authorization.cs, server/Pilot.cs, server/RuntimeStore.cs, server/TransactionalStore.cs, tests/GoldSettle.Tests/TradeObligationTests.cs, BaselineTests.cs, TradeTests.cs, GroupMemberTests.cs, handoffs/D01C.md, tracker): python scripts/code_graph.py -> 2796 nodes, 12279 edges, 88 communities (149 files); python scripts/code_graph.py --check -> Graphify current: 149 files, source SHA256 ceff0fc6a0f934ebda1ab2e651a8f17a3f7ccfcdc82f8dd2a23cc81323bd5751 (baseline before edits: 2744 nodes / 11838 edges / 93 communities / 148 files, source SHA256 008855f720497e963cd31535ff32eda604ce1a4b9a760007fa1cde92151425ec). graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: synthetic staff ids 101-105 and fixture-only tokens (a/b/c/d/e *64), synthetic customer codes 12/21, synthetic IRR amounts; FakeKimia isolated filesystem journal under a per-test temp sandbox (opaque KIMIA-FAKE-D01C refs, synthetic company label); FakeTelegram/FakeModel/TestClock/ApproveFixture + real Telegram sensitive approval against the synthetic bot; disposable goldsettle_stage_* PostgreSQL on Docker gs-d01c-pg (postgres:16-alpine 127.0.0.1:55480, temp-only password file in %TEMP%/gs-d01c/, fsync=off) removed after runs; no real customer data/secrets committed; no production writes; no real Telegram/Kimia/Ganjineh traffic (P01 still blocked); no real financial/outbox/order/entry rows created (only approved obligation/posting/trade-history records); writer roles Owner/Operator/Accountant only, Manager/Support 403, unauthenticated 401; no new dependency; unrelated .claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/dist/, graphify-out/ not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/D01C.md with pre-edit verification, changed files, behavior, E2E table, real command output, gate evidence, migration/rollback and graphify result; implementation commit recorded in tracker commitSha and handoff by the follow-up SHA record commit; pushed to origin/main with remote SHA verified and handoffs/D01C.md visible on origin/main; SHA record commit follows."
         }
       },
       "implementation": {
@@ -1228,7 +1228,10 @@
         "E2E-D01C-5 obligation side/amount/due/reads: receivable/payable per TradeDirection, original=open=valued weight/agreed amount, due Q-23 rule, reader roles see additive fields, customer filter works.",
         "E2E-D01C-6 Q-23 due matrix/cutoff/holiday preservation: Tehran 17:59/18:00/after 18:00, UTC-vs-Tehran boundary, later-day creation still uses stored approval date, explicit closed day does not shift due, due instant 18:00 Tehran, existing cutoff/boundary/after-cutoff behavior unchanged.",
         "E2E-D01C-7 safety/no financial side effects: no real Kimia/P01 traffic, no real money/outbox/orders/entries, no Q-25 carry-over, no invented edge-case policy."
-      ]
+      ],
+      "started": "2026-12-25",
+      "startingSha": "625008d59033aaeef81d0fa812b7bd99e1708440",
+      "completed": "2026-12-25"
     },
     {
       "id": "D01U",
@@ -1238,7 +1241,7 @@
         "E01"
       ],
       "ownerGate": "Q-17 UI APPROVAL 2026-12-24 — S-02 APPROVED (OWNER-DECISIONS.md §G; ui-specs.md §18): \"I have already approved all 13 Q-17 UI/UX designs (S-01–S-13).\" Design pack + ui-specs rev 1.0 + amendment 2026-12-24b; design-only approval. Q-17 resolved; Q-21 Definition B approved; Q-05 approved 2026-12-24 — approved trades are final/immutable, S-02 shows final/immutable notice with no amendment/cancel controls and retains draft edit/reject; S-13/D01DU retired; L3-real UI E2E E2E-D01U-7 mandatory (approved trade cannot be edited/cancelled); Q-23/AMB-05 approved 2026-12-25 — S-02 displays server-returned obligation due as approval Tehran date + «۱۸:۰۰ تهران», no due input/override/rollover; E2E-D01U-4 asserts Q-23 due rule; depends D01C (ready 2026-12-25) + E01 done.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/D01U.md",
       "commitSha": null,
       "designRef": "docs/review/2026-12-23-ui-specs.md §4 (S-02); design pack prototype.html?screen=trades; boards.html?screen=trades; plan §3",
@@ -1305,7 +1308,7 @@
         "D01C"
       ],
       "ownerGate": "Q-05 APPROVED 2026-12-24 — once a trade is approved it is final and immutable; no post-approval amendment or cancellation is permitted (OWNER-DECISIONS.md §H; quote in tracker corrections rev 3.7). Preserve existing draft edit/reject behavior (B-04, p.9) and pending_approval approve/reject. Re-scoped from amendment/cancel authority to API immutability enforcement + API E2E (E2E-D01D-1..6) proving approved/valued/obligation/posting states cannot be edited or cancelled and no cancel/delete route exists. Q-05 closed; depends D01C (ready 2026-12-25; Q-23 approved); D01A already rejects non-draft edit/reject and has no DELETE/cancel route — D01D verifies/tests and closes any gap.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/D01D.md",
       "commitSha": null,
       "gates": {
@@ -1413,7 +1416,7 @@
         "D01C"
       ],
       "ownerGate": "Q-22 APPROVED 2026-12-25 (§J): \"Allocate a receipt to the customer's closest outstanding obligation by amount. Recalculate using the remaining receipt amount at each step. Apply only up to the obligation's outstanding balance. On equal amount distance, prioritize the older obligation. Example: debts 300/500/200 million and receipt 600 million → settle 500 million first, then allocate 100 million to the 200 million debt. Preserve same-customer scope, duplicate prevention and human review of genuinely ambiguous receipt identity.\" AMB-04 documented rule preserved. No open owner gate.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/D05A1.md",
       "commitSha": null,
       "gates": {
@@ -1613,7 +1616,7 @@
         "D01C"
       ],
       "ownerGate": "Q-03 APPROVED 2026-12-25 (OWNER-DECISIONS.md §J; decision-list rev 3.9 §2/§5): \"Q-03: Kimia is the authoritative balance source. Reconciliation is the Accountant's responsibility, or an authorized Manager if no Accountant is available. Use the latest verified Kimia balance at the time of the operation. Unknown balances must never be treated as zero or unlimited.\" EDGE-Q03-1 flagged. No open owner gate; EDGE-Q03-1 (meaning of \"no Accountant available\") flagged in decision-list §4.1: Accountant always allowed; Manager only when no active Accountant is available; stop/report if staff availability cannot be determined; never widen Manager bypass.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/D08A1.md",
       "commitSha": null,
       "gates": {
@@ -1952,7 +1955,7 @@
         "D01C"
       ],
       "ownerGate": "Q-07 APPROVED 2026-12-25 (§J): \"No new business limits on minimum payment amount, number of payers, or rerun frequency for now. Preserve positive-amount validation, free-balance capacity checks, duplicate prevention, and existing financial safeguards.\" Q-24 APPROVED 2026-12-25 (§J): \"Approved allocation criteria are earlier due date, urgency and minimum number of payments, with priority order configurable by the Manager. For equivalent results, prioritize the oldest request. Preserve maximum coverage, preview/manual adjustment, and existing capacity safeguards. Make criteria definitions and deterministic technical tie-breaks explicit; do not invent a creditworthiness score.\" No open owner gate.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/D02A.md",
       "commitSha": null,
       "gates": {
@@ -2235,7 +2238,7 @@
         "D01C"
       ],
       "ownerGate": "Q-25 APPROVED 2026-12-25 (§J): \"Carry-over to the next working day does not reset or erase the original overdue status. Preserve original due date and history, and track next-day execution separately.\" C-03 fixed 18:00 Tehran cutoff/close-day rules unchanged. No open owner gate.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/D03A1.md",
       "commitSha": null,
       "gates": {

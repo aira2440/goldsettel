@@ -526,7 +526,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
             File.WriteAllText(Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG")!, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         }
         public WebApplicationFactory<Program> Host(FakeTelegram telegram, HttpMessageHandler model, Func<byte[], CancellationToken, Task<string?>>? ocr = null,
-            bool approve = true, ILocalTranscript? transcript = null, TimeProvider? clock = null, ReceiptReader? receiptReader = null) =>
+            bool approve = true, ILocalTranscript? transcript = null, TimeProvider? clock = null, ReceiptReader? receiptReader = null, IKimiaPosting? posting = null) =>
             new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             {
                 if (clock is not null)
@@ -538,6 +538,14 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                 {
                     services.RemoveAll<ReceiptReader>();
                     services.AddSingleton(receiptReader);
+                }
+                if (posting is not null)
+                {
+                    // D01C: isolated FakeKimia posting probe for the mock trade posting adapter.
+                    services.RemoveAll<IKimiaPosting>();
+                    services.RemoveAll<IKimiaLookup>();
+                    services.AddSingleton(posting);
+                    if (posting is IKimiaLookup lookup) services.AddSingleton(lookup);
                 }
                 if (approve)
                 {
