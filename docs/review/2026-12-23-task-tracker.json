@@ -974,43 +974,46 @@
         "E01"
       ],
       "ownerGate": "approved mockup-B design baseline (owner approval 2026-12-22; UX-B6 G10 visual approval 2026-12-23); audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md — no new policy or screen",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/UXC4.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Approved Mockup B design baseline: owner approval 2026-12-22 and UX-B6 G10 explicit owner visual approval 2026-12-23 («The UI/UX is approved.»; recorded in handoffs/UX-B6.md and docs/review/mockup-b/progress.json). Audit corrective card docs/review/2026-12-24-mockup-b-ui-corrective-plan.md §UXC4 (audit docs/review/2026-12-24-mockup-b-implementation-audit.md G-08/G-09/G-10): heading weights, page container, base elements and reduced motion are visual/base-style fixes only — no new policy, screen, control, API or auth behavior. Dependencies T00 and E01 are done; planApproved true. No policy invented; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "cd web && npm run build -> built successfully: dist/assets/index-C3RFy0Jn.css 29.20 kB, dist/assets/index-Brv6qUxj.js 405.24 kB (index.html 0.57 kB, font 111.15 kB unchanged). dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded. 1 Warning(s) 0 Error(s); the warning is the pre-existing xUnit2031 analyzer warning in untouched BaselineTests.cs(152,20)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No server file changed by UXC4. Real API baseline probes in L3-real tests/e2e-real/33-visual-tokens.cjs: /api/state owner/operator/accountant/manager all 200 with real PostgreSQL state (manager state undefined; owner/operator/accountant see real state), /health/live 204; real GET /api/customers?search=NO_MATCH_UXC4 200 total 0. Full backend suite with disposable GOLDSETTLE_TEST_PG (Docker gs-uxc4-pg postgres:16-alpine 127.0.0.1:55466, fsync=off, removed after runs): Passed! - Failed: 0, Passed: 336, Skipped: 2, Total: 338, Duration: 3 m 48 s (pre-existing tool-gated skips S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend and S09RealPdfAndLocalOcrSmoke)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/33-visual-tokens.cjs (fresh fixture, auto cleanup) -> 33-visual-tokens: 11/11 passed; report %TEMP%/gs-e2e-real-reports/33-visual-tokens-1798183538286.json (temp only); real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL with zero /api/** interception (scanForApiRouteInterception + assertClean every panel). E2E-UXC4-1 light/dark: hero h1 weight 800 30px/39px, ManagerDashboard h2 weight 800 17px/24.65px, colors follow ink (light rgb(30,36,48), dark rgb(236,232,221)); all light/dark palette tokens unchanged (light --accent #1e3155, --bg #f4f1ea, --gold #b9903f; dark --accent #8fb0e0, --bg #0f131a, --gold #d8b16a); --font-body includes Vazirmatn. E2E-UXC4-2: main max-width 1320px, min-width 0; desktop padding 26px 24px 84px, <=960 mobile 16px 14px 96px; owner 9 tabs x4 widths (36), operator 6x4 (24), accountant 3x4 (12), manager shell x4 (4): 0 overflow, 0 clipped panels, all headings 800; main widths owner/operator/accountant 1184@1440, 768@1024, 768@768, 390@390; manager 1320@1440, 1024@1024, 768, 390; at 1600 capped 1320 centered (x=12 for staff shells, x=140 manager). E2E-UXC4-3: real empty search -> «مشتری یافت نشد.» centered 13px padding 14px 2px, muted light rgb(107,115,131)/dark rgb(163,172,186); customer-app obligations ul (1 item, 2 lists) and manager report metrics ul (5 items) list-style-type none, margins/padding 0, item spacing preserved 4.9px in customer app, visible/non-empty/no overflow; normal .rail transitionDuration 0.22s,0.22s -> reducedMotion reduce all rail/link/icon/toggle/html/body transition/animation durations 0s and scroll-behavior auto, drawer opens transform none/no overflow. Red-check: pre-UXC4 CSS build (HEAD web/src/style.css, index-Dp7IeYne.css 28.90 kB / index-BAGTvHfm.js 405.24 kB) fails same script at e2e-uxc4-1-headings-and-tokens-light: hero h1 computed weight 800 ('700' !== '800'), report 33-visual-tokens-1798182356570.json exit 1; UXC4 CSS restored (SHA-256 6f4ef27b89660cfc57c74075cdf07e9d3213bf578954cd42c290be44ff099ca3), rebuilt index-C3RFy0Jn.css 29.20 kB / index-Brv6qUxj.js 405.24 kB and pass 11/11."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite: 336 passed / 2 skipped / 0 failed (338, 3m48s). L1 supplementary node tests/e2e/run-all.cjs without env -> 13 scripts pass (57 tests: 01 7/7, 02 5/5, 03 9/9, 04 3/3, 05 3/3, 06 5/5, 07 2/2, 08 4/4, 09 7/7, 10 4/4, 11 3/3, 12 2/2, 13 3/3; 14-real-panel SKIP), ui-control coverage 417/417 (100%) · screens 52, business 41/42 (BS-42 env-gated), report gs-e2e-report-1798182879237.json. With GOLDSETTLE_E2E_REAL=1 GOLDSETTLE_TEST_PANEL=http://127.0.0.1:51961 (fresh disposable compiled S01 panel, README synthetic store) -> all 14 files pass (14-real-panel 1/1), 417/417 (100%) · screens 53, business 42/42 (100%), report gs-e2e-report-1798183042506.json; no test skipped/weakened/changed. All 21 tests/ui-*.cjs exit 0: S01 ui-baseline JSON, ui-panel-approval, ui-customers; S21 ui-partner-dossier; S22 ui-manager-dashboard; D11 ui-manager-reports; S20 ui-customer-app; fixture-intercepted ui-allocations, ui-group-members, ui-instructions, ui-payment-match, ui-payment-posting, ui-payment-split, ui-proposals, ui-receipts, ui-receive, ui-requests, ui-review, ui-settlement-day, ui-store, ui-timing-cases. L3-real regressions on fresh fixtures: 01 8/8, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (web/src/style.css, tests/e2e-real/33-visual-tokens.cjs, tests/GoldSettle.Tests/RealE2EFixture.cs, handoffs/UXC4.md, docs/review/2026-12-23-task-tracker.json): python scripts/code_graph.py -> 2708 nodes, 11660 edges, 91 communities (147 files); python scripts/code_graph.py --check -> Graphify current: 147 files, source SHA256 bfd2506778bdb5a48ef178aee2772a2612a285d6cdb42b05effadd4f8e93d57f (baseline before edits: 2681 nodes / 11600 edges / 93 communities / 146 files, source SHA256 080b6f34fea36adcbdf834d0a14c431cd34d1b63a470e7bb7896a5072951c0c6). graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fixture-only tokens (a*64/b*64/c*64/e*64/d*64/2*64), fixture ids 101/102/103/105/104, synthetic customers 12 and 21, group -1201; disposable goldsettle_stage_* PostgreSQL on Docker gs-uxc4-pg (postgres:16-alpine 127.0.0.1:55466, temp-only password, fsync=off) removed after runs and no goldsettle database name remains; temp compiled panels stopped (no listeners 51957-51963) and temp workdir %TEMP%/gs-uxc4/ removed; reports/screenshots under %TEMP%/gs-e2e-real-reports/ and %TEMP%/gs-e2e-report-*.json never committed; loopback only; no real Telegram/Kimia (S01/S21/S22/D11/S20 fixture Telegram/Ollama unset; P01 still blocked); no server/authz/business-rule/API/schema change (CurrentSchemaVersion 16); no new npm dependency; no new controls/labels; 18:00 Tehran cutoff (C-03) untouched; only intended files staged; unrelated .claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/dist/, graphify-out/ not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/UXC4.md with reference comparison, changed files, UI behavior, discoveries, E2E table, gate evidence and graphify result; implementation commit recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified at the implementation commit and handoffs/UXC4.md visible on origin/main; SHA record commit follows."
         }
-      }
+      },
+      "started": "2026-12-25",
+      "startingSha": "7534ff2f3d29e6ea1c9a204f3a9f2fdf09d74944",
+      "completed": "2026-12-25"
     },
     {
       "id": "UXC5",

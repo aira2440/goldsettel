@@ -67,12 +67,16 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.7 var(--font-body); }
 h1, h2, h3, h4, p { margin: 0; }
-h1 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.3; letter-spacing: -.01em; }
-h2 { font-size: 17px; line-height: 1.45; }
+h1 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.3; font-weight: 800; letter-spacing: -.01em; }
+h2 { font-size: 17px; line-height: 1.45; font-weight: 800; }
 h3 { font-size: 15px; line-height: 1.5; }
 h4 { font-size: 13.5px; }
 a { color: var(--accent); }
 small { display: block; font-size: 11.5px; color: var(--muted); }
+/* UXC4 (G-10): normalize list defaults per Mockup B base.css; keep ordered lists readable. */
+ul, ol { margin: 0; padding: 0; }
+ul { list-style: none; }
+ol { padding-inline-start: 1.35rem; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-btn); padding: 6px 14px; min-height: 36px; line-height: 1.4; }
 button:hover { background: var(--accent-soft); border-color: var(--accent); }
@@ -80,7 +84,8 @@ button:disabled { opacity: .55; cursor: default; }
 .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
 .primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-main { max-width: 1400px; width: 100%; margin: auto; padding: 21px clamp(14px, 3vw, 35px) 40px; min-width: 0; }
+/* UXC4 (G-09): page container matches Mockup B .page (1320px, 26px 24px 84px; mobile in shell query). */
+main { max-width: 1320px; width: 100%; margin: auto; padding: 26px 24px 84px; min-width: 0; }
 .hero, .panel, .metrics article { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--card-shadow); }
 .hero { padding: 22px 24px; border-inline-start: 4px solid var(--gold); background: var(--hero-bg); color: var(--hero-ink); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hero p { color: var(--hero-muted); }
@@ -100,7 +105,7 @@ main { max-width: 1400px; width: 100%; margin: auto; padding: 21px clamp(14px, 3
 .panel-head h2, .panel-head h3 { font-weight: 800; }
 .panel-head p { color: var(--muted); }
 .padded { padding: 16px 20px; }
-.empty { padding: 16px 20px; color: var(--muted); }
+.empty { padding: 14px 2px; color: var(--muted); font-size: 13px; text-align: center; }
 .check { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink); }
 .table { overflow: auto; max-width: 100%; }
 table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 13.5px; }
@@ -320,6 +325,8 @@ code { font-family: var(--font-mono); }
   .nav-burger { display: inline-grid; }
   .topbar { padding: 8px 14px; min-height: 54px; }
   .ribbon-inner { padding: 8px 14px; }
+  /* UXC4 (G-09): mobile page padding per Mockup B .page (scope to the app shell). */
+  .main-col > main { padding: 16px 14px 96px; }
 }
 @media (max-width: 560px) {
   .topbar-crumb small { display: none; }
@@ -394,4 +401,9 @@ table.r-table tr.is-warn { background: var(--warn-soft); }
 .subpanel .actions-row code { flex: 1 1 220px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; overflow-wrap: anywhere; }
 @media (max-width: 560px) {
   .bell-popover { position: fixed; top: 60px; inset-inline: 8px; width: auto; max-height: 70vh; overflow: auto; }
+}
+
+/* UXC4 (G-10): honor reduced-motion preference across shell transitions and animations. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }

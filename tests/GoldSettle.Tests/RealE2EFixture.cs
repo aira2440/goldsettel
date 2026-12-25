@@ -28,12 +28,14 @@ public sealed class RealE2EFixture
     private static readonly string OwnerToken = new('a', 64);
     private static readonly string ManagerToken = new('c', 64);
     private static readonly string OperatorToken = new('b', 64);
+    private static readonly string AccountantToken = new('e', 64);
     private static readonly string AppToken = new('2', 64);
     private static readonly string SupportToken = new('d', 64);
     private const long OwnerId = 101;
     private const long OperatorId = 102;
     private const long ManagerId = 103;
     private const long SupportId = 104;
+    private const long AccountantId = 105;
     private const long ObservedMemberId = 777001;
     private const long LeftMemberId = 777002;
     private const long CustomerLinkMemberId = 777003;
@@ -57,6 +59,12 @@ public sealed class RealE2EFixture
     // enabled only by a test script that sets GOLDSETTLE_REAL_E2E_SUPPORT=1.
     private static bool SupportEnabled() =>
         Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_SUPPORT") == "1";
+
+    // UXC4: an optional synthetic Accountant staff token for the all-role visual-token
+    // overflow sweep. Off by default so existing fixtures keep their exact staff/member
+    // counts; enabled only by a test script that sets GOLDSETTLE_REAL_E2E_ACCOUNTANT=1.
+    private static bool AccountantEnabled() =>
+        Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_ACCOUNTANT") == "1";
 
     [Fact]
     public void RealE2EFixtureGeneratesSyntheticPanelStateAndDisposableDatabase()
@@ -126,11 +134,13 @@ public sealed class RealE2EFixture
             ownerToken = OwnerToken,
             operatorToken = OperatorToken,
             managerToken = ManagerToken,
+            accountantToken = AccountantEnabled() ? AccountantToken : null,
             supportToken = SupportEnabled() ? SupportToken : null,
             appToken = AppToken,
             ownerId = OwnerId,
             operatorId = OperatorId,
             managerId = ManagerId,
+            accountantId = AccountantEnabled() ? AccountantId : (long?)null,
             supportId = SupportEnabled() ? SupportId : (long?)null,
             groupChatId = GroupChatId,
             groupTitle = "گروه آزمایشی مصنوعی",
@@ -187,6 +197,7 @@ public sealed class RealE2EFixture
             new(ManagerId, StaffRole.Manager, TokenSha256(ManagerToken))
         };
         if (SupportEnabled()) accounts.Add(new(SupportId, StaffRole.Support, TokenSha256(SupportToken)));
+        if (AccountantEnabled()) accounts.Add(new(AccountantId, StaffRole.Accountant, TokenSha256(AccountantToken)));
         return accounts.ToArray();
     }
 
