@@ -1311,41 +1311,41 @@
         "D01C"
       ],
       "ownerGate": "Q-05 APPROVED 2026-12-24 — once a trade is approved it is final and immutable; no post-approval amendment or cancellation is permitted (OWNER-DECISIONS.md §H; quote in tracker corrections rev 3.7). Preserve existing draft edit/reject behavior (B-04, p.9) and pending_approval approve/reject. Re-scoped from amendment/cancel authority to API immutability enforcement + API E2E (E2E-D01D-1..6) proving approved/valued/obligation/posting states cannot be edited or cancelled and no cancel/delete route exists. Q-05 closed; depends D01C (ready 2026-12-25; Q-23 approved); D01A already rejects non-draft edit/reject and has no DELETE/cancel route — D01D verifies/tests and closes any gap.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D01D.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = Q-05 APPROVED 2026-12-24 (OWNER-DECISIONS.md §H; decision-list §2/§5; tracker ownerGate): \"Owner decision Q-05: Once a trade is approved, it is final and immutable. No post-approval amendment or cancellation is permitted. Preserve the existing draft edit/reject behavior. Reconcile D01D, D01DU, S-13 and all affected dependencies, specifications, design artifacts and acceptance scenarios with this decision. Retain the decision history, and require API and UI E2E tests proving that approved trades cannot be edited or cancelled. Update the existing Sonnet-ready plan and tracker; do not start implementation.\" Dependencies D01A and D01C are done; planApproved true. Pre-edit graphify 2880 nodes/12497 edges/104 communities/150 files source SHA256 a7ab6236d76da3da5753b54dc6dcf3497f4e7ccba2c554578fcefec4618150bd. Enumerated every trade mutation route (POST /api/trades, PUT /api/trades/{id}, POST /api/trades/{id}/submit|approve|reject|valuation|obligation|post) and confirmed no MapDelete/MapPatch/cancel/amend route exists anywhere in server/; state.Trades is mutated only in server/Trades.cs. Existing guards (D01A/D01B/D01C) already rejected non-draft edit/reject, limited submit/approve to pre-approved states and repeated approve; no path permitted post-approval edit/reject/cancel/delete. Gap closed: one centralized Q-05 predicate (PostApprovalImmutableStatuses = approved, valued, obligation_created, posting_pending, posted, unknown, failed; IsPostApprovalImmutable; EnsureMutableTrade -> TradeConflict 409) applied to EditTradeDraft, SubmitTrade, RejectTrade and ApproveTrade (after the creator 403 check). No new route/transition/policy invented; lifecycle transitions (valuation/obligation/mock posting) are not amendment paths. No STOP condition. P01 real Kimia blocked; mock only."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded. 0 Error(s); only the pre-existing xUnit2031 analyzer warning in untouched BaselineTests.cs(152,20) remains (new-file xUnit2029 warning fixed). No web/ source changed; web build not needed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Disposable GOLDSETTLE_TEST_PG (Docker gs-d01d-pg postgres:16-alpine 127.0.0.1:55440, --rm, fsync=off, temp-only password in %TEMP%/gs-d01d/, removed after runs): dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~TRD_ImmutabilityD01D\" -> Passed! - Failed: 0, Passed: 6, Skipped: 0, Total: 6 (7 s); --filter \"FullyQualifiedName~TRD\" -> Passed 23, Failed 0, Skipped 0, Total 23 (17 prior + 6 new; literal ~Trade matches no test names, TRD_* is the trade suite as documented in D01A/D01B/D01C). New tests/GoldSettle.Tests/TradeImmutabilityTests.cs: E2E-D01D-1 TRD_ImmutabilityD01D1DraftEditAndRejectBeforeApprovalStillWork (draft edit + reject before approval preserved B-04, rejected terminal, append-only history create/edit/reject, no financial effect); E2E-D01D-2 TRD_ImmutabilityD01D2PendingApprovalApproveAndRejectStillWorkEditRejected (edit on pending_approval 409 unchanged; real Telegram sensitive approval approve and reject with reason still work); E2E-D01D-3 TRD_ImmutabilityD01D3ApprovedTradeEditRejectedStateUnchangedAcrossRestart (PUT edit on approved 409 for current/stale/missing version and changed payload, full lifecycle posted edit 409, identical POST re-registration read-only 200, changed re-registration 409, raw detail + full snapshot unchanged, 0 new FakeKimia calls/pairs, no financial rows, restart persists identical and still 409); E2E-D01D-4 TRD_ImmutabilityD01D4ApprovedTradeRejectRejectedStateUnchanged (reject on approved 409 for current/stale/blank reason/missing version, raw detail + full snapshot unchanged, no rejectReason/reject row); E2E-D01D-5 TRD_ImmutabilityD01D5EveryPostApprovalStateImmutableAndNoCancelDeleteRoutes (all six later states valued/obligation_created/posting_pending/posted/unknown/failed built via real API; each rejects edit/stale-edit/missing-version-edit/reject/stale-reject/submit/approve with 409 and DELETE /api/trades/{id}, DELETE/POST /cancel, POST/PUT /amend, PATCH, POST /delete absent 404; raw detail + snapshot unchanged, 0 new Kimia calls/pairs; restart persists all six and still 409/404 unchanged); E2E-D01D-6 TRD_ImmutabilityD01D6UnauthorizedAndCreatorOnlyAttemptsLeaveStateUnchanged (anonymous 401 on all trade routes; Manager reads 200 and all writes 403 incl. approval-header attempt; Support 403 reads/writes; trades/changes unchanged; new activity only authorization_denied for actors 104/105; creator self-approval 403 fail-closed with state unchanged, no approve audit row; accountant real-approval approve succeeds 200 with trade audit row). Red-check: temporary removal of the edit guard in EditTradeDraft made D01D-3 fail Expected Conflict/Actual OK; temporary removal of the reject guard in RejectTrade made D01D-4 fail Expected Conflict/Actual OK; guards restored from backup, rebuilt clean, 6/6 green."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No UI screen changed by D01D (no web/ change). L3-real regressions on final code with disposable GOLDSETTLE_TEST_PG + Playwright/Chromium (real browser -> compiled panel -> real API host -> disposable PostgreSQL, zero /api/** interception): tests/e2e-real/01-baseline-login-dashboard-report.cjs -> 8/8 passed (report %TEMP%/gs-e2e-real-reports/01-baseline-login-dashboard-report-1798223547391.json); tests/e2e-real/15-trade-registry.cjs -> 10/10 passed incl. e2e-d01u-7-approved-trade-immutable-and-preserved-preapproval (report .../15-trade-registry-1798223608926.json)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger \"console;verbosity=normal\" -> Test Run Successful. Total tests: 357, Passed: 355, Skipped: 2, Failed: 0 (4.07 min; was 351 total/349 passed/2 skipped before D01D; +6 new tests). Skips are the pre-existing tool-gated BaselineTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend and BaselineTests.S09RealPdfAndLocalOcrSmoke. TRD filter 23/23. No web/UI file changed so no affected tests/ui-*.cjs or L1 fixture script needed modification (same as D01B/D01C); SettlementDay/Allocations/InstructionDispatch/ManagerDashboard files untouched."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (server/Trades.cs, tests/GoldSettle.Tests/TradeImmutabilityTests.cs, handoffs/D01D.md, tracker): python scripts/code_graph.py -> 2892 nodes, 12705 edges, 98 communities (151 files); python scripts/code_graph.py --check -> Graphify current: 151 files, source SHA256 c2460ee276f125ea1b997bc5dd742467bbcd090e63b1e2027822a53a7b731b8d (baseline before edits: 2880 nodes/12497 edges/104 communities/150 files, source SHA256 a7ab6236d76da3da5753b54dc6dcf3497f4e7ccba2c554578fcefec4618150bd). graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: synthetic staff ids 101-105 and fixture-only tokens, synthetic customer codes 12/21, synthetic IRR/toman amounts; FakeKimia isolated temp sandbox journal (namespace D01D) with opaque mock refs; FakeTelegram/FakeModel/TestClock + real Telegram sensitive approval against the synthetic bot; disposable Docker gs-d01d-pg (postgres:16-alpine 127.0.0.1:55440, temp-only password in %TEMP%/gs-d01d/, fsync=off) removed after runs; no real customer data/secrets committed; no production writes; no real Telegram/Kimia/Ganjineh traffic (P01 blocked); no real financial/outbox/order/entry rows created (only approved trade/lifecycle records in disposable stores); no new endpoint/transition; no dependency added; unrelated .claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/dist/, graphify-out/ not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/D01D.md with pre-edit verification, changed files, behavior, E2E table, gate evidence, migration/rollback, failures, graphify result; implementation commit recorded in tracker commitSha and handoff by the follow-up SHA record commit; pushed to origin/main with remote SHA verified and handoffs/D01D.md visible on origin/main; SHA record commit follows."
         }
       },
       "implementation": {
@@ -1366,7 +1366,10 @@
         "E2E-D01D-4 no DELETE/cancel/amend route exists (404/405) and no cancellation state transition",
         "E2E-D01D-5 401/403 unauthorized and creator constraints unchanged",
         "E2E-D01D-6 restart persistence, append-only history intact, no financial side effects"
-      ]
+      ],
+      "started": "2026-12-25",
+      "startingSha": "5cb4511311124e0585c78f77c5d6b519612254f3",
+      "completed": "2026-12-25"
     },
     {
       "id": "D01DU",

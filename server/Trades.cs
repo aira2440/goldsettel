@@ -78,6 +78,24 @@ sealed partial class Pilot
             throw new ScopeDenied();
     }
 
+    // D01D — Q-05 (owner-approved 2026-12-24): once a trade reaches «approved» it is final and immutable in
+    // every later lifecycle state: no post-approval amendment, edit, cancellation or deletion. Pre-approval
+    // behavior stays as approved: draft edit/reject (B-04) and pending_approval approve/reject. Valuation,
+    // obligation creation and mock-Kimia posting are the only allowed post-approval lifecycle transitions
+    // (D01B/D01C); they never edit the trade terms (customer, direction, kind, amount, moznea, identifier).
+    internal static readonly string[] PostApprovalImmutableStatuses =
+        ["approved", "valued", "obligation_created", "posting_pending", "posted", "unknown", "failed"];
+
+    internal static bool IsPostApprovalImmutable(Trade trade) => PostApprovalImmutableStatuses.Contains(trade.Status);
+
+    // Central fail-closed guard shared by every amendment-style mutation path (edit, submit, reject, approve):
+    // a trade in any post-approval state can never enter them. No post-approval edit/cancel/delete authority
+    // exists or may be added.
+    private static void EnsureMutableTrade(Trade trade)
+    {
+        if (IsPostApprovalImmutable(trade)) throw new TradeConflict();
+    }
+
     private static TradeDirection TradeDirectionOf(string? value) => value?.Trim().ToLowerInvariant() switch
     {
         "companysale" or "1" => TradeDirection.CompanySale,
@@ -301,6 +319,7 @@ sealed partial class Pilot
             var index = state.Trades.FindIndex(x => x.Id == id);
             if (index < 0) throw new ScopeDenied();
             var current = state.Trades[index];
+            EnsureMutableTrade(current);
             if (input.ExpectedVersion is not long expected || expected != current.Version) throw new TradeConflict();
             if (current.Status != "draft") throw new TradeConflict();
             var parsed = BuildTrade(actor, input);
@@ -324,6 +343,7 @@ sealed partial class Pilot
             var index = state.Trades.FindIndex(x => x.Id == id);
             if (index < 0) throw new ScopeDenied();
             var current = state.Trades[index];
+            EnsureMutableTrade(current);
             if (input.ExpectedVersion != current.Version) throw new TradeConflict();
             if (current.Status != "draft") throw new TradeConflict();
             var updated = current with { Status = "pending_approval", Version = checked(current.Version + 1) };
@@ -386,6 +406,7 @@ sealed partial class Pilot
             var current = state.Trades[index];
             // Fail-closed: the registrant can never approve the same trade, regardless of approval state.
             if (actor.TelegramId == current.CreatedBy) throw new ScopeDenied();
+            EnsureMutableTrade(current);
             if (input.ExpectedVersion != current.Version) throw new TradeConflict();
             if (current.Status != "pending_approval") throw new TradeConflict();
             var updated = current with
@@ -406,6 +427,7 @@ sealed partial class Pilot
             var index = state.Trades.FindIndex(x => x.Id == id);
             if (index < 0) throw new ScopeDenied();
             var current = state.Trades[index];
+            EnsureMutableTrade(current);
             if (input.ExpectedVersion != current.Version) throw new TradeConflict();
             if (current.Status is not ("draft" or "pending_approval")) throw new TradeConflict();
             var reason = Required(input.Reason, "دلیل رد معامله لازم است.");
