@@ -1313,7 +1313,7 @@
       "ownerGate": "Q-05 APPROVED 2026-12-24 — once a trade is approved it is final and immutable; no post-approval amendment or cancellation is permitted (OWNER-DECISIONS.md §H; quote in tracker corrections rev 3.7). Preserve existing draft edit/reject behavior (B-04, p.9) and pending_approval approve/reject. Re-scoped from amendment/cancel authority to API immutability enforcement + API E2E (E2E-D01D-1..6) proving approved/valued/obligation/posting states cannot be edited or cancelled and no cancel/delete route exists. Q-05 closed; depends D01C (ready 2026-12-25; Q-23 approved); D01A already rejects non-draft edit/reject and has no DELETE/cancel route — D01D verifies/tests and closes any gap.",
       "status": "done",
       "handoff": "handoffs/D01D.md",
-      "commitSha": null,
+      "commitSha": "853100e109a4ca183356ddf2ebc45f9df9f6dd27",
       "gates": {
         "G0": {
           "status": "pass",
@@ -1345,7 +1345,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/D01D.md with pre-edit verification, changed files, behavior, E2E table, gate evidence, migration/rollback, failures, graphify result; implementation commit recorded in tracker commitSha and handoff by the follow-up SHA record commit; pushed to origin/main with remote SHA verified and handoffs/D01D.md visible on origin/main; SHA record commit follows."
+          "evidence": "Handoff handoffs/D01D.md with pre-edit verification, changed files, behavior, E2E table, gate evidence, migration/rollback, failures, graphify result; implementation commit 853100e109a4ca183356ddf2ebc45f9df9f6dd27 recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified at 853100e109a4ca183356ddf2ebc45f9df9f6dd27 and handoffs/D01D.md + tests/GoldSettle.Tests/TradeImmutabilityTests.cs visible on origin/main; SHA record commit follows."
         }
       },
       "implementation": {
