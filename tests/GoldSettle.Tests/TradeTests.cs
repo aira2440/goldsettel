@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -45,6 +46,23 @@ public sealed partial class BaselineTests
         Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode}: {text}");
         return JsonDocument.Parse(text).RootElement.Clone();
     }
+
+    // D01B helper: register an explicit trade, submit it and approve it by another staff member (ApproveFixture).
+    private static async Task<JsonElement> TradeApproved(HttpClient op, HttpClient accountant, string direction, string amount,
+        string unit = "irr", string? moznea = null, string? ganjinehTradeId = null, string kind = "InsideGanjineh")
+    {
+        var created = await TradeJson(await op.PostAsJsonAsync("/api/trades",
+            new TradeDraft("12", direction, kind, amount, unit, moznea, ganjinehTradeId, "اعلام صریح گروه", null)));
+        var id = created.GetProperty("id").GetGuid();
+        await TradeJson(await op.PostAsJsonAsync($"/api/trades/{id}/submit", new TradeAction(1)));
+        var approved = await TradeJson(await accountant.PostAsJsonAsync($"/api/trades/{id}/approve", new TradeAction(2)));
+        Assert.Equal("approved", approved.GetProperty("status").GetString());
+        Assert.Equal(3, approved.GetProperty("version").GetInt64());
+        return approved;
+    }
+
+    private static async Task<JsonElement> TradeValued(HttpClient writer, Guid id, string? moznea, string? unit, long? version) =>
+        await TradeJson(await writer.PostAsJsonAsync($"/api/trades/{id}/valuation", new TradeValuationInput(moznea, unit, version)));
 
     // E2E-D01A-1/2/3: draft lifecycle edit/reject/submit/approve through the real
     // independent private approval; self-approval and unauthorized roles are 403;
@@ -394,6 +412,338 @@ public sealed partial class BaselineTests
             var created = pilot.CreateTrade(OwnerAccount, TradeDraftOf(amount: "10000", ganjinehTradeId: "001"));
             Assert.NotNull(created);
             Assert.Single(pilot.Snapshot().Trades);
+        }
+        finally { Directory.Delete(data, true); }
+    }
+
+    // E2E-D01B-1/4/5: Q-21 Definition B (owner-approved 2026-12-24) customer-favorable rounding for both
+    // directions: CompanySale (customer buys) ceil, CompanyPurchase (customer sells) floor; exact two-decimal
+    // values unchanged; agreed AmountIrr unchanged (weight-only); Half-up never applied; no financial effect.
+    [StageFact]
+    public async Task TRD_MozneaValuationDefinitionBVectors()
+    {
+        using var sandbox = new Sandbox(additionalStaff: [TradeOperator, TradeAccountant, TradeManager, TradeSupport]);
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var clock = new TestClock { Now = DateTimeOffset.FromUnixTimeSeconds(Sent) };
+        using var host = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: true, clock: clock);
+        using var op = TradeClient(host, new string('b', 64));
+        using var accountant = TradeClient(host, new string('c', 64));
+        var pilot = host.Services.GetRequiredService<Pilot>();
+
+        // Exact decimal weights 10.1200…10.1300 g: AmountIrr = N×50, MozneaIrr = 2,165,901
+        // (4.331802 = 2,165,901 / 500,000 → exact weight = N/10,000 g).
+        const string unitMoznea = "2165901";
+        var vectors = new (long AmountIrr, string Buy, string Sell)[]
+        {
+            (5_060_000, "1012", "1012"), // 10.1200 exact two decimals
+            (5_060_500, "1013", "1012"), // 10.1210
+            (5_062_000, "1013", "1012"), // 10.1240 (owner example)
+            (5_062_450, "1013", "1012"), // 10.1249
+            (5_062_500, "1013", "1012"), // 10.1250
+            (5_062_550, "1013", "1012"), // 10.1251
+            (5_063_000, "1013", "1012"), // 10.1260
+            (5_064_500, "1013", "1012"), // 10.1290
+            (5_065_000, "1013", "1013")  // 10.1300 exact two decimals
+        };
+        var results = new Dictionary<(string Direction, long AmountIrr), string>();
+        foreach (var (amountIrr, buy, sell) in vectors)
+        {
+            foreach (var (direction, expected) in new[] { ("CompanySale", buy), ("CompanyPurchase", sell) })
+            {
+                var approved = await TradeApproved(op, accountant, direction, amountIrr.ToString(CultureInfo.InvariantCulture),
+                    moznea: null, ganjinehTradeId: $"B-{direction}-{amountIrr}");
+                var id = approved.GetProperty("id").GetGuid();
+                var valued = await TradeValued(op, id, unitMoznea, "irr", 3);
+                Assert.Equal("valued", valued.GetProperty("status").GetString());
+                Assert.Equal(4, valued.GetProperty("version").GetInt64());
+                Assert.Equal(expected, valued.GetProperty("weightGramsX100").GetString());
+                Assert.Equal("محاسبه‌شده", valued.GetProperty("weightState").GetString());
+                Assert.Equal("moznea-v2", valued.GetProperty("formulaVersion").GetString());
+                Assert.Equal(unitMoznea, valued.GetProperty("mozneaIrr").GetString());
+                Assert.Equal(amountIrr.ToString(CultureInfo.InvariantCulture), valued.GetProperty("amountIrr").GetString());
+                Assert.Equal($"B-{direction}-{amountIrr}", valued.GetProperty("ganjinehTradeId").GetString());
+                results[(direction, amountIrr)] = valued.GetProperty("weightGramsX100").GetString()!;
+            }
+        }
+        // E2E-D01B-5: Half-up is not applied — customer sell 10.1290 → 10.12 (not 10.13);
+        // customer buy 10.1210 → 10.13 (not 10.12); customer sell 10.1250 → 10.12 (not 10.13).
+        Assert.Equal("1012", results[("CompanyPurchase", 5_064_500)]);
+        Assert.Equal("1013", results[("CompanySale", 5_060_500)]);
+        Assert.Equal("1012", results[("CompanyPurchase", 5_062_500)]);
+
+        // Documented sample 20e9 IRR @ 100e6 IRR = 866.3604 g → 866.37 customer buys / 866.36 customer sells.
+        // Moznea was recorded at registration; valuation uses the stored moznea (no moznea in the request body).
+        foreach (var (direction, expected) in new[] { ("CompanySale", "86637"), ("CompanyPurchase", "86636") })
+        {
+            var approved = await TradeApproved(op, accountant, direction, "20000000000", moznea: "100000000",
+                ganjinehTradeId: $"S-{direction}-20e9");
+            var valued = await TradeValued(op, approved.GetProperty("id").GetGuid(), null, null, 3);
+            Assert.Equal("valued", valued.GetProperty("status").GetString());
+            Assert.Equal(expected, valued.GetProperty("weightGramsX100").GetString());
+            Assert.Equal("100000000", valued.GetProperty("mozneaIrr").GetString());
+            Assert.Equal("20000000000", valued.GetProperty("amountIrr").GetString());
+            Assert.Equal("moznea-v2", valued.GetProperty("formulaVersion").GetString());
+        }
+
+        // Synthetic sample 12e9 @ 100e6 = 519.81624 g → 519.82 customer buys / 519.81 customer sells.
+        // Moznea is supplied at valuation time (explicit unit) and stored on the trade.
+        foreach (var (direction, expected) in new[] { ("CompanySale", "51982"), ("CompanyPurchase", "51981") })
+        {
+            var approved = await TradeApproved(op, accountant, direction, "12000000000", moznea: null,
+                ganjinehTradeId: $"X-{direction}-12e9");
+            var valued = await TradeValued(op, approved.GetProperty("id").GetGuid(), "100000000", "irr", 3);
+            Assert.Equal(expected, valued.GetProperty("weightGramsX100").GetString());
+            Assert.Equal("100000000", valued.GetProperty("mozneaIrr").GetString());
+            Assert.Equal("12000000000", valued.GetProperty("amountIrr").GetString());
+        }
+
+        // History/audit: every valued trade has an append-only valuation change (before approved → after valued)
+        // and one trade activity; no obligation/posting/financial row exists in memory or in PostgreSQL.
+        var state = pilot.Snapshot();
+        Assert.Equal(22, state.Trades.Count);
+        Assert.All(state.Trades, trade => Assert.Equal("valued", trade.Status));
+        Assert.Equal(22, state.TradeChanges.Count(x => x.Action == "valuation"));
+        var sampleId = state.Trades.Single(x => x.GanjinehTradeId == "S-CompanySale-20e9").Id;
+        var history = state.TradeChanges.Where(x => x.TradeId == sampleId).Select(x => x.Action).ToArray();
+        Assert.Equal(new[] { "create", "submit", "approve", "valuation" }, history);
+        var valuationChange = state.TradeChanges.Last(x => x.TradeId == sampleId);
+        Assert.Equal("approved", valuationChange.Before!.Status);
+        Assert.Null(valuationChange.Before.WeightGramsX100);
+        Assert.Equal("valued", valuationChange.After.Status);
+        Assert.Equal("86637", valuationChange.After.WeightGramsX100);
+        Assert.Equal("moznea-v2", valuationChange.After.FormulaVersion);
+        Assert.Contains(state.Activity, x => x.Kind == "trade" && x.Outcome.Contains($"id={sampleId}") &&
+            x.Outcome.Contains("action=valuation") && x.Outcome.Contains("status=valued"));
+        Assert.Empty(state.TradeReviews);
+        Assert.Empty(state.Orders);
+        Assert.Empty(state.Entries);
+        Assert.Empty(state.Postings);
+        Assert.Empty(state.PaymentClaims);
+        Assert.Empty(state.Allocations);
+        Assert.Empty(state.ExtraLedger);
+        Assert.Empty(state.NonPaymentReports);
+        Assert.Empty(state.PendingTelegram);
+        Assert.Empty(state.DayNotices);
+        Assert.Empty(state.ManagerReports);
+        using var db = new StoreDb(database.Connection);
+        Assert.Empty(db.Orders);
+        Assert.Empty(db.Entries);
+        Assert.Empty(db.Outbox);
+        Assert.Empty(db.Jobs);
+    }
+
+    // E2E-D01B-2: missing/zero/unknown moznea/unit rejected and never guessed; valuation only from
+    // approved; stale version 409; conflicting recorded moznea 409; writer roles only; identical replay
+    // is idempotent; rejected attempts never mutate state.
+    [StageFact]
+    public async Task TRD_ValuationRejectsMissingZeroUnknownAndInvalidState()
+    {
+        using var sandbox = new Sandbox(additionalStaff: [TradeOperator, TradeAccountant, TradeManager, TradeSupport]);
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var clock = new TestClock { Now = DateTimeOffset.FromUnixTimeSeconds(Sent) };
+        using var host = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: true, clock: clock);
+        using var op = TradeClient(host, new string('b', 64));
+        using var accountant = TradeClient(host, new string('c', 64));
+        using var manager = TradeClient(host, new string('d', 64));
+        using var support = TradeClient(host, new string('e', 64));
+        var pilot = host.Services.GetRequiredService<Pilot>();
+
+        var approved = await TradeApproved(op, accountant, "CompanySale", "20000", unit: "toman", moznea: null,
+            ganjinehTradeId: "E-001");
+        var id = approved.GetProperty("id").GetGuid();
+        Assert.Equal("200000", approved.GetProperty("amountIrr").GetString());
+
+        // Missing / empty / zero / negative / non-numeric moznea and unknown unit are 400; nothing is guessed.
+        foreach (var bad in new TradeValuationInput[]
+        {
+            new(null, null, 3), new("", "irr", 3), new("0", "irr", 3), new("-5", "irr", 3), new("abc", "irr", 3),
+            new("1000000", "gram", 3)
+        })
+        {
+            using var response = await op.PostAsJsonAsync($"/api/trades/{id}/valuation", bad);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+        // Stale/missing/future expected version is 409.
+        foreach (var version in new long?[] { 2, null, 4 })
+        {
+            using var response = await op.PostAsJsonAsync($"/api/trades/{id}/valuation", new TradeValuationInput("1000000", "irr", version));
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        }
+        // Role scopes: Manager reads but cannot value; Support has no trade access.
+        using (var managerPost = await manager.PostAsJsonAsync($"/api/trades/{id}/valuation", new TradeValuationInput("1000000", "irr", 3)))
+            Assert.Equal(HttpStatusCode.Forbidden, managerPost.StatusCode);
+        using (var supportPost = await support.PostAsJsonAsync($"/api/trades/{id}/valuation", new TradeValuationInput("1000000", "irr", 3)))
+            Assert.Equal(HttpStatusCode.Forbidden, supportPost.StatusCode);
+        var unchanged = await TradeJson(await op.GetAsync($"/api/trades/{id}"));
+        Assert.Equal("approved", unchanged.GetProperty("status").GetString());
+        Assert.Equal(3, unchanged.GetProperty("version").GetInt64());
+        Assert.Equal(JsonValueKind.Null, unchanged.GetProperty("weightGramsX100").ValueKind);
+        Assert.Equal(JsonValueKind.Null, unchanged.GetProperty("weightState").ValueKind);
+        Assert.Equal(JsonValueKind.Null, unchanged.GetProperty("formulaVersion").ValueKind);
+        Assert.DoesNotContain(pilot.Snapshot().TradeChanges, x => x.Action == "valuation");
+
+        // Draft, pending_approval and rejected trades can never be valued (409), even with valid input.
+        var draft = await TradeJson(await op.PostAsJsonAsync("/api/trades", TradeDraftOf(ganjinehTradeId: "E-002", amount: "20000")));
+        var draftId = draft.GetProperty("id").GetGuid();
+        using (var draftValue = await op.PostAsJsonAsync($"/api/trades/{draftId}/valuation", new TradeValuationInput("100000000", "irr", 1)))
+            Assert.Equal(HttpStatusCode.Conflict, draftValue.StatusCode);
+        await TradeJson(await op.PostAsJsonAsync($"/api/trades/{draftId}/submit", new TradeAction(1)));
+        using (var pendingValue = await op.PostAsJsonAsync($"/api/trades/{draftId}/valuation", new TradeValuationInput("100000000", "irr", 2)))
+            Assert.Equal(HttpStatusCode.Conflict, pendingValue.StatusCode);
+        await TradeJson(await op.PostAsJsonAsync($"/api/trades/{draftId}/reject", new TradeRejection(2, "رد آزمایشی")));
+        using (var rejectedValue = await op.PostAsJsonAsync($"/api/trades/{draftId}/valuation", new TradeValuationInput("100000000", "irr", 3)))
+            Assert.Equal(HttpStatusCode.Conflict, rejectedValue.StatusCode);
+
+        // A moznea recorded at registration cannot be silently replaced by a different valuation input.
+        var recorded = await TradeApproved(op, accountant, "CompanySale", "20000000", unit: "irr", moznea: "1000000",
+            ganjinehTradeId: "E-003");
+        var recordedId = recorded.GetProperty("id").GetGuid();
+        using (var mismatch = await op.PostAsJsonAsync($"/api/trades/{recordedId}/valuation", new TradeValuationInput("1000001", "irr", 3)))
+            Assert.Equal(HttpStatusCode.Conflict, mismatch.StatusCode);
+
+        // Explicit unit conversion: recorded moznea 1,000,000 IRR equals 100,000 toman; valuation succeeds → valued.
+        var valued = await TradeValued(op, recordedId, "100000", "toman", 3);
+        Assert.Equal("valued", valued.GetProperty("status").GetString());
+        Assert.Equal(4, valued.GetProperty("version").GetInt64());
+        Assert.Equal("1000000", valued.GetProperty("mozneaIrr").GetString());
+        // 20,000,000 × 4.331802 / 1,000,000 = 86.63604 g → customer buys ceil to 86.64 g.
+        Assert.Equal("8664", valued.GetProperty("weightGramsX100").GetString());
+
+        // Idempotent replay: same valuation (including stale version or stored moznea) returns the stored record.
+        var replay = await TradeValued(op, recordedId, "1000000", "irr", 3);
+        Assert.Equal("valued", replay.GetProperty("status").GetString());
+        Assert.Equal(4, replay.GetProperty("version").GetInt64());
+        Assert.Equal("8664", replay.GetProperty("weightGramsX100").GetString());
+        var replayStored = await TradeValued(op, recordedId, null, null, 4);
+        Assert.Equal("valued", replayStored.GetProperty("status").GetString());
+        Assert.Equal(4, replayStored.GetProperty("version").GetInt64());
+        Assert.Single(pilot.Snapshot().TradeChanges, x => x.TradeId == recordedId && x.Action == "valuation");
+        // A different valuation on an already valued trade conflicts.
+        using (var reValue = await op.PostAsJsonAsync($"/api/trades/{recordedId}/valuation", new TradeValuationInput("2000000", "irr", 4)))
+            Assert.Equal(HttpStatusCode.Conflict, reValue.StatusCode);
+    }
+
+    // E2E-D01B-3: valuation fields (moznea, WeightGramsX100, WeightState, FormulaVersion, status valued)
+    // persist in schema 16 across a host restart; no schema bump; no financial/outbox row.
+    [StageFact]
+    public async Task TRD_ValuationPersistsAcrossRestart()
+    {
+        using var sandbox = new Sandbox(additionalStaff: [TradeOperator, TradeAccountant]);
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var clock = new TestClock { Now = DateTimeOffset.FromUnixTimeSeconds(Sent) };
+        Guid tradeId;
+        using (var host = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: true, clock: clock))
+        using (var op = TradeClient(host, new string('b', 64)))
+        using (var accountant = TradeClient(host, new string('c', 64)))
+        {
+            var approved = await TradeApproved(op, accountant, "CompanySale", "20000000000", moznea: "100000000",
+                ganjinehTradeId: "P-001");
+            tradeId = approved.GetProperty("id").GetGuid();
+            var valued = await TradeValued(op, tradeId, null, null, 3);
+            Assert.Equal("valued", valued.GetProperty("status").GetString());
+            using var db = new StoreDb(database.Connection);
+            Assert.Equal(16, db.Checkpoints.Single().SchemaVersion);
+            var projection = db.Checkpoints.Single().SecurityProjection!;
+            Assert.Contains("\"weightGramsX100\":\"86637\"", projection);
+            Assert.Contains("\"formulaVersion\":\"moznea-v2\"", projection);
+            Assert.Empty(db.Orders);
+            Assert.Empty(db.Entries);
+            Assert.Empty(db.Outbox);
+            Assert.Empty(db.Jobs);
+        }
+        using (var restarted = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: true, clock: clock))
+        using (var owner = Client(restarted))
+        {
+            var pilot = restarted.Services.GetRequiredService<Pilot>();
+            var stored = Assert.Single(pilot.Snapshot().Trades);
+            Assert.Equal("valued", stored.Status);
+            Assert.Equal(4L, stored.Version);
+            Assert.Equal(100_000_000L, stored.MozneaIrr);
+            Assert.Equal("86637", stored.WeightGramsX100);
+            Assert.Equal("محاسبه‌شده", stored.WeightState);
+            Assert.Equal("moznea-v2", stored.FormulaVersion);
+            Assert.Equal(20_000_000_000L, stored.AmountIrr);
+            Assert.Equal("P-001", stored.GanjinehTradeId);
+            Assert.Equal(TradeAccountant.TelegramId, stored.ApprovedBy);
+            Assert.Equal(new[] { "create", "submit", "approve", "valuation" },
+                pilot.Snapshot().TradeChanges.Where(x => x.TradeId == tradeId).Select(x => x.Action).ToArray());
+            var one = await owner.GetFromJsonAsync<JsonElement>($"/api/trades/{tradeId}");
+            Assert.Equal("valued", one.GetProperty("status").GetString());
+            Assert.Equal("86637", one.GetProperty("weightGramsX100").GetString());
+            Assert.Equal("محاسبه‌شده", one.GetProperty("weightState").GetString());
+            Assert.Equal("moznea-v2", one.GetProperty("formulaVersion").GetString());
+            Assert.Equal("100000000", one.GetProperty("mozneaIrr").GetString());
+            Assert.Empty(pilot.Snapshot().Orders);
+            Assert.Empty(pilot.Snapshot().Entries);
+            Assert.Empty(pilot.Snapshot().Postings);
+        }
+        using (var db = new StoreDb(database.Connection))
+        {
+            Assert.Equal(16, RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(16, db.Checkpoints.Single().SchemaVersion);
+            Assert.Empty(db.Orders);
+            Assert.Empty(db.Entries);
+            Assert.Empty(db.Outbox);
+            Assert.Empty(db.Jobs);
+        }
+    }
+
+    // E2E-D01B-3 (JSON store): a schema-16 record written before FormulaVersion existed loads with null
+    // valuation fields, can be valued, and the valuation persists across a fresh Pilot instance.
+    [Fact]
+    public void TRD_ValuationJsonStorePersistsAndOldRecordLoadsWithoutFormulaVersion()
+    {
+        var data = Path.Combine(Path.GetTempPath(), "goldsettle-d01b-json-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(data);
+        try
+        {
+            var snapshot = new PilotState { Owner = Owner };
+            snapshot.Groups.Add(new("12", Group12, "synthetic", [Owner]));
+            var approved = new Trade(Guid.NewGuid(), "12", TradeDirection.CompanySale, TradeKind.InsideGanjineh,
+                20_000_000_000L, "irr", 100_000_000L, null, null, "000900", "اعلام صریح گروه", "approved", 3,
+                Owner, TradeAccountant.TelegramId, DateTimeOffset.FromUnixTimeSeconds(Sent), DateTimeOffset.FromUnixTimeSeconds(Sent));
+            snapshot.Trades.Add(approved);
+            var node = System.Text.Json.Nodes.JsonNode.Parse(
+                JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web)))!.AsObject();
+            // Simulate a pre-D01B v16 trade record persisted before FormulaVersion existed.
+            Assert.True(node["trades"]![0]!.AsObject().Remove("formulaVersion"));
+            File.WriteAllText(Path.Combine(data, "store.json"), node.ToJsonString());
+
+            using (var pilot = new Pilot(new PilotSettings { DataPath = data, Staff = [OwnerAccount] }))
+            {
+                var loaded = Assert.Single(pilot.Snapshot().Trades);
+                Assert.Null(loaded.FormulaVersion);
+                Assert.Null(loaded.WeightGramsX100);
+                Assert.Equal(TradeDirection.CompanySale, loaded.Direction);
+                Assert.NotNull(pilot.ValueTrade(OwnerAccount, approved.Id, new TradeValuationInput(null, null, 3)));
+            }
+            using (var reloaded = new Pilot(new PilotSettings { DataPath = data, Staff = [OwnerAccount] }))
+            {
+                var state = reloaded.Snapshot();
+                var stored = Assert.Single(state.Trades);
+                Assert.Equal("valued", stored.Status);
+                Assert.Equal(4L, stored.Version);
+                Assert.Equal("86637", stored.WeightGramsX100);
+                Assert.Equal(TradeValuation.WeightState, stored.WeightState);
+                Assert.Equal("moznea-v2", stored.FormulaVersion);
+                Assert.Equal(100_000_000L, stored.MozneaIrr);
+                Assert.Equal(20_000_000_000L, stored.AmountIrr);
+                Assert.Equal("000900", stored.GanjinehTradeId);
+                Assert.Equal(TradeAccountant.TelegramId, stored.ApprovedBy);
+                var change = Assert.Single(state.TradeChanges, x => x.TradeId == approved.Id);
+                Assert.Equal("valuation", change.Action);
+                Assert.Equal("approved", change.Before!.Status);
+                Assert.Null(change.Before.WeightGramsX100);
+                Assert.Equal("valued", change.After.Status);
+                Assert.Equal("86637", change.After.WeightGramsX100);
+                Assert.Contains(state.Activity, x => x.Kind == "trade" && x.Outcome.Contains("action=valuation"));
+                Assert.Empty(state.Orders);
+                Assert.Empty(state.Entries);
+                Assert.Empty(state.Postings);
+            }
         }
         finally { Directory.Delete(data, true); }
     }

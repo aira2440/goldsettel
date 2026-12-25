@@ -584,6 +584,8 @@ app.MapPut("/api/trades/{id:guid}", (Guid id, TradeDraft input, HttpContext cont
     pilot.EditTradeDraft(Actor(context), id, input)).WithMetadata(review);
 app.MapPost("/api/trades/{id:guid}/submit", (Guid id, TradeAction input, HttpContext context, Pilot pilot) =>
     pilot.SubmitTrade(Actor(context), id, input)).WithMetadata(review);
+app.MapPost("/api/trades/{id:guid}/valuation", (Guid id, TradeValuationInput input, HttpContext context, Pilot pilot) =>
+    pilot.ValueTrade(Actor(context), id, input)).WithMetadata(review);
 app.MapPost("/api/trades/{id:guid}/approve", (Guid id, TradeAction input, HttpContext context, Pilot pilot) =>
     pilot.WithPanelApproval(context, () => pilot.ApproveTrade(Actor(context), id, input)))
     .WithMetadata(reviewSensitive, new PanelOperation("تأیید معامله"));

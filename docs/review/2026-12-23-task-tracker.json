@@ -1116,43 +1116,46 @@
         "D01A"
       ],
       "ownerGate": "Q-21/OI-25 APPROVED 2026-12-24 — Definition B (OWNER-DECISIONS.md §F; decision-list §5): \"I approve Q-21, Definition B: round gold weight consistently in the customer's favor for every transaction, not only midpoint ties. For CompanySale (customer buys gold), round up to two decimals. For CompanyPurchase (customer sells gold), round down to two decimals. Keep the agreed monetary amount unchanged and preserve full calculation precision until the final rounding step. For example, 10.124 g becomes 10.13 g for a customer purchase and 10.12 g for a customer sale. An exact two-decimal value remains unchanged.\" CompanySale (customer buys) -> round up/ceiling to 2 decimals; CompanyPurchase (customer sells) -> round down/floor to 2 decimals; exact two-decimal values unchanged; agreed AmountIrr and Obligation.OriginalIrr unchanged (weight-only); full decimal precision until the single final rounding step; rule label moznea-v2; coefficient 4.331802/750 gold unchanged (B-03). Mandatory vectors: 10.1210/10.1240/10.1249/10.1250/10.1251/10.1260/10.1290 -> 10.13 buy / 10.12 sell; 10.1200 -> 10.12 both; 10.1300 -> 10.13 both; 20e9@100e6 (866.3604) -> 866.37 buy / 866.36 sell; 12e9@100e6 (519.81624) -> 519.82 buy / 519.81 sell. Half-up withdrawn; verified no existing valuation code in tracked server/web/src/tests.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D01B.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate = Q-21/OI-25 Definition B APPROVED 2026-12-24 (docs/review/discovery-v0.9/OWNER-DECISIONS.md §F.1; decision-list §5; tracker ownerGate): CompanySale (customer buys) round up/ceiling to 2 decimals, CompanyPurchase (customer sells) round down/floor to 2 decimals, exact two-decimal values unchanged, agreed AmountIrr unchanged (weight-only), full decimal precision until the single final rounding step, rule label moznea-v2; coefficient 4.331802 / 750 gold (B-03); Half-up withdrawn and not implemented. Dependency D01A is done; planApproved true. Pre-edit grep (4.331802|MidpointRounding|AwayFromZero|WeightGramsX100|moznea-v|half) found only the existing null Trade.WeightGramsX100 field/view in server/Trades.cs and the null assertion in tests/GoldSettle.Tests/TradeTests.cs; git stash empty; no pre-existing Half-up or valuation code. No new policy invented; Q-23 due date (D01C), Q-22/Q-24/Q-25/Q-26 and Q-14 not touched; P01 real Kimia remains blocked."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo -> Build succeeded. 0 Warning(s) 0 Error(s). dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded. 1 Warning(s) 0 Error(s); warning is the pre-existing xUnit2031 analyzer warning in untouched BaselineTests.cs(152,20). No web/ source changed; web build not needed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Disposable GOLDSETTLE_TEST_PG (Docker gs-d01b-pg postgres:16-alpine 127.0.0.1:55470, --rm, fsync=off, temp-only password, removed after runs): dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~TRD\" -> Passed! - Failed: 0, Passed: 8, Skipped: 0, Total: 8 (4 pre-existing D01A + 4 new D01B; the card literal filter ~Trade matches no test names, TRD_* is the trade suite as in D01A). E2E-D01B-1: Definition B vectors both directions — 10.1200 -> 10.12/10.12; 10.1210, 10.1240 (owner example), 10.1249, 10.1250, 10.1251, 10.1260, 10.1290 -> 10.13 buy / 10.12 sell; 10.1300 -> 10.13/10.13; documented 20e9 IRR @ 100e6 IRR (866.3604) -> 86637 buy / 86636 sell; synthetic 12e9 @ 100e6 (519.81624) -> 51982 buy / 51981 sell; weightState «محاسبه‌شده», formulaVersion moznea-v2, amountIrr unchanged, Ganjineh ID preserved; valuation history before approved/null-weight -> after valued + trade audit action=valuation. E2E-D01B-2: missing/empty/zero/negative/abc moznea and unknown unit -> 400; expectedVersion stale/missing/future -> 409; Manager/Support 403; draft/pending/rejected -> 409; recorded-moznea mismatch -> 409; explicit toman unit equals recorded IRR -> valued 8664; identical replay (stale/current/stored moznea) -> 200 same version single change row; different re-valuation -> 409; state unchanged after rejected posts. E2E-D01B-3: PG Checkpoints projection contains weightGramsX100 86637 + formulaVersion moznea-v2, schema stays 16, restarted host + fresh API return valued v4 with all fields and 5-row history; JSON pre-D01B record without formulaVersion loads null and values then persists to a fresh Pilot. E2E-D01B-4: Orders/Entries/Postings/PaymentClaims/Allocations/ExtraLedger/NonPaymentReports/PendingTelegram/DayNotices/ManagerReports and PG Orders/Entries/Outbox/Jobs empty. E2E-D01B-5 red-check: temporary Half-up (Math.Round(scaled,0,MidpointRounding.AwayFromZero)) failed TRD_MozneaValuationDefinitionBVectors (10.1210 buy Expected 1013 Actual 1012); original restored and 8/8 green."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No UI screen changed by D01B. L3-real baseline regression on final code: GOLDSETTLE_TEST_PG=... NODE_PATH=... CHROMIUM_PATH=... node tests/e2e-real/01-baseline-login-dashboard-report.cjs -> 01-baseline-login-dashboard-report: 8/8 passed (real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL, zero /api/** interception, DB-less negative control, restart persistence; report %TEMP%/gs-e2e-real-reports/01-baseline-login-dashboard-report-1798187598216.json, temp only)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --logger \"console;verbosity=minimal\" -> Passed! - Failed: 0, Passed: 340, Skipped: 2, Total: 342 (3m49s; was 336 passed before D01B; +4 new tests). Skips are the pre-existing tool-gated S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend and S09RealPdfAndLocalOcrSmoke. One intermediate rerun showed a pre-existing timing flake in unrelated F03_QuarantinePhotosThrottledPerChatSender (ReviewFixTests.cs:373); isolated reruns 3/3 pass and the final-code full rerun was 340/2/0. Card filter FullyQualifiedName~TRD 8/8 (including all 4 D01A trade regressions). No web/UI file changed so no affected tests/ui-*.cjs or L1 script needed modification (same as D01A)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging intended files (server/Trades.cs, server/Program.cs, tests/GoldSettle.Tests/TradeTests.cs): python scripts/code_graph.py -> 2744 nodes, 11838 edges, 93 communities (148 files); python scripts/code_graph.py --check -> Graphify current: 148 files, source SHA256 008855f720497e963cd31535ff32eda604ce1a4b9a760007fa1cde92151425ec (baseline before edits: 2731 nodes / 11716 edges / 101 communities / 148 files, source SHA256 b22cacb7911450672ba6b161574939f7b49bb5f1500cc29df8bbde14908c1aa7). graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: synthetic staff ids 101-105 and fixture-only tokens (a/b/c/d/e *64), synthetic customer code 12, synthetic IRR/moznea amounts; FakeTelegram/FakeModel/TestClock/ApproveFixture; disposable goldsettle_stage_* PostgreSQL on Docker gs-d01b-pg (postgres:16-alpine 127.0.0.1:55470, temp-only password file in %TEMP%/gs-d01b/, fsync=off) removed after runs; no real customer data/secrets committed; no production writes; no real Telegram/Kimia traffic (P01 still blocked); no obligation/posting/financial row created; no Half-up code (no MidpointRounding/AwayFromZero in server); valuation uses existing review writer scopes only (Owner/Operator/Accountant; Manager/Support 403); no schema change (CurrentSchemaVersion 16); no new dependency; unrelated .claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/dist/, graphify-out/ not staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Handoff handoffs/D01B.md with pre-edit verification, changed files, behavior, E2E table, real command output, gate evidence, migration/rollback and graphify result; implementation commit recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified and handoffs/D01B.md visible on origin/main; SHA record commit follows."
         }
-      }
+      },
+      "started": "2026-12-25",
+      "startingSha": "27d14393766bfc03d456ff66e0b47df61042b6d3",
+      "completed": "2026-12-25"
     },
     {
       "id": "D01C",

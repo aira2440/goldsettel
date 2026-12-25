@@ -3,12 +3,13 @@ using System.Globalization;
 enum TradeDirection { CompanySale = 1, CompanyPurchase = 2 }
 enum TradeKind { InsideGanjineh = 1, OutsideGanjineh = 2 }
 
-// D01A — trade registration and approval only. No obligation, Kimia call or financial effect.
+// D01A — trade registration and approval. D01B — moznea valuation only; no obligation, Kimia call or financial effect.
 sealed record Trade(Guid Id, string Customer, TradeDirection Direction, TradeKind Kind, long AmountIrr, string Unit,
     long? MozneaIrr, string? WeightGramsX100, string? WeightState, string? GanjinehTradeId, string Source, string Status,
-    long Version, long CreatedBy, long? ApprovedBy, DateTimeOffset CreatedAt, DateTimeOffset? ApprovedAt, string? RejectReason = null);
+    long Version, long CreatedBy, long? ApprovedBy, DateTimeOffset CreatedAt, DateTimeOffset? ApprovedAt, string? RejectReason = null,
+    string? FormulaVersion = null);
 
-// Append-only history: create, edit (draft only), submit, approve, reject. Before/after rows are never rewritten.
+// Append-only history: create, edit (draft only), submit, approve, reject, valuation. Before/after rows are never rewritten.
 sealed record TradeChange(Guid TradeId, string Action, DateTimeOffset At, long Actor, Trade? Before, Trade After, string? Reason = null);
 
 // Human review record when an announcement without a Ganjineh identifier is similar to an existing trade.
@@ -20,7 +21,38 @@ sealed record TradeDraft(string? Customer, string? Direction, string? Kind, stri
     string? Moznea = null, string? GanjinehTradeId = null, string? Source = null, long? ExpectedVersion = null);
 sealed record TradeAction(long ExpectedVersion);
 sealed record TradeRejection(long ExpectedVersion, string? Reason);
+sealed record TradeValuationInput(string? Moznea = null, string? Unit = null, long? ExpectedVersion = null);
 sealed class TradeConflict : Exception;
+
+// D01B — Q-21 Definition B (owner-approved 2026-12-24): customer-favorable gold-weight valuation.
+// weightGrams = (AmountIrr / MozneaIrr) × 4.331802 for 750 gold; full decimal precision with a single
+// final rounding step to 0.01 g: CompanySale (customer buys) rounds up (ceiling), CompanyPurchase
+// (customer sells) rounds down (floor); exact two-decimal values stay unchanged. Weight only — AmountIrr is exact.
+internal static class TradeValuation
+{
+    internal const string FormulaVersion = "moznea-v2";
+    internal const string WeightState = "محاسبه‌شده";
+    internal const decimal Coefficient = 4.331802m;
+
+    internal static decimal ExactWeightGrams(long amountIrr, long mozneaIrr)
+    {
+        if (amountIrr <= 0 || mozneaIrr <= 0) throw new PilotException("مبلغ و مظنهٔ معامله باید مثبت باشد.");
+        // Multiply in decimal first so the ratio is never rounded before the single final rounding step.
+        return (decimal)amountIrr * Coefficient / mozneaIrr;
+    }
+
+    internal static string WeightGramsX100(TradeDirection direction, long amountIrr, long mozneaIrr)
+    {
+        var scaled = ExactWeightGrams(amountIrr, mozneaIrr) * 100m;
+        var rounded = direction switch
+        {
+            TradeDirection.CompanySale => Math.Ceiling(scaled),
+            TradeDirection.CompanyPurchase => Math.Floor(scaled),
+            _ => throw new PilotException("جهت معامله را انتخاب کنید.")
+        };
+        return decimal.Truncate(rounded).ToString("0", CultureInfo.InvariantCulture);
+    }
+}
 
 sealed partial class Pilot
 {
@@ -86,7 +118,7 @@ sealed partial class Pilot
         amountIrr = trade.AmountIrr.ToString(CultureInfo.InvariantCulture),
         amountToman = (trade.AmountIrr / 10m).ToString(CultureInfo.InvariantCulture),
         trade.Unit, mozneaIrr = trade.MozneaIrr?.ToString(CultureInfo.InvariantCulture),
-        trade.WeightGramsX100, trade.WeightState, trade.GanjinehTradeId, trade.Source, trade.Status, trade.Version,
+        trade.WeightGramsX100, trade.WeightState, trade.FormulaVersion, trade.GanjinehTradeId, trade.Source, trade.Status, trade.Version,
         createdBy = trade.CreatedBy.ToString(CultureInfo.InvariantCulture),
         approvedBy = trade.ApprovedBy?.ToString(CultureInfo.InvariantCulture),
         trade.CreatedAt, trade.ApprovedAt, trade.RejectReason
@@ -205,6 +237,50 @@ sealed partial class Pilot
             SaveTradeChange(index, "submit", actor, current, updated, null);
             return TradeView(updated);
         }
+    }
+
+    // D01B — approved → valued only. Uses the recorded moznea or the explicitly supplied one (with explicit unit);
+    // missing/zero/unknown inputs are rejected and never guessed. An identical retry is idempotent.
+    internal object ValueTrade(StaffAccount actor, Guid id, TradeValuationInput input)
+    {
+        lock (gate)
+        {
+            TradeWriter(actor);
+            var index = state.Trades.FindIndex(x => x.Id == id);
+            if (index < 0) throw new ScopeDenied();
+            var current = state.Trades[index];
+            if (current.Status is not ("approved" or "valued")) throw new TradeConflict();
+            var moznea = TradeMoznea(current, input);
+            var weight = TradeValuation.WeightGramsX100(current.Direction, current.AmountIrr, moznea);
+            if (current.Status == "valued")
+            {
+                // Same valuation payload returns the stored record without a new change row; anything else conflicts.
+                if (current.MozneaIrr == moznea && current.WeightGramsX100 == weight &&
+                    current.WeightState == TradeValuation.WeightState && current.FormulaVersion == TradeValuation.FormulaVersion)
+                    return TradeView(current);
+                throw new TradeConflict();
+            }
+            if (input.ExpectedVersion != current.Version) throw new TradeConflict();
+            var updated = current with
+            {
+                Status = "valued", Version = checked(current.Version + 1), MozneaIrr = moznea,
+                WeightGramsX100 = weight, WeightState = TradeValuation.WeightState,
+                FormulaVersion = TradeValuation.FormulaVersion
+            };
+            SaveTradeChange(index, "valuation", actor, current, updated, null);
+            return TradeView(updated);
+        }
+    }
+
+    private static long TradeMoznea(Trade trade, TradeValuationInput input)
+    {
+        var unit = string.IsNullOrWhiteSpace(input.Unit) ? trade.Unit : input.Unit.Trim().ToLowerInvariant();
+        if (unit is not ("irr" or "toman")) throw new PilotException("واحد مظنه را انتخاب کنید.");
+        if (string.IsNullOrWhiteSpace(input.Moznea))
+            return trade.MozneaIrr ?? throw new PilotException("مظنهٔ معامله ثبت نشده است؛ مظنه را وارد کنید.");
+        var moznea = Irr(input.Moznea, unit);
+        if (trade.MozneaIrr is long recorded && recorded != moznea) throw new TradeConflict();
+        return moznea;
     }
 
     internal object ApproveTrade(StaffAccount actor, Guid id, TradeAction input)
