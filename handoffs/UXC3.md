@@ -112,6 +112,6 @@ Disposable PostgreSQL: Docker `gs-uxc3-pg` (`postgres:16-alpine`, loopback `127.
 
 ## Commit / push
 
-- Implementation commit: recorded in the follow-up SHA-record commit (tracker `commitSha` + this section updated there).
-- SHA record commit: the follow-up commit that records the implementation SHA in this handoff and in the tracker.
-- Push: `origin/main`; remote SHA verified; `handoffs/UXC3.md` visible on `origin/main` (verified after push).
+- Implementation commit: `62bada1dc79b810306e72dca615f4fdb36da6d52` — `UXC3: align customer, dossier, and history filter grids (G-07)`.
+- SHA record commit: the follow-up commit that records this SHA in this handoff and in the tracker.
+- Push: `origin/main`; remote SHA verified at `62bada1dc79b810306e72dca615f4fdb36da6d52` after the implementation push; `handoffs/UXC3.md` and `tests/e2e-real/32-customer-filters.cjs` visible on `origin/main`.
