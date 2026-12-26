@@ -4137,8 +4137,8 @@
       "id": "C11B",
       "title": "Staff directory + role/scope management + existing-format access-key issue/revoke backend (Owner panel management; existing 64-char static-key auth + Telegram-based independent approval)",
       "dependsOn": [],
-      "ownerGate": "ACTIVE — owner decision 2026-12-26 (revision 4.4, OWNER-DECISIONS.md §P): staff and user management MUST be implemented now, independently of the deferred authentication redesign. Split the staff-directory and role-management functionality from Username/Password, recovery and Passkey. Keep the existing 64-character access-key authentication and Telegram-based independent approval. Allow the Owner to create, deactivate, assign roles/scopes and securely issue/revoke existing-format access keys directly in the panel without editing configuration files or restarting the application. Persist only key hashes; revoked/deactivated accounts cannot authenticate through legacy configuration; preserve existing permission checks and audit history. Q-27 remains the governing recorded decision for Owner-only staff administration; Q-28/Q-34/Q-35 authentication redesign remain PENDING/DEFERRED (C11A/C11S/C11U1/C11U5). No dependency on deferred auth cards or on any deferred screen. G0 = this owner decision + owner approval of revision 4.4 (pending; plan approval is separate from visual approval). Status blocked-owner on revision 4.4 approval only — first active card once revision 4.4 is approved.",
-      "status": "blocked-owner",
+      "ownerGate": "ACTIVE — owner decision 2026-12-26 (revision 4.4, OWNER-DECISIONS.md §P): staff and user management MUST be implemented now, independently of the deferred authentication redesign. Split the staff-directory and role-management functionality from Username/Password, recovery and Passkey. Keep the existing 64-character access-key authentication and Telegram-based independent approval. Allow the Owner to create, deactivate, assign roles/scopes and securely issue/revoke existing-format access keys directly in the panel without editing configuration files or restarting the application. Persist only key hashes; revoked/deactivated accounts cannot authenticate through legacy configuration; preserve existing permission checks and audit history. Q-27 remains the governing recorded decision for Owner-only staff administration; Q-28/Q-34/Q-35 authentication redesign remain PENDING/DEFERRED (C11A/C11S/C11U1/C11U5). No dependency on deferred auth cards or on any deferred screen. G0 = this owner decision + owner approval of revision 4.4 — APPROVED 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q); plan approval is separate from visual approval and this backend card has no screen gate. Status ready — first eligible task in tracker order (revision 4.4 approved 2026-12-26; §Q).",
+      "status": "ready",
       "handoff": "handoffs/C11B.md",
       "commitSha": null,
       "gates": {
@@ -4409,7 +4409,7 @@
         "C11B",
         "E01"
       ],
-      "ownerGate": "ACTIVE requirement (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): S-16 is RE-SCOPED for the existing 64-character access-key authentication model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). G0 requires explicit OWNER VISUAL APPROVAL of the revised rev 4.4 S-16 design/prototype (presented in the design pack 2026-12-26) — the earlier 2026-12-26 visual approval covered the deferred rev 4.2 auth-mode design and does not cover this re-scoped screen — plus owner approval of revision 4.4. Dependency C11B (E01 done). No implementation until both gates are recorded; status blocked-owner pending the revised S-16 visual approval (and C11B).",
+      "ownerGate": "ACTIVE requirement (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): S-16 is RE-SCOPED for the existing 64-character access-key authentication model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). G0 requires explicit OWNER VISUAL APPROVAL of the revised rev 4.4 S-16 design/prototype (presented in the design pack 2026-12-26) — the earlier 2026-12-26 visual approval covered the deferred rev 4.2 auth-mode design and does not cover this re-scoped screen — plus owner approval of revision 4.4 — plan approval APPROVED 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q), which does not constitute visual approval of this screen. Dependency C11B (ready, E01 done). No implementation until the explicit owner visual approval of the revised rev 4.4 S-16 is recorded (flag STAFF-UI-APPROVAL) and C11B is done; status blocked-owner pending the revised S-16 visual approval only.",
       "status": "blocked-owner",
       "handoff": "handoffs/C11U2.md",
       "commitSha": null,
@@ -4491,8 +4491,8 @@
       "dependsOn": [
         "D05A1"
       ],
-      "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26 (§7.4): each customer may have only one active connected Telegram group; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution (archive snapshots, audit, independent approval); no silent delete/discard; C11M re-scoped to enforcement/conflict/archive; rev 4.1 multi-group index migration withdrawn/retired; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; dependency satisfied); revision 4.4 (2026-12-26): resolution uses the existing Telegram-based independent approval channel (WebAuthn/Passkey deferred with the authentication workstream); blocked only on OWNER APPROVAL of revision 4.4 (no screen gate for this backend card).",
-      "status": "blocked-owner",
+      "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26 (§7.4): each customer may have only one active connected Telegram group; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution (archive snapshots, audit, independent approval); no silent delete/discard; C11M re-scoped to enforcement/conflict/archive; rev 4.1 multi-group index migration withdrawn/retired; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; dependency satisfied); revision 4.4 (2026-12-26): resolution uses the existing Telegram-based independent approval channel (WebAuthn/Passkey deferred with the authentication workstream); blocked only on OWNER APPROVAL of revision 4.4 (no screen gate for this backend card) — revision 4.4 APPROVED by owner 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q); G0 satisfied; status ready.",
+      "status": "ready",
       "handoff": "handoffs/C11M.md",
       "commitSha": null,
       "gates": {
@@ -4744,7 +4744,7 @@
       "dependsOn": [
         "C11B"
       ],
-      "ownerGate": "Q-31 APPROVED, Q-32 APPROVED, Q-33 APPROVED (all decided 2026-12-26); revision 4.4 (2026-12-26): re-scoped to classify staff from EFFECTIVE STAFF = legacy config staff (settings.Staff) ∪ active persisted staff directory entries created by C11B — the staff directory/access-key model is active; only the authentication redesign (username/password/recovery/passkey) remains deferred. Read-only, no access granted; blocked-prereq on C11B; owner approval of revision 4.4 pending.",
+      "ownerGate": "Q-31 APPROVED, Q-32 APPROVED, Q-33 APPROVED (all decided 2026-12-26); revision 4.4 (2026-12-26): re-scoped to classify staff from EFFECTIVE STAFF = legacy config staff (settings.Staff) ∪ active persisted staff directory entries created by C11B — the staff directory/access-key model is active; only the authentication redesign (username/password/recovery/passkey) remains deferred. Read-only, no access granted; blocked-prereq on C11B; revision 4.4 approved 2026-12-26 (§Q).",
       "status": "blocked-prereq",
       "handoff": "handoffs/C11D.md",
       "commitSha": null,
@@ -4824,7 +4824,7 @@
         "C11D",
         "C11B"
       ],
-      "ownerGate": "Q-31 APPROVED; revision 4.4 (2026-12-26): representative actions use the existing Telegram-based independent approval channel (WithCustomerApproval / Telegram /approve) — WebAuthn/Passkey deferred; panel-account creation/attachment from a member is ACTIVE again and reuses the C11B staff API under the existing 64-char access-key model (telegramUserId = member.UserId; key issued from S-16/C11B; no username/password/recovery/passkey); status blocked-prereq on C11D and C11B; owner approval of revision 4.4 pending.",
+      "ownerGate": "Q-31 APPROVED; revision 4.4 (2026-12-26): representative actions use the existing Telegram-based independent approval channel (WithCustomerApproval / Telegram /approve) — WebAuthn/Passkey deferred; panel-account creation/attachment from a member is ACTIVE again and reuses the C11B staff API under the existing 64-char access-key model (telegramUserId = member.UserId; key issued from S-16/C11B; no username/password/recovery/passkey); status blocked-prereq on C11D and C11B; revision 4.4 approved 2026-12-26 (§Q).",
       "status": "blocked-prereq",
       "handoff": "handoffs/C11E.md",
       "commitSha": null,
@@ -4983,7 +4983,7 @@
         "C11U4",
         "E01"
       ],
-      "ownerGate": "Dependencies must be done (C11U3, C11U4, E01); D05A1/D05A2 done; revision 4.4 approval (2026-12-26): existing login (64-char static access key), existing authorization and existing Telegram-based independent approval — username/password, Owner recovery and WebAuthn/Passkey remain deferred (C11A/C11S/C11U1/C11U5) and are NOT in this card; staff directory/access-key management (C11B/C11U2/E08) is active and may be used to create/attach a panel account from a member via S-15; Q-36 revised enforced; no new policy; real browser->API->PostgreSQL E2E; status blocked-prereq.",
+      "ownerGate": "Dependencies must be done (C11U3, C11U4, E01); D05A1/D05A2 done; revision 4.4 approved 2026-12-26 (§Q): existing login (64-char static access key), existing authorization and existing Telegram-based independent approval — username/password, Owner recovery and WebAuthn/Passkey remain deferred (C11A/C11S/C11U1/C11U5) and are NOT in this card; staff directory/access-key management (C11B/C11U2/E08) is active and may be used to create/attach a panel account from a member via S-15; Q-36 revised enforced; no new policy; real browser->API->PostgreSQL E2E; status blocked-prereq.",
       "status": "blocked-prereq",
       "handoff": "handoffs/E07.md",
       "commitSha": null,
@@ -5263,7 +5263,7 @@
         "C11U2",
         "E01"
       ],
-      "ownerGate": "ACTIVE (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): dependencies must be done (C11U2, E01); owner approval of revision 4.4 required. Real browser→API→PostgreSQL journey for staff management under the existing access-key model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). Status blocked-prereq.",
+      "ownerGate": "ACTIVE (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): dependencies must be done (C11U2, E01); revision 4.4 approved 2026-12-26 (§Q). Real browser→API→PostgreSQL journey for staff management under the existing access-key model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). Status blocked-prereq.",
       "status": "blocked-prereq",
       "handoff": "handoffs/E08.md",
       "commitSha": null,
@@ -5440,6 +5440,12 @@
       "ref": "Owner decision 2026-12-26 — staff management active now under existing access-key model; auth redesign + Product Analytics remain deferred (revision 4.4)",
       "summary": "Split staff-directory/role/access-key management from Username/Password/recovery/Passkey; keep existing 64-char access-key auth + Telegram independent approval; Owner can create/deactivate staff, assign roles/scopes, issue/revoke existing-format keys in panel without config edit/restart; persist only key hashes; revoked/deactivated accounts cannot authenticate via legacy config; preserve permissions/audit. C11A re-scoped to deferred auth redesign only; C11B rewritten active backend (dependsOn []); C11U2 rewritten active UI S-16 rev 4.4 (dependsOn C11B,E01; revised visual approval pending); new E08 real E2E journey (dependsOn C11U2,E01); C11D dependsOn C11B and classifies effective staff (directory+config); C11E dependsOn C11D,C11B restores panel-account creation from member; C11U4 restores create-account action; E07 aligned; AUTH-DEP-1 closed; AUTH-DEP-2 and new STAFF-UI-APPROVAL flag; tracker rev 4.4: 85 tasks; next eligible D05U; plan approval pending. AGENTS.md stale selector/instructions updated; scripts/next-review.mjs added.",
       "scope": "planning-docs-only; no implementation; D05A2 work preserved"
+    },
+    {
+      "date": "2026-12-26",
+      "ref": "Owner approval 2026-12-26 — revision 4.4 plan approved («the plan is approved»; OWNER-DECISIONS.md §Q)",
+      "summary": "revisionApproval approved=true; C11B and C11M G0 satisfied → ready; counts: done 27, ready 8 (C11B, C11M, D05U, D08A1, D02A, D03A1, D07A, D09B), blocked-owner 1 (C11U2 — revised S-16 visual approval pending), blocked-prereq 27, blocked-external 1 (D10), deferred 21; next eligible C11B. Plan approval does not constitute visual approval of the re-scoped S-16; STAFF-UI-APPROVAL remains.",
+      "scope": "planning-docs-only; no implementation; D05A2 work preserved"
     }
   ],
   "uiDesignPack": {
@@ -5518,12 +5524,24 @@
         "S-17": "PENDING/DEFERRED — authentication workstream (C11U1)",
         "S-18": "PENDING/DEFERRED — authentication workstream (C11U5)"
       },
-      "visualBoundary": "Plan approval of revision 4.4 is separate from visual approval; the revised rev 4.4 S-16 prototype is presented for explicit owner visual approval."
+      "visualBoundary": "Plan approval of revision 4.4 is separate from visual approval; the revised rev 4.4 S-16 prototype is presented for explicit owner visual approval.",
+      "planApproval": {
+        "revision": "4.4",
+        "approved": true,
+        "date": "2026-12-26",
+        "quote": "the plan is approved",
+        "recordedIn": "OWNER-DECISIONS.md §Q"
+      },
+      "visualApproval": {
+        "S-14": "approved 2026-12-26",
+        "S-15": "approved 2026-12-26",
+        "S-16": "PENDING — explicit owner visual approval of the re-scoped rev 4.4 S-16 requested (STAFF-UI-APPROVAL)"
+      }
     }
   },
   "revisionApproval": {
     "revision": "4.4",
-    "approved": false,
+    "approved": true,
     "requiredFor": [
       "C11B",
       "C11U2",
@@ -5537,7 +5555,10 @@
       "E07"
     ],
     "designDoc": "docs/review/2026-12-26-group-staff-access-replan.md",
-    "note": "Owner approval of revision 4.4 is pending (plan approval is separate from visual approval of the revised S-16). Owner decision 2026-12-26 (OWNER-DECISIONS.md §P): staff and user management is implemented NOW, independently of the deferred authentication redesign. Staff-directory, role/scope management and existing-format 64-char access-key issue/revoke are SPLIT into active cards C11B (backend), C11U2 (S-16 re-scoped for the existing access-key model) and E08 (real E2E journey); C11A is re-scoped to the deferred authentication redesign only. Existing 64-character access-key authentication and Telegram-based independent approval are preserved; only key hashes are persisted; revoked/deactivated accounts cannot authenticate via legacy config. Future authentication redesign (C11A/C11S/C11U1/C11U5; S-17/S-18) and Product Analytics (PA1–PA3) remain PENDING/DEFERRED. AUTH-DEP-1 is closed by this decision (staff management now active); AUTH-DEP-2 remains (existing Telegram approval channel). Tracker rev 4.4: 85 tasks — done 27 (incl. D05A2), ready 6 (D05U, D08A1, D02A, D03A1, D07A, D09B), blocked-owner 3 (C11B, C11M — revision 4.4 approval; C11U2 — revised S-16 visual approval), blocked-prereq 27, blocked-external 1, deferred 21; next eligible D05U; first active Phase 1B card once revision 4.4 is approved: C11B; revised S-16 requires explicit owner visual approval separately."
+    "note": "Owner approved revision 4.4 on 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q; decision-list rev 4.4 §2). Plan approval is separate from visual approval of the re-scoped S-16: the explicit owner visual approval of the revised rev 4.4 S-16 is still pending (flag STAFF-UI-APPROVAL), so C11U2 remains blocked-owner. Owner decision 2026-12-26 (OWNER-DECISIONS.md §P): staff and user management is implemented NOW, independently of the deferred authentication redesign; staff-directory, role/scope management and existing-format 64-char access-key issue/revoke are split into active cards C11B (backend, ready), C11U2 (S-16 re-scoped) and E08 (real E2E journey); C11A is re-scoped to the deferred authentication redesign only. Existing 64-character access-key authentication and Telegram-based independent approval are preserved; only key hashes are persisted; revoked/deactivated accounts cannot authenticate via legacy config. Future authentication redesign (C11A/C11S/C11U1/C11U5; S-17/S-18) and Product Analytics (PA1–PA3) remain PENDING/DEFERRED. AUTH-DEP-1 closed; AUTH-DEP-2 remains; STAFF-UI-APPROVAL pending (revised S-16 visual approval). Tracker rev 4.4 (approved 2026-12-26): 85 tasks — done 27 (incl. D05A2), ready 8 (C11B, C11M, D05U, D08A1, D02A, D03A1, D07A, D09B), blocked-owner 1 (C11U2 — revised S-16 visual approval), blocked-prereq 27, blocked-external 1 (D10), deferred 21; next eligible C11B (first in order); C11M follows its position in order.",
+    "date": "2026-12-26",
+    "quote": "the plan is approved",
+    "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#Q"
   },
   "openOwnerGates": [
     "Q-15",
@@ -5556,7 +5577,7 @@
         "C11E",
         "C11U4"
       ],
-      "summary": "Group binding/disconnect/conflict resolution and member representative actions keep using the existing Telegram-based independent approval challenge (WithPanelApproval / WithCustomerApproval; Telegram /approve); the deferred in-panel approval channel (C11S/C11U5) is not implemented. The panel-only-without-Telegram goal is deferred with the authentication workstream."
+      "summary": "Group binding/disconnect/conflict resolution and member representative actions keep using the existing Telegram-based independent approval challenge (WithPanelApproval / WithCustomerApproval; Telegram /approve); the deferred in-panel approval channel (C11S/C11U5) is not implemented. The panel-only-without-Telegram goal is deferred with the authentication workstream. Plan approval of revision 4.4 recorded 2026-12-26 (§Q)."
     },
     {
       "id": "STAFF-UI-APPROVAL",
@@ -5566,7 +5587,7 @@
       "tasks": [
         "C11U2"
       ],
-      "summary": "S-16 is re-scoped from the deferred username/password/recovery/passkey design to the existing 64-character access-key model (staff list, create/edit/deactivate, roles/Manager scope, one-time key issue/rotate/revoke). The earlier 2026-12-26 visual approval covered the deferred design; explicit owner visual approval of the revised rev 4.4 S-16 prototype is requested (plan approval is separate from visual approval)."
+      "summary": "S-16 is re-scoped from the deferred username/password/recovery/passkey design to the existing 64-character access-key model (staff list, create/edit/deactivate, roles/Manager scope, one-time key issue/rotate/revoke). Revision 4.4 plan was approved by the owner 2026-12-26 («the plan is approved»; §Q), which is separate from visual approval. The earlier 2026-12-26 visual approval covered the deferred rev 4.2 design and does not cover the re-scoped screen; explicit owner visual approval of the rev 4.4 S-16 prototype (docs/review/ui-design-2026-12-24/prototype.html?screen=staff) is still pending (C11U2 blocked-owner)."
     }
   ],
   "deferredWorkstreams": [
