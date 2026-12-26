@@ -21,7 +21,7 @@ sealed record TradeReview(Guid Id, string Customer, TradeDirection Direction, Tr
 // TehranClock.Day(Trade.ApprovedAt); the due instant is TehranClock.At(Due, TehranClock.Cutoff) = 18:00 Asia/Tehran.
 // Side: CompanySale (customer buys, debtor) -> receivable; CompanyPurchase (customer sells, creditor) -> payable.
 sealed record Obligation(Guid Id, Guid SourceTradeId, string Customer, string Side, long OriginalIrr, long OpenIrr,
-    DateOnly Due, string Status, long Version);
+    DateOnly Due, string Status, long Version, DateTimeOffset? CreatedAt = null);
 
 // D01C — mock-Kimia posting record for one trade obligation. OperationKey is fixed at first post
 // initiation and reused for every lookup/retry/restart; refs are opaque mock references only.
@@ -470,7 +470,7 @@ sealed partial class Pilot
             var due = TehranClock.Day(approvedAt);
             var side = current.Direction == TradeDirection.CompanySale ? "receivable" : "payable";
             var obligation = new Obligation(Guid.NewGuid(), current.Id, current.Customer, side,
-                current.AmountIrr, current.AmountIrr, due, "open", 1);
+                current.AmountIrr, current.AmountIrr, due, "open", 1, clock.GetUtcNow());
             var updated = current with { Status = "obligation_created", Version = checked(current.Version + 1) };
             SaveSecurity(() =>
             {

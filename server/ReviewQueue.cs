@@ -20,7 +20,8 @@ sealed record ReviewItem(int MessageId, string Group, string Customer, string Sl
     string? Bank, string? AmountIrr, DateOnly? Day, string? OriginalDepositor, string? Depositor, string? Tracking,
     bool CanSubmit, IReadOnlyDictionary<string, ReviewField> Fields, ReviewApproval? DepositorApproval,
     SubstituteApproval? Substitute, ReviewAudit[] History, string[] TransferTargets, int? OrderId, DateTimeOffset? FollowUpAt,
-    TimingAssessment? TimingEvidence = null, MatchResult? Match = null, int[]? MatchInstructions = null, SplitView[]? Splits = null, string? SplitRemainingIrr = null, PostingView[]? Postings = null);
+    TimingAssessment? TimingEvidence = null, MatchResult? Match = null, int[]? MatchInstructions = null, SplitView[]? Splits = null, string? SplitRemainingIrr = null, PostingView[]? Postings = null,
+    ObligationShareView[]? Shares = null, string? SharesTotalIrr = null, bool? SharesSumMatchesGross = null);
 sealed class ReviewConflict : Exception;
 
 sealed partial class Pilot
@@ -163,6 +164,12 @@ sealed partial class Pilot
         var postings = ReviewPostings(actor, row, item);
         var splitRemaining = canEdit ? SplitSource(row, item, slip).Check?.Result.RemainingIrr : null;
         var tracking = matching.Enabled ? check?.Identifier : Tracking(item, slip);
+        // D05A1 — additive read-only view of the persisted obligation shares for this slip's claim.
+        var shareClaim = state.PaymentClaims.LastOrDefault(claim => claim.Evidence.MessageId == row.Id &&
+            claim.Evidence.SlipId == item.SlipId && claim.ObligationCustomer is not null && claim.Invalidation is null);
+        var shareRecords = shareClaim is null ? [] : state.PaymentShares.Where(share => share.PaymentClaimId == shareClaim.Id).ToArray();
+        var shares = shareClaim is null ? null : ShareViews(shareRecords, shareClaim);
+        var sharesTotal = shareRecords.Sum(share => share.AmountIrr);
         var targets = canEdit ? reviewStaff.Where(target => target.TelegramId != actor.TelegramId &&
             ReviewScope(target, row) && HasReviewCapacity(target, now)).Select(target => StoreUnits.Id(target.TelegramId)).ToArray() : [];
         return new(row.Id, StoreUnits.Id(row.ChatId), row.Customer, item.SlipId, item.SourceRevision, item.ReadingVersion,
@@ -180,7 +187,9 @@ sealed partial class Pilot
             item.Substitute, item.History, targets, item.OrderId ?? row.OrderId, item.FollowUpAt, timing, check,
             matching.Enabled && slip is not null && InstructionReplies(row).Length == 0 && Field(item, slip, "instruction") is null ?
                 state.Orders.Where(order => CanRead(actor, order) && EligibleAllocation(row, item, slip, order) is not null)
-                    .Select(order => order.Id).ToArray() : null, splits, splitRemaining, postings);
+                    .Select(order => order.Id).ToArray() : null, splits, splitRemaining, postings,
+            shares, shareClaim is null ? null : IrrText(sharesTotal),
+            shareClaim is null ? null : sharesTotal == shareClaim.Identity.AmountIrr);
     }
 
     private static string Required(string? text, string label, int limit = 500) =>

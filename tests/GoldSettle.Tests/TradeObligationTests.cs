@@ -144,7 +144,7 @@ public sealed partial class BaselineTests
     {
         var names = JsonDocument.Parse(projection).RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.Equal(ProjectionBeforeD01C, names.Take(ProjectionBeforeD01C.Length).ToArray());
-        Assert.Equal(new[] { "obligations", "tradePostings" }, names[^2..]);
+        Assert.Equal(new[] { "obligations", "tradePostings", "paymentShares" }, names[^3..]);
     }
 
     // E2E-D01C-1 (with E2E-D01C-4/5 reads and E2E-D01C-7 safety): register -> submit ->
@@ -326,8 +326,8 @@ public sealed partial class BaselineTests
         // 9. PostgreSQL schema 17 with trailing append-only projection lists.
         using (var db = new StoreDb(database.Connection))
         {
-            Assert.Equal(17, RuntimeStore.CurrentSchemaVersion);
-            Assert.Equal(17, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(18,RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(18,db.Checkpoints.Single().SchemaVersion);
             AssertProjectionAppendOnly(db.Checkpoints.Single().SecurityProjection!);
             Assert.Empty(db.Orders);
             Assert.Empty(db.Entries);
@@ -558,7 +558,7 @@ public sealed partial class BaselineTests
                 refB = posting.GetProperty("refB").GetString()!;
                 Assert.Equal($"trade:{tradeId:N}:post:5", key);
                 using var db = new StoreDb(database.Connection);
-                Assert.Equal(17, db.Checkpoints.Single().SchemaVersion);
+                Assert.Equal(18,db.Checkpoints.Single().SchemaVersion);
                 AssertProjectionAppendOnly(db.Checkpoints.Single().SecurityProjection!);
                 Assert.Empty(db.Orders);
                 Assert.Empty(db.Entries);
@@ -642,7 +642,7 @@ public sealed partial class BaselineTests
             tradeId = valued.GetProperty("id").GetGuid();
             Assert.Equal("valued", valued.GetProperty("status").GetString());
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(17, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(18,db.Checkpoints.Single().SchemaVersion);
             db.Database.ExecuteSqlRaw("""
                 UPDATE goldsettle."Checkpoints"
                 SET "SchemaVersion" = 16,
@@ -663,7 +663,7 @@ public sealed partial class BaselineTests
             Assert.Empty(state.TradePostings);
             using (var db = new StoreDb(database.Connection))
             {
-                Assert.Equal(17, db.Checkpoints.Single().SchemaVersion);
+                Assert.Equal(18,db.Checkpoints.Single().SchemaVersion);
                 AssertProjectionAppendOnly(db.Checkpoints.Single().SecurityProjection!);
             }
             // The upgraded state creates obligation + mock posting normally.
@@ -987,7 +987,7 @@ public sealed partial class BaselineTests
         Assert.All(state.TradePostings, p => Assert.Equal("posted", p.Status));
         using (var db = new StoreDb(database.Connection))
         {
-            Assert.Equal(17, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(18,db.Checkpoints.Single().SchemaVersion);
             AssertProjectionAppendOnly(db.Checkpoints.Single().SecurityProjection!);
         }
         // Obligation exposes only the approved D01C fields (no Q-25 carry-over/effective due/overdue).

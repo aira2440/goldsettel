@@ -80,6 +80,7 @@ sealed record PilotState
     public List<TradeReview> TradeReviews { get; init; } = [];
     public List<Obligation> Obligations { get; init; } = [];
     public List<TradePosting> TradePostings { get; init; } = [];
+    public List<ObligationShare> PaymentShares { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
@@ -448,6 +449,7 @@ sealed partial class Pilot : IDisposable
         {
             var copy = Clone(state);
             copy.PaymentClaims.Clear();
+            copy.PaymentShares.Clear();
             copy.Postings.Clear();
             copy.NonPaymentReports.Clear();
             for (var index = 0; index < copy.Orders.Count; index++)

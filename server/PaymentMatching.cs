@@ -14,18 +14,33 @@ sealed record PaymentClaimInvalidation(string Reason, string Actor, DateTimeOffs
 sealed record PaymentClaim(Guid Id, int OrderId, Guid PlanId, long ReviewVersion, long PolicyVersion,
     string RuleVersion, string BankStatus, string IdentifierLabel, PaymentEvidence Evidence, PaymentIdentity Identity,
     DateTimeOffset At, string? TimingCaseId = null, string FinancialState = "unknown",
-    PaymentClaimInvalidation? Invalidation = null, PaymentSplit? Split = null, bool LaterSuccess = false)
+    PaymentClaimInvalidation? Invalidation = null, PaymentSplit? Split = null, bool LaterSuccess = false,
+    string? ObligationCustomer = null)
 {
     internal bool BankConflict => LaterSuccess || BankStatus == "successful";
     internal bool Reportable => (BankStatus is "pending_credited" or "successful") &&
         Identity.Method is "PAYA" or "SATNA" or "پایا" or "ساتنا";
     internal string OperationKey => Id.ToString("N");
 }
+// D05A1 — Q-22 (owner-approved 2026-12-25): one receipt belongs to one direct customer and may settle
+// multiple outstanding obligations of that customer through deterministic closest-amount shares.
+// Shares stay "pending" here; obligation OpenIrr changes only on posting (D05A2).
+// Sequence / RemainingReceiptIrr / OpenBeforeIrr are trailing additive snapshots of the deterministic
+// allocation step; the leading (Id, PaymentClaimId, ObligationId, AmountIrr, Status) contract is unchanged.
+sealed record ObligationShare(Guid Id, Guid PaymentClaimId, Guid ObligationId, long AmountIrr, string Status,
+    int Sequence = 0, long RemainingReceiptIrr = 0, long OpenBeforeIrr = 0);
+sealed record ObligationSharePlan(Guid ObligationId, string Customer, string Side, DateOnly Due, long OriginalIrr,
+    long OpenIrr, long ShareIrr, long RemainingAfterIrr, int Sequence, string Status = "pending");
+// Additive read view of persisted shares (review item / payment-shares route); field names follow S-05.
+sealed record ObligationShareView(Guid ObligationId, string? Side, DateOnly? Due, string OriginalIrr, string OpenIrr,
+    string ShareIrr, string RemainingAfterIrr, int Order, string Status, string Customer, Guid Id, Guid PaymentClaimId);
+sealed class ObligationShareConflict : Exception;
 sealed record MatchComparison(int MessageId, string SlipId, long Version, string Reason,
     string? Bank, string? AmountIrr, DateOnly? Day, string? Tracking, bool CropAvailable);
 sealed record MatchResult(int? AllocationId, string[] Reasons, string BankStatus, string CollectionStatus,
     string[] Missing, long PolicyVersion, string? RuleVersion, Guid? PaymentId, string? Identifier, string? IdentifierLabel,
-    int[] Candidates, MatchComparison? Comparison = null, string? GrossIrr = null, string? RemainingIrr = null);
+    int[] Candidates, MatchComparison? Comparison = null, string? GrossIrr = null, string? RemainingIrr = null,
+    ObligationSharePlan[]? ObligationShares = null);
 sealed record PaymentMatchCheck(MatchResult Result, PaymentEvidence? Evidence = null, PaymentIdentity? Identity = null, Guid? PlanId = null, SplitBasis? Basis = null);
 
 sealed partial class Pilot
@@ -241,7 +256,17 @@ sealed partial class Pilot
         var orders = MatchingOrderReferences(row, item, slip, pixels).Select(order => (Order: order, Match: EligibleAllocation(row, item, slip, order)))
             .Where(pair => pair.Match is not null).ToArray();
         candidates = orders.Where(pair => CanRead(actor, pair.Order)).Select(pair => pair.Order.Id).ToArray();
-        if (orders.Length != 1) return Stop(orders.Length == 0 ? "allocation_required" : "ambiguous_allocation");
+        if (orders.Length != 1)
+        {
+            // D05A1 — receipts with no instruction/order reference at all may settle the direct
+            // customer's open obligations (Q-22); a referenced but ineligible order stays on the
+            // existing order path. Returns null when the customer has no open obligation.
+            if (orders.Length == 0 && timingCredit is null && !HasOrderReference(row, item, slip, pixels) &&
+                ObligationPaymentMatch(actor, row, item, slip, pixels, bankStatus.Item1, effective.Value, day, time, amount,
+                    candidates, revalidating, recheckPolicy) is { } obligationMatch)
+                return obligationMatch;
+            return Stop(orders.Length == 0 ? "allocation_required" : "ambiguous_allocation");
+        }
         if (candidates.Length != 1) return Stop("allocation_required");
         var (order, match) = orders[0];
         var (reservation, share, account) = match!.Value;
@@ -325,6 +350,196 @@ sealed partial class Pilot
             identifier.Value, identifier.Label, candidates), pixels, identity, reservation.PlanId);
     }
 
+    // D05A1 — a receipt enters the obligation-share path only when it carries no instruction/order
+    // reference at all. An explicit or inferred reference that is ineligible stays on the order path.
+    private bool HasOrderReference(Incoming row, ReviewCase item, Slip slip, PaymentEvidence pixels)
+    {
+        if (Field(item, slip, "instruction") is not null || slip.Uncertain.Contains("instruction")) return true;
+        if (InstructionReplies(row).Length > 0) return true;
+        if (row.Mode == "app") return true;
+        if (row.OrderId is not null || item.OrderId is not null) return true;
+        // Only a prior order-based claim can let an exact copy inherit an instruction reference;
+        // an obligation-share claim has no order to inherit.
+        return state.PaymentClaims.Any(claim => claim.OrderId > 0 && ExactEvidence(claim.Evidence, pixels));
+    }
+
+    // D05A1 — Q-22 closest-amount allocation (owner-approved 2026-12-25), pure and deterministic:
+    // at each step allocate to the open obligation minimizing |open - remaining receipt|; equal
+    // distance prefers the older obligation (earlier CreatedAt, then ObligationId ascending); never
+    // more than the outstanding balance. Stops at zero receipt; any remainder is over-total (never
+    // over-applied). No other order and no creditworthiness score.
+    internal static (ObligationSharePlan[] Shares, long Remainder, long TotalOpen) PlanObligationShares(
+        IEnumerable<Obligation> obligations, long receiptAmount)
+    {
+        var open = obligations.Where(o => o.OpenIrr > 0).Select(o => (Obligation: o, Remaining: o.OpenIrr)).ToList();
+        var totalOpen = open.Aggregate(0L, (sum, item) => checked(sum + item.Remaining));
+        var shares = new List<ObligationSharePlan>();
+        var remaining = receiptAmount;
+        while (remaining > 0 && open.Count > 0)
+        {
+            var best = 0;
+            for (var index = 1; index < open.Count; index++)
+                if (CloserObligation(open[index], remaining, open[best])) best = index;
+            var chosen = open[best];
+            var amount = Math.Min(remaining, chosen.Remaining);
+            remaining -= amount;
+            shares.Add(new ObligationSharePlan(chosen.Obligation.Id, chosen.Obligation.Customer, chosen.Obligation.Side,
+                chosen.Obligation.Due, chosen.Obligation.OriginalIrr, chosen.Remaining, amount, remaining, shares.Count + 1));
+            if (amount == chosen.Remaining) open.RemoveAt(best);
+            else open[best] = (chosen.Obligation, chosen.Remaining - amount);
+        }
+        return ([.. shares], remaining, totalOpen);
+    }
+
+    private static bool CloserObligation((Obligation Obligation, long Remaining) candidate, long receipt,
+        (Obligation Obligation, long Remaining) current)
+    {
+        var candidateDistance = Math.Abs(candidate.Remaining - receipt);
+        var currentDistance = Math.Abs(current.Remaining - receipt);
+        if (candidateDistance != currentDistance) return candidateDistance < currentDistance;
+        var candidateCreated = candidate.Obligation.CreatedAt ?? DateTimeOffset.MinValue;
+        var currentCreated = current.Obligation.CreatedAt ?? DateTimeOffset.MinValue;
+        if (candidateCreated != currentCreated) return candidateCreated < currentCreated;
+        return candidate.Obligation.Id.CompareTo(current.Obligation.Id) < 0;
+    }
+
+    private ObligationSharePlan[]? StoredObligationPlans(Guid claimId, string customer)
+    {
+        var records = state.PaymentShares.Where(share => share.PaymentClaimId == claimId)
+            .OrderBy(share => share.Sequence).ThenBy(share => share.Id).ToArray();
+        if (records.Length == 0) return null;
+        var plans = new List<ObligationSharePlan>();
+        foreach (var record in records)
+        {
+            if (record.Status != "pending" || record.AmountIrr <= 0 || record.Sequence != plans.Count + 1) return null;
+            var obligation = state.Obligations.FirstOrDefault(o => o.Id == record.ObligationId && o.Customer == customer);
+            if (obligation is null) return null;
+            plans.Add(new ObligationSharePlan(obligation.Id, obligation.Customer, obligation.Side, obligation.Due,
+                obligation.OriginalIrr, record.OpenBeforeIrr, record.AmountIrr, record.RemainingReceiptIrr, record.Sequence,
+                record.Status));
+        }
+        return [.. plans];
+    }
+
+    internal ObligationShareView[] ShareViews(IEnumerable<ObligationShare> records, PaymentClaim claim) =>
+        records.OrderBy(share => share.Sequence).ThenBy(share => share.Id).Select(share =>
+        {
+            var obligation = state.Obligations.FirstOrDefault(o => o.Id == share.ObligationId);
+            return new ObligationShareView(share.ObligationId, obligation?.Side, obligation?.Due,
+                IrrText(obligation?.OriginalIrr ?? 0), IrrText(share.OpenBeforeIrr), IrrText(share.AmountIrr),
+                IrrText(share.RemainingReceiptIrr), share.Sequence, share.Status,
+                obligation?.Customer ?? claim.ObligationCustomer ?? "", share.Id, share.PaymentClaimId);
+        }).ToArray();
+
+    // D05A1 — Q-22 obligation-share matching for receipts with no order reference. Preserves every
+    // existing guard (identifier/depositor completeness, bank status, timing, duplicate, previous
+    // readings, legacy entries). Obligation balances are never changed here; shares stay pending
+    // until the D05A2 posting recheck. Over-total receipts are held (never auto-netted) with the
+    // deterministic plan. Returns null when the direct customer has no open obligation (the caller
+    // keeps the existing allocation_required hold).
+    private PaymentMatchCheck? ObligationPaymentMatch(StaffAccount actor, Incoming row, ReviewCase item, Slip slip,
+        PaymentEvidence pixels, string bankStatus, (string Value, string Label, string Field) identifier, DateOnly day,
+        TimeOnly time, long amount, int[] candidates, bool revalidating, bool recheckPolicy)
+    {
+        var customer = row.Customer;
+        var obligations = state.Obligations.Where(o => o.Customer == customer && o.OpenIrr > 0).ToArray();
+        if (obligations.Length == 0) return null;
+        PaymentMatchCheck Stop(string reason, Guid? payment = null, MatchComparison? comparison = null,
+            ObligationSharePlan[]? shares = null, string? gross = null, string? remaining = null) =>
+            new(new(null, [reason], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version, payment,
+                identifier.Value, identifier.Label, candidates, comparison, gross, remaining, shares));
+        var identity = new PaymentIdentity(RuleKey(Field(item, slip, "bank")), RuleKey(Field(item, slip, "method")),
+            identifier.Label, identifier.Value, day, time, amount, 0, 0);
+        var timing = ReviewTiming(row, item, slip);
+        var timeAuthorizes = timing.Reason is "OrdinaryEligible" or "OverShare";
+        var priorOrigin = state.PaymentClaims.LastOrDefault(c => c.Invalidation is null && c.Evidence.MessageId == row.Id &&
+            c.Evidence.SlipId == item.SlipId && c.Evidence.Revision == row.Revision && c.Evidence.Reading == item.ReadingVersion);
+        if (priorOrigin is not null && (priorOrigin.Identity != identity || priorOrigin.ObligationCustomer != customer ||
+            priorOrigin.RuleVersion != matching.Version || !recheckPolicy && priorOrigin.PolicyVersion != PolicyVersion ||
+            item.History.Any(h => h.Version > priorOrigin.ReviewVersion && h.Action is "save_field" or "confirm_depositor" or "approve_substitute" or "reject")))
+            return Stop("claim_evidence_changed", payment: priorOrigin.Id);
+        var stored = priorOrigin is null ? null : StoredObligationPlans(priorOrigin.Id, customer);
+        if (priorOrigin is not null && (stored is null || stored.Sum(share => share.ShareIrr) != amount))
+            return Stop("claim_evidence_changed", payment: priorOrigin.Id);
+
+        foreach (var claim in state.PaymentClaims)
+        {
+            if (claim == priorOrigin) continue;
+            if (claim.Evidence.MessageId == row.Id && claim.Evidence.SlipId == item.SlipId && claim.Invalidation is { } invalidation)
+            {
+                if (invalidation.CapacityReleased && (revalidating || priorOrigin is not null)) continue;
+                return Stop("claim_evidence_changed", payment: claim.Id);
+            }
+            var exact = ExactEvidence(claim.Evidence, pixels);
+            var composite = claim.Identity == identity;
+            var sameBankTransaction = claim.Identity with { RequestId = identity.RequestId, AccountVersion = identity.AccountVersion,
+                Label = identity.Label } == identity;
+            if (composite && claim.ObligationCustomer == customer)
+                return Stop("duplicate_payment", payment: claim.Id,
+                    comparison: Comparison(actor, claim.Evidence.MessageId, claim.Evidence.SlipId, "duplicate_payment"));
+            if (exact || sameBankTransaction || VisuallySimilar(claim.Evidence, pixels))
+                return Stop(timeAuthorizes ? "possible_duplicate" : timing.Reason, payment: claim.Id,
+                    comparison: Comparison(actor, claim.Evidence.MessageId, claim.Evidence.SlipId, "possible_duplicate"));
+        }
+
+        if (!timeAuthorizes) return Stop(timing.Reason);
+
+        foreach (var other in state.Messages.Where(candidate => candidate.Id < row.Id))
+        {
+            foreach (var reading in (other.ReceiptReadings ?? []).Reverse())
+            {
+                foreach (var previous in reading.Pages.SelectMany(p => p.Slips))
+                {
+                    if (previous is not { RegionDigest: { } digest, Similarity: { } similarity }) continue;
+                    var evidence = new PaymentEvidence(other.Id, previous.Id, reading.SourceRevision, reading.Version,
+                        previous.Page, previous.Region, reading.OriginalDigest, digest, similarity);
+                    if (!ExactEvidence(evidence, pixels) && !VisuallySimilar(evidence, pixels)) continue;
+                    return Stop("possible_duplicate",
+                        comparison: Comparison(actor, other.Id, previous.Id, "possible_duplicate"));
+                }
+            }
+        }
+
+        if (state.Entries.Any(entry => entry.MessageId == row.Id || (
+            state.Messages.Any(other => other.Id == entry.MessageId && other.Digest == pixels.Digest) ||
+            RuleKey(entry.Bank) == identity.Bank && RuleKey(entry.Method) == identity.Method &&
+            entry.Reference == identity.Identifier && entry.Day == day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) &&
+            StoreUnits.ToIrr(entry.Amount) == amount)))
+            return Stop("legacy_duplicate_review");
+
+        if (stored is not null)
+            return new(new(null, [], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version, priorOrigin!.Id,
+                identifier.Value, identifier.Label, candidates, ObligationShares: stored), pixels, identity);
+
+        var (shares, remainder, totalOpen) = PlanObligationShares(obligations, amount);
+        if (shares.Length == 0) return null;
+        if (remainder > 0)
+            return new(new(null, ["OverShare"], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version, null,
+                identifier.Value, identifier.Label, candidates, GrossIrr: amount.ToString(CultureInfo.InvariantCulture),
+                RemainingIrr: totalOpen.ToString(CultureInfo.InvariantCulture), ObligationShares: shares), pixels, identity);
+        return new(new(null, [], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version, null,
+            identifier.Value, identifier.Label, candidates, ObligationShares: shares), pixels, identity);
+    }
+
+    // D05A1 — read-only view of persisted obligation shares for one payment claim (pending until D05A2).
+    internal object ReadObligationShares(StaffAccount actor, Guid paymentId)
+    {
+        lock (gate)
+        {
+            var claim = state.PaymentClaims.FirstOrDefault(item => item.Id == paymentId && item.ObligationCustomer is not null);
+            if (claim is null || state.Messages.FirstOrDefault(row => row.Id == claim.Evidence.MessageId) is not { } row ||
+                !ReviewScope(actor, row)) throw new ScopeDenied();
+            var records = state.PaymentShares.Where(share => share.PaymentClaimId == claim.Id).ToArray();
+            var total = records.Sum(share => share.AmountIrr);
+            return new
+            {
+                paymentId = claim.Id, customer = claim.ObligationCustomer, status = "pending",
+                grossIrr = IrrText(claim.Identity.AmountIrr), sharesTotalIrr = IrrText(total),
+                sharesSumMatchesGross = total == claim.Identity.AmountIrr, shares = ShareViews(records, claim)
+            };
+        }
+    }
+
     // Called only inside the writer lock and the same SaveSecurity transaction as
     // the evidence correction. Null from CurrentPaymentClaim is never a release.
     private void InvalidatePaymentClaims(int messageId, string? slipId, string reason, string actor,
@@ -356,6 +571,9 @@ sealed partial class Pilot
                 { unposted = false; }
             }
             state.PaymentClaims[index] = claim with { Invalidation = new(reason, actor, now, reviewVersion, unposted) };
+            for (var shareIndex = 0; shareIndex < state.PaymentShares.Count; shareIndex++)
+                if (state.PaymentShares[shareIndex] is { Status: "pending" } pending && pending.PaymentClaimId == claim.Id)
+                    state.PaymentShares[shareIndex] = pending with { Status = "invalidated" };
         }
     }
 
@@ -366,7 +584,43 @@ sealed partial class Pilot
             state.PaymentClaims.FindIndex(c => c.Id == linked && c.BankStatus == "pending_credited") is var i && i >= 0)
             state.PaymentClaims[i] = state.PaymentClaims[i] with { LaterSuccess = true };
         if (check.Result.Reasons.Length != 0 || check.Result.PaymentId is not null) return null;
-        var claim = new PaymentClaim(Guid.NewGuid(), check.Result.AllocationId!.Value, check.PlanId!.Value, saved.Version,
+        if (check.Result.AllocationId is not int orderId || check.PlanId is not Guid planId)
+        {
+            // D05A1 — obligation-share claim (no order/allocation). Fail-closed validation before
+            // anything is persisted: one direct customer, ordered pending shares summing to gross,
+            // each share within the obligation's outstanding balance, no over-total remainder.
+            if (check.Result.ObligationShares is not { Length: > 0 } plan || check.Evidence is null ||
+                check.Identity is null || check.Result.RuleVersion is null || check.Result.IdentifierLabel is null)
+                throw new ObligationShareConflict();
+            var customer = plan[0].Customer;
+            var ordered = plan.OrderBy(share => share.Sequence).ToArray();
+            if (ordered.Where((share, index) => share.Sequence != index + 1).Any() ||
+                ordered.Select(share => share.ObligationId).Distinct().Count() != ordered.Length ||
+                ordered.Any(share => share.Customer != customer || share.Status != "pending"))
+                throw new ObligationShareConflict();
+            var remainingBefore = check.Identity.AmountIrr;
+            foreach (var share in ordered)
+            {
+                var obligation = state.Obligations.FirstOrDefault(o => o.Id == share.ObligationId);
+                if (obligation is null || obligation.Customer != customer || obligation.Side != share.Side ||
+                    obligation.Due != share.Due || obligation.OriginalIrr != share.OriginalIrr ||
+                    obligation.OpenIrr != share.OpenIrr || share.OpenIrr <= 0 || share.ShareIrr <= 0 ||
+                    share.ShareIrr > share.OpenIrr || share.ShareIrr > remainingBefore ||
+                    share.RemainingAfterIrr != remainingBefore - share.ShareIrr)
+                    throw new ObligationShareConflict();
+                remainingBefore = share.RemainingAfterIrr;
+            }
+            if (remainingBefore != 0) throw new ObligationShareConflict();
+            var obligationClaim = new PaymentClaim(Guid.NewGuid(), 0, Guid.Empty, saved.Version,
+                check.Result.PolicyVersion, check.Result.RuleVersion, check.Result.BankStatus, check.Result.IdentifierLabel,
+                check.Evidence, check.Identity, now, caseId, FinancialState: "unposted", ObligationCustomer: customer);
+            var records = ordered.Select(share => new ObligationShare(Guid.NewGuid(), obligationClaim.Id, share.ObligationId,
+                share.ShareIrr, "pending", share.Sequence, share.RemainingAfterIrr, share.OpenIrr)).ToArray();
+            state.PaymentClaims.Add(obligationClaim);
+            state.PaymentShares.AddRange(records);
+            return obligationClaim;
+        }
+        var claim = new PaymentClaim(Guid.NewGuid(), orderId, planId, saved.Version,
             check.Result.PolicyVersion, check.Result.RuleVersion!, check.Result.BankStatus, check.Result.IdentifierLabel!,
             check.Evidence!, check.Identity!, now, caseId, FinancialState: "unposted");
         state.PaymentClaims.Add(claim);

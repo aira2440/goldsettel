@@ -160,6 +160,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = "وضعیت، نسخه یا شناسهٔ گنجینهٔ معامله با درخواست سازگار نیست. معامله را دوباره بخوانید." });
     }
+    catch (ObligationShareConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "سهم‌های تعهد با مبلغ فیش یا مشتری مستقیم سازگار نیست. فیش را دوباره بررسی کنید." });
+    }
     catch (PilotException error)
     {
         if (context.Response.HasStarted) throw;
@@ -510,6 +516,9 @@ app.MapPost("/api/payment-splits/{paymentId:guid}", (Guid paymentId, SplitComman
     pilot.WithCustomerApproval(context, paymentId, () => pilot.ChangeSplit(Actor(context), paymentId, command))).WithMetadata(queueSensitive, new CustomerApprovalScope(CustomerApprovalAction.SplitReport), new PanelOperation("تأیید یا گزارش تقسیم"));
 app.MapGet("/api/payment-splits/{paymentId:guid}", (Guid paymentId, HttpContext context, Pilot pilot) =>
     pilot.ReadSplit(Actor(context), paymentId)).WithMetadata(queueReaders);
+// D05A1 — read-only view of persisted obligation shares for one payment claim (pending until D05A2 posting).
+app.MapGet("/api/payment-shares/{paymentId:guid}", (Guid paymentId, HttpContext context, Pilot pilot) =>
+    pilot.ReadObligationShares(Actor(context), paymentId)).WithMetadata(queueReaders);
 app.MapGet("/api/review/queue/{id:int}/crop", async (int id, string slipId, long version, HttpContext context,
     Pilot pilot, ReceiptReader reader, CancellationToken ct) =>
 {
