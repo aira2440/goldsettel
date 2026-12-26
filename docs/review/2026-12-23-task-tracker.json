@@ -1521,7 +1521,7 @@
       "ownerGate": "Q-22 APPROVED 2026-12-25 (§J); no open owner gate.",
       "status": "done",
       "handoff": "handoffs/D05A2.md",
-      "commitSha": null,
+      "commitSha": "8ebb0020557c3b810a5929ebe627fbdad083cf9e",
       "gates": {
         "G0": {
           "status": "pass",
@@ -1553,7 +1553,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "handoff handoffs/D05A2.md + tracker updated; implementation commit pushed to origin/main, remote SHA verified; SHA record commit follows."
+          "evidence": "handoff handoffs/D05A2.md + tracker updated; implementation commit 8ebb0020557c3b810a5929ebe627fbdad083cf9e pushed to origin/main (parent 9b6e87c048db3b7eab3792d9601bed83ff6a538b), remote SHA verified; SHA record commit follows."
         }
       },
       "implementation": {
