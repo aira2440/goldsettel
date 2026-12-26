@@ -300,23 +300,36 @@
   }
   function approvalModal(m) {
     if (S.screen === 'login') return '';
+    const waiting = !!m.different;
+    const inbox = !!m.inbox;
+    const webAuthn = `<div class="subpanel"><h4>تأیید با کلید عبور (WebAuthn)</h4>
+        <p class="help">با کلید امنیتی یا اثر انگشت دستگاه تأیید کنید. کلید خصوصی روی دستگاه شما می‌ماند و سرور فقط کلید عمومی را نگه می‌دارد؛ این تأیید وابسته به همین درخواست است و پس از یک‌بار مصرف منقضی می‌شود.</p>
+        <div class="actions-row"><button type="button" class="primary" ${act('modal-confirm')}>تأیید با کلید امنیتی یا اثر انگشت دستگاه</button><button type="button" class="sm" ${act('notice', 'data-message="ثبت کلید عبور: مرورگر از شما می‌خواهد کلید امنیتی یا اثر انگشت دستگاه را ثبت کنید (نمونه)."')}>ثبت کلید عبور</button></div>
+        <p class="help">اگر هنوز کلید عبوری ثبت نکرده‌اید، ابتدا «ثبت کلید عبور» را بزنید؛ ورود دوبارهٔ گذرواژه به‌عنوان تأیید پذیرفته نیست.</p>
+      </div>`;
+    const waitingBlock = `<div class="subpanel"><h4>در انتظار تأیید کاربر مجاز دیگر</h4>
+        <p class="help">این عملیات نیازمند تأیید کاربر مجاز دیگر است. درخواست شما برای کاربران مجاز دیگر نمایش داده می‌شود؛ تأیید با کلید عبور خودِ آن‌ها انجام می‌شود و کلید عبور شما جای تأیید کاربر دیگر را نمی‌گیرد. پس از تأیید، همین درخواست به‌صورت خودکار ادامه می‌یابد.</p>
+        <div class="actions-row"><button type="button" class="sm" disabled>در انتظار تأیید کاربر مجاز دیگر</button><button type="button" class="sm ghost" ${act('modal-inbox')}>پیش‌نمایش «صف تأیید» (کاربر مجاز دیگر)</button></div>
+      </div>`;
+    const inboxBlock = `<div class="subpanel"><h4>صف تأیید — درخواست‌های در انتظار شما</h4>
+        <p class="help">این درخواست‌ها فقط برای تأییدکنندهٔ مجاز دیگر نمایش داده می‌شوند؛ درخواست‌کننده نمی‌تواند درخواست خود را تأیید کند.</p>
+        <div class="subpanel"><p><strong>${esc(m.action)}</strong></p><p>${esc(m.subject || '')}</p><p class="help">درخواست‌کننده: کاربر مجاز دیگر · اعتبار: ۳ دقیقه · تأیید با کلید عبور خودتان</p>
+          <div class="actions-row"><button type="button" class="primary" ${act('modal-confirm')}>تأیید با کلید امنیتی من</button><button type="button" class="danger sm" ${act('modal-reject')}>رد کردن</button></div></div>
+      </div>`;
     return `<div class="approval-backdrop" role="presentation"><section class="approval" role="dialog" aria-modal="true" aria-label="تأیید مستقل عملیات">
-      <div class="approval-k">تأیید مستقل عملیات · S-18 (پیش‌نمایش روش‌ها — تصمیم Q-35 باز است)</div>
+      <div class="approval-k">تأیید مستقل عملیات · S-18 (روش مصوب: WebAuthn/Passkey — Q-35 گزینه B)</div>
       <h3>${esc(m.action)}</h3>
       <p><strong>${esc(m.subject || '')}</strong></p>
-      <p class="modal-note">این عملیات حساس است و فقط با تأیید مستقل انجام می‌شود. تأیید فقط برای همین درخواست معتبر است و پس از یک‌بار مصرف منقضی می‌شود. <strong>وارد کردن دوبارهٔ گذرواژه به‌عنوان تأیید پذیرفته نیست (Q-29 رد شد).</strong> تا انتخاب مالک (Q-35) روش فعلی تلگرام حفظ می‌شود.</p>
-      <div class="subpanel"><h4>روش فعلی تا تصمیم Q-35: تأیید در تلگرام</h4>
+      <p class="modal-note">این عملیات حساس است و فقط با تأیید مستقل انجام می‌شود. تأیید فقط برای همین درخواست معتبر است و پس از یک‌بار مصرف منقضی می‌شود. <strong>تأیید با کلید امنیتی یا اثر انگشت دستگاه (WebAuthn/Passkey) انجام می‌شود؛ ورود دوبارهٔ گذرواژه به‌عنوان تأیید پذیرفته نیست (Q-29 رد شد).</strong></p>
+      ${inbox ? inboxBlock : (waiting ? waitingBlock : webAuthn)}
+      <details><summary>راه جایگزین تلگرام (اختیاری — سازگاری)</summary>
+        <p class="help">فقط اگر سرور فرمان تلگرام را برگرداند و تلگرام فعال باشد. برای انجام کار در پنل لازم نیست.</p>
         <p class="help">فرمان تأیید در گفت‌وگوی خصوصی حساب مجاز با ربات: <code dir="ltr">/approve 4b9e2c71-8a0d-4c3e-9f51-2d7c1a6e0b83</code></p>
         <button type="button" class="sm" ${act('modal-copy')}>کپی فرمان</button>
-      </div>
-      <details><summary>پیش‌نمایش گزینه‌های پیشنهادی Q-35 (تأیید نشده)</summary>
-        <div class="subpanel"><h4>گزینه A — تأیید کاربر دیگر (صف تأیید)</h4><p class="help">درخواست در صف «تأییدهای در انتظار» برای کاربر مجاز دیگر نمایش داده می‌شود؛ درخواست‌کننده نمی‌تواند درخواست خود را تأیید کند.</p><div class="actions-row"><button type="button" class="sm" disabled>در انتظار تأیید کاربر دیگر</button></div></div>
-        <div class="subpanel"><h4>گزینه B — کلید امنیتی یا اثر انگشت دستگاه (WebAuthn)</h4><p class="help">تأیید با کلید امنیتی/اثر انگشت دستگاه وابسته به همین درخواست؛ بدون گذرواژه و بدون تلگرام.</p><div class="actions-row"><button type="button" class="sm" disabled>تأیید با کلید امنیتی یا اثر انگشت دستگاه</button></div></div>
-        <div class="subpanel"><h4>گزینه C — کد برنامهٔ احرازکننده (TOTP)</h4><label>کد ۶ رقمی برنامهٔ احرازکننده<input name="approvalTotp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="••••••"></label></div>
       </details>
-      <p class="note" role="status">اعتبار تأیید ۳ دقیقه · برای گزینه A تا ۱۵ دقیقه · روش تأیید از سرور خوانده می‌شود</p>
+      <p class="note" role="status">اعتبار تأیید ۳ دقیقه · تأیید یک‌بارمصرف و وابسته به همین درخواست · روش تأیید از سرور خوانده می‌شود (WebAuthn/Passkey)</p>
       <div class="form-actions">
-        <button type="button" class="primary" ${act('modal-confirm')}>پیش‌نمایش تأیید موفق (نمونه)</button>
+        ${waiting && !inbox ? '' : `<button type="button" class="primary" ${act('modal-confirm')}>پیش‌نمایش تأیید موفق (نمونه)</button>`}
         <button type="button" ${act('modal-cancel')}>انصراف</button>
       </div>
     </section></div>`;
@@ -416,7 +429,7 @@
     }
     if (canWrite && t.status === 'pending_approval') {
       if (creator) actions.push(`<button type="button" class="primary" disabled title="ثبت‌کننده نمی‌تواند معاملهٔ خود را تأیید کند">تأیید معامله</button>`);
-      else actions.push(`<button type="button" class="primary" ${act('approval', `data-action="تأیید معامله" data-subject="${esc(t.id)} · ${esc(t.name)} · ${toman(t.amountIrr)}"`)}>تأیید معامله</button>`);
+      else actions.push(`<button type="button" class="primary" ${act('approval', `data-action="تأیید معامله" data-subject="${esc(t.id)} · ${esc(t.name)} · ${toman(t.amountIrr)}" data-different="1"`)}>تأیید معامله</button>`);
       actions.push(`<button type="button" class="danger" ${act('approval', `data-action="رد معامله" data-subject="${esc(t.id)} · ${esc(t.name)}"`)}>رد معامله</button>`);
       if (creator) actions.push(`<p class="help mb0">ثبت‌کننده نمی‌تواند معاملهٔ خود را تأیید کند؛ کارمند دیگری باید تأیید یا رد کند.</p>`);
     }
@@ -565,7 +578,7 @@
           <section class="subpanel" aria-label="تعهدات اصلی حفظ‌شده">
             <h3>تعهدات اصلی (بدون تغییر)</h3>
             <div class="table"><table class="r-table"><thead><tr><th>تعهد</th><th>مبلغ اصلی</th><th>مانده</th><th>ارجاع تهاتر</th></tr></thead><tbody>${n.preserved.map(p => `<tr><td data-l="تعهد"><bdi>${esc(p.id)}</bdi></td><td data-l="مبلغ اصلی">${toman(p.originalIrr)}</td><td data-l="مانده">${toman(p.openIrr)}</td><td data-l="ارجاع تهاتر"><bdi>${esc(p.ref)}</bdi></td></tr>`).join('')}</tbody></table></div>
-            <div class="form-actions"><button type="button" ${act('approval', `data-action="ثبت توافق طرفین" data-subject="${esc(sel.id)}"`)}>ثبت توافق</button><button type="button" class="primary" ${act('approval', `data-action="اعمال تهاتر" data-subject="${esc(sel.id)} · ${toman(sel.freeIrr)}"`)}>اعمال تهاتر</button></div>
+            <div class="form-actions"><button type="button" ${act('approval', `data-action="ثبت توافق طرفین" data-subject="${esc(sel.id)}"`)}>ثبت توافق</button><button type="button" class="primary" ${act('approval', `data-action="اعمال تهاتر" data-subject="${esc(sel.id)} · ${toman(sel.freeIrr)}" data-different="1"`)}>اعمال تهاتر</button></div>
           </section>
         </div>
       </div></div>`;
@@ -830,7 +843,7 @@
   function planeLegend() {
     return `<div class="subpanel" aria-label="راهنمای سه سطح دسترسی"><h4>سه سطح دسترسی جدا از هم</h4><div class="form-grid two-col">
       <p><span class="tag">دسترسی گروه تلگرام</span> نقش گروهی و اجازهٔ فرستنده؛ فقط در همان گروه متصل اثر دارد.</p>
-      <p><span class="tag">دسترسی پنل وب</span> حساب کاربری با نام کاربری و گذرواژه؛ نقش و دامنهٔ پنل.</p>
+      <p><span class="tag">دسترسی پنل وب</span> حساب کاربری با نام کاربری و گذرواژه و کلید عبور (WebAuthn/Passkey)؛ نقش و دامنهٔ پنل.</p>
       <p><span class="tag">دسترسی اپ مشتری</span> حساب شبیه‌سازی‌شدهٔ مشتری؛ جدا از گروه و پنل.</p>
       <p class="help">عضویت یا مشاهده در گروه هیچ دسترسی ایجاد نمی‌کند؛ هر دسترسی فقط با اقدام صریح مالک و تأیید مستقل در پنل اعطا یا لغو می‌شود.</p>
     </div></div>`;
@@ -841,26 +854,38 @@
     if (S.variant === 'permission') return permissionBlock('اتصال و قطع اتصال گروه‌ها فقط برای مالک است.');
     const connected = S.variant === 'empty' ? [] : [
       { customer: '10012', name: 'شرکت زرین‌مهر', title: 'گروه زرین‌مهر', chat: '-1001234567890', version: 2, at: '۱۴۰۴/۱۰/۲۴ ۰۹:۰۰', members: 9 },
-      { customer: '10012', name: 'شرکت زرین‌مهر', title: 'گروه دوم زرین‌مهر', chat: '-1001777000333', version: 1, at: '۱۴۰۴/۱۰/۲۵ ۰۸:۲۰', members: 3 },
       { customer: '10021', name: 'شرکت آفتاب‌رایان', title: 'گروه آفتاب', chat: '-1001987654321', version: 1, at: '۱۴۰۴/۱۰/۲۰ ۱۱:۳۰', members: 4 }
     ];
     const discovered = S.variant === 'empty' ? [] : [
       { title: 'گروه آزمایشی جدید', chat: '-1001555000111', present: true, source: 'my_chat_member', first: '۱۴۰۴/۱۰/۲۵ ۰۸:۱۰', last: '۱۴۰۴/۱۰/۲۵ ۰۸:۱۰' },
       { title: 'گروه قدیمی همکاران', chat: '-1001555000222', present: false, source: 'group_message', first: '۱۴۰۴/۱۰/۱۸ ۱۲:۰۰', last: '۱۴۰۴/۱۰/۲۲ ۱۷:۴۵' }
     ];
+    const conflicts = S.variant === 'empty' ? [] : [
+      { customer: '10044', name: 'شرکت پارس‌تجارت', type: 'چند اتصال فعال', a: '-1001444000111', aTitle: 'گروه قدیمی پارس', b: '-1001444000222', bTitle: 'گروه جدید پارس' }
+    ];
+    const conflictPanel = conflicts.length === 0 ? '' : `<div class="panel"><div class="panel-head"><div><h2>تعارض اتصال گروه</h2><p>رکوردهای موجود به‌صورت خودکار حذف یا انتخاب نمی‌شوند؛ مالک باید تعارض را صریحاً رفع کند.</p></div></div><div class="padded">
+        <p class="note warn" role="status"><span class="note-icon">◈</span>قاعده: هر مشتری فقط یک گروه متصل فعال دارد. رفع تعارض فقط با اقدام صریح مالک و تأیید مستقل انجام می‌شود و گروه‌های کنارگذاشته‌شده با حفظ کامل سابقه بایگانی می‌شوند.</p>
+        ${conflicts.map(c => `<div class="subpanel"><h4><bdi>${esc(c.customer)}</bdi> · ${esc(c.name)} — ${esc(c.type)}</h4>
+          <p class="help">اتصال‌های فعال: ${esc(c.aTitle)} · <bdi dir="ltr" class="bdi-box">${esc(c.a)}</bdi> — ${esc(c.bTitle)} · <bdi dir="ltr" class="bdi-box">${esc(c.b)}</bdi></p>
+          <label>گروهی که متصل می‌ماند<select name="conflictKeep"><option value="">هیچ‌کدام — هر دو بایگانی شود</option><option value="${esc(c.a)}">${esc(c.aTitle)} · ${esc(c.a)}</option><option value="${esc(c.b)}">${esc(c.bTitle)} · ${esc(c.b)}</option></select></label>
+          <p class="help">گروه‌های دیگر: لغو اتصال و بایگانی کامل (عنوان، اعضا، نقش‌ها و تاریخچه حفظ می‌شود).</p>
+          <div class="actions-row"><button type="button" class="danger sm" ${act('approval', `data-action="رفع تعارض اتصال گروه" data-subject="مشتری ${esc(c.customer)} · ${esc(c.aTitle)} (${esc(c.a)}) / ${esc(c.bTitle)} (${esc(c.b)})"`)}>رفع تعارض با تأیید مستقل</button></div></div>`).join('')}
+      </div></div>`;
     return pageHead('مدیریت و پایش', 'گروه‌ها و اتصال مشتری', 'اتصال گروه‌های تلگرام به مشتری، مشاهدهٔ گروه‌های شناسایی‌شده و قطع اتصال — همه از پنل.', `<span class="pill gold">ربات: @goldsettle_bot</span>`)
       + successBanner()
       + `<p class="note"><span class="note-icon">◈</span>افزودن ربات به گروه یک اقدام یک‌بارهٔ مدیر گروه در تلگرام است؛ بعد از افزودن، گروه به‌صورت خودکار در فهرست «گروه‌های شناسایی‌شده» ظاهر می‌شود و اتصال آن کاملاً از پنل انجام می‌شود. <a href="#" ${act('notice', 'data-message="پیوند افزودن ربات به گروه (نمونه طراحی)."')}>افزودن ربات به گروه</a></p>`
-      + `<div class="panel"><div class="panel-head"><div><h2>گروه‌های متصل</h2><p>هر گروه در هر لحظه فقط به یک مشتری متصل است؛ یک مشتری می‌تواند چند گروه داشته باشد.</p></div></div><div class="padded">
+      + `<p class="note" role="status"><span class="note-icon">◈</span>هر مشتری فقط یک گروه متصل فعال دارد؛ هر گروه فقط به یک مشتری متصل می‌شود.</p>`
+      + `<div class="panel"><div class="panel-head"><div><h2>گروه‌های متصل</h2><p>هر مشتری فقط یک گروه متصل فعال دارد؛ هر گروه در هر لحظه فقط به یک مشتری متصل است.</p></div></div><div class="padded">
         ${connected.length === 0 ? emptyBlock('هنوز گروهی به مشتری متصل نشده است.', 'ربات را به گروه اضافه کنید؛ سپس گروه در بخش «گروه‌های شناسایی‌شده» ظاهر می‌شود و از همین صفحه به مشتری متصل کنید.') : `<div class="table"><table class="r-table"><thead><tr><th>مشتری</th><th>عنوان گروه</th><th>شناسهٔ گروه</th><th>نسخهٔ اتصال</th><th>زمان اتصال</th><th>اعضای مشاهده‌شده</th><th>عملیات</th></tr></thead><tbody>
         ${connected.map(g => `<tr><td data-l="مشتری"><bdi>${g.customer}</bdi> · ${g.name}</td><td data-l="عنوان گروه">${g.title}</td><td data-l="شناسهٔ گروه"><bdi dir="ltr" class="bdi-box">${g.chat}</bdi></td><td data-l="نسخهٔ اتصال">${fa(g.version)}</td><td data-l="زمان اتصال">${g.at}</td><td data-l="اعضای مشاهده‌شده">${fa(g.members)}</td><td data-l="عملیات"><div class="actions-row"><button type="button" class="sm" ${act('nav', 'data-screen="member-access"')}>اعضای گروه و دسترسی</button><button type="button" class="danger sm" ${act('approval', `data-action="لغو اتصال گروه" data-subject="${esc(g.title)} · ${esc(g.chat)}"`)}>قطع اتصال</button></div></td></tr>`).join('')}
-        </tbody></table></div><p class="help">قطع اتصال فقط پیوند سامانه را لغو می‌کند؛ ربات از گروه حذف نمی‌شود.</p>`}
+        </tbody></table></div><p class="help">قطع اتصال، پیوند سامانه را لغو و رکورد گروه را با حفظ کامل سابقه بایگانی می‌کند؛ ربات از گروه تلگرام حذف نمی‌شود. پس از آن می‌توانید گروه دیگری به همین مشتری متصل کنید.</p>`}
       </div></div>
+      ${conflictPanel}
       <div class="panel"><div class="panel-head"><div><h2>گروه‌های شناسایی‌شده (بدون اتصال)</h2><p>گروه‌هایی که ربات در آن‌ها افزوده شده یا پیامی دریافت کرده است — بدون ذخیرهٔ محتوای پیام.</p></div></div><div class="padded">
         ${discovered.length === 0 ? emptyBlock('گروه شناسایی‌نشده‌ای در انتظار اتصال نیست.', 'برای شروع، ربات را به گروه تلگرام اضافه کنید؛ پس از دریافت اولین رویداد، اینجا نمایش داده می‌شود.') : `<div class="table"><table class="r-table"><thead><tr><th>عنوان گروه</th><th>شناسهٔ گروه</th><th>وضعیت حضور ربات</th><th>منبع</th><th>اولین / آخرین مشاهده</th><th>عملیات</th></tr></thead><tbody>
-        ${discovered.map(g => `<tr><td data-l="عنوان گروه">${g.title}</td><td data-l="شناسهٔ گروه"><bdi dir="ltr" class="bdi-box">${g.chat}</bdi></td><td data-l="وضعیت حضور ربات">${g.present ? tag('ربات در گروه حاضر است', 'green') : tag('ربات خارج شده است', 'amber')}</td><td data-l="منبع"><small>${g.source === 'my_chat_member' ? 'افزودن ربات' : 'پیام گروه'}</small></td><td data-l="مشاهده">${g.first}<small>آخرین: ${g.last}</small></td><td data-l="عملیات"><div class="actions-row"><select name="bindCustomer" aria-label="مشتری"><option value="">انتخاب مشتری…</option><option value="10012">10012 · شرکت زرین‌مهر</option><option value="10021">10021 · شرکت آفتاب‌رایان</option></select><button type="button" class="primary sm" ${g.present ? act('approval', `data-action="اتصال گروه به مشتری" data-subject="${esc(g.title)} ← مشتری انتخاب‌شده"`) : 'disabled title="ربات از گروه خارج شده است"'}>اتصال به مشتری</button></div></td></tr>`).join('')}
-        </tbody></table></div>`}
-        <details class="mt12"><summary>درخواست‌های اتصال قدیمی (سازگاری با /bind و /discover)</summary><p class="help">این روش‌های قدیمی همچنان کار می‌کنند اما برای انجام کار در پنل لازم نیستند.</p></details>
+        ${discovered.map(g => `<tr><td data-l="عنوان گروه">${g.title}</td><td data-l="شناسهٔ گروه"><bdi dir="ltr" class="bdi-box">${g.chat}</bdi></td><td data-l="وضعیت حضور ربات">${g.present ? tag('ربات در گروه حاضر است', 'green') : tag('ربات خارج شده است', 'amber')}</td><td data-l="منبع"><small>${g.source === 'my_chat_member' ? 'افزودن ربات' : 'پیام گروه'}</small></td><td data-l="مشاهده">${g.first}<small>آخرین: ${g.last}</small></td><td data-l="عملیات"><div class="actions-row"><select name="bindCustomer" aria-label="مشتری"><option value="">انتخاب مشتری…</option><option value="10012" disabled>10012 · شرکت زرین‌مهر — قبلاً متصل: گروه زرین‌مهر (ابتدا قطع اتصال)</option><option value="10021" disabled>10021 · شرکت آفتاب‌رایان — قبلاً متصل: گروه آفتاب (ابتدا قطع اتصال)</option><option value="10044" disabled>10044 · شرکت پارس‌تجارت — تعارض اتصال (ابتدا رفع تعارض)</option><option value="10033">10033 · شرکت نمونهٔ آزاد</option></select><button type="button" class="primary sm" ${g.present ? act('approval', `data-action="اتصال گروه به مشتری" data-subject="${esc(g.title)} ← مشتری انتخاب‌شده"`) : 'disabled title="ربات از گروه خارج شده است"'}>اتصال به مشتری</button></div></td></tr>`).join('')}
+        </tbody></table></div><p class="help">اگر مشتری از قبل گروه متصل فعال داشته باشد، در فهرست انتخاب غیرفعال است و دکمهٔ «اتصال به مشتری» تا قطع اتصال گروه فعلی یا رفع تعارض کار نمی‌کند: «این مشتری در حال حاضر یک گروه متصل فعال دارد؛ ابتدا اتصال گروه فعلی را قطع کنید.»</p>`}
+        <details class="mt12"><summary>درخواست‌های اتصال قدیمی (سازگاری با /bind و /discover)</summary><p class="help">این روش‌های قدیمی همچنان کار می‌کنند اما برای انجام کار در پنل لازم نیستند؛ قاعدهٔ یک گروه فعال برای هر مشتری در این مسیر هم اعمال می‌شود.</p></details>
       </div></div>`;
   }
   function screenMemberAccess() {
@@ -869,7 +894,7 @@
     if (S.variant === 'permission') return permissionBlock('مشاهدهٔ اعضای گروه برای مالک و اپراتور مجاز همان گروه است؛ تغییر نقش/دسترسی فقط توسط مالک و با تأیید مستقل در پنل.');
     const canManage = S.role === 'owner';
     const rows = S.variant === 'empty' ? [] : [
-      { id: '1000201', name: 'مریم احمدی', username: 'maryam_a', type: 'کارمند', typeCls: 'gold', role: 'اپراتور', indicators: 'حساب پنل: m.ahmadi (اپراتور پنل)', app: '—', rep: '—' },
+      { id: '1000201', name: 'مریم احمدی', username: 'maryam_a', type: 'کارمند', typeCls: 'gold', role: 'اپراتور', indicators: 'حساب پنل: m.ahmadi (اپراتور پنل) · کلید عبور: ثبت شده', app: '—', rep: '—' },
       { id: '1000202', name: 'حسین کریمی', username: 'hkarimi', type: 'نمایندهٔ مشتری', typeCls: 'green', role: 'بدون نقش', indicators: 'نماینده: مجاز · فرستنده: مجاز', app: '—', rep: 'GRANTED' },
       { id: '1000204', name: 'علی محمدی', username: 'ali_m', type: 'مشتری', typeCls: '', role: 'بدون نقش', indicators: 'پروفایل مشتری: 10012', app: 'غیرفعال (بدون حساب)', rep: '—' },
       { id: '1000205', name: 'ناشناس گروه', username: '', type: 'نامشخص', typeCls: '', role: 'بدون نقش', indicators: 'بدون هویت', app: '—', rep: '—' }
@@ -891,19 +916,19 @@
     if (S.variant === 'error') return errorBlock();
     if (S.variant === 'permission') return permissionBlock('مدیریت کاربران پنل فقط برای مالک است.');
     const rows = S.variant === 'empty' ? [] : [
-      { u: 'owner', name: 'مالک سامانه', role: 'مالک', tg: '1001', scope: '—', status: 'فعال', last: '۱۴۰۴/۱۰/۲۵ ۰۷:۵۵', owner: true },
-      { u: 'manager1', name: 'مدیر شعبه', role: 'مدیر', tg: '1004', scope: '10012، 10021', status: 'فعال', last: '۱۴۰۴/۱۰/۲۵ ۰۷:۴۰', owner: false },
-      { u: 'operator1', name: 'اپراتور صف', role: 'اپراتور', tg: '—', scope: '—', status: 'فعال', last: '—', owner: false },
-      { u: 'support1', name: 'پشتیبان', role: 'پشتیبان', tg: '—', scope: '—', status: 'غیرفعال', last: '۱۴۰۴/۱۰/۱۸ ۱۲:۰۰', owner: false }
+      { u: 'owner', name: 'مالک سامانه', role: 'مالک', tg: '1001', scope: '—', status: 'فعال', last: '۱۴۰۴/۱۰/۲۵ ۰۷:۵۵', owner: true, pk: '۲ کلید عبور' },
+      { u: 'manager1', name: 'مدیر شعبه', role: 'مدیر', tg: '1004', scope: '10012، 10021', status: 'فعال', last: '۱۴۰۴/۱۰/۲۵ ۰۷:۴۰', owner: false, pk: '۱ کلید عبور' },
+      { u: 'operator1', name: 'اپراتور صف', role: 'اپراتور', tg: '—', scope: '—', status: 'فعال', last: '—', owner: false, pk: 'ثبت نشده' },
+      { u: 'support1', name: 'پشتیبان', role: 'پشتیبان', tg: '—', scope: '—', status: 'غیرفعال', last: '۱۴۰۴/۱۰/۱۸ ۱۲:۰۰', owner: false, pk: '' }
     ];
     return pageHead('مدیریت و پایش', 'کاربران و دسترسی پنل', 'ایجاد و مدیریت حساب‌های کاربران پنل، نقش‌ها و دامنهٔ مدیر — بدون ویرایش فایل تنظیمات و بدون راه‌اندازی مجدد.', `<button type="button" class="primary" ${act('approval', 'data-action="ایجاد کاربر پنل" data-subject="کاربر جدید"')}>کاربر جدید</button>`)
       + successBanner()
       + `<p class="note">نام کاربری و گذرواژه فقط برای ورود به پنل وب است. نقش گروه تلگرام و دسترسی اپ مشتری جداگانه‌اند و از این صفحه تغییر نمی‌کنند.</p>`
       + `<div class="panel"><div class="panel-head"><div><h2>کاربران پنل</h2><p>مدیر (Manager) نقش اول فهرست است و برای داشبورد تسویه، گزارش‌ها و سیاست‌های مشتریان در دامنهٔ تعیین‌شده استفاده می‌شود.</p></div></div><div class="padded">
-        ${rows.length === 0 ? emptyBlock('هنوز کاربر پنلی ثبت نشده است.', 'برای ساخت حساب مالک از صفحهٔ راه‌اندازی اولیه استفاده کنید؛ سپس «کاربر جدید» را بزنید.') : `<div class="table"><table class="r-table"><thead><tr><th>نام کاربری</th><th>نام نمایشی</th><th>نقش پنل</th><th>شناسهٔ تلگرام</th><th>دامنهٔ مدیر</th><th>وضعیت</th><th>آخرین ورود</th><th>عملیات</th></tr></thead><tbody>
-        ${rows.map(u => `<tr><td data-l="نام کاربری"><bdi dir="ltr" class="bdi-box">${u.u}</bdi></td><td data-l="نام نمایشی">${u.name}</td><td data-l="نقش پنل">${tag(u.role, u.role === 'مالک' ? 'gold' : u.role === 'مدیر' ? 'green' : '')}</td><td data-l="شناسهٔ تلگرام">${u.tg === '—' ? '<span class="muted">بدون اتصال — نقش گروهی تلگرام ممکن نیست</span>' : `<bdi dir="ltr">${u.tg}</bdi>`}</td><td data-l="دامنهٔ مدیر">${u.scope}</td><td data-l="وضعیت">${u.status === 'فعال' ? tag('فعال', 'green') : tag('غیرفعال', 'amber')}</td><td data-l="آخرین ورود">${u.last}</td><td data-l="عملیات"><div class="actions-row">${u.owner ? '<span class="muted">حساب مالک از راه‌اندازی اولیه؛ غیرقابل تغییر نقش/غیرفعال‌سازی</span><small>کدهای بازیابی: ۱۰ از ۱۰</small><button type="button" class="sm" ' + act('notice', 'data-message="دیالوگ تولید مجدد کدهای بازیابی با گذرواژهٔ فعلی باز شد؛ ۱۰ کد جدید فقط یک‌بار نمایش داده می‌شود (نمونه)."') + '>تولید مجدد کدهای بازیابی</button>' : `<button type="button" class="sm" ${act('notice', 'data-message="فرم ویرایش کاربر پنل باز شد (نمونه)."')}>ویرایش</button><button type="button" class="sm" ${act('approval', `data-action="بازنشانی گذرواژهٔ کاربر پنل" data-subject="${u.u}"`)}>بازنشانی گذرواژه</button><button type="button" class="danger sm" ${act('approval', `data-action="${u.status === 'فعال' ? 'غیرفعال‌سازی کاربر پنل' : 'فعال‌سازی کاربر پنل'}" data-subject="${u.u}"`)}>${u.status === 'فعال' ? 'غیرفعال کردن' : 'فعال کردن'}</button>`}</div></td></tr>`).join('')}
+        ${rows.length === 0 ? emptyBlock('هنوز کاربر پنلی ثبت نشده است.', 'برای ساخت حساب مالک از صفحهٔ راه‌اندازی اولیه استفاده کنید؛ سپس «کاربر جدید» را بزنید.') : `<div class="table"><table class="r-table"><thead><tr><th>نام کاربری</th><th>نام نمایشی</th><th>نقش پنل</th><th>شناسهٔ تلگرام</th><th>دامنهٔ مدیر</th><th>وضعیت</th><th>کلید عبور (WebAuthn)</th><th>آخرین ورود</th><th>عملیات</th></tr></thead><tbody>
+        ${rows.map(u => `<tr><td data-l="نام کاربری"><bdi dir="ltr" class="bdi-box">${u.u}</bdi></td><td data-l="نام نمایشی">${u.name}</td><td data-l="نقش پنل">${tag(u.role, u.role === 'مالک' ? 'gold' : u.role === 'مدیر' ? 'green' : '')}</td><td data-l="شناسهٔ تلگرام">${u.tg === '—' ? '<span class="muted">بدون اتصال — نقش گروهی تلگرام ممکن نیست</span>' : `<bdi dir="ltr">${u.tg}</bdi>`}</td><td data-l="دامنهٔ مدیر">${u.scope}</td><td data-l="وضعیت">${u.status === 'فعال' ? tag('فعال', 'green') : tag('غیرفعال', 'amber')}</td><td data-l="کلید عبور">${u.pk ? (u.pk === 'ثبت نشده' ? tag('ثبت نشده', 'amber') + ' <button type="button" class="sm" ' + act('notice', 'data-message="ثبت کلید عبور (WebAuthn): مرورگر از شما می‌خواهد کلید امنیتی یا اثر انگشت دستگاه را ثبت کنید (نمونه)."') + '>ثبت کلید عبور</button>' : tag(u.pk, 'green')) : '<span class="muted">—</span>'}</td><td data-l="آخرین ورود">${u.last}</td><td data-l="عملیات"><div class="actions-row">${u.owner ? '<span class="muted">حساب مالک از راه‌اندازی اولیه؛ غیرقابل تغییر نقش/غیرفعال‌سازی</span><small>کدهای بازیابی: ۱۰ از ۱۰</small><button type="button" class="sm" ' + act('notice', 'data-message="دیالوگ تولید مجدد کدهای بازیابی با گذرواژهٔ فعلی باز شد؛ ۱۰ کد جدید فقط یک‌بار نمایش داده می‌شود (نمونه)."') + '>تولید مجدد کدهای بازیابی</button>' : `<button type="button" class="sm" ${act('notice', 'data-message="فرم ویرایش کاربر پنل باز شد (نمونه)."')}>ویرایش</button><button type="button" class="sm" ${act('approval', `data-action="بازنشانی گذرواژهٔ کاربر پنل" data-subject="${u.u}"`)}>بازنشانی گذرواژه</button><button type="button" class="danger sm" ${act('approval', `data-action="${u.status === 'فعال' ? 'غیرفعال‌سازی کاربر پنل' : 'فعال‌سازی کاربر پنل'}" data-subject="${u.u}"`)}>${u.status === 'فعال' ? 'غیرفعال کردن' : 'فعال کردن'}</button>`}</div></td></tr>`).join('')}
         </tbody></table></div>`}
-        <p class="help">نقش‌های قابل تخصیص: مدیر، اپراتور، حسابدار، پشتیبان. حساب مالک فقط با راه‌اندازی اولیه ساخته می‌شود. هر تغییر با تأیید مستقل ثبت می‌شود (روش تأیید مصوب Q-35؛ تا آن زمان روش فعلی تلگرام حفظ می‌شود) و بلافاصله اعمال می‌شود.</p>
+        <p class="help">نقش‌های قابل تخصیص: مدیر، اپراتور، حسابدار، پشتیبان. حساب مالک فقط با راه‌اندازی اولیه ساخته می‌شود. هر تغییر با تأیید مستقل WebAuthn/Passkey (کلید امنیتی یا اثر انگشت دستگاه) ثبت می‌شود و بلافاصله اعمال می‌شود.</p>
       </div></div>
       <div class="panel"><div class="panel-head"><div><h2>کلیدهای دسترسی قدیمی</h2><p>کلیدهای ثابت پیکربندی که هنوز حساب پنل متناظر ندارند؛ با ساخت حساب پنل، غیرفعال‌سازی یا تغییر گذرواژه بلافاصله باطل می‌شوند.</p></div></div><div class="padded">
         <div class="table"><table class="r-table"><thead><tr><th>شناسهٔ کنشگر</th><th>نقش</th><th>وضعیت</th><th>دلیل / زمان</th><th>عملیات</th></tr></thead><tbody>
@@ -928,7 +953,7 @@
         <button class="primary" type="submit" aria-label="ورود">ورود به پنل</button>
       </form>
       <p class="login-foot">ورود فقط با نام کاربری و گذرواژهٔ حساب پنل امکان‌پذیر است.</p>
-      <p class="help">ورود بدون تلگرام است. تأییدهای حساس با روش تأیید مستقلِ تعیین‌شده انجام می‌شود؛ تا تصمیم مالک (Q-35) روش فعلی تلگرام حفظ می‌شود و ورود دوبارهٔ گذرواژه به‌عنوان تأیید پذیرفته نیست. <a href="#" ${act('nav', 'data-screen="group-access"')}>ادامهٔ نمونهٔ پنل</a></p>
+      <p class="help">ورود بدون تلگرام است. تأییدهای حساس با روش مصوب WebAuthn/Passkey (کلید امنیتی یا اثر انگشت دستگاه) انجام می‌شود؛ ورود دوبارهٔ گذرواژه به‌عنوان تأیید پذیرفته نیست. <a href="#" ${act('nav', 'data-screen="group-access"')}>ادامهٔ نمونهٔ پنل</a></p>
       <details><summary>بازیابی حساب مالک</summary>
         <form data-form="recover" novalidate>
           <div class="login-field"><label for="rec-username">نام کاربری مالک</label><input id="rec-username" name="recoverUsername" autocomplete="username" dir="ltr"></div>
@@ -1095,9 +1120,11 @@
       else if (kind === 'open-rail') { S.railOpen = true; render(); }
       else if (kind === 'close-rail') { S.railOpen = false; render(); }
       else if (kind === 'notice') { S.notice = el.getAttribute('data-message') || ''; render(); }
-      else if (kind === 'approval') { S.modal = { action: el.getAttribute('data-action') || 'عملیات حساس', subject: el.getAttribute('data-subject') || '' }; render(); }
+      else if (kind === 'approval') { S.modal = { action: el.getAttribute('data-action') || 'عملیات حساس', subject: el.getAttribute('data-subject') || '', different: el.getAttribute('data-different') === '1' }; render(); }
       else if (kind === 'modal-confirm') { S.modal = { pending: true, action: S.modal?.action || 'عملیات', subject: S.modal?.subject || '' }; render(); setTimeout(() => { const m = S.modal; S.modal = null; S.notice = 'تأیید مستقل دریافت شد؛ ' + (SUCCESS_TEXT[S.screen] || 'عملیات ثبت شد.'); render(); }, 450); }
       else if (kind === 'modal-cancel') { S.modal = null; S.notice = 'عملیات لغو شد.'; render(); }
+      else if (kind === 'modal-inbox') { S.modal = Object.assign({}, S.modal, { inbox: true }); render(); }
+      else if (kind === 'modal-reject') { S.modal = null; S.notice = 'درخواست رد شد؛ عملیاتی انجام نشد.'; render(); }
       else if (kind === 'modal-copy') { S.notice = 'فرمان تأیید کپی شد (نمونه).'; S.modal = null; render(); }
     };
     app.onchange = event => {

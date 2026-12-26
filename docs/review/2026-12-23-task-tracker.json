@@ -3947,8 +3947,8 @@
       "dependsOn": [
         "D05A1"
       ],
-      "ownerGate": "Q-27 APPROVED, Q-28 APPROVED with Q-34 APPROVED (§7.2 Owner recovery codes + fail-closed legacy-key policy, 2026-12-26), Q-33 APPROVED; Q-29 rejected and password step-up withdrawn; revision 4.2 approval pending; blocked only on D05A1 (unfinished D05A1 must be completed before Phase 1B starts).",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-27 APPROVED, Q-28 APPROVED with Q-34 APPROVED (§7.2 Owner recovery codes + fail-closed legacy-key policy, 2026-12-26), Q-33 APPROVED; Q-29 rejected and password step-up withdrawn; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b, SHA record e6419853f83782ba29d05d9b0592255eed83809e; dependency satisfied); blocked only on OWNER APPROVAL of revision 4.2 (no screen gate for this backend card).",
+      "status": "blocked-owner",
       "handoff": "handoffs/C11A.md",
       "commitSha": null,
       "gates": {
@@ -4471,8 +4471,8 @@
       "dependsOn": [
         "D05A1"
       ],
-      "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26 (§7.4): each customer may have only one active connected Telegram group; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution (archive snapshots, audit, independent approval); no silent delete/discard; C11M re-scoped to enforcement/conflict/archive; rev 4.1 multi-group index migration withdrawn/retired; revision 4.2 approval pending; blocked only on D05A1.",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26 (§7.4): each customer may have only one active connected Telegram group; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution (archive snapshots, audit, independent approval); no silent delete/discard; C11M re-scoped to enforcement/conflict/archive; rev 4.1 multi-group index migration withdrawn/retired; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; dependency satisfied); blocked only on OWNER APPROVAL of revision 4.2 (no screen gate for this backend card).",
+      "status": "blocked-owner",
       "handoff": "handoffs/C11M.md",
       "commitSha": null,
       "gates": {
@@ -5184,7 +5184,7 @@
       "E07"
     ],
     "designDoc": "docs/review/2026-12-26-group-staff-access-replan.md",
-    "note": "Owner approval of revision 4.2 is pending. Decisions recorded 2026-12-26: Q-34 APPROVED (Owner recovery + fail-closed legacy-key policy, §7.2); Q-35 APPROVED as Option B WebAuthn/Passkey (§7.3; all required different-actor approvals preserved; existing Telegram /approve optional compatibility; no password re-entry — Q-29 rejected); Q-36 APPROVED as revised (§7.4; one active connected Telegram group per customer; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution with archive, no silent delete/discard; C11M re-scoped, rev 4.1 multi-group index migration retired). Phase 1B starts only after D05A1 is done (C11A.dependsOn=[\"D05A1\"], C11M.dependsOn=[\"D05A1\"]; Phase 1B ordered immediately after D05A1). Screens S-14..S-18 remain PENDING owner visual approval.",
+    "note": "Owner approval of revision 4.2 is pending. Decisions recorded 2026-12-26: Q-34 APPROVED (Owner recovery + fail-closed legacy-key policy, §7.2); Q-35 APPROVED as Option B WebAuthn/Passkey (§7.3; all required different-actor approvals preserved; existing Telegram /approve optional compatibility; no password re-entry — Q-29 rejected); Q-36 APPROVED as revised (§7.4; one active connected Telegram group per customer; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution with archive, no silent delete/discard; C11M re-scoped, rev 4.1 multi-group index migration retired). D05A1 was completed and pushed before Phase 1B (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; SHA record e6419853f83782ba29d05d9b0592255eed83809e), satisfying the C11A/C11M dependency; Phase 1B is ordered immediately after D05A1 and C11A is its first card once revision 4.2 is approved. Screens S-14..S-18 remain PENDING owner visual approval.",
     "decisionsApproved": {
       "Q-27": true,
       "Q-28": true,
@@ -5204,7 +5204,15 @@
       "S-17",
       "S-18"
     ],
-    "firstEligibleImplementationTask": "D05A1"
+    "firstPhase1bTask": "C11A",
+    "nextEligibleImplementationTask": "D05A2",
+    "d05a1Completed": {
+      "task": "D05A1",
+      "commitSha": "9e4561a33dadca2aae951eaa0821e0cae4cc7b2b",
+      "shaRecordCommit": "e6419853f83782ba29d05d9b0592255eed83809e",
+      "date": "2026-12-26",
+      "note": "completed by the D05A1 session before Phase 1B; D05A2 flipped ready"
+    }
   },
   "openOwnerGates": [
     "Q-15",
