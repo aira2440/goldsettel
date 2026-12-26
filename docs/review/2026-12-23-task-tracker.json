@@ -1437,7 +1437,7 @@
       "ownerGate": "Q-22 APPROVED 2026-12-25 (§J): \"Allocate a receipt to the customer's closest outstanding obligation by amount. Recalculate using the remaining receipt amount at each step. Apply only up to the obligation's outstanding balance. On equal amount distance, prioritize the older obligation. Example: debts 300/500/200 million and receipt 600 million → settle 500 million first, then allocate 100 million to the 200 million debt. Preserve same-customer scope, duplicate prevention and human review of genuinely ambiguous receipt identity.\" AMB-04 documented rule preserved. No open owner gate.",
       "status": "done",
       "handoff": "handoffs/D05A1.md",
-      "commitSha": null,
+      "commitSha": "9e4561a33dadca2aae951eaa0821e0cae4cc7b2b",
       "gates": {
         "G0": {
           "status": "pass",
@@ -1469,7 +1469,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Handoff handoffs/D05A1.md with pre-edit verification, changed files, behavior, E2E table, gate evidence, local PostgreSQL upgrade evidence, migration/rollback, failures, graphify result; implementation commit recorded in tracker commitSha and handoff by the follow-up SHA record commit; pushed to origin/main with remote SHA verified and handoffs/D05A1.md + tests/GoldSettle.Tests/MultiObligationTests.cs visible on origin/main; SHA record commit follows."
+          "evidence": "Handoff handoffs/D05A1.md with pre-edit verification, changed files, behavior, E2E table, gate evidence, local PostgreSQL upgrade evidence, migration/rollback, failures, graphify result; implementation commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b recorded in tracker commitSha and handoff; pushed to origin/main with remote SHA verified at 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b and handoffs/D05A1.md + tests/GoldSettle.Tests/MultiObligationTests.cs visible on origin/main; SHA record commit follows."
         }
       },
       "implementation": {
@@ -1506,7 +1506,7 @@
         "E2E-D05A1-7 genuinely ambiguous receipt identity -> human review, no auto-match"
       ],
       "started": "2026-12-26",
-      "startingSha": "738e57ba7f92dd075c072d25cc465813af381604",
+      "startingSha": "41afe8076bca83185bcf2dbb28ef7df120da2792",
       "completed": "2026-12-26"
     },
     {
