@@ -56,6 +56,10 @@ sealed partial class Pilot
 
     private bool SplitWithinPolicy(Incoming row, PaymentMatchCheck check, long ordinary)
     {
+        // D05A2 — an obligation-share split has no receive request; the general stop/restriction
+        // policies scoped to the direct customer and receipt bank day apply instead.
+        if (check.Result.AllocationId is null && check.Result.ObligationShares is not null)
+            return ObligationPostingPolicyAllowed(row.Customer, check.Identity?.Day ?? default, ordinary);
         var order = state.Orders.Single(item => item.Id == check.Result.AllocationId);
         var request = state.ReceiveRequests.Single(item => item.Id == order.ReceiveRequestId);
         var revision = request.Revisions[^1];
@@ -67,9 +71,10 @@ sealed partial class Pilot
     }
 
     private bool CanApproveSplit(StaffAccount actor) => matching.SplitApprovers?.Contains(actor.TelegramId) == true;
+    // D05A2 — obligation split non-payment/correction belongs to D06A1; fail closed until then.
     private static bool CanReportSplit(StaffAccount actor, PaymentClaim claim) =>
-        actor.Role == StaffRole.Operator && claim.Split?.Approval is not null && claim.Split.NonPayment is null &&
-        claim.Reportable;
+        actor.Role == StaffRole.Operator && claim.ObligationCustomer is null && claim.Split?.Approval is not null &&
+        claim.Split.NonPayment is null && claim.Reportable;
 
     private static long? SplitReviewVersion(ReviewCase item) => item.History.LastOrDefault(action => action.Action == "recheck")?.Version;
 
@@ -100,10 +105,13 @@ sealed partial class Pilot
         var (check, timingId) = SplitSource(row, item, slip, recheckPolicy);
         if (check?.Basis is not { } basis || check.Result.PaymentId != claim.Id || timingId != claim.TimingCaseId) return false;
         var proposal = split.Proposals[^1];
-        return proposal.Basis.RequestVersion == basis.RequestVersion &&
+        if (!(proposal.Basis.RequestVersion == basis.RequestVersion &&
             (split.Approval is not null || proposal.Basis == basis) &&
             ValidSplit(claim.Identity.AmountIrr, proposal.Ordinary, proposal.Extra, basis) &&
-            SplitWithinPolicy(row, check, proposal.Ordinary);
+            SplitWithinPolicy(row, check, proposal.Ordinary))) return false;
+        if (claim.ObligationCustomer is null) return true;
+        if (proposal.Ordinary == 0) return split.Approval is not null;
+        return ObligationSharesCurrent(claim, proposal.Ordinary);
     }
 
     private SplitView PaymentSplitView(StaffAccount actor, PaymentClaim claim, bool current)
@@ -124,8 +132,8 @@ sealed partial class Pilot
     }
 
     private bool CanReadSplit(StaffAccount actor, Incoming row, PaymentClaim claim) =>
-        ReviewScope(actor, row) && state.Orders.FirstOrDefault(order => order.Id == claim.OrderId) is { } order &&
-        CanRead(actor, order);
+        ReviewScope(actor, row) && (claim.ObligationCustomer is not null ||
+            state.Orders.FirstOrDefault(order => order.Id == claim.OrderId) is { } order && CanRead(actor, order));
 
     private SplitView[] ReviewSplits(StaffAccount actor, Incoming row, ReviewCase item, Slip? slip) =>
         state.PaymentClaims.Where(claim => claim.Evidence.MessageId == row.Id && claim.Evidence.SlipId == item.SlipId &&
@@ -156,25 +164,51 @@ sealed partial class Pilot
 
             var (check, timingId) = SplitSource(row, item, slip);
             if (check?.Basis is not { } basis || check.Identity is not { } identity) throw new ReviewConflict();
+            var obligation = check.Result.AllocationId is null;
+            if (obligation && check.Result.ObligationShares is null) throw new ReviewConflict();
             var existing = state.PaymentClaims.FirstOrDefault(claim => claim.Id == check.Result.PaymentId);
             if (existing is { Split.Approval: not null } || existing is not null && (existing.Split is null ||
                 existing.TimingCaseId != timingId || existing.ReviewVersion != SplitReviewVersion(item)) ||
                 (existing?.Split?.Proposals[^1].Version ?? 0) != command.ExpectedVersion) throw new ReviewConflict();
+            if (existing is not null && (existing.ObligationCustomer is not null) != obligation) throw new ReviewConflict();
             if (!ValidSplit(identity.AmountIrr, ordinary, extra, basis) || !SplitWithinPolicy(row, check, ordinary))
                 throw new PilotException("جمع تقسیم و سهم عادی باید با مبلغ کل و حدود جاری سازگار باشد.");
+            ObligationSharePlan[]? obligationShares = null;
+            if (obligation)
+            {
+                // D05A2 — over-total obligation receipt: the ordinary portion must be fully allocatable
+                // by the deterministic Q-22 plan over the current open obligations.
+                if (ordinary > 0)
+                {
+                    var (planned, remainder, _) = CurrentObligationShares(row.Customer, ordinary);
+                    if (planned.Length == 0 || remainder != 0)
+                        throw new PilotException("سهم عادی با ماندهٔ تعهدات جاری سازگار نیست.");
+                    obligationShares = planned;
+                }
+                else obligationShares = [];
+            }
             var proposal = new SplitProposal(command.Key, checked(command.ExpectedVersion + 1), ordinary, extra, basis,
                 reason, StoreUnits.Id(actor.TelegramId), clock.GetUtcNow());
             var split = new PaymentSplit([..existing?.Split?.Proposals ?? [], proposal]);
             var saved = existing is null
-                ? new PaymentClaim(Guid.NewGuid(), check.Result.AllocationId!.Value, check.PlanId!.Value,
+                ? new PaymentClaim(Guid.NewGuid(), obligation ? 0 : check.Result.AllocationId!.Value,
+                    obligation ? Guid.Empty : check.PlanId!.Value,
                     SplitReviewVersion(item)!.Value, check.Result.PolicyVersion, check.Result.RuleVersion!,
                     check.Result.BankStatus, check.Result.IdentifierLabel!, check.Evidence!, identity,
-                    proposal.At, timingId, FinancialState: "unposted", Split: split)
+                    proposal.At, timingId, FinancialState: "unposted", Split: split,
+                    ObligationCustomer: obligation ? row.Customer : null)
                 : existing with { Split = split };
             SaveSecurity(() =>
             {
                 if (existing is null) state.PaymentClaims.Add(saved);
                 else state.PaymentClaims[state.PaymentClaims.IndexOf(existing)] = saved;
+                if (obligation)
+                {
+                    state.PaymentShares.RemoveAll(share => share.PaymentClaimId == saved.Id);
+                    foreach (var share in obligationShares!)
+                        state.PaymentShares.Add(new ObligationShare(Guid.NewGuid(), saved.Id, share.ObligationId,
+                            share.ShareIrr, "pending", share.Sequence, share.RemainingAfterIrr, share.OpenIrr));
+                }
             });
             return PaymentSplitView(actor, saved, true);
         }

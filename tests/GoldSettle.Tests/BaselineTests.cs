@@ -490,7 +490,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         private PilotSettings settings;
         public string DataPath => settings.DataPath;
-        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false, SettlementDaySettings? settlementDays = null, PaymentMatchingSettings? paymentMatching = null, bool bootstrapOwner = true)
+        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false, SettlementDaySettings? settlementDays = null, PaymentMatchingSettings? paymentMatching = null, bool bootstrapOwner = true, bool mockPostingEnabled = false)
         {
             Directory.CreateDirectory(root);
             settings = new PilotSettings
@@ -504,6 +504,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
                 InstructionDispatchEnabled = instructionDispatchEnabled,
                 ManagerPolicy = managerPolicy ?? new(),
                 SettlementDays = settlementDays ?? new(),
+                MockPostingEnabled = mockPostingEnabled,
                 ReceiveBanks = ReceiveBankFixture,
                 Telegram = new("12345:" + new string('x', 30)),
                 Ollama = new("synthetic-model", 12434, 180)
@@ -526,9 +527,11 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
             File.WriteAllText(Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG")!, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         }
         public WebApplicationFactory<Program> Host(FakeTelegram telegram, HttpMessageHandler model, Func<byte[], CancellationToken, Task<string?>>? ocr = null,
-            bool approve = true, ILocalTranscript? transcript = null, TimeProvider? clock = null, ReceiptReader? receiptReader = null, IKimiaPosting? posting = null) =>
+            bool approve = true, ILocalTranscript? transcript = null, TimeProvider? clock = null, ReceiptReader? receiptReader = null, IKimiaPosting? posting = null, bool backgroundWorkers = true) =>
             new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             {
+                // D05A2: deterministic tests drive ProcessPosting/ProcessPostingQueue directly on the host Pilot.
+                if (!backgroundWorkers) services.RemoveAll<Microsoft.Extensions.Hosting.IHostedService>();
                 if (clock is not null)
                 {
                     services.RemoveAll<TimeProvider>();

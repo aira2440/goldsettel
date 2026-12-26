@@ -35,8 +35,9 @@ sealed partial class Pilot
     private PostingOperation? CorrectionFor(Guid id) =>
         state.Postings.SingleOrDefault(operation => operation.PaymentId == id && operation.OriginalKey is not null);
 
+    // D05A2 — obligation non-collection/correction belongs to D06A1; fail closed until then.
     private bool CanReportNonPayment(StaffAccount actor, Incoming row, PaymentClaim claim) =>
-        actor.Role == StaffRole.Operator && CanReadSplit(actor, row, claim) && claim.Reportable;
+        actor.Role == StaffRole.Operator && claim.ObligationCustomer is null && CanReadSplit(actor, row, claim) && claim.Reportable;
 
     private void SaveNonPaymentReport(PaymentClaim claim, SplitAudit audit)
     {
@@ -70,9 +71,13 @@ sealed partial class Pilot
 
     private PostingView[] ReviewPostings(StaffAccount actor, Incoming row, ReviewCase review) =>
         state.PaymentClaims.Where(claim => claim.Evidence.MessageId == row.Id && claim.Evidence.SlipId == review.SlipId &&
-            CanReadSplit(actor, row, claim) &&
-            (mockPostingEnabled && (claim.Split is null || claim.Split.Approval is not null && claim.Split.Proposals[^1].Ordinary > 0) ||
-             state.Postings.Any(operation => operation.Key == claim.OperationKey)))
+            (claim.ObligationCustomer is not null
+                ? ReviewScope(actor, row) &&
+                  (state.Postings.Any(operation => operation.Key == claim.OperationKey) ||
+                   mockPostingEnabled && (claim.Split is null || claim.Split.Approval is not null && claim.Split.Proposals[^1].Ordinary > 0))
+                : CanReadSplit(actor, row, claim) &&
+                  (mockPostingEnabled && (claim.Split is null || claim.Split.Approval is not null && claim.Split.Proposals[^1].Ordinary > 0) ||
+                   state.Postings.Any(operation => operation.Key == claim.OperationKey))))
             .Select(claim => ReadPosting(actor, row, claim)).ToArray();
 
     private PostingView ReadPosting(StaffAccount actor, Incoming row, PaymentClaim claim)
@@ -123,6 +128,14 @@ sealed partial class Pilot
 
     internal async Task ProcessPosting(Guid id, CancellationToken ct)
     {
+        bool obligationClaim;
+        lock (gate)
+            obligationClaim = state.PaymentClaims.Any(item => item.Id == id && item.ObligationCustomer is not null);
+        if (obligationClaim)
+        {
+            await ProcessObligationPosting(id, ct);
+            return;
+        }
         (string Payer, KimiaDue Due)? due = null;
         Guid? shadow = null;
         lock (gate)
@@ -180,6 +193,228 @@ sealed partial class Pilot
             }
             AdvancePosting(claim, operation, balance, ct);
         }
+    }
+
+    // D05A2 — obligation-share posting. One Kimia pair per receipt (operation key = claim id): the
+    // approved ordinary amount is submitted once, read back by key and both references, and only then
+    // are the pending D05A1 shares applied to their obligations exactly once. Every attempt rechecks
+    // the claim timing/evidence, the stop/release guards and each obligation's current open amount
+    // (recomputing the Q-22 plan); a stale or changed obligation fails closed and never over-applies.
+    private (long Amount, Guid? PortionId)? CurrentObligationPostingAmount(PaymentClaim claim)
+    {
+        if (claim.Invalidation is not null || claim.ObligationCustomer is null ||
+            state.NonPaymentReports.Any(item => item.PaymentId == claim.Id)) return null;
+        if (claim.Split is null)
+        {
+            var amount = claim.Identity.AmountIrr;
+            return CurrentPaymentClaim(claim.Id, recheckPolicy: true) is null ? null : (amount, (Guid?)null);
+        }
+        if (claim.Split.Approval is not { } approval || claim.Split.Proposals[^1].Ordinary <= 0 ||
+            state.Messages.FirstOrDefault(row => row.Id == claim.Evidence.MessageId) is not { } source ||
+            !CurrentSplitForRow(source, claim, recheckPolicy: true)) return null;
+        return (claim.Split.Proposals[^1].Ordinary, approval.OrdinaryId);
+    }
+
+    private bool ObligationPostingPolicyAllowed(string customer, DateOnly day, long amount)
+    {
+        if (EmergencyStopped() || !CustomerActive(customer)) return false;
+        var (policies, _) = EffectiveRequestPolicies(new PolicyScope(customer, day), clock.GetUtcNow());
+        if (policies.Any(policy => policy.Rule.Action == PolicyAction.StopPosting)) return false;
+        return amount <= 0 || !policies.Any(policy => policy.Rule.Action == PolicyAction.Restrictions &&
+            (amount > PolicyAmount(policy.Rule.MaximumIrr, false) || policy.Rule.MinimumCreditIrr is not null));
+    }
+
+    private string? ObligationPostingGuard(PaymentClaim claim, PostingOperation operation)
+    {
+        var row = state.Messages.FirstOrDefault(item => item.Id == claim.Evidence.MessageId);
+        if (row is null) return "eligibility_changed";
+        if (ReleaseStopActive) return "release_stopped";
+        var releaseStage = ReleaseStageState(row.ChatId, "posting");
+        if (releaseStage == "disabled") return "release_posting_disabled";
+        if (releaseStage == "shadow") return "release_posting_shadow";
+        var customer = claim.ObligationCustomer ?? "";
+        var now = clock.GetUtcNow();
+        if (EmergencyStopped()) return "posting_stopped";
+        if (!CustomerActive(customer)) return "customer_status";
+        var (policies, _) = EffectiveRequestPolicies(new PolicyScope(customer, claim.Identity.Day), now);
+        if (policies.Any(policy => policy.Rule.Action == PolicyAction.StopPosting)) return "posting_stopped";
+        if (policies.Any(policy => policy.Rule.Action == PolicyAction.Restrictions &&
+            (operation.AmountIrr > PolicyAmount(policy.Rule.MaximumIrr, false) || policy.Rule.MinimumCreditIrr is not null)))
+            return "explicit_restriction";
+        if (operation.OriginalKey is not null) return "correction_unsupported";
+        if (operation.Payer != customer || operation.Receiver != MockTradeCompany ||
+            CurrentObligationPostingAmount(claim) is not { } current || current.Amount != operation.AmountIrr ||
+            current.PortionId != operation.PortionId) return "eligibility_changed";
+        if (!ObligationSharesCurrent(claim, operation.AmountIrr)) return "obligation_changed";
+        return null;
+    }
+
+    private void RecordShadowObligationPosting(Guid id)
+    {
+        var claim = state.PaymentClaims.SingleOrDefault(item => item.Id == id);
+        var row = claim is null ? null : state.Messages.FirstOrDefault(item => item.Id == claim.Evidence.MessageId);
+        if (claim is not { ObligationCustomer: { } customer } || row is null) return;
+        string? reason;
+        if (CurrentObligationPostingAmount(claim) is not { } current) reason = "eligibility_changed";
+        else
+        {
+            var probe = new PostingOperation(claim.Id, claim.OperationKey, 0, Guid.Empty, current.Amount, customer,
+                MockTradeCompany, current.PortionId);
+            reason = ObligationPostingGuard(claim, probe);
+        }
+        SaveSecurity(() => RecordShadowDecision("posting", $"payment:{id:N}", row.ChatId, customer,
+            reason is null ? "would_post" : "hold", reason ?? "eligible"));
+    }
+
+    private Task ProcessObligationPosting(Guid id, CancellationToken ct)
+    {
+        lock (gate)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (RecoveryHeld || !mockPostingEnabled || posting is null || capturing ||
+                state.PaymentClaims.FirstOrDefault(item => item.Id == id) is not { ObligationCustomer: not null } claim)
+                return Task.CompletedTask;
+            var prior = state.Postings.FirstOrDefault(item => item.Key == claim.OperationKey);
+            if (prior?.State == "verified") return Task.CompletedTask;
+            if (prior is null && claim.FinancialState != "unposted") return Task.CompletedTask;
+            var row = state.Messages.FirstOrDefault(item => item.Id == claim.Evidence.MessageId);
+            var postingStage = row is null ? "enabled" : ReleaseStageState(row.ChatId, "posting");
+            if (prior is null && (ReleaseStopActive || postingStage == "disabled")) return Task.CompletedTask;
+            if (prior is null && postingStage == "shadow")
+            {
+                RecordShadowObligationPosting(id);
+                return Task.CompletedTask;
+            }
+            var operation = prior;
+            if (operation is null)
+            {
+                if (CurrentObligationPostingAmount(claim) is not { } current) return Task.CompletedTask;
+                operation = new(id, claim.OperationKey, 0, Guid.Empty, current.Amount, claim.ObligationCustomer!,
+                    MockTradeCompany, current.PortionId);
+                SavePosting(claim, operation);
+            }
+            AdvanceObligationPosting(claim, operation, ct);
+            return Task.CompletedTask;
+        }
+    }
+
+    private void AdvanceObligationPosting(PaymentClaim claim, PostingOperation operation, CancellationToken ct)
+    {
+        var result = CallPosting(() => posting!.Lookup(operation.Key));
+        if (result is { Outcome: KimiaOutcome.VerifiedPair, Pair: { } complete })
+        {
+            if (operation.RequestVersion is not null && MatchesPosting(operation, complete, partial: false) &&
+                CallPosting(() => posting!.LookupReference(complete.RefA)) == result &&
+                CallPosting(() => posting!.LookupReference(complete.RefB)) == result &&
+                CanApplyObligationPosting(claim, operation, complete))
+                CompleteObligationPosting(claim, operation, complete);
+            else MarkPosting(claim, operation, "correctiveReview", "unverified_readback");
+            return;
+        }
+        var partial = result.Outcome == KimiaOutcome.Partial ? result.Pair : null;
+        if (partial is not null)
+        {
+            if (operation.RequestVersion is null || !MatchesPosting(operation, partial, partial: true) ||
+                CallPosting(() => posting!.LookupReference(partial.RefA)) != result)
+            {
+                MarkPosting(claim, operation, "correctiveReview", "unverified_readback");
+                return;
+            }
+            if (operation.State == "correctiveReview") return;
+            if (operation.RefA is null)
+            {
+                operation = operation with { State = "partial", RefA = partial.RefA, ExternalVersion = partial.Version, Reason = null };
+                SavePosting(claim, operation);
+                claim = state.PaymentClaims.Single(item => item.Id == claim.Id);
+            }
+        }
+        else if (result != new KimiaResult(KimiaOutcome.NotFound) || operation.RefA is not null)
+        {
+            MarkPosting(claim, operation, operation.State == "correctiveReview" ? operation.State : "unknown", "lookup_unresolved");
+            return;
+        }
+        if (operation.State == "correctiveReview") return;
+        if (state.NonPaymentReports.Any(r => r.PaymentId == claim.Id))
+        {
+            MarkPosting(claim, operation, "correctiveReview", "non_payment_reported");
+            return;
+        }
+        var reason = ObligationPostingGuard(claim, operation);
+        if (reason is not null)
+        {
+            MarkPosting(claim, operation, operation.State, reason);
+            return;
+        }
+        ct.ThrowIfCancellationRequested();
+        operation = operation with
+        {
+            State = partial is null ? "submitted" : "partial", Reason = null,
+            PolicyVersion = PolicyVersion, RequestVersion = 1
+        };
+        SavePosting(claim, operation);
+        claim = state.PaymentClaims.Single(item => item.Id == claim.Id);
+        if (ObligationPostingGuard(claim, operation) is { } changed)
+        {
+            MarkPosting(claim, operation, operation.State, changed);
+            return;
+        }
+        var acknowledgement = CallPosting(() => partial is not null ? posting!.Complete(partial) :
+            posting!.Submit(operation.Key, operation.AmountIrr, operation.Payer, operation.Receiver));
+        // Acknowledgements are never financial evidence. Reconcile from an independent lookup on the next pass.
+        if (acknowledgement.Outcome is KimiaOutcome.Unknown or KimiaOutcome.Conflict)
+            MarkPosting(claim, operation, operation.RefA is null ? "unknown" : "partial", "acknowledgement_unresolved");
+    }
+
+    private bool CanApplyObligationPosting(PaymentClaim claim, PostingOperation operation, KimiaDocumentPair pair)
+    {
+        if (state.Postings.Any(item => item.Key != operation.Key &&
+            (item.RefA == pair.RefA || item.RefB == pair.RefA || item.RefA == pair.RefB || item.RefB == pair.RefB)))
+            return false;
+        if (claim.Invalidation is not null || claim.ObligationCustomer is null ||
+            state.NonPaymentReports.Any(item => item.PaymentId == claim.Id)) return false;
+        if (CurrentObligationPostingAmount(claim) is not { } current || current.Amount != operation.AmountIrr ||
+            current.PortionId != operation.PortionId) return false;
+        return ObligationSharesCurrent(claim, operation.AmountIrr);
+    }
+
+    private void CompleteObligationPosting(PaymentClaim claim, PostingOperation operation, KimiaDocumentPair pair)
+    {
+        SaveSecurity(() =>
+        {
+            var index = state.Postings.FindIndex(item => item.Key == operation.Key);
+            var claimIndex = state.PaymentClaims.FindIndex(item => item.Id == claim.Id);
+            if (index < 0 || claimIndex < 0) throw new InvalidOperationException("Obligation posting operation is missing.");
+            var current = state.PaymentClaims[claimIndex];
+            var shares = state.PaymentShares.Select((share, position) => (share, position))
+                .Where(entry => entry.share.PaymentClaimId == current.Id)
+                .OrderBy(entry => entry.share.Sequence).ThenBy(entry => entry.share.Id).ToArray();
+            if (shares.Length == 0 || shares.Any(entry => entry.share.Status != "pending"))
+                throw new InvalidOperationException("Obligation shares are not pending.");
+            var total = 0L;
+            foreach (var (share, position) in shares)
+            {
+                var obligationIndex = state.Obligations.FindIndex(item => item.Id == share.ObligationId);
+                if (obligationIndex < 0) throw new InvalidOperationException("Obligation is missing.");
+                var obligation = state.Obligations[obligationIndex];
+                if (obligation.Customer != current.ObligationCustomer || obligation.OpenIrr < share.AmountIrr)
+                    throw new InvalidOperationException("Obligation open amount is insufficient.");
+                state.Obligations[obligationIndex] = obligation with
+                {
+                    OpenIrr = obligation.OpenIrr - share.AmountIrr,
+                    Version = checked(obligation.Version + 1)
+                };
+                state.PaymentShares[position] = share with { Status = "applied" };
+                total = checked(total + share.AmountIrr);
+            }
+            if (total != operation.AmountIrr) throw new InvalidOperationException("Obligation shares do not match the posted amount.");
+            state.Postings[index] = operation with
+            {
+                State = "verified", RefA = pair.RefA, RefB = pair.RefB, ExternalVersion = pair.Version, Reason = null
+            };
+            state.PaymentClaims[claimIndex] = current with { FinancialState = "verified" };
+            Log("payment_posting", null, null,
+                $"id={current.Id:D};action=obligation_post;status=verified;amount={operation.AmountIrr};shares={shares.Length}");
+        });
     }
 
     private async Task RecordShadowPosting(Guid id, CancellationToken ct)

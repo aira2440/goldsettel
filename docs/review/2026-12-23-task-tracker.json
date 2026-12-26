@@ -1519,41 +1519,41 @@
         "D05A1"
       ],
       "ownerGate": "Q-22 APPROVED 2026-12-25 (§J); no open owner gate.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D05A2.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-22 APPROVED 2026-12-25 (OWNER-DECISIONS §J; decision-list rev 3.9 §2/§5); dependency D05A1 done (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b); planApproved true; no open owner gate; pre-edit graphify 2922 nodes/13022 edges/76 communities/152 files; mock-only (P01 real Kimia blocked)."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo: Build succeeded, 0 Warning(s) 0 Error(s). Tests build clean (only pre-existing xUnit2031 in untouched BaselineTests.cs:152 and xUnit2013 in untouched MultiObligationTests.cs:255). No web/ change -> web build not needed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet test tests/GoldSettle.Tests --filter FullyQualifiedName~D05A2_ with disposable GOLDSETTLE_TEST_PG (real host/API + PostgreSQL + FakeKimia adapter + TestClock + FakeTelegram): Passed! - Failed: 0, Passed: 6, Skipped: 0, Total: 6 (23 s): E2E-D05A2-1, -2, -3a stale obligation, -3b stop policy + evidence edit, -3c partial recovery, -4 duplicate + 8-way concurrency + restart."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No web/ or screen change (backend-only D05A2); L3-real browser E2E not applicable. L2 real host/API+PG covers changed routes GET /api/review/queue, POST /api/review/queue/{id}, POST /api/review/queue/{id}/split, POST/GET /api/payment-splits/{id}, GET /api/payment-shares/{id}."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: Passed! - Failed: 0, Passed: 371, Skipped: 2, Total: 373 (26 m 19 s; was 365/367 after D05A1; +6 new tests). Skips are pre-existing tool-gated S24 cold-backup and S09 OCR. S17/S17A/S18 split/posting suites, D05A1 and all prior tests green. No web/ change -> no affected tests/ui-*.cjs."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended files; python scripts/code_graph.py -> 2943 nodes, 13283 edges, 87 communities (153 files); python scripts/code_graph.py --check -> Graphify current: 153 files, source SHA256 e16788e8583fc63700c8859e3d33543ae9782bdde60a21a12fe08b90b915ec7e (baseline 2922/13022/76/152); graphify-out ignored."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Mock/synthetic only: synthetic staff/customers/amounts, FakeTelegram/FakeModel/TestClock/FakeKimia, disposable goldsettle_stage_* DBs created/dropped per test on loopback gs-local-pg; no real Kimia/Ganjineh/Telegram/customer traffic; no secrets or private data; unrelated dirty files (AGENTS.md policy edit, .claude/, GoldSettle-Latest/, docs/review.rar, independent-review doc, server/Properties/, web/.claude/) preserved unstaged; no web/dist or graphify-out committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "handoff handoffs/D05A2.md + tracker updated; implementation commit pushed to origin/main, remote SHA verified; SHA record commit follows."
         }
       },
       "implementation": {
@@ -1573,7 +1573,10 @@
         "E2E-D05A2-3 recheck/timing/stop fail-closed",
         "E2E-D05A2-4 duplicate",
         "E2E-D05A2-5 S17/S17A/S18 regressions"
-      ]
+      ],
+      "started": "2026-12-26",
+      "startingSha": "717571cdae76898bfb8df7b610b5dd568147479c",
+      "completed": "2026-12-26"
     },
     {
       "id": "D05U",
@@ -1583,7 +1586,7 @@
         "E01"
       ],
       "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-05) + Q-22 APPROVED 2026-12-25 (§J); no open owner gate.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/D05U.md",
       "commitSha": null,
       "gates": {

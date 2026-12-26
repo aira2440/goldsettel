@@ -411,7 +411,7 @@ sealed partial class Pilot
         var plans = new List<ObligationSharePlan>();
         foreach (var record in records)
         {
-            if (record.Status != "pending" || record.AmountIrr <= 0 || record.Sequence != plans.Count + 1) return null;
+            if (record.Status is not ("pending" or "applied") || record.AmountIrr <= 0 || record.Sequence != plans.Count + 1) return null;
             var obligation = state.Obligations.FirstOrDefault(o => o.Id == record.ObligationId && o.Customer == customer);
             if (obligation is null) return null;
             plans.Add(new ObligationSharePlan(obligation.Id, obligation.Customer, obligation.Side, obligation.Due,
@@ -431,6 +431,30 @@ sealed partial class Pilot
                 obligation?.Customer ?? claim.ObligationCustomer ?? "", share.Id, share.PaymentClaimId);
         }).ToArray();
 
+    // D05A2 — posting-time recheck helpers for obligation shares. The Q-22 plan is recomputed from the
+    // current open obligations and must match the persisted pending shares exactly; any stale or changed
+    // obligation fails closed so posting never over-applies.
+    internal (ObligationSharePlan[] Planned, long Remainder, long TotalOpen) CurrentObligationShares(string customer, long amount) =>
+        PlanObligationShares(state.Obligations.Where(o => o.Customer == customer && o.OpenIrr > 0), amount);
+
+    internal bool ObligationSharesCurrent(PaymentClaim claim, long amount)
+    {
+        if (claim.ObligationCustomer is not { } customer || amount <= 0) return false;
+        var records = state.PaymentShares.Where(share => share.PaymentClaimId == claim.Id)
+            .OrderBy(share => share.Sequence).ThenBy(share => share.Id).ToArray();
+        if (records.Length == 0 || records.Any(share => share.Status != "pending" || share.AmountIrr <= 0)) return false;
+        var (planned, remainder, _) = CurrentObligationShares(customer, amount);
+        if (remainder != 0 || planned.Length != records.Length) return false;
+        var total = 0L;
+        for (var index = 0; index < records.Length; index++)
+        {
+            if (planned[index].Customer != customer || planned[index].ObligationId != records[index].ObligationId ||
+                planned[index].ShareIrr != records[index].AmountIrr) return false;
+            total = checked(total + records[index].AmountIrr);
+        }
+        return total == amount;
+    }
+
     // D05A1 — Q-22 obligation-share matching for receipts with no order reference. Preserves every
     // existing guard (identifier/depositor completeness, bank status, timing, duplicate, previous
     // readings, legacy entries). Obligation balances are never changed here; shares stay pending
@@ -442,8 +466,9 @@ sealed partial class Pilot
         TimeOnly time, long amount, int[] candidates, bool revalidating, bool recheckPolicy)
     {
         var customer = row.Customer;
+        var priorOrigin = state.PaymentClaims.LastOrDefault(c => c.Invalidation is null && c.Evidence.MessageId == row.Id &&
+            c.Evidence.SlipId == item.SlipId && c.Evidence.Revision == row.Revision && c.Evidence.Reading == item.ReadingVersion);
         var obligations = state.Obligations.Where(o => o.Customer == customer && o.OpenIrr > 0).ToArray();
-        if (obligations.Length == 0) return null;
         PaymentMatchCheck Stop(string reason, Guid? payment = null, MatchComparison? comparison = null,
             ObligationSharePlan[]? shares = null, string? gross = null, string? remaining = null) =>
             new(new(null, [reason], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version, payment,
@@ -452,15 +477,24 @@ sealed partial class Pilot
             identifier.Label, identifier.Value, day, time, amount, 0, 0);
         var timing = ReviewTiming(row, item, slip);
         var timeAuthorizes = timing.Reason is "OrdinaryEligible" or "OverShare";
-        var priorOrigin = state.PaymentClaims.LastOrDefault(c => c.Invalidation is null && c.Evidence.MessageId == row.Id &&
-            c.Evidence.SlipId == item.SlipId && c.Evidence.Revision == row.Revision && c.Evidence.Reading == item.ReadingVersion);
         if (priorOrigin is not null && (priorOrigin.Identity != identity || priorOrigin.ObligationCustomer != customer ||
             priorOrigin.RuleVersion != matching.Version || !recheckPolicy && priorOrigin.PolicyVersion != PolicyVersion ||
             item.History.Any(h => h.Version > priorOrigin.ReviewVersion && h.Action is "save_field" or "confirm_depositor" or "approve_substitute" or "reject")))
             return Stop("claim_evidence_changed", payment: priorOrigin.Id);
         var stored = priorOrigin is null ? null : StoredObligationPlans(priorOrigin.Id, customer);
-        if (priorOrigin is not null && (stored is null || stored.Sum(share => share.ShareIrr) != amount))
+        // D05A2 — a split obligation claim's pending shares sum to the proposed/approved ordinary portion.
+        var shareAmount = priorOrigin?.Split is null ? amount : priorOrigin.Split.Proposals[^1].Ordinary;
+        if (priorOrigin is not null && (shareAmount > 0 ? stored is null || stored.Sum(share => share.ShareIrr) != shareAmount
+            : stored is not null))
             return Stop("claim_evidence_changed", payment: priorOrigin.Id);
+        if (priorOrigin is not null && shareAmount == 0)
+        {
+            var splitOpen = obligations.Aggregate(0L, (sum, item) => checked(sum + item.OpenIrr));
+            return new(new(null, ["OverShare"], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version,
+                priorOrigin.Id, identifier.Value, identifier.Label, candidates,
+                GrossIrr: amount.ToString(CultureInfo.InvariantCulture), RemainingIrr: amount.ToString(CultureInfo.InvariantCulture),
+                ObligationShares: []), pixels, identity, Basis: new SplitBasis(0, splitOpen, 0, 0));
+        }
 
         foreach (var claim in state.PaymentClaims)
         {
@@ -482,6 +516,9 @@ sealed partial class Pilot
                     comparison: Comparison(actor, claim.Evidence.MessageId, claim.Evidence.SlipId, "possible_duplicate"));
         }
 
+        // D05A2 — no open obligation and no existing claim for this evidence: keep the existing hold;
+        // a claim (including applied shares after a verified posting) still resolves below.
+        if (obligations.Length == 0 && priorOrigin is null) return null;
         if (!timeAuthorizes) return Stop(timing.Reason);
 
         foreach (var other in state.Messages.Where(candidate => candidate.Id < row.Id))
@@ -508,20 +545,34 @@ sealed partial class Pilot
             return Stop("legacy_duplicate_review");
 
         if (stored is not null)
-            return new(new(null, [], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version, priorOrigin!.Id,
+        {
+            // D05A2 — an approved/proposed split obligation claim stays on the existing OverShare/split
+            // path; the split source rechecks its basis and the pending shares at approval/posting time.
+            if (priorOrigin!.Split is not null)
+            {
+                var splitOpen = PlanObligationShares(obligations, shareAmount).TotalOpen;
+                return new(new(null, ["OverShare"], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version,
+                    priorOrigin.Id, identifier.Value, identifier.Label, candidates,
+                    GrossIrr: amount.ToString(CultureInfo.InvariantCulture),
+                    RemainingIrr: splitOpen.ToString(CultureInfo.InvariantCulture),
+                    ObligationShares: stored), pixels, identity, Basis: new SplitBasis(0, splitOpen, 0, 0));
+            }
+            return new(new(null, [], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version, priorOrigin.Id,
                 identifier.Value, identifier.Label, candidates, ObligationShares: stored), pixels, identity);
+        }
 
         var (shares, remainder, totalOpen) = PlanObligationShares(obligations, amount);
         if (shares.Length == 0) return null;
         if (remainder > 0)
             return new(new(null, ["OverShare"], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version, null,
                 identifier.Value, identifier.Label, candidates, GrossIrr: amount.ToString(CultureInfo.InvariantCulture),
-                RemainingIrr: totalOpen.ToString(CultureInfo.InvariantCulture), ObligationShares: shares), pixels, identity);
+                RemainingIrr: totalOpen.ToString(CultureInfo.InvariantCulture), ObligationShares: shares),
+                pixels, identity, Basis: new SplitBasis(0, totalOpen, 0, 0));
         return new(new(null, [], bankStatus, CollectionUnknown, [], PolicyVersion, matching.Version, null,
             identifier.Value, identifier.Label, candidates, ObligationShares: shares), pixels, identity);
     }
 
-    // D05A1 — read-only view of persisted obligation shares for one payment claim (pending until D05A2).
+    // D05A1/D05A2 — read-only view of persisted obligation shares for one payment claim.
     internal object ReadObligationShares(StaffAccount actor, Guid paymentId)
     {
         lock (gate)
@@ -531,11 +582,15 @@ sealed partial class Pilot
                 !ReviewScope(actor, row)) throw new ScopeDenied();
             var records = state.PaymentShares.Where(share => share.PaymentClaimId == claim.Id).ToArray();
             var total = records.Sum(share => share.AmountIrr);
+            var operation = state.Postings.FirstOrDefault(item => item.Key == claim.OperationKey);
             return new
             {
-                paymentId = claim.Id, customer = claim.ObligationCustomer, status = "pending",
+                paymentId = claim.Id, customer = claim.ObligationCustomer,
+                status = operation?.State == "verified" ? "applied" : "pending",
                 grossIrr = IrrText(claim.Identity.AmountIrr), sharesTotalIrr = IrrText(total),
-                sharesSumMatchesGross = total == claim.Identity.AmountIrr, shares = ShareViews(records, claim)
+                sharesSumMatchesGross = total == claim.Identity.AmountIrr,
+                posting = operation is null ? null : new { state = operation.State, reason = operation.Reason, refA = operation.RefA, refB = operation.RefB },
+                shares = ShareViews(records, claim)
             };
         }
     }
