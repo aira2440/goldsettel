@@ -4409,14 +4409,14 @@
         "C11B",
         "E01"
       ],
-      "ownerGate": "ACTIVE requirement (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): S-16 is RE-SCOPED for the existing 64-character access-key authentication model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). G0 requires explicit OWNER VISUAL APPROVAL of the revised rev 4.4 S-16 design/prototype (presented in the design pack 2026-12-26) — the earlier 2026-12-26 visual approval covered the deferred rev 4.2 auth-mode design and does not cover this re-scoped screen — plus owner approval of revision 4.4 — plan approval APPROVED 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q), which does not constitute visual approval of this screen. Dependency C11B (ready, E01 done). No implementation until the explicit owner visual approval of the revised rev 4.4 S-16 is recorded (flag STAFF-UI-APPROVAL) and C11B is done; status blocked-owner pending the revised S-16 visual approval only.",
-      "status": "blocked-owner",
+      "ownerGate": "ACTIVE requirement (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): S-16 is RE-SCOPED for the existing 64-character access-key authentication model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). G0 plan approval of revision 4.4 APPROVED 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q). G0 revised S-16 visual approval APPROVED 2026-12-26 (OWNER-DECISIONS.md §R; flag STAFF-UI-APPROVAL CLOSED): owner confirmed visual approval of the revised S-16 staff-management design in revision 4.4. G0 is satisfied. dependsOn [C11B, E01]: E01 done; C11B is ready and not yet done — blocked-prereq on C11B only. Unblock to ready when C11B is marked done (do not start before C11B completes; no further owner gate remains).",
+      "status": "blocked-prereq",
       "handoff": "handoffs/C11U2.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner visual approval of the revised rev 4.4 S-16 (existing 64-char access-key model) recorded 2026-12-26 in OWNER-DECISIONS.md §R: \"The owner confirms visual approval of the revised S-16 staff management design in revision 4.4.\" Plan approval of revision 4.4 recorded 2026-12-26 (§Q: «the plan is approved»). Flag STAFF-UI-APPROVAL closed; C11U2 owner gate satisfied (blocked-prereq on C11B only)."
         },
         "G1": {
           "status": "not-run",
@@ -4473,7 +4473,7 @@
           "legacy config staff row shows «از پیکربندی»; after edit/deactivate/key issue the legacy config token no longer authenticates; untouched legacy config staff keeps working",
           "non-owner has no nav item/controls and API returns 403; Owner row has no deactivate/role-change/revoke; validation errors shown inline; dark/mobile/no overflow/zero /api/** interception/zero console errors"
         ],
-        "stopConditions": "revised rev 4.4 S-16 not visually approved or revision 4.4 not approved; C11B not done; any username/password/recovery/passkey/legacy-key-migration UI added (deferred — stop); raw key persisted/shown twice/logged; existing login/nav tests break beyond additive nav update; no test run -> no success claim.",
+        "stopConditions": "C11B not done (dependency must be marked done first); any username/password/recovery/passkey/legacy-key-migration UI added (deferred — stop); raw key persisted/shown twice/logged; existing login/nav tests break beyond additive nav update; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; cd web && npm run build; full backend suite with disposable GOLDSETTLE_TEST_PG; Playwright/Chromium L3-real tests/e2e-real/42-staff-users.cjs + regressions 01/15/22/23/30/40/41; L1 manifests; graphify fresh + --check"
       },
       "e2eScenarios": [
@@ -5446,6 +5446,12 @@
       "ref": "Owner approval 2026-12-26 — revision 4.4 plan approved («the plan is approved»; OWNER-DECISIONS.md §Q)",
       "summary": "revisionApproval approved=true; C11B and C11M G0 satisfied → ready; counts: done 27, ready 8 (C11B, C11M, D05U, D08A1, D02A, D03A1, D07A, D09B), blocked-owner 1 (C11U2 — revised S-16 visual approval pending), blocked-prereq 27, blocked-external 1 (D10), deferred 21; next eligible C11B. Plan approval does not constitute visual approval of the re-scoped S-16; STAFF-UI-APPROVAL remains.",
       "scope": "planning-docs-only; no implementation; D05A2 work preserved"
+    },
+    {
+      "date": "2026-12-26",
+      "ref": "Owner visual approval 2026-12-26 — revised rev 4.4 S-16 staff-management design approved (OWNER-DECISIONS.md §R; STAFF-UI-APPROVAL closed)",
+      "summary": "Owner: «The owner confirms visual approval of the revised S-16 staff management design in revision 4.4.» Flag STAFF-UI-APPROVAL closed; C11U2 G0 satisfied (plan approval §Q + revised S-16 visual approval §R) and status blocked-owner → blocked-prereq (dependsOn C11B not yet done, E01 done). C11U2 becomes ready when C11B is marked done. Counts: 85 tasks — done 27, ready 8 (C11B, C11M, D05U, D08A1, D02A, D03A1, D07A, D09B), blocked-owner 0, blocked-prereq 28, blocked-external 1 (D10), deferred 21; next eligible C11B unchanged. Planning/docs only; no application or test code changed.",
+      "scope": "planning-docs-only; no implementation"
     }
   ],
   "uiDesignPack": {
@@ -5496,7 +5502,7 @@
         "S-18": "C11U5"
       },
       "source": "OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18",
-      "note": "Design-only visual approval of the revised revision 4.2 screens (no application or test code changed by the approval). Revision 4.2 itself remains pending approval; C11A and C11M are blocked-owner on that approval only. Revision 4.3 (2026-12-26): S-14 and S-15 remain visually approved (layout unchanged) and are re-worded to the preserved existing Telegram-based independent approval and existing config staff; Revision 4.4 (2026-12-26): S-16 is re-scoped to the existing 64-char access-key model and active again (C11U2); its revised visual approval is pending. S-17 and S-18 remain PENDING/DEFERRED with the authentication workstream."
+      "note": "Design-only visual approval of the revised revision 4.2 screens (no application or test code changed by the approval). Revision 4.2 itself remains pending approval; C11A and C11M are blocked-owner on that approval only. Revision 4.3 (2026-12-26): S-14 and S-15 remain visually approved (layout unchanged) and are re-worded to the preserved existing Telegram-based independent approval and existing config staff; Revision 4.4 (2026-12-26): S-16 is re-scoped to the existing 64-char access-key model and active again (C11U2); its revised visual approval is pending. S-17 and S-18 remain PENDING/DEFERRED with the authentication workstream. Revision 4.4 visual approval recorded 2026-12-26 (OWNER-DECISIONS §R): the revised rev 4.4 S-16 is VISUALLY APPROVED; flag STAFF-UI-APPROVAL closed; C11U2 G0 satisfied, blocked-prereq on C11B only."
     },
     "rev43": {
       "revision": "4.3",
@@ -5504,7 +5510,7 @@
       "activeScreens": {
         "S-14": "approved 2026-12-26; rev 4.3 wording uses the existing Telegram-based independent approval (WebAuthn deferred)",
         "S-15": "approved 2026-12-26; rev 4.3 wording uses the existing Telegram-based independent approval and existing config staff only",
-        "S-16": "superseded by rev 4.4: S-16 re-scoped to the existing access-key model (C11U2 active; revised visual approval pending)"
+        "S-16": "superseded by rev 4.4: S-16 re-scoped to the existing access-key model (C11U2 active; revised visual approval APPROVED 2026-12-26 §R; blocked-prereq on C11B only)"
       },
       "deferredScreens": {
         "S-17": "PENDING/DEFERRED — authentication workstream (C11U1)",
@@ -5518,13 +5524,13 @@
       "activeScreens": {
         "S-14": "approved 2026-12-26; unchanged (existing Telegram-based independent approval)",
         "S-15": "approved 2026-12-26; «ایجاد/اتصال حساب پنل» active again via C11B staff API (existing access-key model); web-panel plane shows effective staff (directory or legacy config); no username/passkey",
-        "S-16": "RE-SCOPED rev 4.4 to the existing 64-char access-key model (staff list, create/edit/deactivate, roles/Manager scope, one-time key issue/rotate/revoke); owner visual approval of the revised S-16 PENDING (separate from plan approval)"
+        "S-16": "RE-SCOPED rev 4.4 to the existing 64-char access-key model (staff list, create/edit/deactivate, roles/Manager scope, one-time key issue/rotate/revoke); owner visual approval of the revised S-16 APPROVED 2026-12-26 (OWNER-DECISIONS §R; STAFF-UI-APPROVAL closed); C11U2 G0 satisfied, blocked-prereq on C11B only"
       },
       "deferredScreens": {
         "S-17": "PENDING/DEFERRED — authentication workstream (C11U1)",
         "S-18": "PENDING/DEFERRED — authentication workstream (C11U5)"
       },
-      "visualBoundary": "Plan approval of revision 4.4 is separate from visual approval; the revised rev 4.4 S-16 prototype is presented for explicit owner visual approval.",
+      "visualBoundary": "Plan approval of revision 4.4 is separate from visual approval; both are now recorded: plan approved 2026-12-26 (§Q) and revised rev 4.4 S-16 visually approved 2026-12-26 (§R; STAFF-UI-APPROVAL closed).",
       "planApproval": {
         "revision": "4.4",
         "approved": true,
@@ -5535,7 +5541,7 @@
       "visualApproval": {
         "S-14": "approved 2026-12-26",
         "S-15": "approved 2026-12-26",
-        "S-16": "PENDING — explicit owner visual approval of the re-scoped rev 4.4 S-16 requested (STAFF-UI-APPROVAL)"
+        "S-16": "APPROVED 2026-12-26 — revised S-16 staff-management design (existing 64-char access-key model); OWNER-DECISIONS §R; STAFF-UI-APPROVAL closed; C11U2 G0 satisfied, blocked-prereq on C11B only"
       }
     }
   },
@@ -5555,7 +5561,7 @@
       "E07"
     ],
     "designDoc": "docs/review/2026-12-26-group-staff-access-replan.md",
-    "note": "Owner approved revision 4.4 on 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q; decision-list rev 4.4 §2). Plan approval is separate from visual approval of the re-scoped S-16: the explicit owner visual approval of the revised rev 4.4 S-16 is still pending (flag STAFF-UI-APPROVAL), so C11U2 remains blocked-owner. Owner decision 2026-12-26 (OWNER-DECISIONS.md §P): staff and user management is implemented NOW, independently of the deferred authentication redesign; staff-directory, role/scope management and existing-format 64-char access-key issue/revoke are split into active cards C11B (backend, ready), C11U2 (S-16 re-scoped) and E08 (real E2E journey); C11A is re-scoped to the deferred authentication redesign only. Existing 64-character access-key authentication and Telegram-based independent approval are preserved; only key hashes are persisted; revoked/deactivated accounts cannot authenticate via legacy config. Future authentication redesign (C11A/C11S/C11U1/C11U5; S-17/S-18) and Product Analytics (PA1–PA3) remain PENDING/DEFERRED. AUTH-DEP-1 closed; AUTH-DEP-2 remains; STAFF-UI-APPROVAL pending (revised S-16 visual approval). Tracker rev 4.4 (approved 2026-12-26): 85 tasks — done 27 (incl. D05A2), ready 8 (C11B, C11M, D05U, D08A1, D02A, D03A1, D07A, D09B), blocked-owner 1 (C11U2 — revised S-16 visual approval), blocked-prereq 27, blocked-external 1 (D10), deferred 21; next eligible C11B (first in order); C11M follows its position in order.",
+    "note": "Owner approved revision 4.4 on 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q; decision-list rev 4.4 §2). Owner confirmed visual approval of the revised rev 4.4 S-16 design on 2026-12-26 (OWNER-DECISIONS.md §R; flag STAFF-UI-APPROVAL CLOSED); C11U2 G0 is satisfied and it is blocked-prereq on C11B only (unblock to ready when C11B is done). Owner decision 2026-12-26 (OWNER-DECISIONS.md §P): staff and user management is implemented NOW, independently of the deferred authentication redesign; staff-directory, role/scope management and existing-format 64-char access-key issue/revoke are split into active cards C11B (backend, ready), C11U2 (S-16 re-scoped, blocked-prereq on C11B) and E08 (real E2E journey); C11A is re-scoped to the deferred authentication redesign only. Existing 64-character access-key authentication and Telegram-based independent approval are preserved; only key hashes are persisted; revoked/deactivated accounts cannot authenticate via legacy config. Future authentication redesign (C11A/C11S/C11U1/C11U5; S-17/S-18) and Product Analytics (PA1–PA3) remain PENDING/DEFERRED. AUTH-DEP-1 closed; AUTH-DEP-2 remains. Tracker rev 4.4: 85 tasks — done 27 (incl. D05A2), ready 8 (C11B, C11M, D05U, D08A1, D02A, D03A1, D07A, D09B), blocked-owner 0, blocked-prereq 28 (incl. C11U2 — awaits C11B), blocked-external 1 (D10), deferred 21; next eligible C11B (first in order); C11M follows its position in order.",
     "date": "2026-12-26",
     "quote": "the plan is approved",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#Q"
@@ -5578,16 +5584,6 @@
         "C11U4"
       ],
       "summary": "Group binding/disconnect/conflict resolution and member representative actions keep using the existing Telegram-based independent approval challenge (WithPanelApproval / WithCustomerApproval; Telegram /approve); the deferred in-panel approval channel (C11S/C11U5) is not implemented. The panel-only-without-Telegram goal is deferred with the authentication workstream. Plan approval of revision 4.4 recorded 2026-12-26 (§Q)."
-    },
-    {
-      "id": "STAFF-UI-APPROVAL",
-      "date": "2026-12-26",
-      "status": "owner-review-required",
-      "subject": "Revised S-16 design (existing access-key model)",
-      "tasks": [
-        "C11U2"
-      ],
-      "summary": "S-16 is re-scoped from the deferred username/password/recovery/passkey design to the existing 64-character access-key model (staff list, create/edit/deactivate, roles/Manager scope, one-time key issue/rotate/revoke). Revision 4.4 plan was approved by the owner 2026-12-26 («the plan is approved»; §Q), which is separate from visual approval. The earlier 2026-12-26 visual approval covered the deferred rev 4.2 design and does not cover the re-scoped screen; explicit owner visual approval of the rev 4.4 S-16 prototype (docs/review/ui-design-2026-12-24/prototype.html?screen=staff) is still pending (C11U2 blocked-owner)."
     }
   ],
   "deferredWorkstreams": [
