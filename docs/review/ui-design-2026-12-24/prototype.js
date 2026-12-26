@@ -839,7 +839,7 @@
       </div></div>`;
   }
 
-  // ---------- revision 4.0 screens: S-14..S-18 (design proposals, pending owner approval) ----------
+  // ---------- revision 4.0 screens: S-14..S-18 (approved by the owner 2026-12-26: "new prototypes are approved"; rev 4.2 designs) ----------
   function planeLegend() {
     return `<div class="subpanel" aria-label="راهنمای سه سطح دسترسی"><h4>سه سطح دسترسی جدا از هم</h4><div class="form-grid two-col">
       <p><span class="tag">دسترسی گروه تلگرام</span> نقش گروهی و اجازهٔ فرستنده؛ فقط در همان گروه متصل اثر دارد.</p>

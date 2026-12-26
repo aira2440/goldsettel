@@ -248,3 +248,19 @@ Recorded verbatim from the owner instruction for the revision 4.2 reconciliation
 
 **Existing decisions unchanged:** Q-27/Q-28/Q-30/Q-31/Q-32/Q-33 remain approved as recorded in §L/replan §7.1; Q-29 remains rejected; Q-15 remainder and Q-26 (external `D10`) are the only open owner gates; P01 real Kimia and S26 remain external/blocked. **No application or test code implemented; D05A1 worktree preserved.**
 
+## N. Owner screen approval 2026-12-26 — revised prototypes S-14…S-18 approved
+
+Recorded verbatim from the owner instruction (design/planning record only; no application or test code changed):
+
+> new prototypes are approved
+
+| Ref | Screen (card) | Owner decision (verbatim) | Status |
+|---|---|---|---|
+| S-14 | Groups & customer association — one active connected Telegram group per customer + «تعارض اتصال گروه» conflict panel (C11U3) | «new prototypes are approved» | **APPROVED 2026-12-26 — visual approval of the revised rev 4.2 screen.** Owner/UI gate satisfied; C11U3 remains `blocked-prereq` on C11C and C11U5. |
+| S-15 | Member identity & three-plane access (extends S-01) — WebAuthn approval wording, web-panel plane passkey status (C11U4) | «new prototypes are approved» | **APPROVED 2026-12-26.** Owner/UI gate satisfied; C11U4 remains `blocked-prereq` on C11E and C11U5. |
+| S-16 | Staff & panel access — users, Manager scope, legacy access keys, Owner recovery codes, passkey status/enrollment (C11U2) | «new prototypes are approved» | **APPROVED 2026-12-26.** Owner/UI gate satisfied; C11U2 remains `blocked-prereq` on C11B and C11U5. |
+| S-17 | Login with username/password + forced change + Owner bootstrap/recovery codes + logout; WebAuthn helper text (C11U1) | «new prototypes are approved» | **APPROVED 2026-12-26.** Owner/UI gate satisfied; C11U1 remains `blocked-prereq` on C11A. |
+| S-18 | Shared independent approval modal — approved WebAuthn/Passkey (Option B), different-actor waiting/inbox, optional collapsed Telegram compatibility, no password field (C11U5) | «new prototypes are approved» | **APPROVED 2026-12-26.** Owner/UI gate satisfied; C11U5 remains `blocked-prereq` on C11S and C11U1. |
+
+**Scope:** design-only visual approval of the revised revision 4.2 screens; no application or test code was changed by this approval. Q-34, Q-35 Option B and Q-36 revised decisions (§M) are unchanged; **revision 4.2 approval itself remains pending** (`C11A` and `C11M` are `blocked-owner` on it only); `Q-15` remainder and `Q-26` (external `D10`) remain the only other open owner gates; `D05A1` is done and `D05A2` is next eligible.
+

@@ -4219,8 +4219,8 @@
         "C11A",
         "E01"
       ],
-      "ownerGate": "Q-28 and Q-34 APPROVED (Owner recovery + fail-closed legacy-key policy §7.2); Q-35 Option B WebAuthn/Passkey APPROVED (login helper text states approved method, no password re-entry); OWNER VISUAL APPROVAL of S-17 is PENDING (revised rev 4.2 screens; exact screen approval quote required in G0); revision 4.2 approval pending.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-28 and Q-34 APPROVED (Owner recovery + fail-closed legacy-key policy §7.2); Q-35 Option B WebAuthn/Passkey APPROVED (login helper text states approved method, no password re-entry); OWNER VISUAL APPROVAL of S-17 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); owner/UI gate satisfied; status blocked-prereq on C11A (and on revision 4.2 approval inherited via C11A).",
+      "status": "blocked-prereq",
       "handoff": "handoffs/C11U1.md",
       "commitSha": null,
       "gates": {
@@ -4305,8 +4305,8 @@
         "C11U1",
         "E01"
       ],
-      "ownerGate": "Q-35 Option B WebAuthn/Passkey APPROVED 2026-12-26; no password step-up (Q-29 rejected); OWNER VISUAL APPROVAL of S-18 is PENDING (revised rev 4.2 screens; exact screen approval quote required in G0); revision 4.2 approval pending.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-35 Option B WebAuthn/Passkey APPROVED 2026-12-26; no password step-up (Q-29 rejected); OWNER VISUAL APPROVAL of S-18 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); owner/UI gate satisfied; status blocked-prereq on C11S and C11U1.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/C11U5.md",
       "commitSha": null,
       "gates": {
@@ -4388,8 +4388,8 @@
         "C11U5",
         "E01"
       ],
-      "ownerGate": "Q-27/Q-34/Q-35 Option B APPROVED; OWNER VISUAL APPROVAL of S-16 is PENDING (revised rev 4.2 screens; new owner nav «کاربران و دسترسی پنل»; exact screen approval quote required in G0); revision 4.2 approval pending.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-27/Q-34/Q-35 Option B APPROVED; OWNER VISUAL APPROVAL of S-16 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18; new owner nav «کاربران و دسترسی پنل»); owner/UI gate satisfied; status blocked-prereq on C11B and C11U5.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/C11U2.md",
       "commitSha": null,
       "gates": {
@@ -4645,8 +4645,8 @@
         "C11U5",
         "E01"
       ],
-      "ownerGate": "Q-36 revised APPROVED (one active group per customer; conflict detection + explicit resolution; PostgreSQL UNIQUE preserved); Q-35 Option B WebAuthn/Passkey APPROVED; OWNER VISUAL APPROVAL of S-14 is PENDING (revised rev 4.2 screens; exact screen approval quote required in G0); revision 4.2 approval pending.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-36 revised APPROVED (one active group per customer; conflict detection + explicit resolution; PostgreSQL UNIQUE preserved); Q-35 Option B WebAuthn/Passkey APPROVED; OWNER VISUAL APPROVAL of S-14 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); owner/UI gate satisfied; status blocked-prereq on C11C and C11U5.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/C11U3.md",
       "commitSha": null,
       "gates": {
@@ -4886,8 +4886,8 @@
         "C11U5",
         "E01"
       ],
-      "ownerGate": "Q-31/Q-32/Q-35 Option B WebAuthn/Passkey APPROVED; OWNER VISUAL APPROVAL of S-15 is PENDING (revised rev 4.2 screens; exact screen approval quote required in G0); revision 4.2 approval pending.",
-      "status": "blocked-owner",
+      "ownerGate": "Q-31/Q-32/Q-35 Option B WebAuthn/Passkey APPROVED; OWNER VISUAL APPROVAL of S-15 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); owner/UI gate satisfied; status blocked-prereq on C11E and C11U5.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/C11U4.md",
       "commitSha": null,
       "gates": {
@@ -5163,6 +5163,26 @@
       "S-05": "Updated by Q-22 approved 2026-12-25: closest-amount allocation order.",
       "S-06": "Updated by Q-24/Q-07 approved 2026-12-25: three approved criteria, no score, no new limits.",
       "S-07": "Updated by Q-25 approved 2026-12-25: original overdue/due/history preserved; next-day execution separate."
+    },
+    "screensApproval": {
+      "date": "2026-12-26",
+      "quote": "new prototypes are approved",
+      "screens": [
+        "S-14",
+        "S-15",
+        "S-16",
+        "S-17",
+        "S-18"
+      ],
+      "screenCards": {
+        "S-14": "C11U3",
+        "S-15": "C11U4",
+        "S-16": "C11U2",
+        "S-17": "C11U1",
+        "S-18": "C11U5"
+      },
+      "source": "OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18",
+      "note": "Design-only visual approval of the revised revision 4.2 screens (no application or test code changed by the approval). Revision 4.2 itself remains pending approval; C11A and C11M are blocked-owner on that approval only."
     }
   },
   "revisionApproval": {
@@ -5184,7 +5204,7 @@
       "E07"
     ],
     "designDoc": "docs/review/2026-12-26-group-staff-access-replan.md",
-    "note": "Owner approval of revision 4.2 is pending. Decisions recorded 2026-12-26: Q-34 APPROVED (Owner recovery + fail-closed legacy-key policy, §7.2); Q-35 APPROVED as Option B WebAuthn/Passkey (§7.3; all required different-actor approvals preserved; existing Telegram /approve optional compatibility; no password re-entry — Q-29 rejected); Q-36 APPROVED as revised (§7.4; one active connected Telegram group per customer; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution with archive, no silent delete/discard; C11M re-scoped, rev 4.1 multi-group index migration retired). D05A1 was completed and pushed before Phase 1B (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; SHA record e6419853f83782ba29d05d9b0592255eed83809e), satisfying the C11A/C11M dependency; Phase 1B is ordered immediately after D05A1 and C11A is its first card once revision 4.2 is approved. Screens S-14..S-18 remain PENDING owner visual approval.",
+    "note": "Owner approval of revision 4.2 is pending. Decisions recorded 2026-12-26: Q-34 APPROVED (Owner recovery + fail-closed legacy-key policy, §7.2); Q-35 APPROVED as Option B WebAuthn/Passkey (§7.3; all required different-actor approvals preserved; existing Telegram /approve optional compatibility; no password re-entry — Q-29 rejected); Q-36 APPROVED as revised (§7.4; one active connected Telegram group per customer; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution with archive, no silent delete/discard; C11M re-scoped, rev 4.1 multi-group index migration retired). D05A1 was completed and pushed before Phase 1B (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; SHA record e6419853f83782ba29d05d9b0592255eed83809e), satisfying the C11A/C11M dependency; Phase 1B is ordered immediately after D05A1 and C11A is its first card once revision 4.2 is approved. Screens S-14..S-18 were APPROVED by the owner 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; ui-specs.md §18) — design-only visual approval; UI cards C11U1/C11U5/C11U2/C11U3/C11U4 are now blocked-prereq on backend dependencies; revision 4.2 approval itself is still pending (C11A/C11M blocked-owner on it).",
     "decisionsApproved": {
       "Q-27": true,
       "Q-28": true,
@@ -5197,13 +5217,7 @@
       "Q-35": "Option B WebAuthn/Passkey",
       "Q-36": "revised: one active connected Telegram group per customer"
     },
-    "screensPendingVisualApproval": [
-      "S-14",
-      "S-15",
-      "S-16",
-      "S-17",
-      "S-18"
-    ],
+    "screensPendingVisualApproval": [],
     "firstPhase1bTask": "C11A",
     "nextEligibleImplementationTask": "D05A2",
     "d05a1Completed": {
@@ -5212,6 +5226,25 @@
       "shaRecordCommit": "e6419853f83782ba29d05d9b0592255eed83809e",
       "date": "2026-12-26",
       "note": "completed by the D05A1 session before Phase 1B; D05A2 flipped ready"
+    },
+    "screensVisualApproval": {
+      "date": "2026-12-26",
+      "quote": "new prototypes are approved",
+      "screens": [
+        "S-14",
+        "S-15",
+        "S-16",
+        "S-17",
+        "S-18"
+      ],
+      "source": "OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18"
+    },
+    "screensApproved": {
+      "S-14": true,
+      "S-15": true,
+      "S-16": true,
+      "S-17": true,
+      "S-18": true
     }
   },
   "openOwnerGates": [
