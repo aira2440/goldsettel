@@ -57,6 +57,9 @@
     "D01D",
     "D01DU",
     "D05A1",
+    "C11B",
+    "C11U2",
+    "E08",
     "C11M",
     "C11C",
     "C11U3",
@@ -64,8 +67,6 @@
     "C11E",
     "C11U4",
     "E07",
-    "C11B",
-    "C11U2",
     "C11A",
     "C11S",
     "C11U1",
@@ -3949,11 +3950,9 @@
     },
     {
       "id": "C11A",
-      "title": "Local staff directory + panel identity + username/password sessions + Owner recovery + legacy-key policy (backend)",
-      "dependsOn": [
-        "D05A1"
-      ],
-      "ownerGate": "PENDING/DEFERRED 2026-12-26 (revision 4.3, OWNER-DECISIONS.md §O): deferred to a future authentication workstream — not done, not cancelled. Existing login (static access key), authorization and Telegram-based independent approval remain in force. No implementation until the owner approves a separate authentication workstream design and implementation proposal. Original approved decisions Q-27, Q-28 (condition satisfied by Q-34), Q-33 remain recorded for that future workstream.",
+      "title": "Authentication redesign — username/password login, sessions, Owner recovery codes, WebAuthn/Passkey (PENDING/DEFERRED — future authentication workstream; staff directory split out to active C11B, rev 4.4)",
+      "dependsOn": [],
+      "ownerGate": "PENDING/DEFERRED 2026-12-26 (revision 4.4, OWNER-DECISIONS.md §P; originally §O rev 4.3): the authentication REDESIGN — username/password credential model, sessions, Owner recovery codes and the passkey login model (together with C11S/C11U1/C11U5) — is deferred to a future authentication workstream; not done, not cancelled. Revision 4.4 SPLIT: the staff-directory, role/scope management and existing-format access-key issue/revoke functionality is moved to the ACTIVE card C11B (implemented now with the existing 64-char static-key authentication + Telegram-based independent approval). Existing login (64-character static access key), existing authorization and Telegram-based independent approval remain in force. No implementation of this card until the owner approves a separate authentication workstream design + implementation proposal.",
       "status": "deferred",
       "handoff": "handoffs/C11A.md",
       "commitSha": null,
@@ -4027,7 +4026,8 @@
         ],
         "stopConditions": "D05A1 not done; existing auth/authorization tests fail and cannot be preserved; schema upgrade not idempotent; legacy bypass cannot be closed; hash algorithm unavailable; no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check",
-        "schemaNote": "Schema 18 -> 19 (verify actual at session start; D05A1 must be done first). Idempotent forward upgrade; old states load with empty lists; rollback requires pre-migration private DB backup."
+        "schemaNote": "Schema 18 -> 19 (verify actual at session start; D05A1 must be done first). Idempotent forward upgrade; old states load with empty lists; rollback requires pre-migration private DB backup.",
+        "splitNote": "Revision 4.4 split (2026-12-26, OWNER-DECISIONS §P): staff directory persistence, role/scope management and existing-format access-key issue/revoke are now the ACTIVE card C11B (existing 64-char access-key authentication + existing Telegram-based independent approval). This card retains only the deferred authentication redesign: username/password credentials, sessions, Owner recovery codes and passkey login. Do not implement username/password/session/recovery/passkey scope in C11B/C11U2."
       },
       "e2eScenarios": [
         "E2E-C11A-1 Owner bootstrap once via legacy Owner token/bootstrap code -> response has 10 recovery codes -> username/password login -> /api/state 200; second bootstrap rejected; Telegram /owner regression kept",
@@ -4042,7 +4042,7 @@
         "E2E-C11A-10 Owner recovery consumes one code, old password 401, all sessions 401, reuse fails, wrong code generic 401, rate limit after 5 failures, inactive/non-Owner/legacy-only fails; regenerate with current password invalidates old codes",
         "E2E-C11A-11 legacy key for a staff actor rejected whenever a directory entry with that ActorId exists (active or inactive), after deactivation and password change, and revocation persists across restart"
       ],
-      "disposition": "PENDING/DEFERRED — future authentication workstream (not done, not cancelled)",
+      "disposition": "PENDING/DEFERRED — future authentication workstream (not done, not cancelled); staff-directory portion split to active C11B (rev 4.4)",
       "workstream": "authentication"
     },
     {
@@ -4135,12 +4135,9 @@
     },
     {
       "id": "C11B",
-      "title": "Staff management API (Owner CRUD + Manager scope + independent approval + legacy key migration/revocation)",
-      "dependsOn": [
-        "C11A",
-        "C11S"
-      ],
-      "ownerGate": "ACTIVE REQUIREMENT — FLAGGED FOR OWNER REVIEW AUTH-DEP-1 (owner review required), 2026-12-26 (revision 4.3): panel staff account management (create/edit/deactivate/reactivate/reset, credentials, Manager scope, legacy-key migration/revocation) is kept active per owner decision but unavoidably depends on the deferred authentication workstream (C11A staff directory/sessions, C11S in-panel approval channel). Q-27/Q-34/Q-35 remain recorded decisions for that workstream. No replacement authentication mechanism is invented, security is not weakened, no automatic access grant; existing login/authorization/Telegram approval preserved. Owner to review: un-defer the authentication workstream or keep this card pending.",
+      "title": "Staff directory + role/scope management + existing-format access-key issue/revoke backend (Owner panel management; existing 64-char static-key auth + Telegram-based independent approval)",
+      "dependsOn": [],
+      "ownerGate": "ACTIVE — owner decision 2026-12-26 (revision 4.4, OWNER-DECISIONS.md §P): staff and user management MUST be implemented now, independently of the deferred authentication redesign. Split the staff-directory and role-management functionality from Username/Password, recovery and Passkey. Keep the existing 64-character access-key authentication and Telegram-based independent approval. Allow the Owner to create, deactivate, assign roles/scopes and securely issue/revoke existing-format access keys directly in the panel without editing configuration files or restarting the application. Persist only key hashes; revoked/deactivated accounts cannot authenticate through legacy configuration; preserve existing permission checks and audit history. Q-27 remains the governing recorded decision for Owner-only staff administration; Q-28/Q-34/Q-35 authentication redesign remain PENDING/DEFERRED (C11A/C11S/C11U1/C11U5). No dependency on deferred auth cards or on any deferred screen. G0 = this owner decision + owner approval of revision 4.4 (pending; plan approval is separate from visual approval). Status blocked-owner on revision 4.4 approval only — first active card once revision 4.4 is approved.",
       "status": "blocked-owner",
       "handoff": "handoffs/C11B.md",
       "commitSha": null,
@@ -4178,51 +4175,60 @@
           "evidence": ""
         }
       },
+      "workstream": "staff-management (active)",
       "implementation": {
         "sourceRefs": [
-          "server/StaffDirectory.cs (C11A)",
-          "server/Program.cs (routes, PanelOperation, WithPanelApproval)",
-          "server/SensitiveApproval.cs",
-          "server/PilotSettings.cs (validation)",
-          "server/Pilot.cs (Log)"
+          "server/Authorization.cs:6 (StaffAccount(TelegramId, Role, TokenSha256)); :12-21 (SecurityProjection trailing optional lists; last is PaymentShares); :27-38 (PanelIdentity.Authenticate Bearer length 71 + SHA-256 fixed-time compare against settings.Staff)",
+          "server/PilotSettings.cs:12 (StaffAccount[] Staff), :163-207 (ValidateStaff config validation), :144-154 (config credential loading)",
+          "server/Pilot.cs:95-96,136-138 (configuredOwner, staff HashSet, reviewStaff snapshot from settings.Staff), :385-397 (TryOwn Owner bootstrap — keep unchanged), :414-417 (IsOwner = configuredOwner == actor && state.Owner == actor), :341,358 (staff identity guards), :1074 (Log audit)",
+          "server/Program.cs:67 (AddSingleton<PanelIdentity>), :200-227 (auth middleware: 401/403, Owner role gate, RecoveryHeld, ISensitiveApproval), :229-232 (owner/ownerSensitive/review/reviewSensitive PanelAccess), PanelOperation labels, routes registration",
+          "server/SensitiveApproval.cs:17-46 (TelegramSensitiveApproval: panel operations require Telegram enabled + existing 3-minute single-use actor/body/version/stamp-bound challenge; WithPanelApproval), :332-340 (WithPanelApproval)",
+          "server/RuntimeStore.cs:11 (CurrentSchemaVersion = 18 — verify actual at session start), :96+ (UpgradeSchema), :127 (Load/Decode SecurityProjection), :230 (Save SecurityProjection encode — append new trailing list)",
+          "server/TransactionalStore.cs (StoreDb, LegacyStage.Import/VerifyCounts — preserve StaffDirectory on staging/import)",
+          "Effective-staff call sites: server/ReviewQueue.cs:30,59,173,236; server/SettlementDay.cs:315; server/TimingCases.cs:19,61; server/ManagerDashboard.cs:299-301; server/ManagerReports.cs:59-93; server/PaymentMatching.cs:716; server/ManagerPolicies.cs:56; server/ManagerCommands.cs:12; server/GroupMembers.cs:47,274; server/CustomerRepresentatives.cs:22,87,147; server/Customers.cs:101; server/Pilot.cs:341,358"
         ],
-        "files": "server/StaffDirectory.cs, server/Program.cs, server/PilotSettings.cs (only if validation merge needed), tests/GoldSettle.Tests/StaffManagementTests.cs, handoffs/C11B.md",
+        "files": "server/Authorization.cs (StaffDirectoryEntry record + trailing SecurityProjection field + PanelIdentity directory-aware authentication), new server/StaffDirectory.cs (directory records/validation/effective-staff + key helpers; partial Pilot), server/Pilot.cs (effective staff/scope helper wiring, staff mutations, audit, Load/Save/ValidateStateIdentity), server/PilotSettings.cs (only if validation helper needs merging; keep config ValidateStaff), server/Program.cs (staff routes with ownerSensitive + PanelOperation + WithPanelApproval), server/RuntimeStore.cs (schema bump + Save/Load), server/TransactionalStore.cs (LegacyStage preserve), server/SensitiveApproval.cs only if an approval label/metadata hook is needed (do not weaken challenge validation), tests new tests/GoldSettle.Tests/StaffManagementTests.cs (+ update schema/Stage assertions), handoffs/C11B.md. No web code (C11U2).",
+        "schema": "Add trailing optional `List<StaffDirectoryEntry>? StaffDirectory = null` to `SecurityProjection` AFTER `PaymentShares` (never reorder existing fields). Bump `CurrentSchemaVersion` 18 → 19 (verify actual value at session start; record before/after); idempotent forward upgrade in `RuntimeStore.UpgradeSchema` (no destructive DDL; projection-persistence pattern as existing lists); old states load `StaffDirectory = null` treated as empty; thread through RuntimeStore Restore/Save + TransactionalStore LegacyStage.Import (preserve existing list on staging). Apply the local PostgreSQL update policy (AGENTS.md): private pg_dump backup outside repo, stop app on 127.0.0.1:5182, publish, start from app/ with GOLDSETTLE_CONFIG, verify /health/ready 204, /api/state 200 with a staff Bearer key, Checkpoints schema 19, row counts preserved; record backup path and before/after in handoff. Rollback: old binary refuses newer checkpoint → restore pre-migration backup + git revert.",
+        "records": [
+          "sealed record StaffDirectoryEntry(Guid Id, long TelegramUserId, string DisplayName, StaffRole Role, bool Active, string? TokenSha256, int KeyVersion, DateTimeOffset? KeyIssuedAt, long? KeyIssuedBy, DateTimeOffset? KeyRevokedAt, long? KeyRevokedBy, string[]? ManagerCustomers = null, bool ManagerGlobalEmergency = false, long Version = 1, DateTimeOffset CreatedAt = default, long? CreatedBy = null, DateTimeOffset UpdatedAt = default, long? UpdatedBy = null);",
+          "Existing actor identity model is preserved: staff are identified by their unique positive Telegram user id (`TelegramUserId` maps to existing `StaffAccount.TelegramId`); no new actor-id scheme, no negative/local ids, no username, no password, no session token, no Owner recovery code, no WebAuthn/Passkey credential fields (deferred auth redesign). `StaffAccount(TelegramId, Role, TokenSha256)` remains the authenticated actor shape.",
+          "Access key format = existing 64-character lowercase hex key (`RandomNumberGenerator.GetBytes(32)` → `Convert.ToHexString(...).ToLowerInvariant()`); `TokenSha256` = lowercase hex SHA-256 of the UTF-8 key bytes (same hashing/fixed-time compare as existing `PanelIdentity`). Persist ONLY the hash. The raw key is returned exactly once by the issue route and is never stored, logged, audited, cached or included in any list/GET response."
+        ],
         "contracts": [
-          "GET /api/staff (Owner) -> {items:[{id,username,displayName,role numeric,roleKey,active,telegramUserId,managerCustomers,managerGlobalEmergency,mustChangePassword,lockedUntil,lastLoginAt,version,createdAt,updatedAt}]} sorted Owner first then username; never password hash/salt/iterations",
-          "POST /api/staff (ownerSensitive + PanelOperation ایجاد کاربر پنل) body {username,displayName,role:manager|operator|accountant|support,telegramUserId?,managerCustomers?,managerGlobalEmergency?,initialPassword}; reject Owner/unknown 400; unique username 409; telegramUserId optional positive unique across directory+legacy staff and not equal any CustomerProfile/Representative TelegramUserId 409; Manager requires non-empty managerCustomers or GlobalEmergency=true; MustChangePassword=true; audit staff_created; return StaffView",
-          "PUT /api/staff/{id:guid} (ownerSensitive + PanelOperation ویرایش/تغییر نقش کاربر پنل) body {displayName?,role?,managerCustomers?,managerGlobalEmergency?,telegramUserId?,expectedVersion}; telegramUserId only settable while currently null (sets actor id to that positive id); changing existing non-null link rejected 400; Owner entry role/scope/identity immutable 400; stale version 409; audit staff_updated/staff_role_changed; immediate effect",
-          "POST /api/staff/{id}/deactivate {expectedVersion} (Owner target 400; Active=false, revoke all sessions, audit staff_deactivated); POST /api/staff/{id}/reactivate {expectedVersion} (audit staff_reactivated); POST /api/staff/{id}/password-reset {newPassword,expectedVersion} (Owner target 400; MustChangePassword=true, revoke sessions, clear lock, audit staff_password_reset)",
-          "All mutations Owner-only + existing in-panel independent approval (C11S); stale version 409 StaffConflict; no config file writes; no restart; role active immediate for existing sessions; deactivate/reset invalidates sessions",
-          "GET /api/staff -> {items:[StaffView], legacyKeys:[LegacyKeyView]}; StaffView adds recoveryCodesRemaining? (Owner only), roleKey; LegacyKeyView={tokenFingerprint, actorId, role, roleKey, revoked, revokedAt, revokedBy, reason, migratedToStaffId}; never raw token/hash/salt/recovery code",
-          "POST /api/staff/legacy/{fingerprint}/migrate {username, displayName, managerCustomers?, managerGlobalEmergency?, initialPassword} (Owner + approval + directory Owner session): creates directory entry with ActorId=legacy.ActorId, role preserved (second Owner rejected 400), MustChangePassword=true, revokes legacy key reason=migrated MigratedToStaffId; audit staff_created + legacy_key_revoked",
-          "POST /api/staff/legacy/{fingerprint}/revoke {} (Owner + approval + directory Owner session): marks revoked reason=explicit_revoke; audit legacy_key_revoked; idempotent; token 401 from next request",
-          "POST /api/staff/legacy/revoke-all {} (Owner + approval + directory Owner session; legacy-token-only caller 403): revokes all unrevoked legacy keys reason=revoke_all; audit legacy_keys_revoked_all; return {revokedCount}",
-          "deactivate/password-reset/password change revoke all legacy keys with that ActorId (reason=deactivated|password_changed) in the same transaction; reactivation never reactivates legacy keys; Owner target reset rejected 400; Telegram link settable only when null (then ActorId becomes positive Telegram id and matching legacy key revoked reason=migrated)",
-          "Owner directory session required for all /api/staff/legacy/** routes; every mutation uses WithPanelApproval (existing Telegram approval until Q-35 replacement explicitly approved)"
+          "Effective staff = legacy config `settings.Staff` ∪ persisted `StaffDirectory`. For the same TelegramUserId, a directory entry (active or inactive) supersedes the config entry (its Role, Active, TokenSha256 and Manager scope govern); config entries without a directory entry behave exactly as today. Directory entries are validated on load/save and mutation: unique positive TelegramUserId across directory + config, at most one Owner, defined StaffRole, DisplayName 1–100 trimmed, TokenSha256 null or 64 lowercase hex, ManagerCustomers trimmed/deduped or ManagerGlobalEmergency true for Manager; invalid persisted state fails closed (PilotException), never silently dropped.",
+          "Authentication (`PanelIdentity.Authenticate`): Bearer header unchanged (`Bearer ` + 64-char hex, total 71 chars). Hash the presented key (SHA-256) and accept: (1) an ACTIVE directory entry with non-null TokenSha256 that matches (fixed-time) → actor built from the directory entry (TelegramId, Role, TokenSha256); else (2) a legacy config `settings.Staff` entry ONLY IF no directory entry exists for that TelegramUserId and its token hash matches → existing behavior. A directory entry with Active=false or TokenSha256=null permanently rejects the legacy config key for that TelegramUserId. Missing/unknown/revoked/deactivated/expired-format → 401 as today. Change DI wiring so PanelIdentity can consult the loaded Pilot state (e.g. depend on Pilot or a host service; no circular DI) — read under the Pilot lock, no stale cache.",
+          "Owner identity/bootstrap unchanged: `IsOwner(actor)` = configuredOwner == actor && state.Owner == actor; Telegram `/owner <code>` (TryOwn) and owner-code generation unchanged; state.Owner/configuredOwner checks unchanged. The configured Owner token works until a directory entry for the Owner TelegramUserId exists; issuing a new Owner key creates/updates the Owner directory entry (Role=Owner, Active=true) and replaces the key (old key 401 immediately; IsOwner still true). Owner entry cannot be deactivated or role-changed; revoking the Owner key is rejected when it would leave the Owner without a key (use key issue/rotation instead). Single Owner invariant preserved (config owner is the only Owner; role Owner cannot be assigned to any other account).",
+          "Authorization/permission checks preserved and resolved from effective staff: `IsOwner`, `HasRole`, `PanelAccess` roles, `reviewStaff` membership/enumerations (ReviewQueue, SettlementDay, TimingCases, ManagerDashboard, ManagerReports, PaymentMatching split approvers, ManagerPolicies/ManagerCommands) and the staff identity set (GroupMembers, CustomerRepresentatives, Customers, Pilot representative/customer guards) must see directory role/active/scope changes on the next request without restart. A directory entry (active or inactive) still counts as staff identity for identity-separation guards (a staff TelegramUserId can never be set as a customer profile or representative). Manager scope: directory entry ManagerCustomers/ManagerGlobalEmergency when a directory entry exists, else legacy settings.ManagerPolicy.Scopes by TelegramId; Manager without any scope has no scoped access (fail closed); existing config Manager scope tests stay green.",
+          "Identity separation: reject creating/updating a staff entry whose TelegramUserId equals any CustomerProfile.TelegramUserId or any representative TelegramUserId (409/400 safe message) in addition to directory/config uniqueness; existing guards unchanged. Existing financial/authorization checks untouched; no financial/ledger effects; no automatic grants; no Telegram group role changes.",
+          "GET /api/staff (PanelAccess(false, Owner), no approval): effective staff list = directory entries + legacy config staff without a directory entry; sorted role order (Owner first) then displayName/telegramUserId. Item: { telegramUserId (string), displayName, role (numeric StaffRole), roleKey (\"owner\"|\"operator\"|\"accountant\"|\"manager\"|\"support\"), active, source (\"directory\"|\"legacy-config\"), hasAccessKey, keyVersion, keyIssuedAt, keyRevokedAt, managerCustomers[], managerGlobalEmergency, version, createdAt, updatedAt }. NEVER include TokenSha256/hash or any raw key; no passwords/recovery codes/passkeys.",
+          "POST /api/staff — metadata ownerSensitive + PanelOperation(\"ایجاد کاربر پنل\") + WithPanelApproval (existing Telegram approval challenge). Body { telegramUserId: string, displayName: string, role: \"manager\"|\"operator\"|\"accountant\"|\"support\", managerCustomers?: string[], managerGlobalEmergency?: bool }. Creates directory entry Active=true with no key (TokenSha256=null, KeyVersion=0), MustChangePassword/session fields none. Validates identity/role/scope/displayName; duplicate TelegramUserId across directory+config 409; role owner/unknown 400; Manager requires non-empty deduped managerCustomers or managerGlobalEmergency=true else 400; TelegramUserId colliding with customer/representative rejected 409/400. Audit staff_created. Returns StaffView (no key).",
+          "PUT /api/staff/{telegramUserId:long} — ownerSensitive + PanelOperation(\"ویرایش کاربر پنل\") + WithPanelApproval. Body { displayName?, role?, managerCustomers?, managerGlobalEmergency?, expectedVersion }. expectedVersion mismatch 409; TelegramUserId not changeable; role owner/unknown 400; Owner entry role/identity/active not changeable (400 «حساب مالک قابل تغییر نقش یا غیرفعال‌سازی نیست.»); role/scope/displayName take effect immediately on next request. Updating a legacy-config-only actor creates its directory entry (copying current role/scope where omitted, TokenSha256=null until a key is issued) — the legacy config token then stops authenticating (directory entry supersedes). Audit staff_updated; returns StaffView.",
+          "POST /api/staff/{telegramUserId:long}/deactivate — ownerSensitive + PanelOperation(\"غیرفعال‌سازی کاربر پنل\") + WithPanelApproval. Body { expectedVersion }. Owner entry 400; sets Active=false, revokes access key (TokenSha256=null, KeyRevokedAt/By=now/actor, KeyVersion unchanged?), Version++, audit staff_deactivated + staff_key_revoked; immediate 401 for the account (and for any legacy config token of the same TelegramUserId, since the directory entry supersedes). Does not touch financial/audit history.",
+          "POST /api/staff/{telegramUserId:long}/reactivate — ownerSensitive + PanelOperation(\"فعال‌سازی کاربر پنل\") + WithPanelApproval. Body { expectedVersion }. Owner entry 400; sets Active=true, Version++, audit staff_reactivated; NO key is issued automatically; the legacy config token remains rejected; owner must issue a new key. Returns StaffView.",
+          "POST /api/staff/{telegramUserId:long}/access-key/issue — ownerSensitive + PanelOperation(\"صدور کلید دسترسی\") + WithPanelApproval. Body { expectedVersion }. Inactive account 400. Generates a new 64-char lowercase hex key (existing format), stores only its SHA-256 hex hash in TokenSha256, KeyVersion++, KeyIssuedAt=now, KeyIssuedBy=actor, clears KeyRevokedAt/KeyRevokedBy, Version++, audit staff_key_issued (no raw key/hash); replaces any previous key immediately (old key 401). Returns { accessKey, keyVersion, issuedAt } ONCE. Owner rotation allowed (the only way to change the Owner key).",
+          "POST /api/staff/{telegramUserId:long}/access-key/revoke — ownerSensitive + PanelOperation(\"ابطال کلید دسترسی\") + WithPanelApproval. Body { expectedVersion }. Sets TokenSha256=null, KeyRevokedAt/By=now/actor, Version++, audit staff_key_revoked; immediate 401. Owner entry rejected (400 «برای تغییر کلید مالک، کلید جدید صادر کنید.»); already keyless → 400 or idempotent 200 with state (choose one; no duplicate audit). No raw key/hash in response/audit.",
+          "All mutations are POST/PUT only (no GET mutation), under PanelAccess(false/true, StaffRole.Owner) + ownerSensitive where sensitive; the existing Telegram-based independent approval challenge (TelegramSensitiveApproval/WithPanelApproval: 3-minute single-use actor/body/version/stamp-bound, requires Telegram enabled) is preserved unchanged — no password approval, no WebAuthn/Passkey, no bypass. Non-owner 403 on every staff route; missing/wrong/replayed approval → existing 403 challenge with no state change."
         ],
-        "rules": "Owner only; every mutation version-checked, audited and independent-approved via C11S WebAuthn/Passkey (different-actor rules preserved); legacy key never authenticates after directory entry exists and is revoked on create-with-ActorId/migrate/deactivate/password-reset/password-change/revoke-all; immediate effect; no config writes/restart; no financial/ledger effect; no auto-grant from Telegram; identity separation; no raw token/hash/password/recovery code/WebAuthn key in response/audit/logs",
-        "states": "created active mustChangePassword=true; first login forced change; edit immediate; deactivate -> 401 sessions; reactivate -> login again; reset -> old passwords/sessions invalid + forced change; lockout cleared on reset/reactivate; duplicate/invalid rejected",
+        "rules": "Owner only; every mutation version-checked, audited and independent-approved through the existing Telegram-based challenge; immediate effect without config edit or restart; no config file writes; persist only key hashes; raw key returned once on issue only; revoked/deactivated/keyless directory entries and their legacy config tokens → 401; unchanged legacy config staff/tokens keep working while no directory entry exists; existing permission checks/authorization/audit history preserved; identity separation preserved; Owner cannot be deactivated/role-changed/left keyless by revoke; no username/password/session/Owner-recovery/WebAuthn/Passkey scope; no financial/ledger effects; no automatic access grants.",
+        "states": "effective staff list (directory + legacy-config); active/inactive; key present/absent/revoked; Owner protected; expectedVersion stale; duplicate TelegramUserId; customer/representative identity collision; Manager scope required; approval pending/rejected/replayed; loading/error/empty in UI (C11U2).",
         "boundaries": [
-          "Owner creates Manager with scope via WebAuthn approval -> immediate login with password -> manager dashboard/policy scope matches; create Operator/Accountant/Support",
-          "duplicate username 409; duplicate/conflicting Telegram ID 409 (directory+legacy staff+customer profile+representatives); Manager without scope 400; role Owner 400",
-          "edit role/scope/deactivate/reactivate immediate effect; deactivated session 401; reactivated login works; reset password forces change and revokes sessions; Owner target rejected",
-          "non-owner 403 on all staff routes; missing approval 403 challenge; wrong/replayed request rejected; audit staff_* rows with actor; restart persists directory/scopes/revocations; no plaintext password/hash/code in response/audit",
-          "legacy key migration/revocation: active legacy token 200 before; after migrate legacy token 401 and directory login works; after deactivate/reactivate legacy token stays 401; password reset/change revokes legacy key; revoke-all removes all legacy tokens leaving directory sessions; legacy-token-only caller 403 on legacy management routes; restart preserves revocation"
+          "create Manager + scope via existing Telegram approval → authenticated Manager key works and scoped access matches; owner-only route 403",
+          "issue returns 64-char key once; only SHA-256 hash persisted (assert DB/projection/audit contain no raw key); rotation invalidates old key; revoke → 401; deactivate → 401 immediately",
+          "legacy config staff actor updated/deactivated via panel → its config token 401 immediately; untouched config staff tokens remain valid; reactivate+issue new key → 200",
+          "non-owner 403 on all staff routes; missing/wrong/replayed approval 403 no state change; Owner deactivate/role-change/leave-keyless-revoke rejected; identity-separation collisions rejected; no financial rows touched; no username/password/recovery/passkey fields/routes exist"
         ],
-        "stopConditions": "need to allow Owner creation/change beyond Q-27; legacy key cannot be revoked without bypass; existing config validation breaks; WebAuthn approval cannot be used; no test run -> no success claim",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "stopConditions": "any request to add username/password, sessions, Owner recovery codes, WebAuthn/Passkey or another auth mechanism (deferred — stop and report); any raw key persisted/logged/audited; revoked/deactivated account still authenticating via legacy config; existing config auth/authorization tests fail; approval challenge weakened or bypassed; schema change not additive/idempotent; no test run -> no success claim; revision 4.4 not approved.",
+        "commands": "python scripts/code_graph.py (before edits, again after final edit, then --check); dotnet build server/GoldSettle.csproj --nologo; dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~StaffManagement|FullyQualifiedName~Baseline|FullyQualifiedName~PanelApproval|FullyQualifiedName~Stage\" with disposable GOLDSETTLE_TEST_PG; full backend suite + affected UI tests; local PG update policy verification; graphify fresh + --check"
       },
       "e2eScenarios": [
-        "E2E-C11B-1 create Manager with scope via the selected independent approval channel (Telegram disabled once Q-35 approved; existing Telegram approval until then), login username/password, scoped Manager features work",
-        "E2E-C11B-2 create Operator/Accountant/Support; duplicate username/Telegram/conflict/customer identity rejected; role Owner/unknown 400; Manager without scope 400",
-        "E2E-C11B-3 edit role/scope immediate effect without restart; deactivate invalidates active session 401; reactivate allows login",
-        "E2E-C11B-4 reset password forces change and revokes old sessions; Owner target 400; self password change via /api/auth/password works",
-        "E2E-C11B-5 non-owner 403 all staff routes; approval required; wrong body/replay 403; audit staff_* rows with actor; no secrets in responses/audit",
-        "E2E-C11B-6 restart persists staff directory/scopes in PG; legacy config staff/scopes regression green",
-        "E2E-C11B-7 legacy key migration/revocation: legacy token 200 before; migrate -> legacy token 401 + directory login works; deactivate/reactivate legacy token stays 401; password reset/change revokes key; revoke-all removes all legacy tokens; legacy-token-only caller 403 on legacy routes; restart persists revocation; no raw token in API/audit"
-      ],
-      "ownerFlag": "AUTH-DEP-1 (owner review required)",
-      "workstream": "staff-management (active requirement; flagged)"
+        "E2E-C11B-1 Owner creates Manager with customer scope via existing Telegram approval challenge → directory entry persisted, GET /api/staff lists it (no hash/key); issue key → Manager authenticates with Bearer 64-char key → scoped manager features work, owner-only route 403",
+        "E2E-C11B-2 create Operator/Accountant/Support; duplicate TelegramUserId (config or directory) 409; TelegramUserId matching customer profile or representative rejected; role owner/unknown 400; Manager without scope 400; invalid displayName/key format rejected",
+        "E2E-C11B-3 edit role/scope/displayName immediate effect on next request without restart; stale expectedVersion 409; deactivate → active key 401 immediately; reactivate without key → 401; issue new key → 200; legacy config actor deactivated/edited via panel → its config token 401 immediately; untouched legacy config actors keep working; Owner role change/deactivate rejected",
+        "E2E-C11B-4 access-key issue returns 64-char lowercase hex once and stores only SHA-256 hash (DB/projection/audit contain no raw key); rotation invalidates old key (old 401, new 200); revoke → 401; Owner key rotation allowed (old Owner key 401, new works, IsOwner true, state.Owner unchanged); Owner revoke/leave-keyless rejected; issue on inactive account rejected",
+        "E2E-C11B-5 non-owner (operator/accountant/manager/support) 403 on all staff routes; missing/wrong/replayed approval → 403 challenge and no state change; audit rows staff_created/staff_updated/staff_deactivated/staff_reactivated/staff_key_issued/staff_key_revoked with actor+target and no raw key/hash; GET /api/staff exposes no TokenSha256",
+        "E2E-C11B-6 restart + schema 18→19 upgrade (JSON + [StageFact] disposable PG) preserves existing rows; StaffDirectory entries/keys/deactivations persist; restart keeps valid directory keys working and legacy-config actors without directory entries working; staging import/round-trip preserves StaffDirectory; schema assertions updated",
+        "E2E-C11B-7 effective-staff regression: existing config staff (owner/operator/accountant/manager/support) auth + authorization tests green; config Manager scopes still work; directory Manager scope works in ManagerPolicies/ManagerReports/dashboard; reviewStaff enumerations (ReviewQueue/TimingCases/SettlementDay) include directory Operator; identity-separation guards recognize directory staff; no financial rows touched; no non-loopback network"
+      ]
     },
     {
       "id": "C11U1",
@@ -4398,13 +4404,12 @@
     },
     {
       "id": "C11U2",
-      "title": "Staff/user management + legacy access keys + Owner recovery codes UI (S-16)",
+      "title": "Staff/user management UI (S-16 re-scoped for the existing 64-char access-key model) — create/edit/deactivate, roles/Manager scope, issue/rotate/revoke access key with one-time display",
       "dependsOn": [
         "C11B",
-        "C11U5",
         "E01"
       ],
-      "ownerGate": "ACTIVE REQUIREMENT — FLAGGED FOR OWNER REVIEW AUTH-DEP-1 (owner review required), 2026-12-26 (revision 4.3): the staff/user management screen S-16 (accounts, credentials, legacy keys, recovery codes, passkeys) is kept active per owner decision but unavoidably depends on the deferred authentication workstream (C11B + C11A/C11S/C11U5). S-16 visual approval (2026-12-26) remains design history; no implementation until the dependency is resolved by the owner. Q-27/Q-34/Q-35 remain recorded decisions for that workstream.",
+      "ownerGate": "ACTIVE requirement (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): S-16 is RE-SCOPED for the existing 64-character access-key authentication model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). G0 requires explicit OWNER VISUAL APPROVAL of the revised rev 4.4 S-16 design/prototype (presented in the design pack 2026-12-26) — the earlier 2026-12-26 visual approval covered the deferred rev 4.2 auth-mode design and does not cover this re-scoped screen — plus owner approval of revision 4.4. Dependency C11B (E01 done). No implementation until both gates are recorded; status blocked-owner pending the revised S-16 visual approval (and C11B).",
       "status": "blocked-owner",
       "handoff": "handoffs/C11U2.md",
       "commitSha": null,
@@ -4442,46 +4447,43 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.3; docs/review/ui-design-2026-12-24/prototype.html?screen=staff",
+      "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.3 (rev 4.4); docs/review/2026-12-23-ui-specs.md section 15b S-16 (rev 4.4); docs/review/ui-design-2026-12-24/prototype.html?screen=staff",
+      "workstream": "staff-management (active)",
       "implementation": {
         "sourceRefs": [
-          "web/src/main.jsx (nav/rail, role tabs, App state)",
-          "web/src/Customers.jsx (owner customer list API reuse)",
-          "tests/e2e/manifest.cjs",
-          "tests/e2e/real fixtures"
+          "web/src/main.jsx (nav rail «مدیریت و پایش», role-gated tabs, panelRequest/window.prompt existing Telegram approval flow, Button, Customers picker patterns)",
+          "web/src/Customers.jsx (customer list patterns; existing owner-only GET /api/customers?page=1&pageSize=100)",
+          "server/Program.cs staff routes from C11B (GET /api/staff, POST /api/staff, PUT /api/staff/{telegramUserId}, deactivate/reactivate, access-key/issue, access-key/revoke)",
+          "tests/e2e-real/lib/harness.cjs, tests/e2e-real/01-baseline-login-dashboard-report.cjs, tests/e2e-real/30-login-access-states.cjs, tests/e2e/manifest.cjs (existing login/nav expectations — legacy 64-char key login preserved, no login changes)"
         ],
-        "files": "web/src/main.jsx, web/src/style.css (additive), tests/e2e-real/42-staff-users.cjs (new), tests/e2e/manifest.cjs + L1 supporting test, tests/ui-staff-users.cjs (L1 supplementary), tests/e2e-real/lib/harness.cjs/seed if needed, handoffs/C11U2.md",
+        "files": "web/src/main.jsx (new Staff component + nav item «کاربران و دسترسی پنل» Owner-only under «مدیریت و پایش» after «مدیریت مشتریان»; state refresh; dialogs; one-time key dialog; uses existing panelRequest approval flow), web/src/style.css (additive), new tests/e2e-real/42-staff-users.cjs (real browser→API→PG), tests/e2e/manifest.cjs + supporting L1 test tests/e2e/staff-users.cjs or existing pattern, handoffs/C11U2.md. No auth/login/session changes.",
+        "ui": "Header «کاربران و دسترسی پنل» + lede «ایجاد و مدیریت کاربران پنل، نقش‌ها و دامنهٔ مدیر — بدون ویرایش فایل تنظیمات و بدون راه‌اندازی مجدد. ورود با کلید دسترسی ۶۴ کاراکتری موجود است؛ ورود با نام کاربری/گذرواژه، بازیابی و WebAuthn/Passkey در جریان کاری آیندهٔ احراز هویت معوق است.» Note «هر تغییر با تأیید مستقل تلگرام انجام می‌شود.» Primary «کاربر جدید». Table columns: «شناسهٔ تلگرام» (bdi ltr), «نام نمایشی», «نقش پنل» (مالک/مدیر/اپراتور/حسابدار/پشتیبان), «دامنهٔ مدیر», «وضعیت» (فعال/غیرفعال), «کلید دسترسی» (فعال · تاریخ صدور / بدون کلید / باطل · تاریخ), «منبع» (فقط ردیف‌های پیکربندی: برچسب «از پیکربندی»), «عملیات». No columns for username/password/recovery codes/passkey/legacy-key migration.",
         "contracts": [
-          "New owner-only rail item «کاربران و دسترسی پنل» under «مدیریت و پایش» after «مدیریت مشتریان»; page h1 «کاربران و دسترسی پنل», primary «کاربر جدید»; table columns «نام کاربری», «نام نمایشی», «نقش پنل», «شناسهٔ تلگرام», «دامنهٔ مدیر», «وضعیت», «آخرین ورود», «عملیات»",
-          "Create/edit dialog aria-label «کاربر پنل»: نام کاربری (create only), نام نمایشی, نقش پنل select options [مدیر, اپراتور, حسابدار, پشتیبان] only (Manager first, no Owner), شناسهٔ عددی تلگرام optional + observed-member picker, دامنهٔ مدیر (customer codes multi-select + GlobalEmergency checkbox; shown for Manager; require at least one scope or GlobalEmergency), گذرواژهٔ اولیه (min 12), buttons «ثبت کاربر»/«ذخیره تغییرات»/«انصراف»; row actions «ویرایش», «بازنشانی گذرواژه», «غیرفعال کردن»/«فعال کردن»; Owner row immutable with note",
-          "All mutations go through C11U5 in-panel approval modal (PanelOperation labels); success notices exact: «کاربر پنل ثبت شد. کاربر با نام کاربری و گذرواژهٔ اولیه وارد می‌شود و باید گذرواژه را تغییر دهد.» / «کاربر پنل به‌روز شد.» / «گذرواژهٔ کاربر بازنشانی شد؛ تغییر در اولین ورود الزامی است.» / «کاربر غیرفعال شد.» / «کاربر فعال شد.»; errors 409 duplicate/invalid",
-          "Read-only three-plane note: role here is web-panel access only; group role and customer app access are separate",
-          "Panel «کلیدهای دسترسی قدیمی»: GET /api/staff legacyKeys -> rows actorId/role/status فعال|لغو‌شده/reason/time + actions «تبدیل به حساب پنل», «لغو کلید», danger «لغو همهٔ کلیدهای قدیمی»; raw legacy tokens never displayed; note that legacy keys stop working when a directory account exists or on deactivation/password change",
-          "Owner row shows «کدهای بازیابی: n از ۱۰» + «تولید مجدد کدهای بازیابی» (current-password dialog, 10 new codes shown once with «ذخیره کردم»; not approval); POST /api/auth/recovery-codes/regenerate",
-          "All staff/legacy mutations use the shared S-18 approval modal (selected Q-35 channel; existing Telegram until approved); no password re-entry as approval"
+          "«کاربر جدید» opens create dialog: fields telegramUserId (required positive numeric string), displayName (1–100), role select default «مدیر» options [مدیر، اپراتور، حسابدار، پشتیبان] (Owner not offered), Manager scope picker from existing owner-only GET /api/customers?page=1&pageSize=100 showing code+name (required for Manager unless «دسترسی سراسری اضطراری» checked), submit «ایجاد کاربر» → POST /api/staff via existing panelRequest approval flow; inline server error mapping (409 duplicate/collision, 400 validation). After creation the user has no key; UI invites «صدور کلید دسترسی».",
+          "Row actions (Owner only): «ویرایش» (displayName/role/scope via PUT /api/staff/{telegramUserId} with expectedVersion), «غیرفعال کردن» / «فعال کردن» (deactivate/reactivate, confirm text «با غیرفعال‌سازی، کلید دسترسی فعلی باطل و دسترسی فوراً قطع می‌شود.»), «صدور کلید دسترسی» (for no key or rotation with confirm «کلید قبلی بلافاصله نامعتبر می‌شود.»), «ابطال کلید دسترسی» (confirm «کلید فعلی بلافاصله نامعتبر می‌شود؛ کاربر باید کلید جدید دریافت کند.»). Owner row: no edit-role/deactivate/revoke; only «صدور کلید جدید» (rotation) — never leaves Owner keyless.",
+          "One-time access-key dialog after successful issue: shows the 64-character key in a monospace LTR box (readable/copyable), «کپی کلید» button (navigator.clipboard with fallback selection), warning «این کلید فقط یک‌بار نمایش داده می‌شود؛ آن را در جای امن نگه دارید. پنل این کلید را ذخیره نمی‌کند.» and «بستن» clears the key from state/DOM. The key is never shown again, never in the staff list, never in logs/console; masked placeholder only.",
+          "Every mutation uses the existing Telegram-based independent approval flow (panelRequest; server returns the approval challenge/command → existing prompt/approval handling) — no password re-entry, no WebAuthn/Passkey, no Telegram-free claim; non-owner never sees the nav item or controls (server 403 too); Operator/Accountant/Manager/Support screens unchanged.",
+          "All existing selectors/labels for other screens preserved; nav addition is Owner-only; existing role-gated tabs/nav tests updated only additively; responsive desktop table + mobile cards; light/dark; no overflow; zero console/page errors; no secrets (raw key only inside the one-time dialog while open)."
         ],
-        "rules": "Owner only (nav/API); no secrets/password in DOM/list/responses beyond create submit; no config writes/restart; existing nav tests updated only additively; preserve existing selectors; legacy keys panel migrate/revoke/revoke-all; recovery codes dialog current-password regeneration; passkey status/enrollment/removal; shared S-18 WebAuthn/Passkey approval modal (no password re-entry, no Telegram dependency)",
-        "states": "loading/error/empty/validation/approval modal/busy/disabled/locked row/last login/Manager scope warning/permission (non-owner)/success; mobile cards; legacy key migrate/revoke/revoke-all success/conflict; recovery codes dialog (one-time display); empty legacy list",
+        "rules": "Owner only; no username/password/recovery/passkey UI or routes (deferred); no config-file editing or restart; no raw key persisted or re-displayed; no secrets in DOM after dialog close/logs; existing login (64-char key) and existing Telegram approval unchanged; no auto-grant; no financial/ledger effect; accessible names exact; existing S-01…S-15, login, dashboard and nav behavior preserved.",
+        "states": "loading/error/empty staff list/permission(non-owner)/create dialog validation/busy/approval pending/approval rejected/success/one-time key dialog open+closed/rotate confirm/revoke confirm/deactivate confirm/Owner row protected/legacy-config source row/stale version 409.",
         "boundaries": [
-          "Manager created with scope appears in table and can login; role edit immediate",
-          "Owner row controls disabled",
-          "non-owner no nav and API 403",
-          "duplicate username 409, short password validation, Manager without scope validation",
-          "deactivated row shows status and active session 401",
-          "no Telegram"
+          "owner creates Manager via form → existing Telegram approval prompt → row appears without reload; one-time key dialog shows 64-char key once and after close the DOM contains no key",
+          "rotation: old key invalid immediately, new key shown once and works; revoke: key invalid; deactivate: key invalid + row shows غیرفعال; reactivate + new key works",
+          "legacy config staff row shows «از پیکربندی»; after edit/deactivate/key issue the legacy config token no longer authenticates; untouched legacy config staff keeps working",
+          "non-owner has no nav item/controls and API returns 403; Owner row has no deactivate/role-change/revoke; validation errors shown inline; dark/mobile/no overflow/zero /api/** interception/zero console errors"
         ],
-        "stopConditions": "S-16 not visually approved; Manager scope cannot be persisted/tested without config; existing nav tests break beyond additive update; no test run -> no success claim",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "stopConditions": "revised rev 4.4 S-16 not visually approved or revision 4.4 not approved; C11B not done; any username/password/recovery/passkey/legacy-key-migration UI added (deferred — stop); raw key persisted/shown twice/logged; existing login/nav tests break beyond additive nav update; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; cd web && npm run build; full backend suite with disposable GOLDSETTLE_TEST_PG; Playwright/Chromium L3-real tests/e2e-real/42-staff-users.cjs + regressions 01/15/22/23/30/40/41; L1 manifests; graphify fresh + --check"
       },
       "e2eScenarios": [
-        "E2E-C11U2-1 owner creates Manager user with scope via selected independent approval; Manager logs in with username/password and reaches Manager dashboard with only assigned scope",
-        "E2E-C11U2-2 owner edits role/scope via approval without restart; deactivation invalidates active session 401 and blocks legacy key; reactivation and password reset force-change work",
-        "E2E-C11U2-3 duplicate username/Telegram, short password, Owner target, Manager without scope rejected; Support non-access card preserved",
-        "E2E-C11U2-4 operator/accountant no nav and API 403; audit rows; restart persistence; dark/mobile/no overflow/zero console errors; zero /api/** interception",
-        "E2E-C11U2-5 legacy keys panel: active key shown; «تبدیل به حساب پنل» creates login + old token 401; «لغو کلید» and «لغو همهٔ کلیدهای قدیمی» reject legacy tokens immediately; Owner recovery codes remaining shown and regeneration shows 10 new codes once; no secrets in DOM/API/audit"
-      ],
-      "ownerFlag": "AUTH-DEP-1 (owner review required)",
-      "workstream": "staff-management (active requirement; flagged)"
+        "E2E-C11U2-1 owner opens «کاربران و دسترسی پنل»; creates Manager with customer scope via real form → existing Telegram approval challenge → row persisted in PG and shown after reload; created user logs in with issued 64-char key and gets scoped access only",
+        "E2E-C11U2-2 one-time key dialog shows 64-char key once; after close key absent from DOM; rotating key invalidates old key (API 401) and new key works; revoking key → old key 401; list never displays key/hash; audit has no raw key",
+        "E2E-C11U2-3 edit role/scope immediate effect after reload; deactivate → key 401 and row غیرفعال; reactivate + issue new key works; stale version shows error; duplicate telegram id / Manager without scope / invalid role show inline errors",
+        "E2E-C11U2-4 legacy config staff row («از پیکربندی») deactivated or edited from panel → its config token 401 immediately; untouched legacy config staff still 200; Owner row has no deactivate/role-change/revoke (rotation only)",
+        "E2E-C11U2-5 non-owner (operator/accountant/manager/support) has no nav item and direct staff API returns 403; missing/rejected approval leaves state unchanged",
+        "E2E-C11U2-6 restart persists staff directory/scopes/revocations; dark/mobile/no overflow/zero console errors; zero /api/** interception; no real Telegram outbound; existing critical E2E set green after additive nav update"
+      ]
     },
     {
       "id": "C11M",
@@ -4489,7 +4491,7 @@
       "dependsOn": [
         "D05A1"
       ],
-      "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26 (§7.4): each customer may have only one active connected Telegram group; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution (archive snapshots, audit, independent approval); no silent delete/discard; C11M re-scoped to enforcement/conflict/archive; rev 4.1 multi-group index migration withdrawn/retired; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; dependency satisfied); revision 4.3 (2026-12-26): resolution uses the existing Telegram-based independent approval channel (WebAuthn/Passkey deferred with the authentication workstream); blocked only on OWNER APPROVAL of revision 4.3 (no screen gate for this backend card).",
+      "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26 (§7.4): each customer may have only one active connected Telegram group; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution (archive snapshots, audit, independent approval); no silent delete/discard; C11M re-scoped to enforcement/conflict/archive; rev 4.1 multi-group index migration withdrawn/retired; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; dependency satisfied); revision 4.4 (2026-12-26): resolution uses the existing Telegram-based independent approval channel (WebAuthn/Passkey deferred with the authentication workstream); blocked only on OWNER APPROVAL of revision 4.4 (no screen gate for this backend card).",
       "status": "blocked-owner",
       "handoff": "handoffs/C11M.md",
       "commitSha": null,
@@ -4739,9 +4741,11 @@
     {
       "id": "C11D",
       "title": "Member identity classification + three-plane access read model (backend)",
-      "dependsOn": [],
-      "ownerGate": "Q-31 APPROVED, Q-32 APPROVED, Q-33 APPROVED (all decided 2026-12-26); revision 4.3 (2026-12-26): re-scoped to classify staff from the existing config staff (settings.Staff); the new StaffDirectory/authentication model is deferred with the authentication workstream — no directory dependency; read-only, no access granted; blocked only on OWNER APPROVAL of revision 4.3 (dependency C10B is done).",
-      "status": "blocked-owner",
+      "dependsOn": [
+        "C11B"
+      ],
+      "ownerGate": "Q-31 APPROVED, Q-32 APPROVED, Q-33 APPROVED (all decided 2026-12-26); revision 4.4 (2026-12-26): re-scoped to classify staff from EFFECTIVE STAFF = legacy config staff (settings.Staff) ∪ active persisted staff directory entries created by C11B — the staff directory/access-key model is active; only the authentication redesign (username/password/recovery/passkey) remains deferred. Read-only, no access granted; blocked-prereq on C11B; owner approval of revision 4.4 pending.",
+      "status": "blocked-prereq",
       "handoff": "handoffs/C11D.md",
       "commitSha": null,
       "gates": {
@@ -4781,7 +4785,7 @@
       "implementation": {
         "sourceRefs": [
           "server/GroupMembers.cs (ListMembers, MemberObservationView, MemberCoverageNote)",
-          "server/PilotSettings.cs / server/Pilot.cs (existing config staff settings.Staff; StaffDirectory deferred with authentication workstream)",
+          "server/StaffDirectory.cs + server/PilotSettings.cs / server/Pilot.cs (effective staff = config settings.Staff ∪ persisted StaffDirectory entries from C11B)",
           "server/Customers.cs (CustomerProfile)",
           "server/CustomerRepresentatives.cs",
           "server/CustomerApp.cs (AppAccount, appAccounts, appSimulationEnabled)",
@@ -4789,37 +4793,38 @@
         ],
         "files": "server/GroupMembers.cs, server/Program.cs, tests/GoldSettle.Tests/MemberAccessTests.cs, handoffs/C11D.md",
         "contracts": [
-          "Extend GET /api/groups/{chatId}/members item additively: memberType (staff|representative|customer|unclassified), indicators {staff,staffActive,representative,customer,panelAccount}, conflict bool, representativeId?, representativeVersion?, panelAccount (Owner only: existing config staff {telegramUserId, role, active:true}|null; no StaffDirectory); all existing fields unchanged",
-          "Classification: staff/panelAccount from existing config staff (settings.Staff) with TelegramId==member.UserId; panelAccount = existing config staff entry (existing static-key panel access; no StaffDirectory — deferred authentication workstream); representative from bound customer representative membership matching current binding (status != REVOKED); customer from any CustomerProfile.TelegramUserId==member.UserId; precedence staff>representative>customer>unclassified; conflict=true when >1 of staff/representative/customer; no automatic resolution/access",
-          "GET /api/groups/{chatId}/members/{userId:long}/access (Owner) -> {member:{userId,displayName,status,source,lastSeen,isBot}, memberType, indicators, conflict, planes:{telegramGroup:{role,senderAccess,representativeStatus,representativeId,representativeVersion,customerCode,customerId,membershipCurrent}, webPanel:{linked,telegramUserId?,role?,active?}, customerApp:{simulationEnabled,accounts:[{channelId,version,active}]}}}; no token hash/secrets; app accounts matched by bound customer KimiaCode; operator 403",
+          "Extend GET /api/groups/{chatId}/members item additively: memberType (staff|representative|customer|unclassified), indicators {staff,staffActive,representative,customer,panelAccount}, conflict bool, representativeId?, representativeVersion?, panelAccount (Owner only: {telegramUserId, role, active, source}|null); all existing fields unchanged",
+          "Classification: staff from effective staff (directory entry by TelegramUserId or legacy config staff with TelegramId==member.UserId); staffActive = directory entry Active when a directory entry exists else true for legacy config staff; panelAccount = a directory entry exists for that TelegramUserId (source directory vs legacy-config exposed); representative from bound customer representative membership matching current binding (status != REVOKED); customer from any CustomerProfile.TelegramUserId==member.UserId; precedence staff>representative>customer>unclassified; conflict=true when >1 of staff/representative/customer; no automatic resolution/access",
+          "GET /api/groups/{chatId}/members/{userId:long}/access (Owner) -> {member:{userId,displayName,status,source,lastSeen,isBot}, memberType, indicators, conflict, planes:{telegramGroup:{role,senderAccess,representativeStatus,representativeId,representativeVersion,customerCode,customerId,membershipCurrent}, webPanel:{linked,telegramUserId?,displayName?,role?,active?,source?}, customerApp:{simulationEnabled,accounts:[{channelId,version,active}]}}}; no token hash/key/password/passkey/secret; app accounts matched by bound customer KimiaCode; operator 403",
           "GET /api/access/roles (Owner, Operator) -> static read-only catalog of three planes + roles (exact keys/labels in design section 10; group roles assignable operator/accountant; panel roles assignable manager/operator/accountant/support; owner readonly; app readonly)",
-          "config staff classification is independent of credential state; staffActive is true for existing config staff (there is no inactive staff state until the deferred staff directory exists); no directory/password/hash/passkey/secret in read model"
+          "panelAccount reflects the directory/effective-staff record only (no key hash, no raw key, no password/passkey fields); inactive directory staff → staffActive=false; legacy config staff without directory entry → staff=true, staffActive=true, panelAccount=false"
         ],
-        "rules": "Read-only; no access granted; operator member list omits panelAccount/app details; classification never grants access or changes roles; conflict flagged; existing config staff shows staffActive=true (no inactive state until the deferred staff directory exists); identity separation rules unchanged; no schema change",
-        "states": "member types staff/representative/customer/unclassified/conflict; existing config staff (settings.Staff); no StaffDirectory entry; no customer app account -> empty accounts; app simulation disabled -> simulationEnabled false",
+        "rules": "Read-only; no access granted; operator member list omits panelAccount/app details; classification never grants access or changes roles; conflict flagged; inactive directory staff shows staffActive=false; legacy config staff without directory entry staffActive=true; identity separation rules unchanged; no schema change",
+        "states": "member types staff/representative/customer/unclassified/conflict; active/inactive directory staff; legacy config staff without directory entry; no customer app account -> empty accounts; app simulation disabled -> simulationEnabled false",
         "boundaries": [
           "synthetic members classify exactly; conflict true and no state change",
-          "/access owner shows planes w/o token hash; operator 403 and list omits panelAccount",
-          "existing config staff recognized; staffActive=true; no directory/passkey fields",
+          "/access owner shows planes w/o key hash/secrets; operator 403 and list omits panelAccount",
+          "directory staff and legacy config staff recognized; inactive directory staff staffActive=false; no password/passkey fields",
           "/api/access/roles exact catalog; no new audit/data mutation; C10 regression green"
         ],
-        "stopConditions": "Q-31/Q-32/Q-33 not approved; need to add permission flags not approved; app account token would be exposed (never); revision 4.3 not approved; no test run -> no success claim",
+        "stopConditions": "Q-31/Q-32/Q-33 not approved; need to add permission flags not approved; app account token/raw key/hash would be exposed (never); C11B not done or revision 4.4 not approved; no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
-        "E2E-C11D-1 classify staff (existing config staff), representative PENDING/GRANTED, customer, unclassified with exact indicators",
+        "E2E-C11D-1 classify directory staff (active/inactive), legacy config staff, representative PENDING/GRANTED, customer, unclassified with exact indicators",
         "E2E-C11D-2 conflict staff+customer or staff+representative flagged, no auto-resolution/access change",
-        "E2E-C11D-3 /access owner three planes incl. read-only app status without token hash; operator 403 on /access and panelAccount omitted from list",
-        "E2E-C11D-4 config staff active=true; no directory/passkey fields; /api/access/roles exact catalog; C10 regression green"
+        "E2E-C11D-3 /access owner three planes incl. read-only app status without token hash/key; operator 403 on /access and panelAccount omitted from list",
+        "E2E-C11D-4 inactive directory staff staffActive=false; legacy config staff staffActive=true; no password/passkey fields; /api/access/roles exact catalog; C10 regression green"
       ]
     },
     {
       "id": "C11E",
       "title": "Member access actions backend (member-scoped representative access, panel-account link, permission catalog)",
       "dependsOn": [
-        "C11D"
+        "C11D",
+        "C11B"
       ],
-      "ownerGate": "Q-31 APPROVED; revision 4.3 (2026-12-26): representative access actions use the existing Telegram-based independent approval channel (WithCustomerApproval / Telegram /approve) — WebAuthn/Passkey deferred with the authentication workstream; panel-account creation/link from a member is deferred with staff management (AUTH-DEP-1); no password re-entry; status blocked-prereq on C11D; owner approval of revision 4.3 pending.",
+      "ownerGate": "Q-31 APPROVED; revision 4.4 (2026-12-26): representative actions use the existing Telegram-based independent approval channel (WithCustomerApproval / Telegram /approve) — WebAuthn/Passkey deferred; panel-account creation/attachment from a member is ACTIVE again and reuses the C11B staff API under the existing 64-char access-key model (telegramUserId = member.UserId; key issued from S-16/C11B; no username/password/recovery/passkey); status blocked-prereq on C11D and C11B; owner approval of revision 4.4 pending.",
       "status": "blocked-prereq",
       "handoff": "handoffs/C11E.md",
       "commitSha": null,
@@ -4862,30 +4867,31 @@
           "server/GroupMembers.cs (LinkMemberCustomer, RegisterMemberRepresentative, AssignMemberRole, ListMembers)",
           "server/CustomerRepresentatives.cs (ChangeRepresentativeAccess, RepresentativesFor)",
           "server/SensitiveApproval.cs (WithCustomerApproval, CustomerApprovalScope)",
-          "server/Program.cs"
+          "server/Program.cs",
+          "server/StaffDirectory.cs (C11B effective staff + POST /api/staff)"
         ],
         "files": "server/GroupMembers.cs, server/CustomerRepresentatives.cs (helper exposure if needed), server/Program.cs, tests/GoldSettle.Tests/MemberAccessTests.cs, handoffs/C11E.md",
         "contracts": [
           "POST /api/groups/{chatId:long}/members/{userId:long}/representative-access (ownerSensitive + CustomerApprovalScope RepresentativeGrant/RepresentativeRevoke) body {action:grant|revoke, representativeId: guid, expectedVersion: long}: resolve bound customer, ensure rep belongs to customer and TelegramUserId==userId and membership includes chatId/current binding, delegate to existing ChangeRepresentativeAccess inside WithCustomerApproval; stale 409; mismatch 400/403; return RepresentativeView",
-          "Panel-account creation/attachment from a member is DEFERRED with staff management and the authentication workstream (AUTH-DEP-1, revision 4.3); no /api/staff call or panel-account link route in this card; C11D panelAccount reflects existing config staff only.",
+          "Panel-account creation/attachment from a member is ACTIVE in revision 4.4: reuse POST /api/staff (C11B) with telegramUserId = member.UserId and the existing Telegram-based independent approval; no duplicate route; conflict members and customer/representative identity collisions rejected; access key is issued separately by the Owner via C11B key issue and shown once in S-16 (C11U2); no username/password/recovery/passkey.",
           "Conflict guard: if C11D conflict=true, all member mutations (role/sender/customer-link/representative/panel-account link) fail closed 400 «تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.»",
           "Permission catalog GET /api/access/roles from C11D (no duplicate); existing routes /api/allow, customer-sender, customer-link unchanged"
         ],
-        "rules": "Existing Allow/AssignMemberRole unchanged; sender access unchanged; customer link unchanged; no new permissions; operator 403; conflict members fail closed when conflict=true (400 «تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.»); audit existing kinds preserved; existing Telegram-based independent approval channel (WithCustomerApproval / Telegram /approve) preserved with existing different-actor rules (WebAuthn/Passkey deferred by revision 4.3); no new financial side effects; no automatic grant from membership/observation",
+        "rules": "Existing Allow/AssignMemberRole unchanged; sender access unchanged; customer link unchanged; no new permissions; operator 403; conflict members fail closed when conflict=true (400 «تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.»); audit existing kinds preserved; existing Telegram-based independent approval channel (WithCustomerApproval / Telegram /approve) preserved with existing different-actor rules (WebAuthn/Passkey deferred by revision 4.3/4.4); no new financial side effects; no automatic grant from membership/observation",
         "states": "representative PENDING->GRANTED->REVOKED via member route; stale version conflict; conflict member blocked; panel account created then member classified staff",
         "boundaries": [
           "representative access grant/revoke from member route through the existing Telegram-based independent approval channel updates status/history and list; wrong customer/rep mismatch 403/400; stale version 409",
           "conflict member denied for all member mutations; existing C10B tests green",
-          "no panel-account creation route in this card (deferred AUTH-DEP-1); existing config staff member classification verified",
+          "panel-account creation from a member via POST /api/staff (C11B) succeeds, member classifies as staff + panelAccount in C11D, and the Owner can issue a 64-char key from S-16; duplicate/conflict rejected",
           "existing role/sender/customer-link unchanged; audit rows; no financial side effects; existing different-actor rules preserved"
         ],
-        "stopConditions": "existing representative rules conflict; cannot preserve approvals/different-actor rule; conflict guard cannot be enforced; any proposal to add panel-account creation or a replacement authentication mechanism (deferred auth workstream); revision 4.3 not approved; no test run -> no success claim",
+        "stopConditions": "existing representative rules conflict; cannot preserve approvals/different-actor rule; conflict guard cannot be enforced; any proposal to add username/password/recovery/passkey or another auth mechanism (deferred auth workstream); revision 4.4 not approved; no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
         "E2E-C11E-1 representative grant/revoke via member route through the existing Telegram-based independent approval channel; status/history/list updated; mismatch/stale rejected",
         "E2E-C11E-2 conflict member denied for member mutations; existing C10B tests green",
-        "E2E-C11E-3 no panel-account creation route exists (deferred AUTH-DEP-1); existing config staff member shows staff + panelAccount in C11D",
+        "E2E-C11E-3 panel-account creation via POST /api/staff (C11B) with member TelegramUserId succeeds; C11D shows staff+panelAccount; duplicate/conflict rejected; access key issued via C11B and works",
         "E2E-C11E-4 existing role/sender/customer-link unchanged; audit rows; no financial side effects; operator 403"
       ]
     },
@@ -4896,7 +4902,7 @@
         "C11E",
         "E01"
       ],
-      "ownerGate": "Q-31/Q-32 APPROVED 2026-12-26; OWNER VISUAL APPROVAL of S-15 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); revision 4.3 (2026-12-26): S-15 uses the existing Telegram-based independent approval flow (WebAuthn/Passkey deferred with the authentication workstream), web-panel plane shows existing config staff only, create-panel-account action deferred (AUTH-DEP-1); visual layout unchanged; owner/UI gate satisfied; status blocked-prereq on C11E and E01.",
+      "ownerGate": "Q-31/Q-32 APPROVED 2026-12-26; OWNER VISUAL APPROVAL of S-15 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); revision 4.4 (2026-12-26): S-15 uses the existing Telegram-based independent approval flow; web-panel plane shows effective staff (directory entry or legacy config staff — displayName/role/active, no username/passkey fields); the «ایجاد/اتصال حساب پنل» action is ACTIVE again and calls C11B POST /api/staff (prefilled telegramUserId; key issued later from S-16); no username/password/recovery/passkey; layout unchanged; owner/UI gate satisfied; status blocked-prereq on C11E and E01.",
       "status": "blocked-prereq",
       "handoff": "handoffs/C11U4.md",
       "commitSha": null,
@@ -4947,25 +4953,25 @@
         "contracts": [
           "Keep S-01 layout/controls/labels/selectors (rowRole<userId>, «ثبت نقش», «اتصال به مشتری…», «ثبت به‌عنوان نماینده», bell/popover, role select options بدون نقش/اپراتور/حسابدار); add three-plane legend (exact labels section 8) and note «عضویت یا مشاهده در گروه هیچ دسترسی ایجاد نمی‌کند؛ هر دسترسی فقط با اقدام صریح مالک و تأیید مستقل در پنل اعطا یا لغو می‌شود.»",
           "New column «نوع عضو»: tags «کارمند», «نمایندهٔ مشتری», «مشتری», «نامشخص» plus «تعارض هویت» amber; indicators small text; existing columns kept",
-          "New owner row actions: «تأیید دسترسی نماینده» (PENDING), «لغو دسترسی نماینده» (GRANTED) and «نمایش سه سطح دسترسی»; «ایجاد/اتصال حساب پنل» is DEFERRED (AUTH-DEP-1 — staff/authentication workstream) and is not rendered (dialog aria-label «سه سطح دسترسی عضو» with A/B/C cards and read-only app status); conflict row .note.warn and mutation buttons disabled/blocked",
+          "New owner row actions: «تأیید دسترسی نماینده» (PENDING), «لغو دسترسی نماینده» (GRANTED), «ایجاد/اتصال حساب پنل» (active again — opens C11B staff create dialog prefilled telegramUserId; access key is issued later in S-16) and «نمایش سه سطح دسترسی» (dialog aria-label «سه سطح دسترسی عضو» with A/B/C cards and read-only app status); conflict row .note.warn and mutation buttons disabled/blocked",
           "Operator: read-only, no mutation controls; panel/app plane details only owner; all approvals use the existing Telegram-based independent approval prompt (WebAuthn/Passkey deferred by revision 4.3)"
         ],
-        "rules": "No auto-grant/classification; existing S-01 tests preserved; no secrets in DOM; no native window.prompt; existing Telegram-based independent approval challenge flow preserved (no password re-entry; WebAuthn/Passkey deferred by revision 4.3); accessible names exact",
+        "rules": "No auto-grant/classification; existing S-01 tests preserved; no secrets in DOM; no native window.prompt; existing Telegram-based independent approval challenge flow preserved (no password re-entry; WebAuthn/Passkey deferred); accessible names exact",
         "states": "loading/error/empty/filtered/conflict/representative PENDING/GRANTED/REVOKED/unclassified/staff linked/operator read-only/approval modal/busy/success/validation",
         "boundaries": [
           "classification tags match API for synthetic members",
           "representative register->grant->revoke via the existing Telegram-based independent approval flow; role/sender actions via the same existing approval flow; no WebAuthn/Passkey",
-          "create-panel-account action is not present (deferred AUTH-DEP-1); existing config staff member shows type «کارمند»",
-          "conflict member blocked; operator read-only; app plane read-only no secrets; web-panel plane shows existing config staff link/role only (no username/passkey fields)",
+          "create-panel-account action calls C11B POST /api/staff with member telegramUserId: existing Telegram approval → member shows type «کارمند» + panelAccount in C11D; key not shown on this screen (issued in S-16)",
+          "conflict member blocked; operator read-only; app plane read-only no secrets; web-panel plane shows effective staff link (directory or legacy config) displayName/role/active — no username/password/passkey fields",
           "dark/mobile/no overflow/zero console errors/zero /api/** interception"
         ],
-        "stopConditions": "S-15 not visually approved; existing S-01 tests break beyond additive changes; any WebAuthn/Passkey, username/password or staff-directory/panel-account creation scope added (deferred by revision 4.3); no test run -> no success claim",
+        "stopConditions": "S-15 not visually approved; existing S-01 tests break beyond additive changes; any username/password/recovery/WebAuthn/Passkey/passkey-status scope added (deferred); no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
         "E2E-C11U4-1 owner sees member classification tags and exact three-plane labels/dialog from real API/PG",
         "E2E-C11U4-2 role assign, sender toggle, representative register/grant/revoke via the existing Telegram-based independent approval flow; PG persistence after reload",
-        "E2E-C11U4-3 no create-panel-account action (deferred AUTH-DEP-1); existing config staff member shows type «کارمند» and web-panel plane with existing config staff link/role",
+        "E2E-C11U4-3 create panel staff account from member (Manager priority) via C11B POST /api/staff → type «کارمند» + panelAccount; key issued from S-16 then member logs in with the 64-char key; no username/password",
         "E2E-C11U4-4 conflict member blocked; operator read-only; app plane read-only/no secrets; dark/mobile/no overflow; zero /api/** interception"
       ]
     },
@@ -4977,7 +4983,7 @@
         "C11U4",
         "E01"
       ],
-      "ownerGate": "Dependencies must be done (C11U3, C11U4, E01); D05A1 done before Phase 1B; revision 4.3 approval (2026-12-26): re-scoped to the existing login (static access key), existing authorization and existing Telegram-based independent approval — username/password, Owner recovery, WebAuthn/Passkey and staff account management are deferred (C11A/C11S/C11U1/C11U5 deferred; C11B/C11U2 flagged AUTH-DEP-1) and are NOT in this card; Q-36 revised enforced; no new policy; real browser->API->PostgreSQL E2E; status blocked-prereq.",
+      "ownerGate": "Dependencies must be done (C11U3, C11U4, E01); D05A1/D05A2 done; revision 4.4 approval (2026-12-26): existing login (64-char static access key), existing authorization and existing Telegram-based independent approval — username/password, Owner recovery and WebAuthn/Passkey remain deferred (C11A/C11S/C11U1/C11U5) and are NOT in this card; staff directory/access-key management (C11B/C11U2/E08) is active and may be used to create/attach a panel account from a member via S-15; Q-36 revised enforced; no new policy; real browser->API->PostgreSQL E2E; status blocked-prereq.",
       "status": "blocked-prereq",
       "handoff": "handoffs/E07.md",
       "commitSha": null,
@@ -5025,7 +5031,7 @@
         "files": "tests/e2e-real/45-cross-access-planes.cjs (new; or numbered 45), test-only fixture/harness additive seed, handoffs/E07.md",
         "contracts": [
           "Real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL; zero /api/** interception; no non-loopback requests",
-          "Journey (rev 4.3 active scope): existing static-key staff logins (owner/operator/accountant as configured) -> passive chat observation -> S-14 inventory + bind group via existing Telegram-based independent approval -> one-active-group rejection + disconnect archive + conflict resolution -> S-15 member classification (existing config staff), role/sender/representative actions via existing approval -> restart persistence -> existing regression; no username/password, no recovery codes, no WebAuthn/Passkey, no staff account creation in this card"
+          "Journey (rev 4.4 active scope): existing static-key staff logins (owner/operator/accountant as configured) -> passive chat observation -> S-14 inventory + bind group via existing Telegram-based independent approval -> one-active-group rejection + disconnect archive + conflict resolution -> S-15 member classification (effective staff = directory + config), role/sender/representative actions + create panel account from member via C11B staff API -> restart persistence -> existing regression; no username/password, no recovery codes, no WebAuthn/Passkey"
         ],
         "rules": "Synthetic data only; assert prohibited side effects (no access from join/observation, leave no auto-revoke, no second active group per customer, no silent record deletion, no financial rows touched); audit rows; no secrets in DOM/API; existing Telegram-based independent approval active (fake Telegram channel); no WebAuthn/Passkey; existing different-actor rules preserved",
         "states": "all screens loading/error/empty/validation/approval; restart; session expiry",
@@ -5033,16 +5039,16 @@
           "three planes displayed separately; no cross-plane grant; app plane read-only; conflict blocked; disconnect returns discovered with archive snapshot; group binding persisted after restart",
           "one active connected group per customer enforced in UI and API; second group rejected and not persisted; seeded conflict resolved explicitly with archive; no channel row discarded",
           "existing Telegram-based independent approval active; different-actor approval (split/netting creator != approver) confirmed only by the eligible other actor via the existing Telegram approval channel",
-          "existing static access keys and authorization unchanged; restart persists bindings/member actions/archived groups; no directory/password/passkey/recovery scope"
+          "existing static access keys and authorization unchanged; staff directory/access-key management active (C11B/C11U2/E08); restart persists bindings/member actions/archived groups; no username/password/passkey/recovery scope"
         ],
-        "stopConditions": "any dependency not done; a required journey needs an unapproved policy; any attempt to include deferred authentication scope (username/password, recovery, WebAuthn/Passkey, staff account management) in this card; second active group or dropped/archived-without-snapshot channel found; revision 4.3 not approved; no test run -> no success claim",
+        "stopConditions": "any dependency not done; a required journey needs an unapproved policy; any attempt to include deferred authentication scope (username/password, recovery, WebAuthn/Passkey) in this card; second active group or dropped/archived-without-snapshot channel found; revision 4.4 not approved; no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
-        "E2E-E07-1 existing static-key staff logins (owner/operator/accountant/manager as configured) work unchanged; revision 4.3 deferred auth scope (username/password, recovery codes, WebAuthn/Passkey, staff directory) is not exercised",
+        "E2E-E07-1 existing static-key staff logins (owner/operator/accountant/manager as configured) work unchanged; deferred auth scope (username/password, recovery codes, WebAuthn/Passkey) is not exercised",
         "E2E-E07-2 passive chat observation -> S-14 bind via existing Telegram-based independent approval -> PG binding; binding a second group to the same customer rejected in UI and API, not persisted (Q-36 revised); disconnect -> binding revoked and group archived with snapshot, group discovered; no channel record discarded; seeded conflict resolved explicitly via existing independent approval, archived snapshot retained; another group can be bound after slot free",
-        "E2E-E07-3 S-15 classification/role/sender/representative actions with the existing Telegram-based independent approval; observation/leave grants nothing and leave no auto-revoke; conflict member blocked; app plane read-only; web-panel plane shows existing config staff link/role only",
-        "E2E-E07-4 restart persists bindings/member actions/archived groups; existing static access keys and authorization unchanged; existing critical E2E set (01, 15, 22, 23, 30, 40, 41, 42, 43, 44) green after additive updates",
+        "E2E-E07-3 S-15 classification/role/sender/representative actions with the existing Telegram-based independent approval; create panel account from member via C11B; observation/leave grants nothing and leave no auto-revoke; conflict member blocked; app plane read-only; web-panel plane shows effective staff displayName/role/active",
+        "E2E-E07-4 restart persists bindings/member actions/archived groups/directory entries; existing static access keys and authorization unchanged; existing critical E2E set (01, 15, 22, 23, 30, 40, 41, 42, 43, 44) green after additive updates",
         "E2E-E07-5 zero /api/** interception, no secrets/DOM leaks, audit evidence, dark/mobile/no overflow"
       ]
     },
@@ -5249,10 +5255,88 @@
         "proposalRequired": "A separate Product Analytics design and implementation proposal is required before development: intended purpose and scope, event/data model and sources, instrumentation boundaries, aggregation/pseudonymisation/redaction, privacy impact, retention and deletion, access roles and audit, configuration/kill switch, UI/UX screen specification (Q-17), L2 and L3-real E2E plan, rollout and rollback, and explicit owner approval. PENDING/DEFERRED 2026-12-26 (revision 4.3, OWNER-DECISIONS.md §O) — do not start."
       },
       "e2eScenarios": []
+    },
+    {
+      "id": "E08",
+      "title": "XE2E-07 staff directory & access-key lifecycle journey + regressions (existing 64-char key auth + existing Telegram-based independent approval)",
+      "dependsOn": [
+        "C11U2",
+        "E01"
+      ],
+      "ownerGate": "ACTIVE (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): dependencies must be done (C11U2, E01); owner approval of revision 4.4 required. Real browser→API→PostgreSQL journey for staff management under the existing access-key model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). Status blocked-prereq.",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/E08.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/GoldSettle.Tests/RealE2EPolicyHost.cs",
+          "tests/e2e-real/42-staff-users.cjs (C11U2)",
+          "tests/e2e-real/01-baseline-login-dashboard-report.cjs",
+          "tests/e2e-real/30-login-access-states.cjs"
+        ],
+        "files": "tests/e2e-real/46-staff-access-keys.cjs (new), test-only fixture/harness additive seed, handoffs/E08.md",
+        "contracts": [
+          "Real Chromium → real compiled panel → real API host → disposable PostgreSQL; zero /api/** interception; no non-loopback requests; fake Telegram approval channel only",
+          "Journey: existing Owner key login → S-16 create Manager with scope via existing Telegram approval → issue Manager key (shown once) → Manager logs in with 64-char key and sees only scoped features → Owner rotates Manager key → old key 401, new key works → Owner deactivates Manager → key 401 immediately → reactivate + issue new key works → legacy config Operator edited/deactivated from S-16 → its config token 401; untouched legacy config staff still 200 → restart persists directory/revocations → non-owner 403 → existing regression set green"
+        ],
+        "rules": "Synthetic data only; assert prohibited side effects (no raw key/hash in list/audit/DOM after dialog close/logs, no username/password/recovery/passkey fields or routes, no config-file writes, no restart needed, no financial rows touched, no non-loopback network, no automatic grants); existing permission checks/audit history preserved.",
+        "states": "all S-16 states loading/error/empty/validation/approval/key dialog; restart; unauthorized 403.",
+        "boundaries": [
+          "staff workflow fully completable in the panel with the existing 64-char access key; no username/password/recovery/WebAuthn/Passkey",
+          "revoked/deactivated/deleted-key accounts and superseded legacy config tokens cannot authenticate; untouched config tokens keep working",
+          "restart persists directory/keys/revocations; no secrets leaked; audit evidence present",
+          "existing critical E2E set (01, 15, 22, 23, 30, 40, 41, 42) green after additive updates"
+        ],
+        "stopConditions": "any dependency not done; any deferred authentication scope (username/password, recovery, WebAuthn/Passkey) included; raw key persisted or leaked; revoked/deactivated account still authenticates; revision 4.4 not approved; no test run -> no success claim.",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; cd web && npm run build; disposable GOLDSETTLE_TEST_PG; playright/Chromium tests/e2e-real/46-staff-access-keys.cjs + regressions; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-E08-1 Owner (existing config key) logs in, creates Manager with scope via S-16 + existing Telegram approval, issues key; key shown once and Manager logs in with Bearer 64-char key; Manager only reaches permitted scoped routes (owner-only 403)",
+        "E2E-E08-2 key rotation (old 401, new 200) and revoke (401) and deactivate (401 immediately); reactivate + new key works; Owner rotation works, Owner revoke/role-change/deactivate rejected",
+        "E2E-E08-3 legacy config staff edited/deactivated from S-16 → legacy config token 401 immediately and persists across restart; untouched legacy config staff token still 200",
+        "E2E-E08-4 restart restores directory/scopes/revocations from PostgreSQL; audit rows have no raw key/hash; no raw key in DOM after one-time dialog closes",
+        "E2E-E08-5 non-owner 403/no nav; existing critical E2E set (01, 15, 22, 23, 30, 40, 41, 42) green; dark/mobile/no overflow/zero console errors/zero /api/** interception/no non-loopback requests"
+      ]
     }
   ],
   "updated": "2026-12-26",
-  "revision": "4.3",
+  "revision": "4.4",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -5350,6 +5434,12 @@
       "ref": "Owner decision 2026-12-26 — authentication workstream deferred; Product Analytics workstream added (revision 4.3)",
       "summary": "Deferred new authentication model, username/password login, Owner recovery redesign and WebAuthn/Passkey implementation — PENDING/DEFERRED for a future authentication workstream (C11A, C11S, C11U1, C11U5; screens S-16..S-18), not done/cancelled; existing login (static access key), authorization and Telegram-based independent approval preserved. Phase 1B re-scoped: C11M, C11C, C11U3, C11D, C11E, C11U4, E07 stay active with existing approval channel and existing config staff; staff management C11B/C11U2 kept active and flagged AUTH-DEP-1 for owner review. Added future Product Analytics workstream PA1 Funnel Analysis, PA2 Path Analysis, PA3 Session Replay — all PENDING/DEFERRED with intended scope + privacy requirements + separate design/implementation proposal required. Tracker rev 4.3: 84 tasks — done 26, ready 6, blocked-owner 4, blocked-prereq 26, blocked-external 1, deferred 21; next eligible D05A2.",
       "scope": "planning-docs-only; no implementation"
+    },
+    {
+      "date": "2026-12-26",
+      "ref": "Owner decision 2026-12-26 — staff management active now under existing access-key model; auth redesign + Product Analytics remain deferred (revision 4.4)",
+      "summary": "Split staff-directory/role/access-key management from Username/Password/recovery/Passkey; keep existing 64-char access-key auth + Telegram independent approval; Owner can create/deactivate staff, assign roles/scopes, issue/revoke existing-format keys in panel without config edit/restart; persist only key hashes; revoked/deactivated accounts cannot authenticate via legacy config; preserve permissions/audit. C11A re-scoped to deferred auth redesign only; C11B rewritten active backend (dependsOn []); C11U2 rewritten active UI S-16 rev 4.4 (dependsOn C11B,E01; revised visual approval pending); new E08 real E2E journey (dependsOn C11U2,E01); C11D dependsOn C11B and classifies effective staff (directory+config); C11E dependsOn C11D,C11B restores panel-account creation from member; C11U4 restores create-account action; E07 aligned; AUTH-DEP-1 closed; AUTH-DEP-2 and new STAFF-UI-APPROVAL flag; tracker rev 4.4: 85 tasks; next eligible D05U; plan approval pending. AGENTS.md stale selector/instructions updated; scripts/next-review.mjs added.",
+      "scope": "planning-docs-only; no implementation; D05A2 work preserved"
     }
   ],
   "uiDesignPack": {
@@ -5400,55 +5490,60 @@
         "S-18": "C11U5"
       },
       "source": "OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18",
-      "note": "Design-only visual approval of the revised revision 4.2 screens (no application or test code changed by the approval). Revision 4.2 itself remains pending approval; C11A and C11M are blocked-owner on that approval only. Revision 4.3 (2026-12-26): S-14 and S-15 remain visually approved (layout unchanged) and are re-worded to the preserved existing Telegram-based independent approval and existing config staff; S-16, S-17 and S-18 are PENDING/DEFERRED with the authentication workstream (design history; not implemented in the active scope)."
+      "note": "Design-only visual approval of the revised revision 4.2 screens (no application or test code changed by the approval). Revision 4.2 itself remains pending approval; C11A and C11M are blocked-owner on that approval only. Revision 4.3 (2026-12-26): S-14 and S-15 remain visually approved (layout unchanged) and are re-worded to the preserved existing Telegram-based independent approval and existing config staff; Revision 4.4 (2026-12-26): S-16 is re-scoped to the existing 64-char access-key model and active again (C11U2); its revised visual approval is pending. S-17 and S-18 remain PENDING/DEFERRED with the authentication workstream."
     },
     "rev43": {
       "revision": "4.3",
       "date": "2026-12-26",
       "activeScreens": {
         "S-14": "approved 2026-12-26; rev 4.3 wording uses the existing Telegram-based independent approval (WebAuthn deferred)",
-        "S-15": "approved 2026-12-26; rev 4.3 wording uses the existing Telegram-based independent approval and existing config staff only"
+        "S-15": "approved 2026-12-26; rev 4.3 wording uses the existing Telegram-based independent approval and existing config staff only",
+        "S-16": "superseded by rev 4.4: S-16 re-scoped to the existing access-key model (C11U2 active; revised visual approval pending)"
       },
       "deferredScreens": {
-        "S-16": "PENDING/DEFERRED — authentication workstream (C11U2 stays active but flagged AUTH-DEP-1)",
         "S-17": "PENDING/DEFERRED — authentication workstream (C11U1)",
         "S-18": "PENDING/DEFERRED — authentication workstream (C11U5)"
       }
+    },
+    "rev44": {
+      "revision": "4.4",
+      "date": "2026-12-26",
+      "note": "Staff/user management implemented now under the existing 64-char access-key model; future authentication redesign and Product Analytics remain PENDING/DEFERRED.",
+      "activeScreens": {
+        "S-14": "approved 2026-12-26; unchanged (existing Telegram-based independent approval)",
+        "S-15": "approved 2026-12-26; «ایجاد/اتصال حساب پنل» active again via C11B staff API (existing access-key model); web-panel plane shows effective staff (directory or legacy config); no username/passkey",
+        "S-16": "RE-SCOPED rev 4.4 to the existing 64-char access-key model (staff list, create/edit/deactivate, roles/Manager scope, one-time key issue/rotate/revoke); owner visual approval of the revised S-16 PENDING (separate from plan approval)"
+      },
+      "deferredScreens": {
+        "S-17": "PENDING/DEFERRED — authentication workstream (C11U1)",
+        "S-18": "PENDING/DEFERRED — authentication workstream (C11U5)"
+      },
+      "visualBoundary": "Plan approval of revision 4.4 is separate from visual approval; the revised rev 4.4 S-16 prototype is presented for explicit owner visual approval."
     }
   },
   "revisionApproval": {
-    "revision": "4.3",
+    "revision": "4.4",
     "approved": false,
     "requiredFor": [
+      "C11B",
+      "C11U2",
+      "E08",
       "C11M",
       "C11C",
       "C11U3",
       "C11D",
       "C11E",
       "C11U4",
-      "E07",
-      "C11B",
-      "C11U2"
+      "E07"
     ],
     "designDoc": "docs/review/2026-12-26-group-staff-access-replan.md",
-    "note": "Owner approval of revision 4.3 is pending (plan approval is separate from visual approval). Revision 4.3 (owner decision 2026-12-26, OWNER-DECISIONS.md §O): the new authentication model, username/password login, Owner recovery redesign and WebAuthn/Passkey implementation are PENDING/DEFERRED for a future authentication workstream (C11A, C11S, C11U1, C11U5; screens S-16/S-17/S-18) — not done, not cancelled; existing login (static access key), authorization and Telegram-based independent approval are preserved. Active Phase 1B scope is re-scoped to the existing approval channel and existing config staff: C11M, C11C, C11U3, C11D, C11E, C11U4, E07. Staff management (C11B, C11U2) stays active but is flagged AUTH-DEP-1 for owner review (unavoidable dependency on the deferred authentication workstream). New future Product Analytics workstream added: PA1 Funnel Analysis, PA2 Path Analysis, PA3 Session Replay — all PENDING/DEFERRED; separate design and implementation proposal required before development."
+    "note": "Owner approval of revision 4.4 is pending (plan approval is separate from visual approval of the revised S-16). Owner decision 2026-12-26 (OWNER-DECISIONS.md §P): staff and user management is implemented NOW, independently of the deferred authentication redesign. Staff-directory, role/scope management and existing-format 64-char access-key issue/revoke are SPLIT into active cards C11B (backend), C11U2 (S-16 re-scoped for the existing access-key model) and E08 (real E2E journey); C11A is re-scoped to the deferred authentication redesign only. Existing 64-character access-key authentication and Telegram-based independent approval are preserved; only key hashes are persisted; revoked/deactivated accounts cannot authenticate via legacy config. Future authentication redesign (C11A/C11S/C11U1/C11U5; S-17/S-18) and Product Analytics (PA1–PA3) remain PENDING/DEFERRED. AUTH-DEP-1 is closed by this decision (staff management now active); AUTH-DEP-2 remains (existing Telegram approval channel). Tracker rev 4.4: 85 tasks — done 27 (incl. D05A2), ready 6 (D05U, D08A1, D02A, D03A1, D07A, D09B), blocked-owner 3 (C11B, C11M — revision 4.4 approval; C11U2 — revised S-16 visual approval), blocked-prereq 27, blocked-external 1, deferred 21; next eligible D05U; first active Phase 1B card once revision 4.4 is approved: C11B; revised S-16 requires explicit owner visual approval separately."
   },
   "openOwnerGates": [
     "Q-15",
     "Q-26"
   ],
   "ownerReviewFlags": [
-    {
-      "id": "AUTH-DEP-1",
-      "date": "2026-12-26",
-      "status": "owner-review-required",
-      "subject": "Staff management (C11B, C11U2/S-16)",
-      "tasks": [
-        "C11B",
-        "C11U2"
-      ],
-      "summary": "Panel staff account management (create/edit/deactivate/reset, credential lifecycle, legacy-key migration/revocation) is kept active but unavoidably depends on the deferred authentication workstream (C11A/C11S/C11U5). Owner to review: un-defer the authentication workstream or keep the cards pending. No replacement authentication mechanism invented."
-    },
     {
       "id": "AUTH-DEP-2",
       "date": "2026-12-26",
@@ -5461,7 +5556,17 @@
         "C11E",
         "C11U4"
       ],
-      "summary": "Group binding/disconnect/conflict resolution and member representative actions keep using the existing Telegram-based independent approval challenge (WithPanelApproval / WithCustomerApproval; Telegram /approve) until the deferred in-panel approval channel (C11S/C11U5) is approved and implemented. The panel-only-without-Telegram goal is deferred with the authentication workstream."
+      "summary": "Group binding/disconnect/conflict resolution and member representative actions keep using the existing Telegram-based independent approval challenge (WithPanelApproval / WithCustomerApproval; Telegram /approve); the deferred in-panel approval channel (C11S/C11U5) is not implemented. The panel-only-without-Telegram goal is deferred with the authentication workstream."
+    },
+    {
+      "id": "STAFF-UI-APPROVAL",
+      "date": "2026-12-26",
+      "status": "owner-review-required",
+      "subject": "Revised S-16 design (existing access-key model)",
+      "tasks": [
+        "C11U2"
+      ],
+      "summary": "S-16 is re-scoped from the deferred username/password/recovery/passkey design to the existing 64-character access-key model (staff list, create/edit/deactivate, roles/Manager scope, one-time key issue/rotate/revoke). The earlier 2026-12-26 visual approval covered the deferred design; explicit owner visual approval of the revised rev 4.4 S-16 prototype is requested (plan approval is separate from visual approval)."
     }
   ],
   "deferredWorkstreams": [
@@ -5477,11 +5582,10 @@
         "C11U5"
       ],
       "screens": [
-        "S-16",
         "S-17",
         "S-18"
       ],
-      "note": "New authentication model, username/password login, Owner recovery redesign and WebAuthn/Passkey implementation deferred — not done, not cancelled. Existing login (static access key), authorization and Telegram-based independent approval preserved. Staff management C11B/C11U2 remains active but flagged AUTH-DEP-1 (unavoidable dependency on this workstream)."
+      "note": "Authentication REDESIGN (username/password login, sessions, Owner recovery codes and passkey login — C11A, C11S, C11U1, C11U5; screens S-17/S-18) deferred — not done, not cancelled. Existing 64-char static access-key authentication, authorization and Telegram-based independent approval are preserved. Revision 4.4 split: staff directory, role/scope management and existing-format access-key issue/revoke are now ACTIVE (C11B/C11U2/E08; S-16 re-scoped); AUTH-DEP-1 is closed. AUTH-DEP-2: active sensitive actions keep the existing Telegram approval channel."
     },
     {
       "id": "product-analytics",

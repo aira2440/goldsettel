@@ -16,27 +16,30 @@ The selector and `progress.json` cover the mock-only MVP. Real Kimia integration
 
 The owner requested final acceptance without load testing. S25 retains AC01–AC25, functional concurrency, the Tehran cutoff boundary, outage and replay, security and financial safety, and applicable regressions. Load, stress, throughput, peak-volume and performance benchmarks are deferred and unverified. P01 and S26 remain separate gates.
 
-## Review-informed post-MVP workstream (2026-12-23, planning only until owner approval)
+## Review-informed post-MVP workstream (updated 2026-12-26 — tracker revision 4.4)
 
-The MVP `progress.json` is complete (32/32) and remains frozen as historical evidence; `node scripts/next.mjs` prints completion. Do not add MVP cards or modify completed handoffs, `tasks/Acceptance.csv` history, `docs/review/mockup-b/progress.json`, or `docs/review/discovery-v0.9/progress.json` history.
+The MVP `progress.json` is complete (32/32) and remains **frozen as historical evidence**; `node scripts/next.mjs` is the frozen MVP selector only (prints MVP completion). It is **not** the post-MVP selector. Do not add MVP cards or modify completed handoffs, `tasks/Acceptance.csv` history, `docs/review/mockup-b/progress.json`, or `docs/review/discovery-v0.9/progress.json` history.
 
 The authoritative plan, task breakdown, decision list, tracker and kickoff prompt for the next implementation sessions are:
 
-- `docs/review/2026-12-23-consolidated-development-replan.md` (revision 3.9, binding scope/order/mapping; Q-03/Q-07/Q-08/Q-09/Q-10/Q-11/Q-12/Q-14/Q-22/Q-24/Q-25 approved 2026-12-25, Q-23/AMB-05 approved 2026-12-25, Q-21 Definition B, Q-17 approval, Q-05 approved-trade immutability; D04A/D04B/D04U/S-08 and D09A retired; D01C first eligible; D07A/D09B ready)
-- `docs/review/2026-12-23-task-breakdown.md` (one card per Sonnet session; revision 3.9 self-contained contracts; retired cards marked)
-- `docs/review/2026-12-23-decision-list.md` (revision 3.9: documented rules, approved decisions, proposals, genuinely open owner gates Q-15/Q-26 only, flagged edges EDGE-Q03-1/EDGE-Q09-1/EDGE-Q09-2, deferred/retired items)
-- `docs/review/2026-12-23-task-tracker.json` (authoritative tracker revision 3.9, 68 tasks, with per-task gate evidence)
-- `docs/review/2026-12-23-kickoff-prompt.md` (copy-ready fresh-session prompt, revision 3.9 — expected selected task D01C)
-- `docs/review/2026-12-23-ui-specs.md` (Q-17 per-screen UI/UX specification book S-01…S-13; owner approved 2026-12-24 design-only; amendment 2026-12-25b updates S-03…S-07, re-scopes S-09…S-12, retires S-08/S-13)
-- `docs/review/2026-12-24-q17-ui-implementation-plan.md` (Sonnet-ready per-card plan for the Q-17 UI cards: files, contracts, L3-real E2E, commands, rollback, DoD, kickoff prompts; reconciled with 2026-12-25 decisions)
-- `docs/review/ui-design-2026-12-24/index.html` (review-only clickable design pack/prototype, synthetic data; never product code)
+- `docs/review/2026-12-23-consolidated-development-replan.md` (revision 4.4 — binding scope/order/mapping; staff/user management ACTIVE now under the existing 64-char access-key model via `C11B`/`C11U2`/`E08`; S-16 re-scoped with revised visual approval pending; authentication redesign and Product Analytics PENDING/DEFERRED; AUTH-DEP-1 closed; open owner gates Q-15/Q-26 only; flagged edges EDGE-Q03-1/EDGE-Q09-1/EDGE-Q09-2; retired scope D04A/D04B/D04U/S-08/D09A/D01DU/S-13)
+- `docs/review/2026-12-23-task-breakdown.md` (one card per Sonnet session; revision 4.4 self-contained contracts; retired/deferred cards marked)
+- `docs/review/2026-12-23-decision-list.md` (revision 4.4: documented rules, approved decisions incl. OWNER-DECISIONS §P rev 4.4, proposals, genuinely open owner gates Q-15/Q-26 only, flagged edges, deferred/retired items)
+- `docs/review/2026-12-23-task-tracker.json` (authoritative tracker revision 4.4, **85 tasks**, with per-task `gates` evidence, `dependsOn`, `ownerGate`, `implementation`, `e2eScenarios`; top-level `order`, `revisionApproval`, `ownerReviewFlags`, `deferredWorkstreams`)
+- `docs/review/2026-12-23-kickoff-prompt.md` (copy-ready fresh-session prompt, revision 4.4 — expected next eligible task `D05U`; first active Phase 1B staff card after revision 4.4 approval `C11B`)
+- `docs/review/2026-12-26-group-staff-access-replan.md` (revision 4.4 — binding staff/group/member design incl. S-16 rev 4.4 access-key design §8.3 and `C11B`/`C11U2`/`E08` contracts §9)
+- `docs/review/2026-12-23-ui-specs.md` (per-screen UI/UX specification book; rev 4.4 re-scopes S-16 to the existing access-key model — revised visual approval pending — and keeps S-17/S-18 PENDING/DEFERRED with the authentication redesign)
+- `docs/review/2026-12-24-q17-ui-implementation-plan.md` (Sonnet-ready per-card plan for the Q-17 UI cards)
+- `docs/review/ui-design-2026-12-24/index.html` (review-only clickable design pack/prototype incl. `#development-plan-review` at rev 4.4, synthetic data; never product code)
+- `docs/review/discovery-v0.9/OWNER-DECISIONS.md` (§P revision 4.4 owner decision; §O rev 4.3; §L–§N 2026-12-26 decisions)
 
 Rules for this workstream:
-1. Select exactly one task from the tracker in the plan's authoritative execution order. A task is `ready` only when `dependsOn` are `done`, its owner/UI gate is recorded in the decision list/OWNER-DECISIONS, and the plan is approved. Never start a blocked/deferred task.
+1. **Select exactly one task from the tracker** `docs/review/2026-12-23-task-tracker.json` in the tracker's `order` array and the plan's authoritative execution order. Run `node scripts/next-review.mjs` (reads the tracker, validates order/dependencies and prints counts + the first eligible task). A task is `ready` only when its tracker `status` is `ready`, every `dependsOn` is `done`, its owner/UI gate is recorded in the decision list/`OWNER-DECISIONS.md`, and the plan is approved (`planApproved: true`; revision-specific `revisionApproval` must be approved for tasks listed in its `requiredFor`). `blocked-owner`, `blocked-prereq`, `blocked-external` and `deferred` tasks are never started. **Do not use `scripts/next.mjs` / `progress.json` for post-MVP selection — that is the frozen MVP selector only.** As of revision 4.4: next eligible `D05U`; `C11B`, `C11M` are `blocked-owner` on owner approval of revision 4.4; `C11U2` is `blocked-owner` on explicit owner visual approval of the re-scoped rev 4.4 S-16 (flag `STAFF-UI-APPROVAL`) plus revision 4.4 approval; first active staff card after revision 4.4 approval is `C11B`.
 2. Per-task gates are recorded inside that task's tracker entry (`G0` owner/UI gate, `G1` build, `G2` L2 real host/API+PostgreSQL E2E, `G3` real browser→API→PostgreSQL E2E where the journey/screen is changed, `G4` regression, `G5` graphify fresh+`--check`, `G6` synthetic/mock safety, `G7` handoff + commit + push with verified remote SHA). Shared gate evidence from another task must never be reused.
 3. Real browser→API→PostgreSQL automated E2E is required for critical user journeys and every changed screen. Fixture-intercepted UI tests (`tests/e2e/01…13-*.cjs`) are supplementary UI-contract evidence only, never backend E2E acceptance. Unit tests are supporting only.
 4. The 18:00 Tehran cutoff remains unchanged (C-03 keep current). Real Kimia integration remains P01 and blocked. All mock-only safety rules above continue to apply. Preserve verified MVP/S26/UX-B1..B6/UI-DATE-FA/D11 work. Debt-increasing operations must never bypass the approved shared credit-ceiling controls. Retired scope (`D04A`, `D04B`, `D04U`, `S-08`, `D09A`, `D01DU`, `S-13`) is not required development. Remaining owner gates are Q-15 and Q-26 (external `D10` only); edge cases `EDGE-Q03-1`, `EDGE-Q09-1`, `EDGE-Q09-2` are flagged in decision-list §4.1 and must stop/report if encountered.
-5. Commit and push each completed task to `origin/main` and verify the remote SHA (same rule as step 6 above). Documentation-only tasks do not require graphify regeneration.
+5. **Active staff-management security rules (revision 4.4, OWNER-DECISIONS §P):** keep the existing 64-character access-key authentication (`Bearer` 64-hex key, SHA-256 fixed-time compare) and the existing Telegram-based independent approval; persist **only** key hashes (raw key returned once on issue, never logged/audited/listed); revoked/deactivated directory entries and their legacy config tokens must fail closed (401 immediately); preserve existing permission checks and audit history; no username/password, sessions, Owner recovery codes or WebAuthn/Passkey scope in active cards (deferred authentication redesign — `C11A`/`C11S`/`C11U1`/`C11U5`); Product Analytics (`PA1`–`PA3`) remains PENDING/DEFERRED.
+6. Commit and push each completed task to `origin/main` and verify the remote SHA (same rule as step 6 above). Documentation-only tasks do not require graphify regeneration.
 
 ## Graphify for every coding session
 Before editing code, run `python scripts/code_graph.py` from the repository root.
@@ -51,3 +54,46 @@ If regeneration or verification fails, keep the coding task open, record the
 blocker and retry on the same task. Manual inspection cannot certify freshness.
 Never commit graphify-out or private data. Documentation-only edits do not
 require regeneration. Never skip tests or change task order.
+
+## Local PostgreSQL update policy (every coding session)
+
+The local development instance runs in PostgreSQL mode: Docker container `gs-local-pg`
+(postgres:18-alpine, `127.0.0.1:55441`), database `goldsettle_stage_local`, schema `goldsettle`,
+data directory `app/pilot-data-pg` (with `store.postgres` marker). Connection settings live in
+the gitignored `goldsettle.local.json` (`storeConnection`, app role `goldsettle_app`; admin role
+`goldsettle`). Never touch unrelated containers (`productops-postgres` on 5432, `ptc-postgres` on
+5433). Never commit `goldsettle.local.json`, passwords, login keys or `pilot-data*`.
+
+1. Before editing, decide whether the change affects the database schema or persisted state:
+   `server/RuntimeStore.cs` (`CurrentSchemaVersion`, `UpgradeSchema`, entity model, projection
+   decoding), `server/TransactionalStore.cs` (`LegacyStage`, `StoreDb`/model), `server/Authorization.cs`
+   (`SecurityProjection`), or any new persisted field, table or column.
+2. Any schema-affecting change MUST include an idempotent forward upgrade in
+   `RuntimeStore.UpgradeSchema` (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, `CREATE TABLE IF NOT
+   EXISTS`, `CREATE INDEX IF NOT EXISTS`), bump `CurrentSchemaVersion` when required, and update the
+   schema assertions/tests. Never require a manual out-of-band SQL step for a normal upgrade.
+3. Apply the change to the local database as part of the task — tests alone are not enough:
+   a. Stop the running app (only one writer allowed): the process listening on `127.0.0.1:5182`
+      (`dotnet GoldSettle.dll`).
+   b. Rebuild/publish server code if changed; copy `web/dist` to `app/wwwroot` if web changed.
+   c. Start the app from `app/` with `GOLDSETTLE_CONFIG` pointing at
+      `D:\Project\goldsettel\goldsettle.local.json` (same as `START-WINDOWS.cmd`); startup runs
+      `UpgradeSchema` transactionally.
+   d. Verify: `GET http://127.0.0.1:5182/health/ready` returns 204; `GET /api/state` with a staff
+      Bearer key from the private config returns 200; `SELECT "Stage","SchemaVersion" FROM
+      goldsettle."Checkpoints"` shows `active` and the expected version; existing row counts are
+      preserved.
+   e. Never edit the live database by hand outside `UpgradeSchema` (or a documented one-off
+      migration script recorded in the handoff).
+4. Changes to the legacy staging/import path (`LegacyStage`, `StoreDb`) must be exercised only
+   against a new dedicated empty database named `goldsettle_stage_*`; never run `--stage-legacy`
+   against the live `goldsettle_stage_local` database. Note the current staging schema allows only
+   one `Channels` row per customer (unique `CustomerId`); multi-group-per-customer JSON stores
+   cannot be imported without reducing to one group per customer.
+5. Config/credential changes (`PilotSettings`, `staff`, `appAccounts`) must be recorded in the
+   handoff (field names and meaning only — never values of keys/passwords).
+6. Record in the task handoff: whether the DB was affected, the applied upgrade, verification
+   commands/results, schema version before/after, and whether the app was left running.
+7. If applying the upgrade to the local database fails, keep the task open, report the blocker and
+   do not silently fall back to JSON mode (`store.postgres` marker exists; JSON fallback is
+   intentionally refused).
