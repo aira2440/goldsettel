@@ -340,3 +340,21 @@ body.embed .demo-bar, body.embed .demo-note { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Revision 4.0 (2026-12-26) — login / S-17 & new access screens (review-only tokens reuse) */
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--login-bg); }
+.login-card { width: min(100%, 430px); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--login-shadow); padding: 30px 28px; display: grid; gap: 12px; }
+.brand-lg { display: flex; align-items: center; gap: 10px; }
+.brand-lg .logo { width: 38px; height: 38px; border-radius: 11px; background: var(--gold); color: #1b1405; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.brand-lg strong { display: block; font-size: 19px; }
+.brand-lg small { color: var(--muted); }
+.login-card h1 { font-size: 22px; font-weight: 800; }
+.login-card .lede { color: var(--muted); font-size: 13px; max-width: 70ch; }
+.login-field { display: grid; gap: 4px; margin-top: 4px; }
+.login-field label { font-weight: 700; font-size: 12.5px; }
+.login-hint { color: var(--muted); font-size: 11.5px; }
+.login-card input { width: 100%; min-height: 40px; border: 1px solid var(--line-strong); border-radius: var(--r-input); background: var(--field); padding: 8px 10px; }
+.login-card form > button { width: 100%; min-height: 42px; margin-top: 8px; }
+.login-foot { color: var(--muted); font-size: 11.5px; text-align: center; }
+.plane-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .plane-legend { grid-template-columns: 1fr; } }

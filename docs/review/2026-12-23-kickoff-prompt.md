@@ -1,4 +1,8 @@
-# Kickoff prompt — GoldSettle review-informed development (Revision 3.9, fresh Sonnet session)
+# Kickoff prompt — GoldSettle review-informed development (Revision 4.0, 2026-12-26; base prompt rev 3.9 preserved below)
+
+**Revision 4.0 update (2026-12-26, planning/design only; no app/test code changed; D05A1 worktree preserved):** read `docs/review/2026-12-26-group-staff-access-replan.md` (owner requirement for panel-only Telegram group & user management; username/password login; staff/user management highest priority; Q-27…Q-33 and screens S-14…S-18 **pending owner approval**). Tracker rev 4.0 has **80 tasks**: done 25 (`D01D`/`D01U`/`D01C` done), ready 6 (unchanged: `D05A1`, `D08A1`, `D02A`, `D03A1`, `D07A`, `D09B`), blocked-owner 12 (new Phase 1B: `C11A`, `C11S`, `C11B`, `C11U1`, `C11U5`, `C11U2`, `C11C`, `C11U3`, `C11D`, `C11E`, `C11U4`, `E07`), blocked-prereq 22 (existing cards on unmet dependencies), blocked-external 1 (`D10`), deferred 14. **Until the owner approves revision 4.0 + Q-27…Q-33 + screens S-14…S-18, new cards are blocked-owner and must not be started; next eligible remains `D05A1`** (unfinished work exists in the working tree — preserve it). After approval, `C11A` is placed first and is the next eligible card (staff/user management priority). Never stage/commit unrelated D05A1 files when completing a different card. The copy-ready block below is the base rev 3.9 prompt; substitute the selected card/status from the tracker and this revision 4.0 note.
+
+## Base prompt (revision 3.9 — selection status superseded by the revision 4.0 note above)
 
 Copy the block below into a **fresh session** opened at `D:\Project\goldsettel`. This supersedes all earlier kickoff prompts (including `docs/review/discovery-v0.9/KICKOFF-PROMPT.md` and the previous revision of this file).
 

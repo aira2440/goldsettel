@@ -20,6 +20,8 @@
 - **Historical files preserved (not edited, not used for new selection):** MVP `progress.json` (32/32 done), `tasks/Acceptance.csv`, `tasks/S01…S26.md`, `handoffs/S*.md`, `docs/review/mockup-b/progress.json`, `docs/review/discovery-v0.9/progress.json`, `docs/review/2026-12-22-discovery-v0.9-sonnet-replan.md`.
 - **Code baseline:** `main` at `cbe95f8f6f2e75ae8d08298d19934e389dba1210` (rev 3.8 planning commit; remote verified; implementation code unchanged since D01B `3c9d0407803888460853e0f350123de2bcb17ea1`); schema v16 (`RuntimeStore.CurrentSchemaVersion = 16`; D01C will bump 16→17); MVP 32/32 done, S26 done, UX-B1…B6 done, UI-DATE-FA done, D11 done; **T00, T01, Q01, E01, F01–F05, U01–U03, C10A, C10B, C10U, UXC1–UXC5, D01A, D01B done**; real E2E harness `tests/e2e-real/` present. **Ready: D01C, D07A, D09B; next eligible D01C.**
 
+- **Revision 4.0 (2026-12-26, planning and design only — no application or test code changed; D05A1 worktree preserved):** owner requirement for Telegram group & user management from the web panel (username/password panel login; staff/user management highest priority; panel-only operation with no Telegram needed; Sonnet-ready cards) delivered in `docs/review/2026-12-26-group-staff-access-replan.md`. New **Phase 1B** cards `C11A`, `C11S`, `C11B`, `C11U1`, `C11U5`, `C11U2`, `C11C`, `C11U3`, `C11D`, `C11E`, `C11U4`, `E07` inserted in order after `D01D` and before `D01DU`/`D05A1`; new tasks are **blocked-owner** pending owner approval of the revision, screens `S-14`…`S-18` and open gates `Q-27`…`Q-33`. Tracker rev 4.0: 80 tasks — done 25, ready 6 (unchanged: `D05A1`, `D08A1`, `D02A`, `D03A1`, `D07A`, `D09B`), blocked-owner 12 (new), blocked-prereq 22, blocked-external 1 (`D10`), deferred 14. Once approved, `C11A` is first eligible (before `D05A1`). Existing decisions/scope unchanged; `D10`/Q-15/Q-26 remain open/external; real Kimia P01 blocked.
+
 ## 0. Authoritative rules and AGENTS reconciliation
 
 1. **Authoritative execution order** = §2 of this file and the `order` array in `docs/review/2026-12-23-task-tracker.json`. Where any other document disagrees, this revision wins. The old discovery `progress.json` is historical only; a fresh session given “Do next task” reads this plan/tracker and selects the first `ready` card in tracker order — currently **D01C**, not the legacy MVP tracker.
@@ -39,6 +41,7 @@
 |---|---|---|---|
 | 0 | Truth & governance | `T00`, `T01` | Owner approves revision 3 — done |
 | 1 | Safe remediation + evidence infrastructure | `Q01`, `E01`, `F01`…`F05`, `U01`…`U03`, `C10A`, `C10B`, `C10U`, `UXC1`…`UXC5` | **done 2026-12-24/25**; F-08 deferred, real Kimia pending |
+| **1B** | **Panel user management + panel-only access management (owner 2026-12-26)** | `C11A`, `C11S`, `C11B`, `C11U1`, `C11U5`, `C11U2`, `C11C`, `C11U3`, `C11D`, `C11E`, `C11U4`, `E07` | **blocked-owner** pending owner approval of revision 4.0, screens S-14…S-18 and Q-27…Q-33; inserted after D01D before D05A1; `C11A` first eligible once approved |
 | 2 | Trade / obligation foundation | `D01A`, `D01B`, `D01C`, `D01U`, `D01D` | `D01A` done; `D01B` done 2026-12-25 (Q-21 Definition B); **`D01C` ready** (Q-23 approved 2026-12-25; deps D01A+D01B done); `D01U`/`D01D` blocked-prereq on `D01C` (Q-05/Q-17/Q-23/Q-21 approved); `D01DU`/S-13 retired by Q-05 |
 | 3 | Credit & netting | `D08A1`, `D08A2`, `D08AU`, `D08B1`, `D08BU` | `D01C`; Q-03, Q-12 approved 2026-12-25; B-02 classification |
 | 4 | Receipt multi-obligation | `D05A1`, `D05A2`, `D05U` | `D01C`; Q-22 approved 2026-12-25 |
@@ -134,6 +137,10 @@ Order is exactly the tracker `order` array (reconciled 2026-12-25, revision 3.9)
 - **`E01` done** and prerequisite of every `*U` card and E02–E06. No fixture-intercepted test may satisfy `G3`; L3-real browser→API→PostgreSQL is mandatory for changed screens/critical journeys.
 - **C10A→C10B→C10U** implement approved C-10/OI-11 baseline; Q-15 detail remains for D10; no auto-revoke; bot admin not required.
 
+### 2.2 Revision 4.0 Phase 1B order (2026-12-26)
+
+Authoritative order for the new workstream (inserted after `D01D` and before `D01DU`/`D05A1`): `C11A` → `C11S` → `C11B` → `C11U1` → `C11U5` → `C11U2` → `C11C` → `C11U3` → `C11D` → `C11E` → `C11U4` → `E07`. All 12 are `blocked-owner` until the owner approves revision 4.0 and gates **Q-27…Q-33** and screens **S-14…S-18** (`docs/review/2026-12-26-group-staff-access-replan.md` §7/§8). `C11A` (staff directory + username/password sessions) is the highest-priority first card. Full contracts, records/routes, boundaries, E2E and rollback are in `docs/review/2026-12-26-group-staff-access-replan.md` §9 and `docs/review/2026-12-23-task-breakdown.md` Phase 1B. Existing ready cards remain `D05A1`, `D08A1`, `D02A`, `D03A1`, `D07A`, `D09B`.
+
 ## 3. Dependency resolutions (binding)
 
 ### 3.1 Trade / obligation chain `D01A → D01B → D01C → D01D`
@@ -184,6 +191,17 @@ Order is exactly the tracker `order` array (reconciled 2026-12-25, revision 3.9)
 - Fresh → snapshot balance; unavailable/missing/invalid → null + explicit state; never 0 or unlimited; stale → existing `ReadBalance` freshness contract, never presented as fresh; stop/report if a new stale rule is required.
 - Reconciliation by Accountant, or authorized Manager only if no Accountant available (`EDGE-Q03-1`: stop/report if availability undeterminable; never widen bypass).
 - Reservations/account introductions never count as repayment; never an internal ledger as authority; never sum conflicting snapshots; `MinimumCreditIrr` separate; no score.
+
+### 3.8 Panel user/group/member access workstream (binding for C11A/C11S/C11B/C11U1/C11U5/C11U2/C11C/C11U3/C11D/C11E/C11U4/E07)
+
+- **Identity:** directory actor id = positive linked Telegram user id when present, else unique negative local staff id; effective staff = legacy config staff ∪ active directory entries; Owner is a single bootstrap directory account; Manager scope persisted (`ManagerCustomers` + existing `GlobalEmergency`), config scopes remain valid fallback.
+- **Auth:** username/password (PBKDF2-HMAC-SHA256 310k, salt, min 12), 5 failures → 15 min lock, 12h in-memory session, logout/restart invalidates; legacy config Bearer tokens accepted for API compatibility only.
+- **Independent approval without Telegram (Q-29):** existing challenge (single-use, 5 min, actor/body/scope-bound) confirmed by in-panel password step-up `POST /api/approvals/{id}/confirm {password}`; Telegram `/approve` remains optional equivalent channel; no action without one confirmed channel; existing `WithPanelApproval`/`WithCustomerApproval` unchanged.
+- **Group connect without Telegram commands (Q-30):** passive `ObservedChat` from `my_chat_member`/group updates (chat id/title/type/membership only; no unconnected message content); panel bind to active customer + existing revoke; Telegram Bot API cannot list chats or add the bot (documented in UI); legacy `/link`/`/bind`/`/discover` kept.
+- **Member identity (Q-31):** read-only derived `memberType` staff>representative>customer>unclassified + indicators + conflict flag; group role/sender access separate; conflict blocks mutations; permission catalog read-only (no new permission flags).
+- **Customer app (Q-32):** read-only status display only; no credentials management; no cross-plane grant.
+- **Ganjineh boundary (Q-33):** local `StaffDirectory` behind `IStaffDirectory`-shaped adapter boundary; no real Ganjineh/import/merge; `D10` blocked-external.
+- **Prohibited:** no access from membership/observation/leave; no auto-revoke; no financial/ledger effects from access changes; no secrets/passwords in logs/API/audit; no Telegram requirement for panel tasks.
 
 ## 4. Credit enforcement clarification (binding design; B-02 approved 2026-12-23; balance source Q-03 approved 2026-12-25)
 

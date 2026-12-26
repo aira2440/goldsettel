@@ -122,18 +122,18 @@
   const ROLE_NAMES = { owner: 'مالک', operator: 'اپراتور', accountant: 'حسابدار', manager: 'مدیر' };
   const ROLE_USER_ID = { owner: '1001', operator: '1002', accountant: '1003', manager: '1004' };
   const ROLE_TABS = {
-    owner: ['inbox', 'trades', 'requests', 'reviews', 'orders', 'settlement', 'groups', 'customers', 'netting', 'dashboard', 'authority', 'activity'],
+    owner: ['inbox', 'trades', 'requests', 'reviews', 'orders', 'settlement', 'groups', 'customers', 'staff', 'netting', 'dashboard', 'authority', 'activity'],
     operator: ['inbox', 'trades', 'requests', 'reviews', 'orders', 'settlement', 'dashboard'],
     accountant: ['inbox', 'trades', 'orders', 'dashboard'],
     manager: ['dashboard', 'settlement', 'authority']
   };
   const NAV_GROUPS = [
     { label: 'گردش کار روزانه', items: ['inbox', 'trades', 'requests', 'reviews', 'orders'] },
-    { label: 'مدیریت و پایش', items: ['settlement', 'groups', 'customers', 'netting', 'dashboard', 'authority', 'activity'] }
+    { label: 'مدیریت و پایش', items: ['settlement', 'groups', 'customers', 'staff', 'netting', 'dashboard', 'authority', 'activity'] }
   ];
   const NAV_LABELS = {
     inbox: 'صف پیام‌ها', trades: 'معاملات و ارزش‌گذاری', requests: 'درخواست‌های حساب', reviews: 'صف بررسی فیش', orders: 'دستورهای پرداخت',
-    settlement: 'بستن روز و موارد زمانی', groups: 'اتصال گروه‌ها', customers: 'مدیریت مشتریان', netting: 'تهاتر مطالبات',
+    settlement: 'بستن روز و موارد زمانی', groups: 'اتصال گروه‌ها', customers: 'مدیریت مشتریان', staff: 'کاربران و دسترسی پنل', netting: 'تهاتر مطالبات',
     dashboard: 'داشبورد تسویه', authority: 'اختیارات و صف', activity: 'سابقه ارسال و دریافت'
   };
   const NAV_ICONS = {
@@ -148,6 +148,7 @@
     netting: '<path d="M4 8h13l-3-3M20 16H7l3 3"/><path d="M4 8v4M20 16v-4"/>',
     dashboard: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
     authority: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    staff: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M17 8v6M14 11h6"/>',
     activity: '<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>'
   };
 
@@ -164,7 +165,11 @@
     masking: { title: 'پیش‌نمایش نسخهٔ طلبکار (شش‌فیلدی ثابت)', nav: 'dashboard', task: 'D07U', spec: 'S-11', roles: ['owner'], context: 'داشبورد تسویه › پیش‌نمایش نسخهٔ طلبکار' },
     authority: { title: 'هشدار عدم فعالیت صف', nav: 'authority', task: 'D09U', spec: 'S-12', roles: ['owner', 'manager'] },
     members: { title: 'اعضا و دسترسی گروه', nav: 'groups', task: 'C10U', spec: 'S-01', roles: ['owner', 'operator'], context: 'اتصال گروه‌ها › گروه زرین‌مهر' },
-    'members-customer': { title: 'انتخاب عضو در مشتری و نماینده', nav: 'customers', task: 'C10U', spec: 'S-01', roles: ['owner'], context: 'مدیریت مشتریان › شرکت زرین‌مهر › نمایندگان مجاز' }
+    'members-customer': { title: 'انتخاب عضو در مشتری و نماینده', nav: 'customers', task: 'C10U', spec: 'S-01', roles: ['owner'], context: 'مدیریت مشتریان › شرکت زرین‌مهر › نمایندگان مجاز' },
+    'group-access': { title: 'گروه‌ها و اتصال مشتری', nav: 'groups', task: 'C11U3', spec: 'S-14', roles: ['owner'], note: 'اتصال گروه‌های تلگرام به مشتری و قطع اتصال از پنل بدون فرمان تلگرام' },
+    'member-access': { title: 'هویت و دسترسی اعضا', nav: 'groups', task: 'C11U4', spec: 'S-15', roles: ['owner', 'operator'], context: 'اتصال گروه‌ها › گروه زرین‌مهر › اعضا و دسترسی' },
+    staff: { title: 'کاربران و دسترسی پنل', nav: 'staff', task: 'C11U2', spec: 'S-16', roles: ['owner'] },
+    login: { title: 'ورود به پنل', nav: 'login', task: 'C11U1', spec: 'S-17', roles: ['owner', 'operator', 'accountant', 'manager'], note: 'ورود با نام کاربری و گذرواژه (S-17)' }
   };
 
     const PENDING_TEXT = {
@@ -190,7 +195,11 @@
     masking: 'سیاست نقاب‌گذاری با تأیید مستقل ثبت شد؛ اصل مدرک تغییر نکرد.',
     authority: 'قواعد اختیار با تأیید مستقل ثبت شد.',
     members: 'نقش عضو با تأیید مستقل ثبت شد.',
-    'members-customer': 'عضو انتخاب‌شده در فرم نماینده درج شد.'
+    'members-customer': 'عضو انتخاب‌شده در فرم نماینده درج شد.',
+    'group-access': 'گروه به مشتری متصل شد.',
+    'member-access': 'نقش و دسترسی عضو با تأیید مستقل در پنل ثبت شد.',
+    staff: 'کاربر پنل ثبت شد. کاربر با نام کاربری و گذرواژهٔ اولیه وارد می‌شود و باید گذرواژه را تغییر دهد.',
+    login: 'ورود موفق؛ نشست پنل فعال شد.'
   };
   const CONFIRM_INFO = {
     trades: { action: 'تأیید معامله', subject: 'T-1002 · شرکت آفتاب‌رایان · ۱٬۵۰۰٬۰۰۰٬۰۰۰ تومان' },
@@ -203,7 +212,11 @@
     surplus: { action: 'تأیید تعیین تکلیف مازاد', subject: 'پرداخت 9e12…5d10 · مازاد ۲۵۰٬۰۰۰٬۰۰۰ تومان' },
     masking: { action: 'ثبت سیاست نقاب‌گذاری', subject: 'خلاصهٔ شش‌فیلدی — بدون هویت بدهکار · نسخهٔ ۳' },
     authority: { action: 'ثبت قواعد اختیار', subject: 'قواعد اختیار و هشدار مهلت صف' },
-    members: { action: 'تعیین نقش عضو', subject: 'مریم احمدی (1000201) · نقش: اپراتور' }
+    members: { action: 'تعیین نقش عضو', subject: 'مریم احمدی (1000201) · نقش: اپراتور' },
+    'group-access': { action: 'اتصال گروه به مشتری', subject: 'گروه زرین‌مهر · -1001234567890 → مشتری 10012' },
+    'member-access': { action: 'تعیین نقش عضو', subject: 'مریم احمدی (1000201) · نقش گروهی: اپراتور' },
+    staff: { action: 'ایجاد کاربر پنل', subject: 'نام کاربری: manager1 · نقش: مدیر · دامنه: 10012' },
+    login: { action: 'ورود به پنل', subject: 'نام کاربری و گذرواژه' }
   };
 
   // ---------- state ----------
@@ -286,17 +299,18 @@
     return `<div class="panel"><div class="empty-state"><strong>دسترسی به این بخش برای نقش شما فعال نیست</strong><span>${esc(text || 'کنترل‌های این صفحه فقط برای نقش‌های مجاز نمایش داده می‌شوند. دسترسی‌ها از سرور خوانده می‌شود و در این طراحی تغییری در مجوزها ایجاد نشده است.')}</span></div></div>`;
   }
   function approvalModal(m) {
+    if (S.screen === 'login') return '';
     return `<div class="approval-backdrop" role="presentation"><section class="approval" role="dialog" aria-modal="true" aria-label="تأیید مستقل عملیات">
-      <div class="approval-k">تأیید مستقل عملیات</div>
+      <div class="approval-k">تأیید مستقل در پنل · S-18</div>
       <h3>${esc(m.action)}</h3>
       <p><strong>${esc(m.subject || '')}</strong></p>
-      <p class="modal-note">برای انجام این عملیات، فرمان زیر را در گفت‌وگوی خصوصی ربات با همان حساب خود بفرستید. پس از تأیید ربات، «تلاش دوباره» را بزنید. این گفت‌وگو فقط برای اثبات تأیید مستقل است و محتوای درخواست از قبل ثبت شده است.</p>
-      <code dir="ltr">/approve 4b9e2c71-8a0d-4c3e-9f51-2d7c1a6e0b83</code>
-      <p class="note" role="status">در انتظار تأیید در تلگرام… (اعتبار فرمان ۵ دقیقه)</p>
+      <p class="modal-note">این عملیات حساس است. برای انجام آن، گذرواژهٔ حساب پنل خود را دوباره وارد کنید. تأیید فقط برای همین درخواست معتبر است و پس از یک‌بار مصرف منقضی می‌شود؛ بدون تلگرام هم انجام می‌شود.</p>
+      <label>گذرواژهٔ تأیید<input name="approvalPassword" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••••••"></label>
+      <details><summary>روش جایگزین: تأیید در تلگرام (اختیاری)</summary><code dir="ltr">/approve 4b9e2c71-8a0d-4c3e-9f51-2d7c1a6e0b83</code></details>
+      <p class="note" role="status">اعتبار تأیید ۵ دقیقه · در پنل انجام می‌شود</p>
       <div class="form-actions">
-        <button type="button" ${act('modal-copy')}>کپی فرمان</button>
-        <button type="button" class="primary" ${act('modal-confirm')}>تلاش دوباره</button>
-        <button type="button" ${act('modal-cancel')}>لغو درخواست</button>
+        <button type="button" class="primary" ${act('modal-confirm')}>تأیید و ادامهٔ عملیات</button>
+        <button type="button" ${act('modal-cancel')}>انصراف</button>
       </div>
     </section></div>`;
   }
@@ -805,6 +819,103 @@
       </div></div>`;
   }
 
+  // ---------- revision 4.0 screens: S-14..S-18 (design proposals, pending owner approval) ----------
+  function planeLegend() {
+    return `<div class="subpanel" aria-label="راهنمای سه سطح دسترسی"><h4>سه سطح دسترسی جدا از هم</h4><div class="form-grid two-col">
+      <p><span class="tag">دسترسی گروه تلگرام</span> نقش گروهی و اجازهٔ فرستنده؛ فقط در همان گروه متصل اثر دارد.</p>
+      <p><span class="tag">دسترسی پنل وب</span> حساب کاربری با نام کاربری و گذرواژه؛ نقش و دامنهٔ پنل.</p>
+      <p><span class="tag">دسترسی اپ مشتری</span> حساب شبیه‌سازی‌شدهٔ مشتری؛ جدا از گروه و پنل.</p>
+      <p class="help">عضویت یا مشاهده در گروه هیچ دسترسی ایجاد نمی‌کند؛ هر دسترسی فقط با اقدام صریح مالک و تأیید مستقل در پنل اعطا یا لغو می‌شود.</p>
+    </div></div>`;
+  }
+  function screenGroupAccess() {
+    if (S.variant === 'loading') return loadingBlock();
+    if (S.variant === 'error') return errorBlock();
+    if (S.variant === 'permission') return permissionBlock('اتصال و قطع اتصال گروه‌ها فقط برای مالک است.');
+    const connected = S.variant === 'empty' ? [] : [
+      { customer: '10012', name: 'شرکت زرین‌مهر', title: 'گروه زرین‌مهر', chat: '-1001234567890', version: 2, at: '۱۴۰۴/۱۰/۲۴ ۰۹:۰۰', members: 9 },
+      { customer: '10021', name: 'شرکت آفتاب‌رایان', title: 'گروه آفتاب', chat: '-1001987654321', version: 1, at: '۱۴۰۴/۱۰/۲۰ ۱۱:۳۰', members: 4 }
+    ];
+    const discovered = S.variant === 'empty' ? [] : [
+      { title: 'گروه آزمایشی جدید', chat: '-1001555000111', present: true, source: 'my_chat_member', first: '۱۴۰۴/۱۰/۲۵ ۰۸:۱۰', last: '۱۴۰۴/۱۰/۲۵ ۰۸:۱۰' },
+      { title: 'گروه قدیمی همکاران', chat: '-1001555000222', present: false, source: 'group_message', first: '۱۴۰۴/۱۰/۱۸ ۱۲:۰۰', last: '۱۴۰۴/۱۰/۲۲ ۱۷:۴۵' }
+    ];
+    return pageHead('مدیریت و پایش', 'گروه‌ها و اتصال مشتری', 'اتصال گروه‌های تلگرام به مشتری، مشاهدهٔ گروه‌های شناسایی‌شده و قطع اتصال — همه از پنل.', `<span class="pill gold">ربات: @goldsettle_bot</span>`)
+      + successBanner()
+      + `<p class="note"><span class="note-icon">◈</span>افزودن ربات به گروه یک اقدام یک‌بارهٔ مدیر گروه در تلگرام است؛ بعد از افزودن، گروه به‌صورت خودکار در فهرست «گروه‌های شناسایی‌شده» ظاهر می‌شود و اتصال آن کاملاً از پنل انجام می‌شود. <a href="#" ${act('notice', 'data-message="پیوند افزودن ربات به گروه (نمونه طراحی)."')}>افزودن ربات به گروه</a></p>`
+      + `<div class="panel"><div class="panel-head"><div><h2>گروه‌های متصل</h2><p>هر گروه در هر لحظه فقط به یک مشتری متصل است؛ یک مشتری می‌تواند چند گروه داشته باشد.</p></div></div><div class="padded">
+        ${connected.length === 0 ? emptyBlock('هنوز گروهی به مشتری متصل نشده است.', 'ربات را به گروه اضافه کنید؛ سپس گروه در بخش «گروه‌های شناسایی‌شده» ظاهر می‌شود و از همین صفحه به مشتری متصل کنید.') : `<div class="table"><table class="r-table"><thead><tr><th>مشتری</th><th>عنوان گروه</th><th>شناسهٔ گروه</th><th>نسخهٔ اتصال</th><th>زمان اتصال</th><th>اعضای مشاهده‌شده</th><th>عملیات</th></tr></thead><tbody>
+        ${connected.map(g => `<tr><td data-l="مشتری"><bdi>${g.customer}</bdi> · ${g.name}</td><td data-l="عنوان گروه">${g.title}</td><td data-l="شناسهٔ گروه"><bdi dir="ltr" class="bdi-box">${g.chat}</bdi></td><td data-l="نسخهٔ اتصال">${fa(g.version)}</td><td data-l="زمان اتصال">${g.at}</td><td data-l="اعضای مشاهده‌شده">${fa(g.members)}</td><td data-l="عملیات"><div class="actions-row"><button type="button" class="sm" ${act('nav', 'data-screen="member-access"')}>اعضای گروه و دسترسی</button><button type="button" class="danger sm" ${act('approval', `data-action="لغو اتصال گروه" data-subject="${esc(g.title)} · ${esc(g.chat)}"`)}>قطع اتصال</button></div></td></tr>`).join('')}
+        </tbody></table></div><p class="help">قطع اتصال فقط پیوند سامانه را لغو می‌کند؛ ربات از گروه حذف نمی‌شود.</p>`}
+      </div></div>
+      <div class="panel"><div class="panel-head"><div><h2>گروه‌های شناسایی‌شده (بدون اتصال)</h2><p>گروه‌هایی که ربات در آن‌ها افزوده شده یا پیامی دریافت کرده است — بدون ذخیرهٔ محتوای پیام.</p></div></div><div class="padded">
+        ${discovered.length === 0 ? emptyBlock('گروه شناسایی‌نشده‌ای در انتظار اتصال نیست.', 'برای شروع، ربات را به گروه تلگرام اضافه کنید؛ پس از دریافت اولین رویداد، اینجا نمایش داده می‌شود.') : `<div class="table"><table class="r-table"><thead><tr><th>عنوان گروه</th><th>شناسهٔ گروه</th><th>وضعیت حضور ربات</th><th>منبع</th><th>اولین / آخرین مشاهده</th><th>عملیات</th></tr></thead><tbody>
+        ${discovered.map(g => `<tr><td data-l="عنوان گروه">${g.title}</td><td data-l="شناسهٔ گروه"><bdi dir="ltr" class="bdi-box">${g.chat}</bdi></td><td data-l="وضعیت حضور ربات">${g.present ? tag('ربات در گروه حاضر است', 'green') : tag('ربات خارج شده است', 'amber')}</td><td data-l="منبع"><small>${g.source === 'my_chat_member' ? 'افزودن ربات' : 'پیام گروه'}</small></td><td data-l="مشاهده">${g.first}<small>آخرین: ${g.last}</small></td><td data-l="عملیات"><div class="actions-row"><select name="bindCustomer" aria-label="مشتری"><option value="">انتخاب مشتری…</option><option value="10012">10012 · شرکت زرین‌مهر</option><option value="10021">10021 · شرکت آفتاب‌رایان</option></select><button type="button" class="primary sm" ${g.present ? act('approval', `data-action="اتصال گروه به مشتری" data-subject="${esc(g.title)} ← مشتری انتخاب‌شده"`) : 'disabled title="ربات از گروه خارج شده است"'}>اتصال به مشتری</button></div></td></tr>`).join('')}
+        </tbody></table></div>`}
+        <details class="mt12"><summary>درخواست‌های اتصال قدیمی (سازگاری با /bind و /discover)</summary><p class="help">این روش‌های قدیمی همچنان کار می‌کنند اما برای انجام کار در پنل لازم نیستند.</p></details>
+      </div></div>`;
+  }
+  function screenMemberAccess() {
+    if (S.variant === 'loading') return loadingBlock();
+    if (S.variant === 'error') return errorBlock();
+    if (S.variant === 'permission') return permissionBlock('مشاهدهٔ اعضای گروه برای مالک و اپراتور مجاز همان گروه است؛ تغییر نقش/دسترسی فقط توسط مالک و با تأیید مستقل در پنل.');
+    const canManage = S.role === 'owner';
+    const rows = S.variant === 'empty' ? [] : [
+      { id: '1000201', name: 'مریم احمدی', username: 'maryam_a', type: 'کارمند', typeCls: 'gold', role: 'اپراتور', indicators: 'حساب پنل: m.ahmadi (اپراتور پنل)', app: '—', rep: '—' },
+      { id: '1000202', name: 'حسین کریمی', username: 'hkarimi', type: 'نمایندهٔ مشتری', typeCls: 'green', role: 'بدون نقش', indicators: 'نماینده: مجاز · فرستنده: مجاز', app: '—', rep: 'GRANTED' },
+      { id: '1000204', name: 'علی محمدی', username: 'ali_m', type: 'مشتری', typeCls: '', role: 'بدون نقش', indicators: 'پروفایل مشتری: 10012', app: 'غیرفعال (بدون حساب)', rep: '—' },
+      { id: '1000205', name: 'ناشناس گروه', username: '', type: 'نامشخص', typeCls: '', role: 'بدون نقش', indicators: 'بدون هویت', app: '—', rep: '—' }
+    ];
+    return pageHead('مدیریت و پایش', 'اعضای مشاهده‌شده · گروه زرین‌مهر', 'شناسایی نوع عضو (کارمند / نمایندهٔ مشتری / مشتری) و مدیریت دسترسی‌ها در سه سطح جدا از هم.', `<span class="pill gold">گروه زرین‌مهر · <bdi class="bdi-box">-1001234567890</bdi></span>`)
+      + successBanner() + contextCrumb('اتصال گروه‌ها › گروه زرین‌مهر › اعضا و دسترسی')
+      + `<div class="panel"><div class="padded">${planeLegend()}
+        <p class="note">ربات فقط اعضایی را می‌بیند که پیام فرستاده‌اند یا رویداد عضویت/خروج آن‌ها دریافت شده است؛ فهرست کامل نیست. اعضای ساکت از طریق /member ثبت‌نام می‌کنند یا شناسه را دستی وارد کنید. <strong>مشاهده به‌معنای مجوز نیست.</strong></p>
+        ${rows.length === 0 ? emptyBlock('عضوی مشاهده نشده است.', 'رویداد عضویت یا پیامی دریافت نشده است.') : `<div class="table"><table class="r-table"><thead><tr><th>عضو</th><th>شناسهٔ عددی</th><th>نوع عضو</th><th>نقش فعلی</th><th>سه سطح دسترسی</th><th>عملیات</th></tr></thead><tbody>
+        ${rows.map(m => `<tr><td data-l="عضو"><span class="who"><span class="avatar" aria-hidden="true">${esc(m.name.slice(0,1))}</span><span class="who-t"><b>${esc(m.name)}</b>${m.username ? `<small class="bdi-box">@${esc(m.username)}</small>` : '<small>بدون نام‌کاربری</small>'}</span></span></td><td data-l="شناسهٔ عددی"><bdi dir="ltr" class="bdi-box">${esc(m.id)}</bdi></td><td data-l="نوع عضو">${tag(m.type, m.typeCls)}<small>${esc(m.indicators)}</small></td><td data-l="نقش فعلی">${m.role === 'بدون نقش' ? '<span class="muted">بدون نقش</span>' : tag(m.role, 'green')}</td><td data-l="سه سطح دسترسی"><small>گروه تلگرام: نقش ${esc(m.role)} · اپ مشتری: ${esc(m.app)}</small></td><td data-l="عملیات"><div class="actions-row">
+          ${canManage ? `<select aria-label="تعیین نقش ${esc(m.name)}" name="rowRole${esc(m.id)}">${options([['', 'بدون نقش'], ['1', 'اپراتور'], ['2', 'حسابدار']], '')}</select><button type="button" class="sm" ${act('approval', `data-action="تعیین نقش عضو" data-subject="${esc(m.name)} (${esc(m.id)})"`)}>ثبت نقش</button><button type="button" class="sm" ${act('notice', `data-message="نمایش سه سطح دسترسی ${esc(m.name)} (نمونه)."`)}>نمایش سه سطح دسترسی</button>${m.rep === 'GRANTED' ? `<button type="button" class="danger sm" ${act('approval', 'data-action="لغو دسترسی نماینده" data-subject="' + esc(m.name) + '"')}>لغو دسترسی نماینده</button>` : ''}${m.type === 'نامشخص' ? `<button type="button" class="sm" ${act('approval', 'data-action="ایجاد کاربر پنل" data-subject="' + esc(m.name) + ' · ' + esc(m.id) + '"')}>ایجاد/اتصال حساب پنل</button>` : ''}` : '<span class="muted">فقط مالک</span>'}
+        </div></td></tr>`).join('')}
+        </tbody></table></div>`}
+        ${canManage ? `<p class="note" role="status">دسترسی اپ مشتری فقط نمایش خواندنی است؛ تغییر آن از این صفحه ممکن نیست.</p>` : '<p class="note">نقش شما اپراتور است: فهرست اعضا را می‌بینید؛ تغییر نقش و دسترسی فقط توسط مالک با تأیید مستقل در پنل انجام می‌شود.</p>'}
+      </div></div>`;
+  }
+  function screenStaff() {
+    if (S.variant === 'loading') return loadingBlock();
+    if (S.variant === 'error') return errorBlock();
+    if (S.variant === 'permission') return permissionBlock('مدیریت کاربران پنل فقط برای مالک است.');
+    const rows = S.variant === 'empty' ? [] : [
+      { u: 'owner', name: 'مالک سامانه', role: 'مالک', tg: '1001', scope: '—', status: 'فعال', last: '۱۴۰۴/۱۰/۲۵ ۰۷:۵۵', owner: true },
+      { u: 'manager1', name: 'مدیر شعبه', role: 'مدیر', tg: '1004', scope: '10012، 10021', status: 'فعال', last: '۱۴۰۴/۱۰/۲۵ ۰۷:۴۰', owner: false },
+      { u: 'operator1', name: 'اپراتور صف', role: 'اپراتور', tg: '—', scope: '—', status: 'فعال', last: '—', owner: false },
+      { u: 'support1', name: 'پشتیبان', role: 'پشتیبان', tg: '—', scope: '—', status: 'غیرفعال', last: '۱۴۰۴/۱۰/۱۸ ۱۲:۰۰', owner: false }
+    ];
+    return pageHead('مدیریت و پایش', 'کاربران و دسترسی پنل', 'ایجاد و مدیریت حساب‌های کاربران پنل، نقش‌ها و دامنهٔ مدیر — بدون ویرایش فایل تنظیمات و بدون راه‌اندازی مجدد.', `<button type="button" class="primary" ${act('approval', 'data-action="ایجاد کاربر پنل" data-subject="کاربر جدید"')}>کاربر جدید</button>`)
+      + successBanner()
+      + `<p class="note">نام کاربری و گذرواژه فقط برای ورود به پنل وب است. نقش گروه تلگرام و دسترسی اپ مشتری جداگانه‌اند و از این صفحه تغییر نمی‌کنند.</p>`
+      + `<div class="panel"><div class="panel-head"><div><h2>کاربران پنل</h2><p>مدیر (Manager) نقش اول فهرست است و برای داشبورد تسویه، گزارش‌ها و سیاست‌های مشتریان در دامنهٔ تعیین‌شده استفاده می‌شود.</p></div></div><div class="padded">
+        ${rows.length === 0 ? emptyBlock('هنوز کاربر پنلی ثبت نشده است.', 'برای ساخت حساب مالک از صفحهٔ راه‌اندازی اولیه استفاده کنید؛ سپس «کاربر جدید» را بزنید.') : `<div class="table"><table class="r-table"><thead><tr><th>نام کاربری</th><th>نام نمایشی</th><th>نقش پنل</th><th>شناسهٔ تلگرام</th><th>دامنهٔ مدیر</th><th>وضعیت</th><th>آخرین ورود</th><th>عملیات</th></tr></thead><tbody>
+        ${rows.map(u => `<tr><td data-l="نام کاربری"><bdi dir="ltr" class="bdi-box">${u.u}</bdi></td><td data-l="نام نمایشی">${u.name}</td><td data-l="نقش پنل">${tag(u.role, u.role === 'مالک' ? 'gold' : u.role === 'مدیر' ? 'green' : '')}</td><td data-l="شناسهٔ تلگرام">${u.tg === '—' ? '<span class="muted">بدون اتصال — نقش گروهی تلگرام ممکن نیست</span>' : `<bdi dir="ltr">${u.tg}</bdi>`}</td><td data-l="دامنهٔ مدیر">${u.scope}</td><td data-l="وضعیت">${u.status === 'فعال' ? tag('فعال', 'green') : tag('غیرفعال', 'amber')}</td><td data-l="آخرین ورود">${u.last}</td><td data-l="عملیات"><div class="actions-row">${u.owner ? '<span class="muted">حساب مالک از راه‌اندازی اولیه؛ غیرقابل تغییر نقش/غیرفعال‌سازی</span>' : `<button type="button" class="sm" ${act('notice', 'data-message="فرم ویرایش کاربر پنل باز شد (نمونه)."')}>ویرایش</button><button type="button" class="sm" ${act('approval', `data-action="بازنشانی گذرواژهٔ کاربر پنل" data-subject="${u.u}"`)}>بازنشانی گذرواژه</button><button type="button" class="danger sm" ${act('approval', `data-action="${u.status === 'فعال' ? 'غیرفعال‌سازی کاربر پنل' : 'فعال‌سازی کاربر پنل'}" data-subject="${u.u}"`)}>${u.status === 'فعال' ? 'غیرفعال کردن' : 'فعال کردن'}</button>`}</div></td></tr>`).join('')}
+        </tbody></table></div>`}
+        <p class="help">نقش‌های قابل تخصیص: مدیر، اپراتور، حسابدار، پشتیبان. حساب مالک فقط با راه‌اندازی اولیه ساخته می‌شود. هر تغییر با تأیید مستقل در پنل (گذرواژهٔ مجدد) ثبت می‌شود و بلافاصله اعمال می‌شود.</p>
+      </div></div>`;
+  }
+  function screenLogin() {
+    const err = S.variant === 'error' ? '<p class="error" role="alert">نام کاربری یا گذرواژه معتبر نیست.</p>' : '';
+    const validation = S.variant === 'validation' ? '<p class="error" role="alert">نام کاربری و گذرواژه را وارد کنید.</p>' : '';
+    return `<div class="login-wrap"><main class="login-card">
+      <div class="brand-lg"><div class="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>دفتر تسویهٔ طلا · پنل کارکنان</small></div></div>
+      <h1>ورود به پنل</h1>
+      <p class="lede">این پنل ویژهٔ کارکنان مجاز است. نام کاربری و گذرواژهٔ خود را وارد کنید.</p>
+      ${err}${validation}
+      <form data-form="login" novalidate>
+        <div class="login-field"><label for="login-username">نام کاربری</label><p class="login-hint" id="login-username-hint">نام کاربری اختصاصی شما</p><input id="login-username" name="username" autocomplete="username" dir="ltr" required aria-describedby="login-username-hint"></div>
+        <div class="login-field"><label for="login-password">گذرواژه</label><p class="login-hint" id="login-password-hint">گذرواژهٔ حساب پنل</p><input id="login-password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-password-hint"></div>
+        <button class="primary" type="submit" aria-label="ورود">ورود به پنل</button>
+      </form>
+      <p class="login-foot">ورود فقط با نام کاربری و گذرواژهٔ حساب پنل امکان‌پذیر است.</p>
+      <p class="help">نیاز به تلگرام نیست؛ تأییدهای حساس در همان پنل با گذرواژهٔ مجدد انجام می‌شود. <a href="#" ${act('nav', 'data-screen="group-access"')}>ادامهٔ نمونهٔ پنل</a></p>
+    </main></div>`;
+  }
+
   function renderPlaceholder(id) {
     return pageHead('GoldSettle', NAV_LABELS[id] || 'صفحه', 'این صفحه بخشی از جریان اصلی محصول است و در این بستهٔ طراحی Q-17 بازبینی نمی‌شود. از نوار «صفحه» در بالای نمونه یا صفحهٔ فهرست، صفحات نیازمند تصویب را انتخاب کنید.', `<a class="pill" href="index.html">بازگشت به فهرست طراحی</a>`)
       + emptyBlock('صفحهٔ نمونه برای این بخش ساخته نشده است', 'این صفحه در محصول موجود است و توسط کارت‌های Q-17 تغییری نمی‌کند.');
@@ -823,7 +934,11 @@
     masking: screenMasking,
     authority: screenAuthority,
     members: screenMembers,
-    'members-customer': screenMembersCustomer
+    'members-customer': screenMembersCustomer,
+    'group-access': screenGroupAccess,
+    'member-access': screenMemberAccess,
+    staff: screenStaff,
+    login: screenLogin
   };
 
   // ---------- shell ----------
@@ -890,7 +1005,7 @@
   }
 
   function navTarget(k) {
-    return ({ inbox: 'inbox', trades: 'trades', requests: 'allocation', reviews: 'shares', orders: 'reallocation', settlement: 'carryover', groups: 'members', customers: 'credit', netting: 'netting', dashboard: 'masking', authority: 'authority', activity: 'activity' })[k] || k;
+    return ({ inbox: 'inbox', trades: 'trades', requests: 'allocation', reviews: 'shares', orders: 'reallocation', settlement: 'carryover', groups: 'group-access', customers: 'credit', staff: 'staff', netting: 'netting', dashboard: 'masking', authority: 'authority', activity: 'activity', login: 'login' })[k] || k;
   }
 
   // ---------- demo toolbar (review only) ----------
@@ -926,7 +1041,8 @@
     const bar = document.getElementById('demo-bar');
     if (bar) bar.innerHTML = renderDemoBar();
     const app = document.getElementById('app');
-    app.innerHTML = (S.embed ? '' : `<div class="demo-note">داده‌های این نمونه ساختگی‌اند و هیچ اتصال یا عملیات واقعی انجام نمی‌شود. برای بازبینی هر صفحه، نوار بالا را تغییر دهید یا از صفحهٔ «نمای چهارگانه» دسکتاپ/موبایل و روشن/تاریک را ببینید. همهٔ صفحات و ۹ وضعیت (پیش‌فرض، فرم، بارگذاری، خالی، خطا، اعتبارسنجی، موفقیت، تأیید، بدون دسترسی، در انتظار تصمیم مالک) قابل انتخاب‌اند.</div>`) + renderShell() + (modal ? approvalModal(modal) : '');
+    const bodyHtml = S.screen === 'login' ? screenLogin() : renderShell();
+    app.innerHTML = (S.embed ? '' : `<div class="demo-note">داده‌های این نمونه ساختگی‌اند و هیچ اتصال یا عملیات واقعی انجام نمی‌شود. برای بازبینی هر صفحه، نوار بالا را تغییر دهید یا از صفحهٔ «نمای چهارگانه» دسکتاپ/موبایل و روشن/تاریک را ببینید. همهٔ صفحات و ۹ وضعیت (پیش‌فرض، فرم، بارگذاری، خالی، خطا، اعتبارسنجی، موفقیت، تأیید، بدون دسترسی، در انتظار تصمیم مالک) قابل انتخاب‌اند.</div>`) + bodyHtml + (modal ? approvalModal(modal) : '');
     bind();
   }
 
@@ -977,6 +1093,11 @@
         const missing = req.filter(k => !(form.elements[k] && String(form.elements[k].value).trim()));
         if (missing.length) { S.variant = 'validation'; render(); return; }
         S.form = ''; S.notice = 'پیش‌نویس معامله ثبت شد؛ برای تأیید، کارمند دیگری باید آن را تأیید کند.'; render();
+      } else if (name === 'login') {
+        const u = form.elements.username && String(form.elements.username.value).trim();
+        const p = form.elements.password && String(form.elements.password.value);
+        if (!u || !p) { S.variant = 'validation'; render(); return; }
+        S.variant = 'default'; S.notice = 'ورود موفق (نمونهٔ طراحی).'; S.screen = 'group-access'; syncUrl(); render();
       } else if (name === 'credit') {
         const val = form.elements.ceilingToman && String(form.elements.ceilingToman.value).trim();
         if (!val) { S.variant = 'validation'; render(); return; }

@@ -55,6 +55,18 @@
     "D01C",
     "D01U",
     "D01D",
+    "C11A",
+    "C11S",
+    "C11B",
+    "C11U1",
+    "C11U5",
+    "C11U2",
+    "C11C",
+    "C11U3",
+    "C11D",
+    "C11E",
+    "C11U4",
+    "E07",
     "D01DU",
     "D05A1",
     "D05A2",
@@ -3924,10 +3936,972 @@
           "evidence": ""
         }
       }
+    },
+    {
+      "id": "C11A",
+      "title": "Local staff directory + panel identity + username/password sessions (backend)",
+      "dependsOn": [],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0, 2026-12-26 design delivered): approve docs/review/2026-12-26-group-staff-access-replan.md + Q-27 (panel staff management scope/roles; Manager role priority), Q-28 (username/password+sessions+bootstrap policy), Q-33 (local staff directory as current local identity behind future Ganjineh adapter; no real Ganjineh).",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11A.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/Authorization.cs (StaffAccount, PanelIdentity, SecurityProjection)",
+          "server/PilotSettings.cs (ValidateStaff)",
+          "server/Pilot.cs (configuredOwner, staff set, IsOwner, TryOwn, Log)",
+          "server/RuntimeStore.cs (CurrentSchemaVersion=18, UpgradeSchema)",
+          "server/TransactionalStore.cs (Restore/Save/LegacyStage)",
+          "server/Program.cs (DI PanelIdentity/Pilot, auth middleware)"
+        ],
+        "files": "server/Authorization.cs, new server/StaffDirectory.cs (partial Pilot + IStaffDirectory surface), server/Pilot.cs, server/PilotSettings.cs (only validation helpers), server/Program.cs, server/RuntimeStore.cs, server/TransactionalStore.cs, tests/GoldSettle.Tests/StaffDirectoryTests.cs, handoffs/C11A.md",
+        "contracts": [
+          "StaffDirectoryEntry(Guid Id, string Username, string NormalizedUsername, string DisplayName, StaffRole Role, long ActorId, long? TelegramUserId, bool Active, string PasswordHash, string PasswordSalt, int PasswordIterations, bool MustChangePassword, long Version, DateTimeOffset CreatedAt, long? CreatedBy, DateTimeOffset UpdatedAt, long? UpdatedBy, DateTimeOffset? PasswordChangedAt, DateTimeOffset? LastLoginAt, int FailedLoginCount, DateTimeOffset? LockedUntil, string[]? ManagerCustomers = null, bool ManagerGlobalEmergency = false)",
+          "SecurityProjection trailing optional List<StaffDirectoryEntry>? StaffDirectory = null; schema 18 -> 19 with idempotent forward upgrade; StaffSessionToken in-memory only (not persisted)",
+          "StaffAccount.TelegramId field is the actor id: positive linked Telegram user id when present, otherwise unique negative local id (never 0, never collides with positive Telegram ids/App channels); effective staff = legacy settings.Staff union active directory entries; IsOwner/ManagerScope/ReviewQueue.Capacity/SplitApprovers/ManagerReports.Recipients/AppAccounts.ReviewOperators accept effective staff; Manager scope from directory entry (ManagerCustomers/ManagerGlobalEmergency) else legacy config",
+          "POST /api/auth/login {username,password} -> {token,expiresAt,staff:{id,username,displayName,role,telegramUserId,mustChangePassword}}; generic 401 on failure/locked; PBKDF2-HMAC-SHA256 310000 iter, 16-byte salt, 32-byte hash; 5 failures -> 15 min lock; username ^[A-Za-z0-9._-]{3,64}$ normalized lowercase; password min 12; sessions 32-byte token hex, sha256 stored in memory, 12h absolute expiry, restart invalidates",
+          "POST /api/auth/logout (revoke session); GET /api/auth/session; POST /api/auth/password {currentPassword,newPassword} (self change, revokes other sessions, allowed while mustChangePassword); POST /api/auth/bootstrap-owner {username,displayName,password,bootstrapCode?} allowed once via legacy config Owner token or OwnerBootstrapCode; GET /api/auth/bootstrap-owner/status -> {required}",
+          "Middleware: mustChangePassword sessions may only call /api/auth/password, /api/auth/logout, /api/auth/session; other /api/** -> 403 {passwordChangeRequired:true}. Legacy 64-hex configured staff Bearer tokens remain accepted for API compatibility; login UI uses username/password only",
+          "Audit kinds: auth_login, auth_login_failed (no password), auth_logout, staff_password_changed, owner_bootstrap (panel); never log/return plaintext, hash or salt"
+        ],
+        "rules": "Directory persisted in SecurityProjection via SaveSecurity; edits/roles effective immediately on next request (no restart); Owner is bootstrap single account; panel bootstrap sets Owner state so IsOwner works without Telegram; lockout fail-closed; no financial/ledger effects; no real Ganjineh; no config file writes",
+        "states": "no Owner entry -> bootstrap-owner/status.required=true; after bootstrap required=false; login success creates session; mustChangePassword blocks data routes until changed; 5 failures locks 15 min; logout/expiry/restart -> 401; inactive directory entry -> 401",
+        "boundaries": [
+          "wrong password x5 -> locked; correct password during lock -> 401",
+          "mustChangePassword session /api/state -> 403 passwordChangeRequired; after password change -> 200",
+          "logout -> old session 401; restart -> session 401; legacy token still 200",
+          "config-manager regression identical scope results; directory Manager with persisted scope works in ManagerPolicies/ManagerReports/dashboard",
+          "directory staff TelegramUserId conflict with customer profile/representative/other staff rejected",
+          "panel-only staff ActorId negative never matches Telegram member id; cannot hold Group.Roles"
+        ],
+        "stopConditions": "Q-27/Q-28/Q-33 not approved; existing auth/authorization tests fail and cannot be preserved; schema upgrade not idempotent; no test run -> no success claim",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11A-1 Owner bootstrap once via legacy Owner token/bootstrap code, username/password login, /api/state 200; second bootstrap rejected; Telegram /owner regression kept",
+        "E2E-C11A-2 wrong password x5 lock 15 min; correct during lock 401; after injected clock advance login 200",
+        "E2E-C11A-3 mustChangePassword blocks /api/state 403 until password change, then 200; wrong current rejected; other sessions revoked",
+        "E2E-C11A-4 logout revokes session; restart invalidates sessions; legacy config Bearer tokens still accepted",
+        "E2E-C11A-5 directory Manager persisted scope works in ManagerPolicies/ManagerReports/dashboard; config manager regression green",
+        "E2E-C11A-6 effective staff validation for ReviewQueue capacity/SplitApprovers/ManagerReports recipients; panel-only negative ActorId isolation; identity separation conflicts rejected",
+        "E2E-C11A-7 schema 18->19 upgrade/restart JSON+PG preserves rows and empty StaffDirectory; no plaintext/hash/salt leaked in API/audit",
+        "E2E-C11A-8 existing auth regression suite green (legacy configured staff)"
+      ]
+    },
+    {
+      "id": "C11S",
+      "title": "In-panel independent approval channel (password step-up; Telegram optional)",
+      "dependsOn": [
+        "C11A"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): Q-29 (in-panel password step-up confirmation recommended Option B; Telegram /approve remains optional equivalent channel; no action without one confirmed channel).",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11S.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/SensitiveApproval.cs (TelegramSensitiveApproval, AuthorizeAsync, Challenge, CustomerApprovalIntent, StartCustomerApproval, ConfirmCustomerApproval, ConsumeCustomerApproval, WithPanelApproval, WithCustomerApproval)",
+          "server/Program.cs (DI ISensitiveApproval, /api/approvals/{id}/cancel)",
+          "server/StaffDirectory.cs (password verify/lockout from C11A)"
+        ],
+        "files": "server/SensitiveApproval.cs, server/Pilot.cs (approval helpers if needed), server/StaffDirectory.cs, server/Program.cs, tests/GoldSettle.Tests/PanelApprovalTests.cs, handoffs/C11S.md",
+        "contracts": [
+          "Keep existing challenge/consume semantics: actor-bound, 5-min expiry, single-use, exact method/path/body-digest or customer scope/version bound, fail-closed; Telegram /approve remains equivalent channel when configured",
+          "Remove Telegram-offline hard block: challenge can be created with Telegram disabled; response keeps {error, approvalRequired:true, approval:{id, action, expires, command?}} and adds panelConfirmation:true",
+          "POST /api/approvals/{id:guid}/confirm {password} (authenticated StaffAccount): id must belong to actor; active directory entry with password required (legacy token -> 400); verify password via C11A PBKDF2+lockout; wrong password 403 generic and counts lockout; on success mark Confirmed=true (idempotent repeat 200 with same expiry), audit sensitive_approval_panel (no password), return {confirmed:true, expiresAt}",
+          "Scoped customer approvals (CustomerApprovalScope: RepresentativeGrant/Revoke, GroupRevoke, NonPayment, SplitReport, Status, Edit) and all PanelOperation routes use the same panel confirmation channel; existing WithPanelApproval/WithCustomerApproval unchanged"
+        ],
+        "rules": "No new approval path or weaker check: exact body/scope/version/actor/replay/expiry preserved; confirm does not execute the action; original request retry with X-GoldSettle-Approval consumes once; Telegram disabled must not block panel confirmation; audit append-only; no financial effect from confirm alone",
+        "states": "challenge created -> confirmed via panel password or Telegram /approve -> retry with X-GoldSettle-Approval -> consumed; expired/consumed/other actor/wrong body -> 403 no state change; cancel -> revoked",
+        "boundaries": [
+          "Telegram disabled: sensitive POST -> 403 approvalRequired+panelConfirmation; confirm wrong pass 403; confirm correct 200; same body retry 200; different body retry 403",
+          "repeat confirm 200 idempotent; replay after consume 403",
+          "other actor confirm 403; legacy-token actor confirm 400",
+          "5 wrong passwords locks account (C11A lock); TestClock expiry -> 403",
+          "Telegram /approve still confirms a second challenge; existing TMEM_/D01U approval tests green"
+        ],
+        "stopConditions": "Q-29 not approved; any body/actor/replay/expiry check would be weakened; existing Telegram tests fail; no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11S-1 Telegram disabled: panel sensitive POST challenge includes panelConfirmation; correct password confirm then identical retry succeeds",
+        "E2E-C11S-2 wrong password 403 no confirmation; 5 wrong locks account; other actor confirm 403; legacy-token actor 400",
+        "E2E-C11S-3 changed body/different path/expired/replay after consume -> 403 and no state change; cancel revokes",
+        "E2E-C11S-4 Telegram /approve path still completes a separate challenge (compatibility)",
+        "E2E-C11S-5 scoped customer approval (representative grant/group revoke) completes from panel with Telegram disabled; audit rows; no financial side effect from approval alone"
+      ]
+    },
+    {
+      "id": "C11B",
+      "title": "Staff management API (Owner CRUD, roles/Manager scope, deactivate/reset)",
+      "dependsOn": [
+        "C11A",
+        "C11S"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): Q-27 (Owner-only staff management; assignable panel roles Manager/Operator/Accountant/Support; Owner bootstrap fixed; Manager scope persisted; unique username/Telegram link rules) + Q-29 in-panel approval.",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11B.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/StaffDirectory.cs (C11A)",
+          "server/Program.cs (routes, PanelOperation, WithPanelApproval)",
+          "server/SensitiveApproval.cs",
+          "server/PilotSettings.cs (validation)",
+          "server/Pilot.cs (Log)"
+        ],
+        "files": "server/StaffDirectory.cs, server/Program.cs, server/PilotSettings.cs (only if validation merge needed), tests/GoldSettle.Tests/StaffManagementTests.cs, handoffs/C11B.md",
+        "contracts": [
+          "GET /api/staff (Owner) -> {items:[{id,username,displayName,role numeric,roleKey,active,telegramUserId,managerCustomers,managerGlobalEmergency,mustChangePassword,lockedUntil,lastLoginAt,version,createdAt,updatedAt}]} sorted Owner first then username; never password hash/salt/iterations",
+          "POST /api/staff (ownerSensitive + PanelOperation ایجاد کاربر پنل) body {username,displayName,role:manager|operator|accountant|support,telegramUserId?,managerCustomers?,managerGlobalEmergency?,initialPassword}; reject Owner/unknown 400; unique username 409; telegramUserId optional positive unique across directory+legacy staff and not equal any CustomerProfile/Representative TelegramUserId 409; Manager requires non-empty managerCustomers or GlobalEmergency=true; MustChangePassword=true; audit staff_created; return StaffView",
+          "PUT /api/staff/{id:guid} (ownerSensitive + PanelOperation ویرایش/تغییر نقش کاربر پنل) body {displayName?,role?,managerCustomers?,managerGlobalEmergency?,telegramUserId?,expectedVersion}; telegramUserId only settable while currently null (sets actor id to that positive id); changing existing non-null link rejected 400; Owner entry role/scope/identity immutable 400; stale version 409; audit staff_updated/staff_role_changed; immediate effect",
+          "POST /api/staff/{id}/deactivate {expectedVersion} (Owner target 400; Active=false, revoke all sessions, audit staff_deactivated); POST /api/staff/{id}/reactivate {expectedVersion} (audit staff_reactivated); POST /api/staff/{id}/password-reset {newPassword,expectedVersion} (Owner target 400; MustChangePassword=true, revoke sessions, clear lock, audit staff_password_reset)",
+          "All mutations Owner-only + existing in-panel independent approval (C11S); stale version 409 StaffConflict; no config file writes; no restart; role active immediate for existing sessions; deactivate/reset invalidates sessions"
+        ],
+        "rules": "Owner only; existing effective staff/scope resolution (C11A); identity separation checks; audit append-only; no financial/ledger effect; no auto-grant from Telegram membership; references to config scopes remain valid and fail closed if role removed; Manager scope semantics unchanged",
+        "states": "created active mustChangePassword=true; first login forced change; edit immediate; deactivate -> 401 sessions; reactivate -> login again; reset -> old passwords/sessions invalid + forced change; lockout cleared on reset/reactivate; duplicate/invalid rejected",
+        "boundaries": [
+          "Manager created with scope [12] -> manager report/policy scope 12 only; Manager without scope -> 400",
+          "duplicate username case-insensitive 409; duplicate Telegram id 409; Telegram id equals customer profile 409",
+          "Owner row edit/role/deactivate/reset 400",
+          "non-owner operator/accountant/manager/support 403; missing approval 403 challenge; replay/wrong body 403",
+          "role change Manager->Operator reflects on next request without restart; deactivated session 401"
+        ],
+        "stopConditions": "Q-27 not approved; allowing Owner creation/transfer beyond Q-27; config validation regression; no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11B-1 create Manager with scope via in-panel approval (Telegram disabled), login username/password, scoped Manager features work",
+        "E2E-C11B-2 create Operator/Accountant/Support; duplicate username/Telegram/conflict/customer identity rejected; role Owner/unknown 400; Manager without scope 400",
+        "E2E-C11B-3 edit role/scope immediate effect without restart; deactivate invalidates active session 401; reactivate allows login",
+        "E2E-C11B-4 reset password forces change and revokes old sessions; Owner target 400; self password change via /api/auth/password works",
+        "E2E-C11B-5 non-owner 403 all staff routes; approval required; wrong body/replay 403; audit staff_* rows with actor; no secrets in responses/audit",
+        "E2E-C11B-6 restart persists staff directory/scopes in PG; legacy config staff/scopes regression green"
+      ]
+    },
+    {
+      "id": "C11U1",
+      "title": "Username/password login, logout, forced password change, owner bootstrap UI (S-17)",
+      "dependsOn": [
+        "C11A",
+        "E01"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): Q-28 approved + OWNER SCREEN APPROVAL S-17 (login username/password, forced change, bootstrap, logout; supersedes UXC1 key-field copy per owner 2026-12-26 while preserving approved visual composition; quote required in G0).",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11U1.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.4; docs/review/ui-design-2026-12-24/prototype.html?screen=login",
+      "implementation": {
+        "sourceRefs": [
+          "web/src/main.jsx (App login state, panelRequest, role checks)",
+          "web/src/style.css (.login-wrap/.login-card)",
+          "tests/e2e-real/lib/harness.cjs (login helper)",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs + RealE2EPolicyHost.cs (test-only seed)",
+          "tests/e2e-real/01-baseline-login-dashboard-report.cjs, 30-login-access-states.cjs",
+          "tests/e2e/01-login-roles.cjs, tests/e2e/manifest.cjs, tests/ui-*.cjs"
+        ],
+        "files": "web/src/main.jsx, web/src/style.css, tests/e2e-real/lib/harness.cjs, tests/e2e-real/43-login-credentials.cjs (new), tests/e2e-real/01-baseline-login-dashboard-report.cjs, tests/e2e-real/30-login-access-states.cjs, tests/e2e/01-login-roles.cjs, tests/e2e/manifest.cjs, affected tests/ui-*.cjs, tests/GoldSettle.Tests/RealE2EFixture.cs, tests/GoldSettle.Tests/RealE2EPolicyHost.cs, handoffs/C11U1.md",
+        "contracts": [
+          "Login screen: h1 «ورود به پنل», lede «این پنل ویژهٔ کارکنان مجاز است. نام کاربری و گذرواژهٔ خود را وارد کنید.»; label «نام کاربری» input name=username autocomplete=username dir=ltr required; label «گذرواژه» input name=password type=password autocomplete=current-password required; primary accessible name «ورود» visible «ورود به پنل»; footer «ورود فقط با نام کاربری و گذرواژهٔ حساب پنل امکان‌پذیر است.»; no role cards/demo/prefill/Telegram wording; UXC1 composition (20px radius, padding 30px 28px, brand lockup, full-width primary) kept",
+          "POST /api/auth/login on submit; memory-only session token (existing reload-clears behavior); wrong/locked -> inline .error[role=alert] «نام کاربری یا گذرواژه معتبر نیست.»; mustChangePassword -> forced-change view (current/new/confirm, min 12, POST /api/auth/password) blocking panel data; needsOwnerBootstrap (GET /api/auth/bootstrap-owner/status) -> bootstrap view (username/displayName/password/confirm/bootstrapCode optional, POST /api/auth/bootstrap-owner)",
+          "Logout button accessible name «خروج از حساب» in topbar-tools for owner/operator/accountant/manager shells; POST /api/auth/logout then clear state; 401 on refresh -> login with «نشست شما منقضی شده است؛ دوباره وارد شوید.»",
+          "Update harness/fixtures/UI tests to seed and login synthetic directory credentials for owner/operator/accountant/manager/support; direct API helpers may keep legacy fixture tokens; preserve all non-login assertions"
+        ],
+        "rules": "No fake role picker/auth change beyond username/password; no Telegram dependency or outbound; token not persisted in localStorage; password never logged; login input clear on failure; preserve accessible names/labels except explicitly changed login copy; legacy API tokens remain accepted server-side",
+        "states": "initial probe, wrong credentials, session expired, locked generic, forced password change, bootstrap required/failed/done, logout, loading/disabled, connection error, support non-access card (existing)",
+        "boundaries": [
+          "wrong creds -> one inline alert, no shell/table; correct login -> shell + /api/state 200",
+          "mustChangePassword -> /api/state blocked until password change",
+          "bootstrap works once; second rejected; no Telegram",
+          "logout -> API session 401 and login screen; reload requires login again (existing behavior)",
+          "manager shell has logout and no rail"
+        ],
+        "stopConditions": "S-17/Q-28 not approved; UXC1 visual composition cannot be preserved; existing tests cannot be updated without weakening; cannot seed synthetic credentials test-only; no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11U1-1 wrong username/password inline generic error and stays login with no data; correct login reaches real shell; logout revokes session and returns login",
+        "E2E-C11U1-2 forced password change after new/reset user blocks panel data until changed, then panel works",
+        "E2E-C11U1-3 owner bootstrap via panel once (bootstrap code or legacy token); second attempt rejected; no Telegram",
+        "E2E-C11U1-4 UXC1 visual composition invariants at 1440/390 light+dark; no overflow/console errors; zero /api/** interception; legacy token API regression green"
+      ]
+    },
+    {
+      "id": "C11U5",
+      "title": "Global in-panel independent approval modal (S-18)",
+      "dependsOn": [
+        "C11S",
+        "C11U1",
+        "E01"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): Q-29 approved + OWNER SCREEN APPROVAL S-18 (in-panel password step-up approval modal replacing Telegram prompt in panelRequest; Telegram alternative collapsed optional; quote required in G0).",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11U5.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.5",
+      "implementation": {
+        "sourceRefs": [
+          "web/src/main.jsx (panelRequest window.prompt, approval state)",
+          "web/src/Customers.jsx (.cm-approval customer approval modal)",
+          "tests/e2e-real/22-manager-policy-notice.cjs (window.prompt handler)",
+          "tests/e2e-real/15-trade-registry.cjs (approval helpers)"
+        ],
+        "files": "web/src/main.jsx, web/src/Customers.jsx (if approval modal shared), web/src/style.css (additive), tests/e2e-real/44-panel-approval.cjs (new), tests/e2e-real/22-manager-policy-notice.cjs, tests/e2e/manifest.cjs, affected tests/ui-*.cjs, handoffs/C11U5.md",
+        "contracts": [
+          "panelRequest on 403 approvalRequired opens modal role=dialog aria-modal aria-label «تأیید مستقل عملیات»: title «تأیید مستقل عملیات», action text approval.action, explanation «این عملیات حساس است. برای انجام آن، گذرواژهٔ حساب پنل خود را دوباره وارد کنید. تأیید فقط برای همین درخواست معتبر است و پس از یک‌بار مصرف منقضی می‌شود.», label «گذرواژهٔ تأیید» input name=approvalPassword type=password autocomplete=current-password, buttons «تأیید و ادامهٔ عملیات» primary and «انصراف»; collapsed optional «روش جایگزین: تأیید در تلگرام» with command copy only if approval.command present",
+          "Submit: POST /api/approvals/{id}/confirm {password}; on 200 retry original request with identical headers/body + X-GoldSettle-Approval:id; wrong password inline error (no retry); expired -> close + notice «اعتبار تأیید تمام شد؛ دوباره عملیات را آغاز کنید.»; cancel -> POST /api/approvals/{id}/cancel + «عملیات لغو شد.»; password cleared on close; Escape cancels; focus management",
+          "No window.prompt for approvals anywhere; Customers .cm-approval modal routes through same panel confirmation (or shows identical password step-up); preserve other panelRequest behavior/messages"
+        ],
+        "rules": "Password only sent to /api/approvals/{id}/confirm; never stored/logged; no Telegram request/dialog required; exact-body retry preserved; existing API Telegram confirmation remains supported; accessible names preserved except prompt replaced",
+        "states": "default, wrong password, expired, cancel, busy, network/403 retry error, Telegram alternative expanded, reduced motion",
+        "boundaries": [
+          "Telegram disabled: sensitive action shows modal, wrong password rejected, correct password completes identical retry, PG state changes",
+          "wrong body on retry/other actor/replay/expired -> 403 no state change",
+          "cancel -> no state change",
+          "Telegram /approve still works at API level (L2)",
+          "no password in DOM after close/logs"
+        ],
+        "stopConditions": "Q-29/S-18 not approved; C11S cannot confirm without Telegram; modal cannot retry exact body; existing approval UI tests cannot be preserved; no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11U5-1 Telegram offline/disabled: sensitive action -> in-panel modal (no native dialog, no Telegram) -> wrong password rejected -> correct password confirms and operation succeeds persisted in PG",
+        "E2E-C11U5-2 wrong body/other actor/replay/expired rejected 403 with no state change",
+        "E2E-C11U5-3 cancel revokes challenge and changes nothing; Escape/focus/close clear password",
+        "E2E-C11U5-4 existing Telegram confirmation API path and existing screens/tests (22 updated, 15/23 green) preserved",
+        "E2E-C11U5-5 dark/mobile/no overflow/zero console errors; no password logged/DOM after close"
+      ]
+    },
+    {
+      "id": "C11U2",
+      "title": "Staff/user management UI (S-16)",
+      "dependsOn": [
+        "C11B",
+        "C11U5",
+        "E01"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): Q-27 approved + OWNER SCREEN APPROVAL S-16 (new owner nav «کاربران و دسترسی پنل», staff table/create/edit/Manager scope/reset/deactivate; Manager role priority; quote required in G0).",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11U2.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.3; docs/review/ui-design-2026-12-24/prototype.html?screen=staff",
+      "implementation": {
+        "sourceRefs": [
+          "web/src/main.jsx (nav/rail, role tabs, App state)",
+          "web/src/Customers.jsx (owner customer list API reuse)",
+          "tests/e2e/manifest.cjs",
+          "tests/e2e/real fixtures"
+        ],
+        "files": "web/src/main.jsx, web/src/style.css (additive), tests/e2e-real/42-staff-users.cjs (new), tests/e2e/manifest.cjs + L1 supporting test, tests/ui-staff-users.cjs (L1 supplementary), tests/e2e-real/lib/harness.cjs/seed if needed, handoffs/C11U2.md",
+        "contracts": [
+          "New owner-only rail item «کاربران و دسترسی پنل» under «مدیریت و پایش» after «مدیریت مشتریان»; page h1 «کاربران و دسترسی پنل», primary «کاربر جدید»; table columns «نام کاربری», «نام نمایشی», «نقش پنل», «شناسهٔ تلگرام», «دامنهٔ مدیر», «وضعیت», «آخرین ورود», «عملیات»",
+          "Create/edit dialog aria-label «کاربر پنل»: نام کاربری (create only), نام نمایشی, نقش پنل select options [مدیر, اپراتور, حسابدار, پشتیبان] only (Manager first, no Owner), شناسهٔ عددی تلگرام optional + observed-member picker, دامنهٔ مدیر (customer codes multi-select + GlobalEmergency checkbox; shown for Manager; require at least one scope or GlobalEmergency), گذرواژهٔ اولیه (min 12), buttons «ثبت کاربر»/«ذخیره تغییرات»/«انصراف»; row actions «ویرایش», «بازنشانی گذرواژه», «غیرفعال کردن»/«فعال کردن»; Owner row immutable with note",
+          "All mutations go through C11U5 in-panel approval modal (PanelOperation labels); success notices exact: «کاربر پنل ثبت شد. کاربر با نام کاربری و گذرواژهٔ اولیه وارد می‌شود و باید گذرواژه را تغییر دهد.» / «کاربر پنل به‌روز شد.» / «گذرواژهٔ کاربر بازنشانی شد؛ تغییر در اولین ورود الزامی است.» / «کاربر غیرفعال شد.» / «کاربر فعال شد.»; errors 409 duplicate/invalid",
+          "Read-only three-plane note: role here is web-panel access only; group role and customer app access are separate"
+        ],
+        "rules": "Owner only (nav/API); no secrets/password in DOM/list/responses beyond create submit; no config writes/restart; existing nav tests updated only additively; preserve all existing selectors",
+        "states": "loading/error/empty/validation/approval modal/busy/disabled/locked row/last login/Manager scope warning/permission (non-owner)/success; mobile cards",
+        "boundaries": [
+          "Manager created with scope appears in table and can login; role edit immediate",
+          "Owner row controls disabled",
+          "non-owner no nav and API 403",
+          "duplicate username 409, short password validation, Manager without scope validation",
+          "deactivated row shows status and active session 401",
+          "no Telegram"
+        ],
+        "stopConditions": "S-16/Q-27 not approved; Manager scope cannot be persisted; existing nav tests break beyond additive; no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11U2-1 owner creates Manager user with scope via in-panel approval; Manager logs in with username/password and reaches Manager dashboard with only assigned scope",
+        "E2E-C11U2-2 owner edits role/scope via approval without restart; deactivation invalidates active session 401; reactivation and password reset force-change work",
+        "E2E-C11U2-3 duplicate username/Telegram, short password, Owner target, Manager without scope rejected; Support non-access card preserved",
+        "E2E-C11U2-4 operator/accountant no nav and API 403; audit rows; restart persistence; dark/mobile/no overflow/zero console errors; zero /api/** interception"
+      ]
+    },
+    {
+      "id": "C11C",
+      "title": "Passive chat discovery + panel group binding/inventory backend",
+      "dependsOn": [
+        "C11S"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): Q-30 (passive group/supergroup chat observation from my_chat_member/group updates; panel-only bind to active customer + existing revoke; no Telegram commands required; Bot API cannot list chats or add bot; one active binding per chat; no message content of unconnected chats; legacy /link /bind /discover kept).",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11C.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/Telegram.cs (Handle, RecordChatMember, ObserveSender)",
+          "server/Pilot.cs (LinkCode, BindPrivate, Revoke, AddBinding, EnsureFreeGroup)",
+          "server/CustomerGroups.cs (Discovery/Confirm/Revoke)",
+          "server/GroupMembers.cs",
+          "server/Authorization.cs (SecurityProjection)",
+          "server/RuntimeStore.cs/TransactionalStore.cs"
+        ],
+        "files": "server/Authorization.cs (trailing ObservedChat list), server/Telegram.cs, server/Pilot.cs, server/CustomerGroups.cs or new server/GroupConnections.cs (partial Pilot), server/RuntimeStore.cs, server/TransactionalStore.cs, server/Program.cs, tests/GoldSettle.Tests/GroupConnectionTests.cs, handoffs/C11C.md",
+        "contracts": [
+          "sealed record ObservedChat(long ChatId, string? Title, string Type, string Source, DateTimeOffset FirstSeen, DateTimeOffset LastSeen, bool CurrentlyMember); SecurityProjection trailing optional List<ObservedChat>? ObservedChats = null; schema 19 -> 20 (or current+1) idempotent upgrade",
+          "Observe only negative group/supergroup chats (never private, never AppAccount.IsChannel); my_chat_member group/supergroup -> CurrentlyMember from new_chat_member.status (member|administrator|creator|restricted true, left|kicked false); group message/chat_member -> record chat, no content/senders/receipts for unconnected groups; cap title 250 strip control chars; upsert preserve FirstSeen; log chat_observed once; inside capture save boundary",
+          "GET /api/groups/inventory (Owner) -> {botUsername, addToGroupUrl, connected:[{chatId,customerCode,customerName,title,bindingVersion,boundAt,boundBy,observedMembers,lastObservedAt}], discovered:[{chatId,title,type,currentlyMember,source,firstSeen,lastSeen}], pendingChallenges:[{customerCode,discoveryId,state,title,maskedChatId,expires,canConfirm}]}",
+          "POST /api/groups/{chatId:long}/binding (ownerSensitive + PanelOperation «اتصال گروه به مشتری») body {customerId?: guid, customerCode?: string}: chatId<0 non-app-channel, ObservedChat CurrentlyMember=true required, active customer profile required, EnsureFreeGroup, SaveSecurity AddBinding(observed.Title, actor.ActorId), log group_link source=panel; same customer idempotent 200, other customer 400",
+          "Existing POST /api/binding/revoke and customer revoke unchanged; legacy /api/link + /bind + /discover + confirm discovery unchanged and compatible"
+        ],
+        "rules": "Discovery/binding grants no member role/access; no auto-bind; no message content/sender storage for unconnected chats; one active customer per chat; multiple groups per customer allowed runtime (staging unique CustomerId limitation documented, not changed); disconnect revokes system binding only; Telegram Bot API limitations respected; no financial effect",
+        "states": "observed added/left; discovered currently-member/left; bound; revoked returns to discovered; legacy challenge states unchanged",
+        "boundaries": [
+          "my_chat_member add -> discovered CurrentlyMember true; left -> false; unconnected group message persists no message/sender rows",
+          "bind discovered -> connected, discovered removed, PG binding; second customer 400",
+          "bot left -> bind 400; inactive/unknown customer 400; positive chat/app channel rejected",
+          "revoke -> binding revoked, discovered again CurrentlyMember true; legacy bind/discovery regression green",
+          "private chat never observed; operator 403; schema upgrade/restart"
+        ],
+        "stopConditions": "Q-30 not approved; storing unconnected message content would be required; legacy flows break; no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11C-1 my_chat_member add/leave on unconnected group -> ObservedChat state, no message/sender rows/content",
+        "E2E-C11C-2 owner inventory shows discovered; panel bind via C11S approval (Telegram disabled) to active customer -> binding persisted, connected list updated",
+        "E2E-C11C-3 conflict/inactive/unknown/customer-left/positive/app-channel cases rejected 400/403",
+        "E2E-C11C-4 existing revoke via panel approval -> binding revoked, group discovered again, bot still present; no Telegram command",
+        "E2E-C11C-5 legacy /api/link + /bind + /discover + confirm discovery still work",
+        "E2E-C11C-6 schema bump upgrade/restart JSON+PG; private chat ignored; operator 403; audit rows; no financial effect"
+      ]
+    },
+    {
+      "id": "C11U3",
+      "title": "Groups & customer association UI (S-14)",
+      "dependsOn": [
+        "C11C",
+        "C11U5",
+        "E01"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): Q-30 approved + OWNER SCREEN APPROVAL S-14 (new «گروه‌ها و اتصال مشتری» screen: connected table, discovered unbound chats, bind via panel approval, disconnect, legacy pending challenges, bot username/add hint; quote required in G0).",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11U3.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.1; docs/review/ui-design-2026-12-24/prototype.html?screen=group-access",
+      "implementation": {
+        "sourceRefs": [
+          "web/src/main.jsx (groups tab, ConnectedGroup, link form)",
+          "web/src/Customers.jsx (discovery UI to keep compatible)",
+          "tests/e2e/08-groups.cjs",
+          "tests/ui-group-members.cjs"
+        ],
+        "files": "web/src/main.jsx, web/src/style.css (additive), tests/e2e-real/40-group-access.cjs (new), tests/e2e/08-groups.cjs + fixtures/manifest additive, tests/ui-group-members.cjs if needed, handoffs/C11U3.md",
+        "contracts": [
+          "Page h1 «گروه‌ها و اتصال مشتری», lede «اتصال گروه‌های تلگرام به مشتری، مشاهدهٔ گروه‌های شناسایی‌شده و قطع اتصال — همه از پنل.»; bot pill and add-to-group link when available with note «افزودن ربات به گروه یک اقدام یک‌بارهٔ مدیر گروه در تلگرام است؛ بعد از افزودن، گروه به‌صورت خودکار در فهرست «گروه‌های شناسایی‌شده» ظاهر می‌شود و اتصال آن کاملاً از پنل انجام می‌شود.»",
+          "Panels: «گروه‌های متصل» table (customer, title, chatId bdi+copy, bindingVersion, boundAt, observedMembers, actions «اعضای گروه و دسترسی», «قطع اتصال» danger), «گروه‌های شناسایی‌شده (بدون اتصال)» table (title, chatId, bot presence tag, source, first/last seen, customer select name=bindCustomer + primary «اتصال به مشتری»), «درخواست‌های اتصال قدیمی» compatibility list with existing discovery confirm/link code preserved",
+          "Bind/disconnect use C11U5 in-panel approval modal; never window.prompt; disconnect note «قطع اتصال فقط پیوند سامانه را لغو می‌کند؛ ربات از گروه حذف نمی‌شود.»; success notices «گروه به مشتری متصل شد.» / «اتصال گروه لغو شد.»; conflict error «این گروه قبلاً به مشتری دیگری متصل شده است.»",
+          "Existing ConnectedGroup member panel still reachable via «اعضای گروه و دسترسی»; existing groups selectors/tests (08-groups) preserved and updated additively; legacy /api/link form remains in legacy section"
+        ],
+        "rules": "Owner only; existing selectors/labels preserved unless additive; no Telegram prompt/command required; customer select only active customers; no auto-bind; no secrets in DOM",
+        "states": "loading/error/empty connected/empty discovered/no bot username/approval modal/busy/validation/conflict/permission(non-owner)/success; mobile cards",
+        "boundaries": [
+          "observed chat appears discovered; bind via modal password -> connected after reload and PG persists across restart",
+          "disconnect via modal -> binding revoked, discovered again",
+          "non-owner/operator no nav/API 403",
+          "legacy discovery confirm still works",
+          "dark/mobile/no overflow/zero console errors/zero /api/** interception"
+        ],
+        "stopConditions": "S-14/Q-30 not approved; existing groups tests break beyond additive; no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11U3-1 observed chat appears in discovered list; owner binds via in-panel approval (no Telegram), connected state + PG persist after reload/restart",
+        "E2E-C11U3-2 disconnect via in-panel modal revokes binding; group returns to discovered; no Telegram command",
+        "E2E-C11U3-3 operator/non-owner forbidden (403/no nav); legacy pending discovery confirm works",
+        "E2E-C11U3-4 empty/loading/error/validation states; dark/mobile/no overflow/zero console errors; zero /api/** interception"
+      ]
+    },
+    {
+      "id": "C11D",
+      "title": "Member identity classification + three-plane access read model (backend)",
+      "dependsOn": [
+        "C11A"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): Q-31 (read-only derived member classification + three access planes; no auto-classification/access; conflicts flagged), Q-32 (customer mini-app access read-only; no app credential management), Q-33 (local staff directory boundary; no real Ganjineh).",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11D.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/GroupMembers.cs (ListMembers, MemberObservationView, MemberCoverageNote)",
+          "server/StaffDirectory.cs (C11A effective staff)",
+          "server/Customers.cs (CustomerProfile)",
+          "server/CustomerRepresentatives.cs",
+          "server/CustomerApp.cs (AppAccount, appAccounts, appSimulationEnabled)",
+          "server/Program.cs"
+        ],
+        "files": "server/GroupMembers.cs, server/StaffDirectory.cs, server/Program.cs, tests/GoldSettle.Tests/MemberAccessTests.cs, handoffs/C11D.md",
+        "contracts": [
+          "Extend GET /api/groups/{chatId}/members item additively: memberType (staff|representative|customer|unclassified), indicators {staff,staffActive,representative,customer,panelAccount}, conflict bool, representativeId?, representativeVersion?, panelAccount (Owner only: {staffId,username,displayName,role,active}|null); all existing fields unchanged",
+          "Classification: staff/panelAccount from directory or legacy staff with TelegramUserId==member.UserId; representative from bound customer representative membership matching current binding (status != REVOKED); customer from any CustomerProfile.TelegramUserId==member.UserId; precedence staff>representative>customer>unclassified; conflict=true when >1 of staff/representative/customer; no automatic resolution/access",
+          "GET /api/groups/{chatId}/members/{userId:long}/access (Owner) -> {member:{userId,displayName,status,source,lastSeen,isBot}, memberType, indicators, conflict, planes:{telegramGroup:{role,senderAccess,representativeStatus,representativeId,representativeVersion,customerCode,customerId,membershipCurrent}, webPanel:{linked,staffId?,username?,displayName?,role?,active?,managerCustomers?}, customerApp:{simulationEnabled,accounts:[{channelId,version,active}]}}}; no token hash/secrets; app accounts matched by bound customer KimiaCode; operator 403",
+          "GET /api/access/roles (Owner, Operator) -> static read-only catalog of three planes + roles (exact keys/labels in design section 10; group roles assignable operator/accountant; panel roles assignable manager/operator/accountant/support; owner readonly; app readonly)"
+        ],
+        "rules": "Read-only; no access granted; operator member list omits panelAccount/app details; classification never grants access or changes roles; conflict flagged; inactive staff shows staffActive=false; identity separation rules unchanged; no schema change",
+        "states": "member types staff/representative/customer/unclassified/conflict; inactive staff; legacy config staff without directory entry; no customer app account -> empty accounts; app simulation disabled -> simulationEnabled false",
+        "boundaries": [
+          "synthetic members classify exactly; conflict true and no state change",
+          "/access owner shows planes w/o token hash; operator 403 and list omits panelAccount",
+          "legacy config staff recognized; inactive staff active=false",
+          "/api/access/roles exact catalog; no new audit/data mutation; C10 regression green"
+        ],
+        "stopConditions": "Q-31/Q-32/Q-33 not approved; new permission flags would be needed; app secrets would be exposed (never); no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11D-1 classify staff (directory), legacy staff, representative PENDING/GRANTED, customer, unclassified with exact indicators",
+        "E2E-C11D-2 conflict staff+customer or staff+representative flagged, no auto-resolution/access change",
+        "E2E-C11D-3 /access owner three planes incl. read-only app status without token hash; operator 403 on /access and panelAccount omitted from list",
+        "E2E-C11D-4 inactive staff active=false; panel-only negative ActorId unaffected; /api/access/roles exact catalog; C10 regression green"
+      ]
+    },
+    {
+      "id": "C11E",
+      "title": "Member access actions backend (member-scoped representative access, panel-account link, permission catalog)",
+      "dependsOn": [
+        "C11D",
+        "C11B",
+        "C11S"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): Q-31 approved (member access actions limited to existing rules: group role Operator/Accountant, sender access, customer link, representative register/grant/revoke, create/link panel staff account via C11B; conflict members blocked; permission catalog read-only; no new granular permissions).",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11E.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "server/GroupMembers.cs (LinkMemberCustomer, RegisterMemberRepresentative, AssignMemberRole, ListMembers)",
+          "server/CustomerRepresentatives.cs (ChangeRepresentativeAccess, RepresentativesFor)",
+          "server/SensitiveApproval.cs (WithCustomerApproval, CustomerApprovalScope)",
+          "server/Program.cs",
+          "server/StaffDirectory.cs"
+        ],
+        "files": "server/GroupMembers.cs, server/CustomerRepresentatives.cs (helper exposure if needed), server/Program.cs, tests/GoldSettle.Tests/MemberAccessTests.cs, handoffs/C11E.md",
+        "contracts": [
+          "POST /api/groups/{chatId:long}/members/{userId:long}/representative-access (ownerSensitive + CustomerApprovalScope RepresentativeGrant/RepresentativeRevoke) body {action:grant|revoke, representativeId: guid, expectedVersion: long}: resolve bound customer, ensure rep belongs to customer and TelegramUserId==userId and membership includes chatId/current binding, delegate to existing ChangeRepresentativeAccess inside WithCustomerApproval; stale 409; mismatch 400/403; return RepresentativeView",
+          "Panel-account creation from member reuses POST /api/staff (C11B) with telegramUserId = member.UserId; no duplicate route; conflict members rejected",
+          "Conflict guard: if C11D conflict=true, all member mutations (role/sender/customer-link/representative/panel-account link) fail closed 400 «تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.»",
+          "Permission catalog GET /api/access/roles from C11D (no duplicate); existing routes /api/allow, customer-sender, customer-link unchanged"
+        ],
+        "rules": "No new permission flags or roles; existing approval paths/scopes/versions/audit/history preserved; group role still Operator/Accountant only; no auto-grant; conflict fails closed; no financial effect; operator 403",
+        "states": "representative PENDING->GRANTED->REVOKED via member route; stale version conflict; conflict member blocked; panel account created then member classified staff",
+        "boundaries": [
+          "grant via panel approval Telegram-disabled -> GRANTED + history; revoke -> REVOKED; mismatched rep 400/403; stale 409",
+          "conflict member mutation 400 no change",
+          "create staff from member telegramUserId -> C11D shows staff/panelAccount; duplicate/conflict 409",
+          "existing C10B role/sender/customer-link regression green; audit rows"
+        ],
+        "stopConditions": "Q-31 not approved; existing representative rules conflict; approval checks cannot be preserved; no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11E-1 representative grant/revoke via member route through in-panel approval (Telegram disabled); status/history/list updated; mismatch/stale rejected",
+        "E2E-C11E-2 conflict member denied for member mutations; existing C10B tests green",
+        "E2E-C11E-3 panel-account creation via /api/staff with member TelegramUserId succeeds; C11D shows staff+panelAccount; duplicates rejected",
+        "E2E-C11E-4 existing role/sender/customer-link unchanged; audit rows; no financial side effects; operator 403"
+      ]
+    },
+    {
+      "id": "C11U4",
+      "title": "Member identity & three-plane access UI (S-15, extends S-01)",
+      "dependsOn": [
+        "C11E",
+        "C11U5",
+        "E01"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): Q-31/Q-32 approved + OWNER SCREEN APPROVAL S-15 (extends approved S-01 member panel: member type column, three-plane legend/access dialog, representative grant/revoke and panel-account actions; quote required in G0).",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11U4.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.2; docs/review/ui-design-2026-12-24/prototype.html?screen=member-access",
+      "implementation": {
+        "sourceRefs": [
+          "web/src/main.jsx (ConnectedGroup, memberDisplayName, memberRoleLabel, panelRequest)",
+          "web/src/Customers.jsx (representative pickers)",
+          "tests/e2e-real/23-group-members.cjs",
+          "tests/ui-group-members.cjs",
+          "tests/e2e/manifest.cjs"
+        ],
+        "files": "web/src/main.jsx, web/src/Customers.jsx (only if shared), web/src/style.css (additive), tests/e2e-real/41-member-access.cjs (new), tests/e2e-real/23-group-members.cjs (additive update), tests/ui-group-members.cjs, tests/e2e/manifest.cjs, handoffs/C11U4.md",
+        "contracts": [
+          "Keep S-01 layout/controls/labels/selectors (rowRole<userId>, «ثبت نقش», «اتصال به مشتری…», «ثبت به‌عنوان نماینده», bell/popover, role select options بدون نقش/اپراتور/حسابدار); add three-plane legend (exact labels section 8) and note «عضویت یا مشاهده در گروه هیچ دسترسی ایجاد نمی‌کند؛ هر دسترسی فقط با اقدام صریح مالک و تأیید مستقل در پنل اعطا یا لغو می‌شود.»",
+          "New column «نوع عضو»: tags «کارمند», «نمایندهٔ مشتری», «مشتری», «نامشخص» plus «تعارض هویت» amber; indicators small text; existing columns kept",
+          "New owner row actions: «تأیید دسترسی نماینده» (PENDING), «لغو دسترسی نماینده» (GRANTED), «ایجاد/اتصال حساب پنل» (opens staff create dialog prefilled telegramUserId) and «نمایش سه سطح دسترسی» (dialog aria-label «سه سطح دسترسی عضو» with A/B/C cards and read-only app status); conflict row .note.warn and mutation buttons disabled/blocked",
+          "Operator: read-only, no mutation controls; panel/app plane details only owner; all approvals use C11U5 modal"
+        ],
+        "rules": "No auto-grant/classification; existing S-01 tests preserved; no secrets in DOM; no Telegram prompt; accessible names exact",
+        "states": "loading/error/empty/filtered/conflict/representative PENDING/GRANTED/REVOKED/unclassified/staff linked/operator read-only/approval modal/busy/success/validation",
+        "boundaries": [
+          "classification tags match API for synthetic members",
+          "representative register->grant->revoke via in-panel approval; role/sender via in-panel approval; no Telegram",
+          "create staff from member -> type «کارمند» and user can login",
+          "conflict member blocked; operator read-only; app plane read-only no secrets",
+          "dark/mobile/no overflow/zero console errors/zero /api/** interception"
+        ],
+        "stopConditions": "S-15/Q-31/Q-32 not approved; existing S-01 tests break beyond additive; no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-C11U4-1 owner sees member classification tags and exact three-plane labels/dialog from real API/PG",
+        "E2E-C11U4-2 role assign, sender toggle, representative register/grant/revoke via in-panel approval without Telegram; PG persistence after reload",
+        "E2E-C11U4-3 create panel staff account from member (Manager priority) -> type کارمند; new user logs in with username/password",
+        "E2E-C11U4-4 conflict member blocked; operator read-only; app plane read-only/no secrets; dark/mobile/no overflow; zero /api/** interception"
+      ]
+    },
+    {
+      "id": "E07",
+      "title": "XE2E-06 panel-only staff/group/member three-plane access journey + regressions",
+      "dependsOn": [
+        "C11U1",
+        "C11U2",
+        "C11U3",
+        "C11U4",
+        "E01"
+      ],
+      "ownerGate": "OWNER APPROVAL PENDING (revision 4.0): all dependency gates approved and done; no new policy; real browser->API->PostgreSQL E2E.",
+      "status": "blocked-owner",
+      "handoff": "handoffs/E07.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/GoldSettle.Tests/RealE2EPolicyHost.cs",
+          "tests/e2e-real/40..44 scripts"
+        ],
+        "files": "tests/e2e-real/45-cross-access-planes.cjs (new), test-only fixture/harness additive seed, handoffs/E07.md",
+        "contracts": [
+          "Real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL; Telegram transport offline/disabled; zero /api/** interception; no non-loopback requests",
+          "Journey: owner bootstrap/login -> create Manager+scope via S-16/in-panel approval -> Manager login/scoped shell only -> create Operator staff linked to observed member -> passive chat discovered -> bind via S-14 approval (no Telegram command) -> S-15 classify member/role/sender/representative actions -> deactivate staff 401 -> restart persistence -> legacy token API regression"
+        ],
+        "rules": "Synthetic data only; assert prohibited side effects (no Telegram outbound, no access from join/observation, leave no auto-revoke, no financial rows touched); audit rows; no secrets in DOM/API",
+        "states": "all screens loading/error/empty/validation/approval; restart; session expiry",
+        "boundaries": [
+          "three planes displayed separately; no cross-plane grant; app plane read-only; conflict blocked; disconnect returns discovered; group binding persisted after restart"
+        ],
+        "stopConditions": "any dependency not done; unapproved policy needed; Telegram dependency remains; no test run",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+      },
+      "e2eScenarios": [
+        "E2E-E07-1 panel-only owner bootstrap/login -> create Manager with scope -> Manager username/password login and scoped access only; no Telegram",
+        "E2E-E07-2 create Operator linked member; passive chat observation -> S-14 bind with in-panel approval -> PG binding; disconnect -> discovered",
+        "E2E-E07-3 S-15 classification/role/sender/representative actions with in-panel approval; observation/leave grants nothing and leave no auto-revoke; conflict blocked",
+        "E2E-E07-4 deactivation 401 immediate; restart persists directory/bindings/actions; legacy API token regression; existing critical E2E set green after updates",
+        "E2E-E07-5 zero Telegram outbound, zero /api/** interception, no secrets/DOM leaks, audit evidence, dark/mobile/no overflow"
+      ]
     }
   ],
-  "updated": "2026-12-25",
-  "revision": "3.9",
+  "updated": "2026-12-26",
+  "revision": "4.0",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -4051,5 +5025,36 @@
       "S-06": "Updated by Q-24/Q-07 approved 2026-12-25: three approved criteria, no score, no new limits.",
       "S-07": "Updated by Q-25 approved 2026-12-25: original overdue/due/history preserved; next-day execution separate."
     }
-  }
+  },
+  "revisionApproval": {
+    "revision": "4.0",
+    "approved": false,
+    "requiredFor": [
+      "C11A",
+      "C11S",
+      "C11B",
+      "C11U1",
+      "C11U5",
+      "C11U2",
+      "C11C",
+      "C11U3",
+      "C11D",
+      "C11E",
+      "C11U4",
+      "E07"
+    ],
+    "designDoc": "docs/review/2026-12-26-group-staff-access-replan.md",
+    "note": "Owner approval of revision 4.0 and Q-27..Q-33 gates is pending; existing rev 3.9 approvals unchanged. New tasks are blocked-owner."
+  },
+  "openOwnerGates": [
+    "Q-15",
+    "Q-26",
+    "Q-27",
+    "Q-28",
+    "Q-29",
+    "Q-30",
+    "Q-31",
+    "Q-32",
+    "Q-33"
+  ]
 }

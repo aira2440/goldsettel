@@ -31,3 +31,5 @@ Screens: `trades`, `credit`, `netting`, `shares`, `allocation`, `carryover`, `re
 - `../2026-12-23-ui-specs.md` — authoritative per-screen specification (the file referenced by Q-17 in the decision list).
 - `../2026-12-24-q17-ui-implementation-plan.md` — Sonnet-ready implementation plan, task cards, E2E scenarios, commands, rollback, DoD and kickoff prompts.
 - `../2026-12-24-q17-ui-design-session-handoff.md` — session record, files changed, verification, next step (owner approval).
+
+- **Revision 4.0 (2026-12-26, design proposals pending owner approval):** new screens `group-access` (S-14/C11U3), `member-access` (S-15/C11U4), `staff` (S-16/C11U2), `login` (S-17/C11U1) and the in-panel approval modal (S-18/C11U5) added to `prototype.js`/`boards.html`; see `../2026-12-26-group-staff-access-replan.md` §8. These are **not approved** and not product code. Existing S-01…S-13 screens unchanged.
