@@ -301,15 +301,22 @@
   function approvalModal(m) {
     if (S.screen === 'login') return '';
     return `<div class="approval-backdrop" role="presentation"><section class="approval" role="dialog" aria-modal="true" aria-label="تأیید مستقل عملیات">
-      <div class="approval-k">تأیید مستقل در پنل · S-18</div>
+      <div class="approval-k">تأیید مستقل عملیات · S-18 (پیش‌نمایش روش‌ها — تصمیم Q-35 باز است)</div>
       <h3>${esc(m.action)}</h3>
       <p><strong>${esc(m.subject || '')}</strong></p>
-      <p class="modal-note">این عملیات حساس است. برای انجام آن، گذرواژهٔ حساب پنل خود را دوباره وارد کنید. تأیید فقط برای همین درخواست معتبر است و پس از یک‌بار مصرف منقضی می‌شود؛ بدون تلگرام هم انجام می‌شود.</p>
-      <label>گذرواژهٔ تأیید<input name="approvalPassword" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••••••"></label>
-      <details><summary>روش جایگزین: تأیید در تلگرام (اختیاری)</summary><code dir="ltr">/approve 4b9e2c71-8a0d-4c3e-9f51-2d7c1a6e0b83</code></details>
-      <p class="note" role="status">اعتبار تأیید ۵ دقیقه · در پنل انجام می‌شود</p>
+      <p class="modal-note">این عملیات حساس است و فقط با تأیید مستقل انجام می‌شود. تأیید فقط برای همین درخواست معتبر است و پس از یک‌بار مصرف منقضی می‌شود. <strong>وارد کردن دوبارهٔ گذرواژه به‌عنوان تأیید پذیرفته نیست (Q-29 رد شد).</strong> تا انتخاب مالک (Q-35) روش فعلی تلگرام حفظ می‌شود.</p>
+      <div class="subpanel"><h4>روش فعلی تا تصمیم Q-35: تأیید در تلگرام</h4>
+        <p class="help">فرمان تأیید در گفت‌وگوی خصوصی حساب مجاز با ربات: <code dir="ltr">/approve 4b9e2c71-8a0d-4c3e-9f51-2d7c1a6e0b83</code></p>
+        <button type="button" class="sm" ${act('modal-copy')}>کپی فرمان</button>
+      </div>
+      <details><summary>پیش‌نمایش گزینه‌های پیشنهادی Q-35 (تأیید نشده)</summary>
+        <div class="subpanel"><h4>گزینه A — تأیید کاربر دیگر (صف تأیید)</h4><p class="help">درخواست در صف «تأییدهای در انتظار» برای کاربر مجاز دیگر نمایش داده می‌شود؛ درخواست‌کننده نمی‌تواند درخواست خود را تأیید کند.</p><div class="actions-row"><button type="button" class="sm" disabled>در انتظار تأیید کاربر دیگر</button></div></div>
+        <div class="subpanel"><h4>گزینه B — کلید امنیتی یا اثر انگشت دستگاه (WebAuthn)</h4><p class="help">تأیید با کلید امنیتی/اثر انگشت دستگاه وابسته به همین درخواست؛ بدون گذرواژه و بدون تلگرام.</p><div class="actions-row"><button type="button" class="sm" disabled>تأیید با کلید امنیتی یا اثر انگشت دستگاه</button></div></div>
+        <div class="subpanel"><h4>گزینه C — کد برنامهٔ احرازکننده (TOTP)</h4><label>کد ۶ رقمی برنامهٔ احرازکننده<input name="approvalTotp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="••••••"></label></div>
+      </details>
+      <p class="note" role="status">اعتبار تأیید ۳ دقیقه · برای گزینه A تا ۱۵ دقیقه · روش تأیید از سرور خوانده می‌شود</p>
       <div class="form-actions">
-        <button type="button" class="primary" ${act('modal-confirm')}>تأیید و ادامهٔ عملیات</button>
+        <button type="button" class="primary" ${act('modal-confirm')}>پیش‌نمایش تأیید موفق (نمونه)</button>
         <button type="button" ${act('modal-cancel')}>انصراف</button>
       </div>
     </section></div>`;
@@ -834,6 +841,7 @@
     if (S.variant === 'permission') return permissionBlock('اتصال و قطع اتصال گروه‌ها فقط برای مالک است.');
     const connected = S.variant === 'empty' ? [] : [
       { customer: '10012', name: 'شرکت زرین‌مهر', title: 'گروه زرین‌مهر', chat: '-1001234567890', version: 2, at: '۱۴۰۴/۱۰/۲۴ ۰۹:۰۰', members: 9 },
+      { customer: '10012', name: 'شرکت زرین‌مهر', title: 'گروه دوم زرین‌مهر', chat: '-1001777000333', version: 1, at: '۱۴۰۴/۱۰/۲۵ ۰۸:۲۰', members: 3 },
       { customer: '10021', name: 'شرکت آفتاب‌رایان', title: 'گروه آفتاب', chat: '-1001987654321', version: 1, at: '۱۴۰۴/۱۰/۲۰ ۱۱:۳۰', members: 4 }
     ];
     const discovered = S.variant === 'empty' ? [] : [
@@ -893,9 +901,17 @@
       + `<p class="note">نام کاربری و گذرواژه فقط برای ورود به پنل وب است. نقش گروه تلگرام و دسترسی اپ مشتری جداگانه‌اند و از این صفحه تغییر نمی‌کنند.</p>`
       + `<div class="panel"><div class="panel-head"><div><h2>کاربران پنل</h2><p>مدیر (Manager) نقش اول فهرست است و برای داشبورد تسویه، گزارش‌ها و سیاست‌های مشتریان در دامنهٔ تعیین‌شده استفاده می‌شود.</p></div></div><div class="padded">
         ${rows.length === 0 ? emptyBlock('هنوز کاربر پنلی ثبت نشده است.', 'برای ساخت حساب مالک از صفحهٔ راه‌اندازی اولیه استفاده کنید؛ سپس «کاربر جدید» را بزنید.') : `<div class="table"><table class="r-table"><thead><tr><th>نام کاربری</th><th>نام نمایشی</th><th>نقش پنل</th><th>شناسهٔ تلگرام</th><th>دامنهٔ مدیر</th><th>وضعیت</th><th>آخرین ورود</th><th>عملیات</th></tr></thead><tbody>
-        ${rows.map(u => `<tr><td data-l="نام کاربری"><bdi dir="ltr" class="bdi-box">${u.u}</bdi></td><td data-l="نام نمایشی">${u.name}</td><td data-l="نقش پنل">${tag(u.role, u.role === 'مالک' ? 'gold' : u.role === 'مدیر' ? 'green' : '')}</td><td data-l="شناسهٔ تلگرام">${u.tg === '—' ? '<span class="muted">بدون اتصال — نقش گروهی تلگرام ممکن نیست</span>' : `<bdi dir="ltr">${u.tg}</bdi>`}</td><td data-l="دامنهٔ مدیر">${u.scope}</td><td data-l="وضعیت">${u.status === 'فعال' ? tag('فعال', 'green') : tag('غیرفعال', 'amber')}</td><td data-l="آخرین ورود">${u.last}</td><td data-l="عملیات"><div class="actions-row">${u.owner ? '<span class="muted">حساب مالک از راه‌اندازی اولیه؛ غیرقابل تغییر نقش/غیرفعال‌سازی</span>' : `<button type="button" class="sm" ${act('notice', 'data-message="فرم ویرایش کاربر پنل باز شد (نمونه)."')}>ویرایش</button><button type="button" class="sm" ${act('approval', `data-action="بازنشانی گذرواژهٔ کاربر پنل" data-subject="${u.u}"`)}>بازنشانی گذرواژه</button><button type="button" class="danger sm" ${act('approval', `data-action="${u.status === 'فعال' ? 'غیرفعال‌سازی کاربر پنل' : 'فعال‌سازی کاربر پنل'}" data-subject="${u.u}"`)}>${u.status === 'فعال' ? 'غیرفعال کردن' : 'فعال کردن'}</button>`}</div></td></tr>`).join('')}
+        ${rows.map(u => `<tr><td data-l="نام کاربری"><bdi dir="ltr" class="bdi-box">${u.u}</bdi></td><td data-l="نام نمایشی">${u.name}</td><td data-l="نقش پنل">${tag(u.role, u.role === 'مالک' ? 'gold' : u.role === 'مدیر' ? 'green' : '')}</td><td data-l="شناسهٔ تلگرام">${u.tg === '—' ? '<span class="muted">بدون اتصال — نقش گروهی تلگرام ممکن نیست</span>' : `<bdi dir="ltr">${u.tg}</bdi>`}</td><td data-l="دامنهٔ مدیر">${u.scope}</td><td data-l="وضعیت">${u.status === 'فعال' ? tag('فعال', 'green') : tag('غیرفعال', 'amber')}</td><td data-l="آخرین ورود">${u.last}</td><td data-l="عملیات"><div class="actions-row">${u.owner ? '<span class="muted">حساب مالک از راه‌اندازی اولیه؛ غیرقابل تغییر نقش/غیرفعال‌سازی</span><small>کدهای بازیابی: ۱۰ از ۱۰</small><button type="button" class="sm" ' + act('notice', 'data-message="دیالوگ تولید مجدد کدهای بازیابی با گذرواژهٔ فعلی باز شد؛ ۱۰ کد جدید فقط یک‌بار نمایش داده می‌شود (نمونه)."') + '>تولید مجدد کدهای بازیابی</button>' : `<button type="button" class="sm" ${act('notice', 'data-message="فرم ویرایش کاربر پنل باز شد (نمونه)."')}>ویرایش</button><button type="button" class="sm" ${act('approval', `data-action="بازنشانی گذرواژهٔ کاربر پنل" data-subject="${u.u}"`)}>بازنشانی گذرواژه</button><button type="button" class="danger sm" ${act('approval', `data-action="${u.status === 'فعال' ? 'غیرفعال‌سازی کاربر پنل' : 'فعال‌سازی کاربر پنل'}" data-subject="${u.u}"`)}>${u.status === 'فعال' ? 'غیرفعال کردن' : 'فعال کردن'}</button>`}</div></td></tr>`).join('')}
         </tbody></table></div>`}
-        <p class="help">نقش‌های قابل تخصیص: مدیر، اپراتور، حسابدار، پشتیبان. حساب مالک فقط با راه‌اندازی اولیه ساخته می‌شود. هر تغییر با تأیید مستقل در پنل (گذرواژهٔ مجدد) ثبت می‌شود و بلافاصله اعمال می‌شود.</p>
+        <p class="help">نقش‌های قابل تخصیص: مدیر، اپراتور، حسابدار، پشتیبان. حساب مالک فقط با راه‌اندازی اولیه ساخته می‌شود. هر تغییر با تأیید مستقل ثبت می‌شود (روش تأیید مصوب Q-35؛ تا آن زمان روش فعلی تلگرام حفظ می‌شود) و بلافاصله اعمال می‌شود.</p>
+      </div></div>
+      <div class="panel"><div class="panel-head"><div><h2>کلیدهای دسترسی قدیمی</h2><p>کلیدهای ثابت پیکربندی که هنوز حساب پنل متناظر ندارند؛ با ساخت حساب پنل، غیرفعال‌سازی یا تغییر گذرواژه بلافاصله باطل می‌شوند.</p></div></div><div class="padded">
+        <div class="table"><table class="r-table"><thead><tr><th>شناسهٔ کنشگر</th><th>نقش</th><th>وضعیت</th><th>دلیل / زمان</th><th>عملیات</th></tr></thead><tbody>
+          <tr><td data-l="شناسهٔ کنشگر"><bdi dir="ltr" class="bdi-box">1004</bdi></td><td data-l="نقش">اپراتور</td><td data-l="وضعیت">${tag('فعال — تبدیل شود', 'amber')}</td><td data-l="دلیل / زمان">—</td><td data-l="عملیات"><div class="actions-row"><button type="button" class="sm" ${act('approval', 'data-action="تبدیل کلید قدیمی به حساب پنل" data-subject="کنشگر 1004 · اپراتور"')}>تبدیل به حساب پنل</button><button type="button" class="danger sm" ${act('approval', 'data-action="لغو کلید قدیمی" data-subject="کنشگر 1004"')}>لغو کلید</button></div></td></tr>
+          <tr><td data-l="شناسهٔ کنشگر"><bdi dir="ltr" class="bdi-box">1001</bdi></td><td data-l="نقش">مالک</td><td data-l="وضعیت">${tag('لغو شده', '')}</td><td data-l="دلیل / زمان">ساخت حساب مالک · ۱۴۰۴/۱۰/۲۵</td><td data-l="عملیات"><span class="muted">—</span></td></tr>
+        </tbody></table></div>
+        <div class="actions-row"><button type="button" class="danger sm" ${act('approval', 'data-action="لغو همهٔ کلیدهای قدیمی" data-subject="همهٔ کلیدهای فعال"')}>لغو همهٔ کلیدهای قدیمی</button></div>
+        <p class="help">کلیدهای قدیمی فقط تا زمانی کار می‌کنند که حساب پنل متناظر ساخته نشده باشد؛ هیچ کلیدی جای حساب غیرفعال یا گذرواژهٔ تغییرکرده را نمی‌گیرد.</p>
       </div></div>`;
   }
   function screenLogin() {
@@ -912,7 +928,16 @@
         <button class="primary" type="submit" aria-label="ورود">ورود به پنل</button>
       </form>
       <p class="login-foot">ورود فقط با نام کاربری و گذرواژهٔ حساب پنل امکان‌پذیر است.</p>
-      <p class="help">نیاز به تلگرام نیست؛ تأییدهای حساس در همان پنل با گذرواژهٔ مجدد انجام می‌شود. <a href="#" ${act('nav', 'data-screen="group-access"')}>ادامهٔ نمونهٔ پنل</a></p>
+      <p class="help">ورود بدون تلگرام است. تأییدهای حساس با روش تأیید مستقلِ تعیین‌شده انجام می‌شود؛ تا تصمیم مالک (Q-35) روش فعلی تلگرام حفظ می‌شود و ورود دوبارهٔ گذرواژه به‌عنوان تأیید پذیرفته نیست. <a href="#" ${act('nav', 'data-screen="group-access"')}>ادامهٔ نمونهٔ پنل</a></p>
+      <details><summary>بازیابی حساب مالک</summary>
+        <form data-form="recover" novalidate>
+          <div class="login-field"><label for="rec-username">نام کاربری مالک</label><input id="rec-username" name="recoverUsername" autocomplete="username" dir="ltr"></div>
+          <div class="login-field"><label for="rec-code">کد بازیابی</label><input id="rec-code" name="recoveryCode" autocomplete="one-time-code" dir="ltr"></div>
+          <div class="login-field"><label for="rec-pass">گذرواژهٔ جدید</label><input id="rec-pass" name="newPassword" type="password" autocomplete="new-password" dir="ltr"></div>
+          <button class="primary" type="button" ${act('notice', 'data-message="بازیابی حساب مالک (نمونه): کد یک‌بارمصرف بررسی، همهٔ نشست‌ها و کلیدهای قدیمی باطل و گذرواژه بازنشانی می‌شود."')}>بازیابی حساب مالک</button>
+        </form>
+        <p class="help">هر کد بازیابی فقط یک‌بار معتبر است؛ پس از راه‌اندازی اولیهٔ مالک، ۱۰ کد بازیابی فقط یک‌بار نمایش داده می‌شود.</p>
+      </details>
     </main></div>`;
   }
 
