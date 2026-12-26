@@ -317,7 +317,7 @@
           <div class="actions-row"><button type="button" class="primary" ${act('modal-confirm')}>تأیید با کلید امنیتی من</button><button type="button" class="danger sm" ${act('modal-reject')}>رد کردن</button></div></div>
       </div>`;
     return `<div class="approval-backdrop" role="presentation"><section class="approval" role="dialog" aria-modal="true" aria-label="تأیید مستقل عملیات">
-      <div class="approval-k">تأیید مستقل عملیات · S-18 (روش مصوب: WebAuthn/Passkey — Q-35 گزینه B)</div>
+      <div class="approval-k">تأیید مستقل عملیات · S-18 <span dir="ltr">[PENDING/DEFERRED — authentication workstream, rev 4.3]</span> — در دامنهٔ فعال فعلی: روش موجود تلگرام (Q-35 Option B فقط برای جریان کاری آینده)</div>
       <h3>${esc(m.action)}</h3>
       <p><strong>${esc(m.subject || '')}</strong></p>
       <p class="modal-note">این عملیات حساس است و فقط با تأیید مستقل انجام می‌شود. تأیید فقط برای همین درخواست معتبر است و پس از یک‌بار مصرف منقضی می‌شود. <strong>تأیید با کلید امنیتی یا اثر انگشت دستگاه (WebAuthn/Passkey) انجام می‌شود؛ ورود دوبارهٔ گذرواژه به‌عنوان تأیید پذیرفته نیست (Q-29 رد شد).</strong></p>
@@ -843,7 +843,7 @@
   function planeLegend() {
     return `<div class="subpanel" aria-label="راهنمای سه سطح دسترسی"><h4>سه سطح دسترسی جدا از هم</h4><div class="form-grid two-col">
       <p><span class="tag">دسترسی گروه تلگرام</span> نقش گروهی و اجازهٔ فرستنده؛ فقط در همان گروه متصل اثر دارد.</p>
-      <p><span class="tag">دسترسی پنل وب</span> حساب کاربری با نام کاربری و گذرواژه و کلید عبور (WebAuthn/Passkey)؛ نقش و دامنهٔ پنل.</p>
+      <p><span class="tag">دسترسی پنل وب</span> کارکنان پیکربندی موجود با کلید دسترسی ثابت (ورود موجود)؛ نقش و دامنهٔ پنل. مدل جدید (نام کاربری/گذرواژه، WebAuthn/Passkey) PENDING/DEFERRED است (rev 4.3).</p>
       <p><span class="tag">دسترسی اپ مشتری</span> حساب شبیه‌سازی‌شدهٔ مشتری؛ جدا از گروه و پنل.</p>
       <p class="help">عضویت یا مشاهده در گروه هیچ دسترسی ایجاد نمی‌کند؛ هر دسترسی فقط با اقدام صریح مالک و تأیید مستقل در پنل اعطا یا لغو می‌شود.</p>
     </div></div>`;
@@ -905,7 +905,7 @@
         <p class="note">ربات فقط اعضایی را می‌بیند که پیام فرستاده‌اند یا رویداد عضویت/خروج آن‌ها دریافت شده است؛ فهرست کامل نیست. اعضای ساکت از طریق /member ثبت‌نام می‌کنند یا شناسه را دستی وارد کنید. <strong>مشاهده به‌معنای مجوز نیست.</strong></p>
         ${rows.length === 0 ? emptyBlock('عضوی مشاهده نشده است.', 'رویداد عضویت یا پیامی دریافت نشده است.') : `<div class="table"><table class="r-table"><thead><tr><th>عضو</th><th>شناسهٔ عددی</th><th>نوع عضو</th><th>نقش فعلی</th><th>سه سطح دسترسی</th><th>عملیات</th></tr></thead><tbody>
         ${rows.map(m => `<tr><td data-l="عضو"><span class="who"><span class="avatar" aria-hidden="true">${esc(m.name.slice(0,1))}</span><span class="who-t"><b>${esc(m.name)}</b>${m.username ? `<small class="bdi-box">@${esc(m.username)}</small>` : '<small>بدون نام‌کاربری</small>'}</span></span></td><td data-l="شناسهٔ عددی"><bdi dir="ltr" class="bdi-box">${esc(m.id)}</bdi></td><td data-l="نوع عضو">${tag(m.type, m.typeCls)}<small>${esc(m.indicators)}</small></td><td data-l="نقش فعلی">${m.role === 'بدون نقش' ? '<span class="muted">بدون نقش</span>' : tag(m.role, 'green')}</td><td data-l="سه سطح دسترسی"><small>گروه تلگرام: نقش ${esc(m.role)} · اپ مشتری: ${esc(m.app)}</small></td><td data-l="عملیات"><div class="actions-row">
-          ${canManage ? `<select aria-label="تعیین نقش ${esc(m.name)}" name="rowRole${esc(m.id)}">${options([['', 'بدون نقش'], ['1', 'اپراتور'], ['2', 'حسابدار']], '')}</select><button type="button" class="sm" ${act('approval', `data-action="تعیین نقش عضو" data-subject="${esc(m.name)} (${esc(m.id)})"`)}>ثبت نقش</button><button type="button" class="sm" ${act('notice', `data-message="نمایش سه سطح دسترسی ${esc(m.name)} (نمونه)."`)}>نمایش سه سطح دسترسی</button>${m.rep === 'GRANTED' ? `<button type="button" class="danger sm" ${act('approval', 'data-action="لغو دسترسی نماینده" data-subject="' + esc(m.name) + '"')}>لغو دسترسی نماینده</button>` : ''}${m.type === 'نامشخص' ? `<button type="button" class="sm" ${act('approval', 'data-action="ایجاد کاربر پنل" data-subject="' + esc(m.name) + ' · ' + esc(m.id) + '"')}>ایجاد/اتصال حساب پنل</button>` : ''}` : '<span class="muted">فقط مالک</span>'}
+          ${canManage ? `<select aria-label="تعیین نقش ${esc(m.name)}" name="rowRole${esc(m.id)}">${options([['', 'بدون نقش'], ['1', 'اپراتور'], ['2', 'حسابدار']], '')}</select><button type="button" class="sm" ${act('approval', `data-action="تعیین نقش عضو" data-subject="${esc(m.name)} (${esc(m.id)})"`)}>ثبت نقش</button><button type="button" class="sm" ${act('notice', `data-message="نمایش سه سطح دسترسی ${esc(m.name)} (نمونه)."`)}>نمایش سه سطح دسترسی</button>${m.rep === 'GRANTED' ? `<button type="button" class="danger sm" ${act('approval', 'data-action="لغو دسترسی نماینده" data-subject="' + esc(m.name) + '"')}>لغو دسترسی نماینده</button>` : ''}<!-- rev 4.3: «ایجاد/اتصال حساب پنل» deferred (AUTH-DEP-1 — staff/authentication workstream); not rendered -->` : '<span class="muted">فقط مالک</span>'}
         </div></td></tr>`).join('')}
         </tbody></table></div>`}
         ${canManage ? `<p class="note" role="status">دسترسی اپ مشتری فقط نمایش خواندنی است؛ تغییر آن از این صفحه ممکن نیست.</p>` : '<p class="note">نقش شما اپراتور است: فهرست اعضا را می‌بینید؛ تغییر نقش و دسترسی فقط توسط مالک با تأیید مستقل در پنل انجام می‌شود.</p>'}

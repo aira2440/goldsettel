@@ -57,12 +57,6 @@
     "D01D",
     "D01DU",
     "D05A1",
-    "C11A",
-    "C11S",
-    "C11B",
-    "C11U1",
-    "C11U5",
-    "C11U2",
     "C11M",
     "C11C",
     "C11U3",
@@ -70,6 +64,12 @@
     "C11E",
     "C11U4",
     "E07",
+    "C11B",
+    "C11U2",
+    "C11A",
+    "C11S",
+    "C11U1",
+    "C11U5",
     "D05A2",
     "D05U",
     "D08A1",
@@ -110,7 +110,10 @@
     "D12",
     "D13",
     "D14",
-    "S26B"
+    "S26B",
+    "PA1",
+    "PA2",
+    "PA3"
   ],
   "tasks": [
     {
@@ -3947,8 +3950,8 @@
       "dependsOn": [
         "D05A1"
       ],
-      "ownerGate": "Q-27 APPROVED, Q-28 APPROVED with Q-34 APPROVED (§7.2 Owner recovery codes + fail-closed legacy-key policy, 2026-12-26), Q-33 APPROVED; Q-29 rejected and password step-up withdrawn; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b, SHA record e6419853f83782ba29d05d9b0592255eed83809e; dependency satisfied); blocked only on OWNER APPROVAL of revision 4.2 (no screen gate for this backend card).",
-      "status": "blocked-owner",
+      "ownerGate": "PENDING/DEFERRED 2026-12-26 (revision 4.3, OWNER-DECISIONS.md §O): deferred to a future authentication workstream — not done, not cancelled. Existing login (static access key), authorization and Telegram-based independent approval remain in force. No implementation until the owner approves a separate authentication workstream design and implementation proposal. Original approved decisions Q-27, Q-28 (condition satisfied by Q-34), Q-33 remain recorded for that future workstream.",
+      "status": "deferred",
       "handoff": "handoffs/C11A.md",
       "commitSha": null,
       "gates": {
@@ -4035,7 +4038,9 @@
         "E2E-C11A-9 legacy Owner token 200 before bootstrap -> 401 immediately after bootstrap; 10 recovery codes returned once; stored values are hashes only",
         "E2E-C11A-10 Owner recovery consumes one code, old password 401, all sessions 401, reuse fails, wrong code generic 401, rate limit after 5 failures, inactive/non-Owner/legacy-only fails; regenerate with current password invalidates old codes",
         "E2E-C11A-11 legacy key for a staff actor rejected whenever a directory entry with that ActorId exists (active or inactive), after deactivation and password change, and revocation persists across restart"
-      ]
+      ],
+      "disposition": "PENDING/DEFERRED — future authentication workstream (not done, not cancelled)",
+      "workstream": "authentication"
     },
     {
       "id": "C11S",
@@ -4043,8 +4048,8 @@
       "dependsOn": [
         "C11A"
       ],
-      "ownerGate": "Q-35 APPROVED 2026-12-26 — Option B (WebAuthn/Passkey): passkey/security-key assertion bound to the existing single-use actor/body/version/stamp challenge; all required different-actor approvals preserved (requester passkey never substitutes for the second actor; eligible different approver confirms via GET /api/approvals/inbox with own passkey); existing Telegram /approve optional compatibility when enabled; Q-29 password re-entry rejected; revision 4.2 approval pending.",
-      "status": "blocked-prereq",
+      "ownerGate": "PENDING/DEFERRED 2026-12-26 (revision 4.3, OWNER-DECISIONS.md §O): deferred to a future authentication workstream — not done, not cancelled. Existing login (static access key), authorization and Telegram-based independent approval remain in force. No implementation until the owner approves a separate authentication workstream design and implementation proposal. Q-35 Option B (WebAuthn/Passkey) remains a recorded approved decision for that future workstream; existing Telegram-based independent approval is preserved for the active scope.",
+      "status": "deferred",
       "handoff": "handoffs/C11S.md",
       "commitSha": null,
       "gates": {
@@ -4121,7 +4126,9 @@
         "E2E-C11S-4 cancel/reject revokes challenge and changes nothing; idempotent confirm/consume rejected safely",
         "E2E-C11S-5 existing Telegram /approve still completes a separate challenge when enabled (compatibility); scoped customer approval (representative grant/group revoke) completes via WebAuthn with Telegram disabled; audit rows contain channel/confirmedBy and no secrets",
         "E2E-C11S-6 assert no /api/approvals/{id}/confirm password route/field exists; WebAuthn credential enrollment/list/remove; schema 19->20 additive/restart; sign counter updated"
-      ]
+      ],
+      "disposition": "PENDING/DEFERRED — future authentication workstream (not done, not cancelled)",
+      "workstream": "authentication"
     },
     {
       "id": "C11B",
@@ -4130,8 +4137,8 @@
         "C11A",
         "C11S"
       ],
-      "ownerGate": "Q-27 APPROVED; Q-34 APPROVED (§7.2 legacy key migration/revocation); Q-35 Option B WebAuthn/Passkey APPROVED; revision 4.2 approval pending.",
-      "status": "blocked-prereq",
+      "ownerGate": "ACTIVE REQUIREMENT — FLAGGED FOR OWNER REVIEW AUTH-DEP-1 (owner review required), 2026-12-26 (revision 4.3): panel staff account management (create/edit/deactivate/reactivate/reset, credentials, Manager scope, legacy-key migration/revocation) is kept active per owner decision but unavoidably depends on the deferred authentication workstream (C11A staff directory/sessions, C11S in-panel approval channel). Q-27/Q-34/Q-35 remain recorded decisions for that workstream. No replacement authentication mechanism is invented, security is not weakened, no automatic access grant; existing login/authorization/Telegram approval preserved. Owner to review: un-defer the authentication workstream or keep this card pending.",
+      "status": "blocked-owner",
       "handoff": "handoffs/C11B.md",
       "commitSha": null,
       "gates": {
@@ -4210,7 +4217,9 @@
         "E2E-C11B-5 non-owner 403 all staff routes; approval required; wrong body/replay 403; audit staff_* rows with actor; no secrets in responses/audit",
         "E2E-C11B-6 restart persists staff directory/scopes in PG; legacy config staff/scopes regression green",
         "E2E-C11B-7 legacy key migration/revocation: legacy token 200 before; migrate -> legacy token 401 + directory login works; deactivate/reactivate legacy token stays 401; password reset/change revokes key; revoke-all removes all legacy tokens; legacy-token-only caller 403 on legacy routes; restart persists revocation; no raw token in API/audit"
-      ]
+      ],
+      "ownerFlag": "AUTH-DEP-1 (owner review required)",
+      "workstream": "staff-management (active requirement; flagged)"
     },
     {
       "id": "C11U1",
@@ -4219,8 +4228,8 @@
         "C11A",
         "E01"
       ],
-      "ownerGate": "Q-28 and Q-34 APPROVED (Owner recovery + fail-closed legacy-key policy §7.2); Q-35 Option B WebAuthn/Passkey APPROVED (login helper text states approved method, no password re-entry); OWNER VISUAL APPROVAL of S-17 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); owner/UI gate satisfied; status blocked-prereq on C11A (and on revision 4.2 approval inherited via C11A).",
-      "status": "blocked-prereq",
+      "ownerGate": "PENDING/DEFERRED 2026-12-26 (revision 4.3, OWNER-DECISIONS.md §O): deferred to a future authentication workstream — not done, not cancelled. Existing login (static access key), authorization and Telegram-based independent approval remain in force. No implementation until the owner approves a separate authentication workstream design and implementation proposal. Q-28/Q-34 remain recorded decisions; S-17 visual approval (2026-12-26) remains design history.",
+      "status": "deferred",
       "handoff": "handoffs/C11U1.md",
       "commitSha": null,
       "gates": {
@@ -4295,7 +4304,9 @@
         "E2E-C11U1-3 owner bootstrap via panel once (bootstrap code or legacy Owner token) -> 10 recovery codes shown once -> «ذخیره کردم» enters panel; second attempt rejected; legacy Owner token 401 after bootstrap; no Telegram",
         "E2E-C11U1-4 Owner recovery variant with valid code + new password resets Owner, invalidates sessions, old password fails, code reuse fails, wrong code generic; regenerate codes with current password invalidates old codes and shows new ones once",
         "E2E-C11U1-5 UXC1 visual composition invariants at 1440/390 light+dark; no overflow/console errors; zero /api/** interception; legacy token API regression green where no directory entry exists; no recovery code left in DOM/logs"
-      ]
+      ],
+      "disposition": "PENDING/DEFERRED — future authentication workstream (not done, not cancelled)",
+      "workstream": "authentication"
     },
     {
       "id": "C11U5",
@@ -4305,8 +4316,8 @@
         "C11U1",
         "E01"
       ],
-      "ownerGate": "Q-35 Option B WebAuthn/Passkey APPROVED 2026-12-26; no password step-up (Q-29 rejected); OWNER VISUAL APPROVAL of S-18 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); owner/UI gate satisfied; status blocked-prereq on C11S and C11U1.",
-      "status": "blocked-prereq",
+      "ownerGate": "PENDING/DEFERRED 2026-12-26 (revision 4.3, OWNER-DECISIONS.md §O): deferred to a future authentication workstream — not done, not cancelled. Existing login (static access key), authorization and Telegram-based independent approval remain in force. No implementation until the owner approves a separate authentication workstream design and implementation proposal. Q-35 Option B remains a recorded decision; S-18 visual approval (2026-12-26) remains design history.",
+      "status": "deferred",
       "handoff": "handoffs/C11U5.md",
       "commitSha": null,
       "gates": {
@@ -4378,7 +4389,9 @@
         "E2E-C11U5-4 different-actor approval: split/netting approver action cannot be confirmed by requester passkey (requester sees «در انتظار تأیید کاربر مجاز دیگر»); eligible different staff signs in, enrolls/uses own passkey, opens «صف تأیید» and confirms; operation succeeds; ineligible actor cannot see/confirm",
         "E2E-C11U5-5 existing Telegram confirmation API path still completes a separate challenge when enabled (compatibility); update 22-manager-policy-notice.cjs to shared modal; regressions 01/15/22/23/30/40/41/42/43 green",
         "E2E-C11U5-6 dark/mobile/no overflow/zero console errors; no passkey/assertion in logs/DOM after close; assert no password input exists in approval modal; red-check pre-C11U5 UI shows native prompt/no modal -> test fails"
-      ]
+      ],
+      "disposition": "PENDING/DEFERRED — future authentication workstream (not done, not cancelled)",
+      "workstream": "authentication"
     },
     {
       "id": "C11U2",
@@ -4388,8 +4401,8 @@
         "C11U5",
         "E01"
       ],
-      "ownerGate": "Q-27/Q-34/Q-35 Option B APPROVED; OWNER VISUAL APPROVAL of S-16 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18; new owner nav «کاربران و دسترسی پنل»); owner/UI gate satisfied; status blocked-prereq on C11B and C11U5.",
-      "status": "blocked-prereq",
+      "ownerGate": "ACTIVE REQUIREMENT — FLAGGED FOR OWNER REVIEW AUTH-DEP-1 (owner review required), 2026-12-26 (revision 4.3): the staff/user management screen S-16 (accounts, credentials, legacy keys, recovery codes, passkeys) is kept active per owner decision but unavoidably depends on the deferred authentication workstream (C11B + C11A/C11S/C11U5). S-16 visual approval (2026-12-26) remains design history; no implementation until the dependency is resolved by the owner. Q-27/Q-34/Q-35 remain recorded decisions for that workstream.",
+      "status": "blocked-owner",
       "handoff": "handoffs/C11U2.md",
       "commitSha": null,
       "gates": {
@@ -4463,7 +4476,9 @@
         "E2E-C11U2-3 duplicate username/Telegram, short password, Owner target, Manager without scope rejected; Support non-access card preserved",
         "E2E-C11U2-4 operator/accountant no nav and API 403; audit rows; restart persistence; dark/mobile/no overflow/zero console errors; zero /api/** interception",
         "E2E-C11U2-5 legacy keys panel: active key shown; «تبدیل به حساب پنل» creates login + old token 401; «لغو کلید» and «لغو همهٔ کلیدهای قدیمی» reject legacy tokens immediately; Owner recovery codes remaining shown and regeneration shows 10 new codes once; no secrets in DOM/API/audit"
-      ]
+      ],
+      "ownerFlag": "AUTH-DEP-1 (owner review required)",
+      "workstream": "staff-management (active requirement; flagged)"
     },
     {
       "id": "C11M",
@@ -4471,7 +4486,7 @@
       "dependsOn": [
         "D05A1"
       ],
-      "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26 (§7.4): each customer may have only one active connected Telegram group; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution (archive snapshots, audit, independent approval); no silent delete/discard; C11M re-scoped to enforcement/conflict/archive; rev 4.1 multi-group index migration withdrawn/retired; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; dependency satisfied); blocked only on OWNER APPROVAL of revision 4.2 (no screen gate for this backend card).",
+      "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26 (§7.4): each customer may have only one active connected Telegram group; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution (archive snapshots, audit, independent approval); no silent delete/discard; C11M re-scoped to enforcement/conflict/archive; rev 4.1 multi-group index migration withdrawn/retired; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; dependency satisfied); revision 4.3 (2026-12-26): resolution uses the existing Telegram-based independent approval channel (WebAuthn/Passkey deferred with the authentication workstream); blocked only on OWNER APPROVAL of revision 4.3 (no screen gate for this backend card).",
       "status": "blocked-owner",
       "handoff": "handoffs/C11M.md",
       "commitSha": null,
@@ -4520,14 +4535,14 @@
         ],
         "files": "server/CustomerGroups.cs (single-active invariant, DetectGroupConflicts, resolution, archive on revoke), server/Pilot.cs (Revoke, discovery/bind paths, audit), server/Authorization.cs (ArchivedGroup record + trailing List<ArchivedGroup>? ArchivedGroups = null), server/RuntimeStore.cs (CurrentSchemaVersion 20->21 verify at session start; additive UpgradeSchema; Save pre-validation + archive-permitted channel removal; Load ordering), server/TransactionalStore.cs (LegacyStage.Import validation only; do NOT touch StoreDb.OnModelCreating unique index), server/Program.cs (conflict routes; approval wiring), tests/GoldSettle.Tests/GroupSingleActiveTests.cs, existing GroupMemberTests/PilotTests, handoffs/C11M.md",
         "contracts": [
-          "sealed record ArchivedGroup(Guid Id, Group Group, DateTimeOffset ArchivedAt, long ArchivedBy, string Reason); Group snapshot includes Customer, ChatId, Title, Members, Roles; SecurityProjection trailing optional List<ArchivedGroup>? ArchivedGroups = null (additive/idempotent schema 20 -> 21; verify actual after C11A 18->19 and C11S 19->20); NO DDL on IX_Channels_CustomerId; old states load ArchivedGroups empty",
+          "sealed record ArchivedGroup(Guid Id, Group Group, DateTimeOffset ArchivedAt, long ArchivedBy, string Reason); Group snapshot includes Customer, ChatId, Title, Members, Roles; SecurityProjection trailing optional List<ArchivedGroup>? ArchivedGroups = null (additive/idempotent schema 20 -> 21; verify actual at session start; deferred authentication cards C11A/C11S are not part of this card); NO DDL on IX_Channels_CustomerId; old states load ArchivedGroups empty",
           "Single-active invariant: state.Bindings active (RevokedAt == null) count per customer <= 1 and state.Groups (Channels rows) per customer <= 1; per-chat active binding <= 1 preserved; EnsureFreeGroup(customer, chat) rejects another active binding for the customer with «این مشتری در حال حاضر یک گروه متصل فعال دارد؛ ابتدا اتصال گروه فعلی را قطع کنید.» and rejects a current Group row for another chat (stale/conflict); same check at top of AddBinding covers LinkCode+BindPrivate, ConfirmDiscovery, panel POST /api/groups/{chatId}/binding and future paths; ObserveDiscovery/StartDiscovery do not proceed for a customer with an active group; confirm re-checks",
           "PostgreSQL IX_Channels_CustomerId UNIQUE preserved unchanged: StoreDb.OnModelCreating keeps .IsUnique(); UpgradeSchema does not drop/recreate the index; no non-unique replacement; unique index remains final DB guard",
           "RuntimeStore.Save pre-validates before any DB write: >1 Group row for any customer or >1 active binding for any customer throws explicit error listing customer codes/chat ids and writes nothing (fail-closed; never silently drop/merge); removing a Channels row permitted ONLY when matching ArchivedGroups snapshot (same ChatId/Customer) is present in the same saved state, otherwise still throws Historical row removal prohibited.; member rows re-projected from remaining groups",
           "Explicit disconnect archives (no silent discard): Revoke(actor, chat) (existing /api/binding/revoke + customer revoke; independent approval preserved) sets binding RevokedAt (history retained) AND in same transaction appends full Group snapshot to ArchivedGroups (Reason=\"revoke\", ArchivedBy=actor) and removes it from state.Groups; audit group_revoke + group_archived; after disconnect customer has no active binding/current channel row and may explicitly bind another group; history remains in Bindings/ArchivedGroups/audit; already-missing group not duplicated (idempotent; 400/409 if inconsistent)",
           "Conflict detection (read-only, no auto-repair): pure DetectGroupConflicts() scans persisted state without mutating: multi_active_bindings (customer >1 active binding), multiple_group_rows (customer >1 Group/Channels row), stale_channel_row (Group row with no active binding for that chat/customer occupying the unique slot); cross-check PG Channels rows on PG load; Load/startup NEVER deletes, repairs, merges or picks a winner; startup/save guard fails closed with clear error if state cannot satisfy rule (no destructive write)",
           "GET /api/groups/conflicts (PanelAccess(false, Owner)) -> {conflicts:[{customerCode, customerName, type, conflictVersion, activeBindings:[{chatId, version, validFrom, actor, title}], groupRows:[{chatId, title, memberCount, bound}], blocksNewBinding}]}; conflictVersion deterministic hash (SHA-256 hex of customer code + sorted active binding chat ids/versions + sorted group-row chat ids/titles + archive-relevant state), stable until state changes; binding attempt for customer with unresolved conflict -> 409 {error, conflict} no state change",
-          "POST /api/groups/conflicts/{customerCode}/resolve body {conflictVersion, keepChatId?, revokeChatIds[], archiveChatIds[], acknowledge:true} — Owner only, ownerSensitive + PanelOperation(\"رفع تعارض اتصال گروه\") via WebAuthn C11S (Telegram optional compatibility), WithPanelApproval; deterministic validation: conflictVersion must match current snapshot (409), keepChatId if supplied must be active binding, revokeChatIds must equal exactly other active binding chat ids, archiveChatIds must equal exactly Group rows not kept active (incl. stale channel rows), overlapping/missing/extra sets -> 400/409 naming exact expected sets, acknowledge:true required; no partial resolution (one transaction or none); success: mark bindings revoked (history kept), append full ArchivedGroup snapshots (Reason=\"conflict_resolution\"), remove archived groups from state.Groups (Channels rows via archive rule), audit group_conflict_resolved (actor=<id>;customer=<code>;keep=<chatId|none>;revoked=<ids>;archived=<ids>;conflictVersion=<v>) + group_archived; archived never auto re-bound; non-owner 403; missing/invalid approval 403; stale version 409; repeat on resolved customer 400/409 safe; no financial/ledger effect",
+          "POST /api/groups/conflicts/{customerCode}/resolve body {conflictVersion, keepChatId?, revokeChatIds[], archiveChatIds[], acknowledge:true} — Owner only, ownerSensitive + PanelOperation(\"رفع تعارض اتصال گروه\") via the existing Telegram-based independent approval channel (WithPanelApproval / Telegram /approve; WebAuthn/Passkey deferred by revision 4.3), WithPanelApproval; deterministic validation: conflictVersion must match current snapshot (409), keepChatId if supplied must be active binding, revokeChatIds must equal exactly other active binding chat ids, archiveChatIds must equal exactly Group rows not kept active (incl. stale channel rows), overlapping/missing/extra sets -> 400/409 naming exact expected sets, acknowledge:true required; no partial resolution (one transaction or none); success: mark bindings revoked (history kept), append full ArchivedGroup snapshots (Reason=\"conflict_resolution\"), remove archived groups from state.Groups (Channels rows via archive rule), audit group_conflict_resolved (actor=<id>;customer=<code>;keep=<chatId|none>;revoked=<ids>;archived=<ids>;conflictVersion=<v>) + group_archived; archived never auto re-bound; non-owner 403; missing/invalid approval 403; stale version 409; repeat on resolved customer 400/409 safe; no financial/ledger effect",
           "LegacyStage.Import: validate state.Groups <= 1 row per customer and active state.Bindings <= 1 per customer; if violated throw InvalidDataException listing conflicting customer codes/chat ids and insert ZERO rows (no reduction, no silent drop, no automatic conflict resolution in staging); dedicated staging DB still gets UNIQUE IX_Channels_CustomerId from EF model; single-group staging/activation regression green; exercise only in new dedicated empty goldsettle_stage_* DB, never goldsettle_stage_local",
           "Local PostgreSQL policy: private pg_dump backup outside repo (path in handoff, never commit); stop app 127.0.0.1:5182; rebuild/publish; start from app/ with GOLDSETTLE_CONFIG=D:\\Project\\goldsettel\\goldsettle.local.json (startup runs UpgradeSchema); verify /health/ready 204, /api/state staff Bearer 200, Checkpoints active|21, pg_indexes IX_Channels_CustomerId still UNIQUE, row counts preserved; never hand-edit live DB. Rollback: no index/DDL changes; checkpoint 20->21 means old binary refuses newer state -> stop app, restore pre-migration private DB backup (or delete disposable test DB), git revert, start, verify schema 20; archived groups/revocation history never deleted; never drop/alter IX_Channels_CustomerId"
         ],
@@ -4548,7 +4563,7 @@
         "E2E-C11M-1 binding a second group to a customer with an active group rejected (409/400) on all paths — panel POST /api/groups/{chatId}/binding, legacy LinkCode/BindPrivate, ConfirmDiscovery, direct AddBinding; existing active binding/group unchanged; no state change",
         "E2E-C11M-2 PostgreSQL uniqueness preserved — IX_Channels_CustomerId still UNIQUE and StoreDb model .IsUnique() after startup/restart; saving 2 Groups for one customer throws explicit conflict error leaving DB rows unchanged; no DDL/drop/recreate",
         "E2E-C11M-3 legacy conflict detection — seed disposable DB/JSON state with 2 active bindings and/or 2 group rows and a stale channel row; load/startup succeeds without deleting/altering any record; GET /api/groups/conflicts exact conflicts/conflictVersion; binding 409; rows identical before/after; non-owner 403",
-        "E2E-C11M-4 explicit resolution — Owner resolve with matching conflictVersion, exact keepChatId/revokeChatIds/archiveChatIds + independent approval (WebAuthn) -> extra bindings revoked (history kept), ArchivedGroup snapshots appended (title/members/roles intact) and removed from state.Groups/Channels, audit group_conflict_resolved + group_archived; no silent drop; one active binding/group remains; stale conflictVersion 409; incomplete/overlapping sets rejected; non-owner 403; missing approval 403; repeat rejected safely; archived snapshots survive restart",
+        "E2E-C11M-4 explicit resolution — Owner resolve with matching conflictVersion, exact keepChatId/revokeChatIds/archiveChatIds + independent approval (existing Telegram-based channel) -> extra bindings revoked (history kept), ArchivedGroup snapshots appended (title/members/roles intact) and removed from state.Groups/Channels, audit group_conflict_resolved + group_archived; no silent drop; one active binding/group remains; stale conflictVersion 409; incomplete/overlapping sets rejected; non-owner 403; missing approval 403; repeat rejected safely; archived snapshots survive restart",
         "E2E-C11M-5 explicit Revoke archives group snapshot and frees customer slot (no Historical row removal prohibited. for archived rows; unarchived removal still throws); state.Groups/Channels no longer contain revoked group; Bindings history + ArchivedGroups retained; binding new group to same customer succeeds after revoke; second active binding still rejected",
         "E2E-C11M-6 staging parity — multi-group legacy JSON snapshot staged into new dedicated goldsettle_stage_* DB rejected with explicit InvalidDataException listing customer/chat ids and zero rows; fresh staging DB keeps UNIQUE IX_Channels_CustomerId; single-group staging/activation regression green; schema 20->21 preserves all rows and ArchivedGroups empty; local PG policy verification (schema 20->21, unique index UNIQUE, counts preserved, backup path) recorded in handoffs/C11M.md"
       ]
@@ -4557,10 +4572,9 @@
       "id": "C11C",
       "title": "Passive chat discovery + panel group binding/inventory backend (single active group per customer)",
       "dependsOn": [
-        "C11M",
-        "C11S"
+        "C11M"
       ],
-      "ownerGate": "Q-30 approved with revised Q-36 APPROVED 2026-12-26; Q-35 Option B WebAuthn/Passkey APPROVED; revision 4.2 approval pending.",
+      "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26; revision 4.3 (2026-12-26): panel binding/disconnect use the existing Telegram-based independent approval channel (WithPanelApproval / Telegram /approve) — WebAuthn/Passkey deferred with the authentication workstream; blocked-prereq on C11M; owner approval of revision 4.3 pending.",
       "status": "blocked-prereq",
       "handoff": "handoffs/C11C.md",
       "commitSha": null,
@@ -4612,17 +4626,17 @@
           "sealed record ObservedChat(long ChatId, string? Title, string Type, string Source, DateTimeOffset FirstSeen, DateTimeOffset LastSeen, bool CurrentlyMember); trailing optional List<ObservedChat>? ObservedChats = null; ObservedChatSource = my_chat_member | group_message | chat_member | legacy; schema 21 -> 22 (verify actual at session start)",
           "Passive observation only group/supergroup negative chat IDs (never private positive chat, never AppAccount.IsChannel); my_chat_member add/leave records title/type/id and CurrentlyMember (member|administrator|creator|restricted -> true; left|kicked -> false); group message or chat_member update records chat (no text/sender/receipts for unconnected chat; existing behavior unchanged); cap title 250, strip control chars; upsert by ChatId preserve FirstSeen; log chat_observed only on first observation; inside existing capture/save boundary (never Save directly)",
           "GET /api/groups/inventory (PanelAccess(false, Owner)): botUsername/addToGroupUrl optional (https://t.me/{username}?startgroup=true); connected from active bindings + groups (customer code/name, binding version/validFrom/actor, member count, lastObservedAt); at most one connected item per customer (Q-36); discovered = ObservedChats without active binding (CurrentlyMember included, sorted currently-member first then LastSeen desc); pendingChallenges = pending/observed state.Discoveries (DiscoveryView); conflicts summary + items from DetectGroupConflicts() (C11M); never expose legacy link codes/secrets",
-          "POST /api/groups/{chatId:long}/binding {customerId?, customerCode?} ownerSensitive + PanelOperation(\"اتصال گروه به مشتری\") via C11S WebAuthn (Telegram optional compatibility): chatId<0, not AppAccount channel, ObservedChat exists CurrentlyMember=true (else 400 «گروه در فهرست شناسایی‌شده‌های فعال نیست؛ ابتدا ربات را به گروه اضافه کنید.»), active customer profile, DetectGroupConflicts for customer -> unresolved 409 {error, conflict}, EnsureFreeGroup rejects second active group with Q-36 message, SaveSecurity AddBinding(profile.KimiaCode, chatId, observed.Title ?? \"\", actor.ActorId), log group_link source=panel, return inventory item or {chatId, customerCode, state:\"bound\"}; idempotent same customer already bound returns existing; another customer conflict 400; second group same customer rejected 409/400 never allowed",
-          "Disconnect: existing /api/binding/revoke and customer revoke routes unchanged; C11M Revoke archives group snapshot (no silent drop); WithPanelApproval via C11S WebAuthn (Telegram optional compatibility); after disconnect group returns to discovered (ObservedChat remains, CurrentlyMember=true if bot still in group) and customer slot is free; no new revoke route",
+          "POST /api/groups/{chatId:long}/binding {customerId?, customerCode?} ownerSensitive + PanelOperation(\"اتصال گروه به مشتری\") via the existing Telegram-based independent approval channel (WithPanelApproval / Telegram /approve; WebAuthn/Passkey deferred by revision 4.3): chatId<0, not AppAccount channel, ObservedChat exists CurrentlyMember=true (else 400 «گروه در فهرست شناسایی‌شده‌های فعال نیست؛ ابتدا ربات را به گروه اضافه کنید.»), active customer profile, DetectGroupConflicts for customer -> unresolved 409 {error, conflict}, EnsureFreeGroup rejects second active group with Q-36 message, SaveSecurity AddBinding(profile.KimiaCode, chatId, observed.Title ?? \"\", actor.ActorId), log group_link source=panel, return inventory item or {chatId, customerCode, state:\"bound\"}; idempotent same customer already bound returns existing; another customer conflict 400; second group same customer rejected 409/400 never allowed",
+          "Disconnect: existing /api/binding/revoke and customer revoke routes unchanged; C11M Revoke archives group snapshot (no silent drop); WithPanelApproval via the existing Telegram-based independent approval channel (WithPanelApproval / Telegram /approve; WebAuthn/Passkey deferred by revision 4.3); after disconnect group returns to discovered (ObservedChat remains, CurrentlyMember=true if bot still in group) and customer slot is free; no new revoke route",
           "Legacy /api/link, /bind, /discover, ConfirmDiscovery API shapes unchanged; legacy flows keep working subject to the single-active rule; discovery/binding grants no member role/access, no auto-bind, no auto-grant; group binding creates empty Group and binding version as existing"
         ],
         "rules": "Discovery/binding grants no member role/access; no auto-bind; no message content/sender storage for unconnected chats; one active customer per chat; ONE active group per customer (Q-36 revised); binding a second group to a customer rejected 409/400; unresolved conflict blocks binding 409; disconnect archives group snapshot via C11M; Telegram Bot API limitations respected; no financial effect",
         "states": "observed added/left; discovered currently-member/left; bound; rejected second-group/conflict; revoked returns to discovered with ArchivedGroup snapshot; legacy challenge states unchanged",
         "boundaries": [
           "my_chat_member add/leave on unconnected group -> ObservedChat CurrentlyMember true/false with title; unconnected group message persists no message/sender rows",
-          "owner inventory shows discovered; bind via WebAuthn approval (Telegram disabled) to active customer -> binding persisted, connected updated, discovered removed; binding second group to same customer rejected 409/400, first binding/group unchanged, no state change",
+          "owner inventory shows discovered; bind via the existing Telegram-based independent approval channel to active customer -> binding persisted, connected updated, discovered removed; binding second group to same customer rejected 409/400, first binding/group unchanged, no state change",
           "bind to second customer for same chat while active -> 400; bot left -> 400; inactive/unknown customer -> 400/403; AppAccount channel/positive chat -> 400/403; customer with unresolved conflict -> 409 with conflict payload",
-          "disconnect via /api/binding/revoke (WebAuthn approval) -> binding revoked, group archived (C11M), discovered again CurrentlyMember true; bot remains; no Telegram command; owner may bind different group to same customer afterwards",
+          "disconnect via /api/binding/revoke (existing Telegram-based independent approval) -> binding revoked, group archived (C11M), discovered again CurrentlyMember true; bot remains; no Telegram command; owner may bind different group to same customer afterwards",
           "legacy /api/link + /bind + /discover + confirm discovery still work (single-group invariant); private chat never observed; operator 403; audit rows; inventory conflicts matches GET /api/groups/conflicts; schema 21->22 upgrade/restart PG+JSON"
         ],
         "stopConditions": "Q-36 revised/Q-35 Option B not recorded; C11M not done; passive discovery would require storing unconnected message content (not allowed); second active group for a customer allowed; existing legacy flows break; no test run -> no success claim",
@@ -4630,9 +4644,9 @@
       },
       "e2eScenarios": [
         "E2E-C11C-1 my_chat_member add/leave on unconnected group -> ObservedChat state title/CurrentlyMember; unconnected group message persists no message/sender rows/content",
-        "E2E-C11C-2 owner inventory shows discovered; bind via WebAuthn approval (Telegram disabled) to active customer -> binding persisted, connected updated, discovered removed; binding a second group to the same customer rejected 409/400, first binding/group unchanged, no state change",
+        "E2E-C11C-2 owner inventory shows discovered; bind via the existing Telegram-based independent approval channel to active customer -> binding persisted, connected updated, discovered removed; binding a second group to the same customer rejected 409/400, first binding/group unchanged, no state change",
         "E2E-C11C-3 bind to second customer for same chat while active 400; bot left 400; inactive/unknown customer 400; AppAccount channel/positive chat rejected; customer with unresolved conflict 409 with conflict payload",
-        "E2E-C11C-4 disconnect via /api/binding/revoke (WebAuthn approval) -> binding revoked, group archived (C11M), group discovered again CurrentlyMember true, bot still present; no Telegram command; owner may bind a different group to same customer afterwards",
+        "E2E-C11C-4 disconnect via /api/binding/revoke (existing Telegram-based independent approval) -> binding revoked, group archived (C11M), group discovered again CurrentlyMember true, bot still present; no Telegram command; owner may bind a different group to same customer afterwards",
         "E2E-C11C-5 legacy /api/link + /bind + /discover + confirm discovery still work (single-group invariant); discovery/binding grants no member access",
         "E2E-C11C-6 schema bump 21->22 upgrade/restart JSON+PG; private chat ignored; operator 403; audit rows; inventory conflicts matches GET /api/groups/conflicts; no financial effect"
       ]
@@ -4642,10 +4656,9 @@
       "title": "Groups & customer association UI (S-14)",
       "dependsOn": [
         "C11C",
-        "C11U5",
         "E01"
       ],
-      "ownerGate": "Q-36 revised APPROVED (one active group per customer; conflict detection + explicit resolution; PostgreSQL UNIQUE preserved); Q-35 Option B WebAuthn/Passkey APPROVED; OWNER VISUAL APPROVAL of S-14 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); owner/UI gate satisfied; status blocked-prereq on C11C and C11U5.",
+      "ownerGate": "Q-36 revised APPROVED (one active group per customer; conflict detection + explicit resolution; PostgreSQL UNIQUE preserved); OWNER VISUAL APPROVAL of S-14 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); revision 4.3 (2026-12-26): S-14 uses the existing Telegram-based independent approval prompt for bind/disconnect/conflict resolution (WebAuthn/Passkey deferred with the authentication workstream; visual layout unchanged); owner/UI gate satisfied; status blocked-prereq on C11C and E01.",
       "status": "blocked-prereq",
       "handoff": "handoffs/C11U3.md",
       "commitSha": null,
@@ -4695,39 +4708,37 @@
         "contracts": [
           "S-14 copy «هر مشتری فقط یک گروه متصل فعال دارد؛ هر گروه فقط به یک مشتری متصل می‌شود.»; connected panel shows at most one row per customer",
           "bind customer select disables customers that already have an active group with label «10012 · شرکت زرین‌مهر — قبلاً متصل: گروه زرین‌مهر (ابتدا قطع اتصال)»; primary button disabled/blocked with clear message; server 409/400 surfaced safely",
-          "persistent panel «تعارض اتصال گروه» when conflicts non-empty: conflicting bindings/group rows, choice of group to keep (or none), exact extra groups to revoke+archive, button «رفع تعارض با تأیید مستقل» using shared S-18 WebAuthn modal; after resolution reload and customer can bind once slot free; no deletion without explicit approval",
-          "disconnect note «قطع اتصال، پیوند سامانه را لغو و رکورد گروه را با حفظ کامل سابقه بایگانی می‌کند؛ ربات از گروه تلگرام حذف نمی‌شود.»; shared WebAuthn modal for bind/disconnect/resolve; customer searchable select from existing owner customers API; bot add hint; legacy section preserved; no Telegram prompt",
+          "persistent panel «تعارض اتصال گروه» when conflicts non-empty: conflicting bindings/group rows, choice of group to keep (or none), exact extra groups to revoke+archive, button «رفع تعارض با تأیید مستقل» using the existing Telegram-based independent approval prompt (panelRequest; WebAuthn/Passkey deferred by revision 4.3); after resolution reload and customer can bind once slot free; no deletion without explicit approval",
+          "disconnect note «قطع اتصال، پیوند سامانه را لغو و رکورد گروه را با حفظ کامل سابقه بایگانی می‌کند؛ ربات از گروه تلگرام حذف نمی‌شود.»; existing Telegram-based independent approval prompt for bind/disconnect/resolve; customer searchable select from existing owner customers API; bot add hint; legacy section preserved; no native window.prompt; existing Telegram approval challenge flow preserved",
           "Existing selectors/labels preserved unless additive; Owner only; customer select only active customers; no auto-bind; no secrets in DOM"
         ],
-        "rules": "Owner only; existing selectors/labels preserved unless additive; no Telegram prompt/command required; customer select only active customers; no auto-bind; one active group per customer + conflict panel; no silent deletion (archive only via explicit approved resolution); no secrets in DOM; no password re-entry",
+        "rules": "Owner only; existing selectors/labels preserved unless additive; no native window.prompt; existing Telegram approval challenge flow preserved/command required; customer select only active customers; no auto-bind; one active group per customer + conflict panel; no silent deletion (archive only via explicit approved resolution); no secrets in DOM; no password re-entry (Q-29 rejected; authentication workstream deferred)",
         "states": "loading/error/empty connected/empty discovered/no bot username/approval modal/busy/validation/conflict panel/permission(non-owner)/success; mobile cards",
         "boundaries": [
-          "observed chat appears discovered; bind via WebAuthn modal (Chromium CDP virtual authenticator; Telegram disabled) -> connected after reload and PG persists across restart",
+          "observed chat appears discovered; bind via the existing Telegram-based independent approval flow -> connected after reload and PG persists across restart",
           "second group for same customer rejected in UI (select disabled + server 409/400) and not persisted",
-          "disconnect via WebAuthn modal -> binding revoked, group archived visibly, group returns to discovered; conflict panel shown from seeded conflicting state and resolved via WebAuthn approval with archived snapshots retained",
+          "disconnect via the existing Telegram-based independent approval flow -> binding revoked, group archived visibly, group returns to discovered; conflict panel shown from seeded conflicting state and resolved via the existing Telegram-based independent approval with archived snapshots retained",
           "non-owner/operator no nav/API 403; legacy discovery confirm still works",
           "dark/mobile/no overflow/zero console errors/zero /api/** interception; no Telegram outbound"
         ],
-        "stopConditions": "S-14 not visually approved; Q-36 revised/Q-35 Option B not recorded; single-active rule or conflict panel cannot be tested in real browser; existing groups selectors/tests cannot be preserved; second group per customer accepted; no test run -> no success claim",
+        "stopConditions": "S-14 not visually approved; Q-36 revised not recorded; single-active rule or conflict panel cannot be tested in real browser; existing groups selectors/tests cannot be preserved; second group per customer accepted; any WebAuthn/Passkey, username/password or staff-directory scope added (deferred by revision 4.3); no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
-        "E2E-C11U3-1 observed chat appears in discovered list; owner binds via S-18 WebAuthn modal (no Telegram), connected state + PG persist after reload/restart",
+        "E2E-C11U3-1 observed chat appears in discovered list; owner binds via the existing Telegram-based independent approval flow, connected state + PG persist after reload/restart",
         "E2E-C11U3-2 bind customer select disables customers with an active group; attempting second group for same customer rejected in UI and server 409/400; not persisted",
-        "E2E-C11U3-3 disconnect via WebAuthn modal revokes binding and archives group snapshot; group returns to discovered; no Telegram command",
-        "E2E-C11U3-4 conflict panel from seeded legacy conflict: shows bindings/rows, resolve via WebAuthn approval, archived snapshots retained, customer can bind after slot free",
+        "E2E-C11U3-3 disconnect via the existing Telegram-based independent approval flow revokes binding and archives group snapshot; group returns to discovered; no native Telegram command required",
+        "E2E-C11U3-4 conflict panel from seeded legacy conflict: shows bindings/rows, resolve via the existing Telegram-based independent approval, archived snapshots retained, customer can bind after slot free",
         "E2E-C11U3-5 operator/non-owner forbidden (403/no nav); legacy pending discovery confirm works; empty/loading/error/validation states",
-        "E2E-C11U3-6 dark/mobile/no overflow/zero console errors; zero /api/** interception; no Telegram outbound; no secrets in DOM"
+        "E2E-C11U3-6 dark/mobile/no overflow/zero console errors; zero /api/** interception; no secrets in DOM; no Telegram outbound"
       ]
     },
     {
       "id": "C11D",
       "title": "Member identity classification + three-plane access read model (backend)",
-      "dependsOn": [
-        "C11A"
-      ],
-      "ownerGate": "Q-31 APPROVED, Q-32 APPROVED, Q-33 APPROVED, Q-27 APPROVED (all decided 2026-12-26); no open owner gate; revision 4.2 approval pending; blocked-prereq only on C11A.",
-      "status": "blocked-prereq",
+      "dependsOn": [],
+      "ownerGate": "Q-31 APPROVED, Q-32 APPROVED, Q-33 APPROVED (all decided 2026-12-26); revision 4.3 (2026-12-26): re-scoped to classify staff from the existing config staff (settings.Staff); the new StaffDirectory/authentication model is deferred with the authentication workstream — no directory dependency; read-only, no access granted; blocked only on OWNER APPROVAL of revision 4.3 (dependency C10B is done).",
+      "status": "blocked-owner",
       "handoff": "handoffs/C11D.md",
       "commitSha": null,
       "gates": {
@@ -4767,47 +4778,45 @@
       "implementation": {
         "sourceRefs": [
           "server/GroupMembers.cs (ListMembers, MemberObservationView, MemberCoverageNote)",
-          "server/StaffDirectory.cs (C11A effective staff)",
+          "server/PilotSettings.cs / server/Pilot.cs (existing config staff settings.Staff; StaffDirectory deferred with authentication workstream)",
           "server/Customers.cs (CustomerProfile)",
           "server/CustomerRepresentatives.cs",
           "server/CustomerApp.cs (AppAccount, appAccounts, appSimulationEnabled)",
           "server/Program.cs"
         ],
-        "files": "server/GroupMembers.cs, server/StaffDirectory.cs, server/Program.cs, tests/GoldSettle.Tests/MemberAccessTests.cs, handoffs/C11D.md",
+        "files": "server/GroupMembers.cs, server/Program.cs, tests/GoldSettle.Tests/MemberAccessTests.cs, handoffs/C11D.md",
         "contracts": [
-          "Extend GET /api/groups/{chatId}/members item additively: memberType (staff|representative|customer|unclassified), indicators {staff,staffActive,representative,customer,panelAccount}, conflict bool, representativeId?, representativeVersion?, panelAccount (Owner only: {staffId,username,displayName,role,active}|null); all existing fields unchanged",
-          "Classification: staff/panelAccount from directory or legacy staff with TelegramUserId==member.UserId; representative from bound customer representative membership matching current binding (status != REVOKED); customer from any CustomerProfile.TelegramUserId==member.UserId; precedence staff>representative>customer>unclassified; conflict=true when >1 of staff/representative/customer; no automatic resolution/access",
-          "GET /api/groups/{chatId}/members/{userId:long}/access (Owner) -> {member:{userId,displayName,status,source,lastSeen,isBot}, memberType, indicators, conflict, planes:{telegramGroup:{role,senderAccess,representativeStatus,representativeId,representativeVersion,customerCode,customerId,membershipCurrent}, webPanel:{linked,staffId?,username?,displayName?,role?,active?,managerCustomers?}, customerApp:{simulationEnabled,accounts:[{channelId,version,active}]}}}; no token hash/secrets; app accounts matched by bound customer KimiaCode; operator 403",
+          "Extend GET /api/groups/{chatId}/members item additively: memberType (staff|representative|customer|unclassified), indicators {staff,staffActive,representative,customer,panelAccount}, conflict bool, representativeId?, representativeVersion?, panelAccount (Owner only: existing config staff {telegramUserId, role, active:true}|null; no StaffDirectory); all existing fields unchanged",
+          "Classification: staff/panelAccount from existing config staff (settings.Staff) with TelegramId==member.UserId; panelAccount = existing config staff entry (existing static-key panel access; no StaffDirectory — deferred authentication workstream); representative from bound customer representative membership matching current binding (status != REVOKED); customer from any CustomerProfile.TelegramUserId==member.UserId; precedence staff>representative>customer>unclassified; conflict=true when >1 of staff/representative/customer; no automatic resolution/access",
+          "GET /api/groups/{chatId}/members/{userId:long}/access (Owner) -> {member:{userId,displayName,status,source,lastSeen,isBot}, memberType, indicators, conflict, planes:{telegramGroup:{role,senderAccess,representativeStatus,representativeId,representativeVersion,customerCode,customerId,membershipCurrent}, webPanel:{linked,telegramUserId?,role?,active?}, customerApp:{simulationEnabled,accounts:[{channelId,version,active}]}}}; no token hash/secrets; app accounts matched by bound customer KimiaCode; operator 403",
           "GET /api/access/roles (Owner, Operator) -> static read-only catalog of three planes + roles (exact keys/labels in design section 10; group roles assignable operator/accountant; panel roles assignable manager/operator/accountant/support; owner readonly; app readonly)",
-          "legacy key revocation does not change Telegram staff classification; staffActive reflects directory Active when a directory entry exists; no password/hash/secret in read model"
+          "config staff classification is independent of credential state; staffActive is true for existing config staff (there is no inactive staff state until the deferred staff directory exists); no directory/password/hash/passkey/secret in read model"
         ],
-        "rules": "Read-only; no access granted; operator member list omits panelAccount/app details; classification never grants access or changes roles; conflict flagged; inactive staff shows staffActive=false; identity separation rules unchanged; no schema change",
-        "states": "member types staff/representative/customer/unclassified/conflict; inactive staff; legacy config staff without directory entry; no customer app account -> empty accounts; app simulation disabled -> simulationEnabled false",
+        "rules": "Read-only; no access granted; operator member list omits panelAccount/app details; classification never grants access or changes roles; conflict flagged; existing config staff shows staffActive=true (no inactive state until the deferred staff directory exists); identity separation rules unchanged; no schema change",
+        "states": "member types staff/representative/customer/unclassified/conflict; existing config staff (settings.Staff); no StaffDirectory entry; no customer app account -> empty accounts; app simulation disabled -> simulationEnabled false",
         "boundaries": [
           "synthetic members classify exactly; conflict true and no state change",
           "/access owner shows planes w/o token hash; operator 403 and list omits panelAccount",
-          "legacy config staff recognized; inactive staff active=false",
+          "existing config staff recognized; staffActive=true; no directory/passkey fields",
           "/api/access/roles exact catalog; no new audit/data mutation; C10 regression green"
         ],
-        "stopConditions": "Q-31/Q-32/Q-33 not approved; need to add permission flags not approved; app account token would be exposed (never); C11A not done; no test run -> no success claim",
+        "stopConditions": "Q-31/Q-32/Q-33 not approved; need to add permission flags not approved; app account token would be exposed (never); revision 4.3 not approved; no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
-        "E2E-C11D-1 classify staff (directory), legacy staff, representative PENDING/GRANTED, customer, unclassified with exact indicators",
+        "E2E-C11D-1 classify staff (existing config staff), representative PENDING/GRANTED, customer, unclassified with exact indicators",
         "E2E-C11D-2 conflict staff+customer or staff+representative flagged, no auto-resolution/access change",
         "E2E-C11D-3 /access owner three planes incl. read-only app status without token hash; operator 403 on /access and panelAccount omitted from list",
-        "E2E-C11D-4 inactive staff active=false; panel-only negative ActorId unaffected; /api/access/roles exact catalog; C10 regression green"
+        "E2E-C11D-4 config staff active=true; no directory/passkey fields; /api/access/roles exact catalog; C10 regression green"
       ]
     },
     {
       "id": "C11E",
       "title": "Member access actions backend (member-scoped representative access, panel-account link, permission catalog)",
       "dependsOn": [
-        "C11D",
-        "C11B",
-        "C11S"
+        "C11D"
       ],
-      "ownerGate": "Q-31 APPROVED; Q-35 Option B WebAuthn/Passkey APPROVED (approval channel through C11S; no password re-entry; Telegram optional compatibility); revision 4.2 approval pending.",
+      "ownerGate": "Q-31 APPROVED; revision 4.3 (2026-12-26): representative access actions use the existing Telegram-based independent approval channel (WithCustomerApproval / Telegram /approve) — WebAuthn/Passkey deferred with the authentication workstream; panel-account creation/link from a member is deferred with staff management (AUTH-DEP-1); no password re-entry; status blocked-prereq on C11D; owner approval of revision 4.3 pending.",
       "status": "blocked-prereq",
       "handoff": "handoffs/C11E.md",
       "commitSha": null,
@@ -4850,31 +4859,30 @@
           "server/GroupMembers.cs (LinkMemberCustomer, RegisterMemberRepresentative, AssignMemberRole, ListMembers)",
           "server/CustomerRepresentatives.cs (ChangeRepresentativeAccess, RepresentativesFor)",
           "server/SensitiveApproval.cs (WithCustomerApproval, CustomerApprovalScope)",
-          "server/Program.cs",
-          "server/StaffDirectory.cs"
+          "server/Program.cs"
         ],
         "files": "server/GroupMembers.cs, server/CustomerRepresentatives.cs (helper exposure if needed), server/Program.cs, tests/GoldSettle.Tests/MemberAccessTests.cs, handoffs/C11E.md",
         "contracts": [
           "POST /api/groups/{chatId:long}/members/{userId:long}/representative-access (ownerSensitive + CustomerApprovalScope RepresentativeGrant/RepresentativeRevoke) body {action:grant|revoke, representativeId: guid, expectedVersion: long}: resolve bound customer, ensure rep belongs to customer and TelegramUserId==userId and membership includes chatId/current binding, delegate to existing ChangeRepresentativeAccess inside WithCustomerApproval; stale 409; mismatch 400/403; return RepresentativeView",
-          "Panel-account creation from member reuses POST /api/staff (C11B) with telegramUserId = member.UserId; no duplicate route; conflict members rejected",
+          "Panel-account creation/attachment from a member is DEFERRED with staff management and the authentication workstream (AUTH-DEP-1, revision 4.3); no /api/staff call or panel-account link route in this card; C11D panelAccount reflects existing config staff only.",
           "Conflict guard: if C11D conflict=true, all member mutations (role/sender/customer-link/representative/panel-account link) fail closed 400 «تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.»",
           "Permission catalog GET /api/access/roles from C11D (no duplicate); existing routes /api/allow, customer-sender, customer-link unchanged"
         ],
-        "rules": "Existing Allow/AssignMemberRole unchanged; sender access unchanged; customer link unchanged; no new permissions; operator 403; conflict members fail closed when conflict=true (400 «تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.»); audit existing kinds preserved; WebAuthn approval channel C11S preserved with different-actor rules; no new financial side effects; no automatic grant from membership/observation",
+        "rules": "Existing Allow/AssignMemberRole unchanged; sender access unchanged; customer link unchanged; no new permissions; operator 403; conflict members fail closed when conflict=true (400 «تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.»); audit existing kinds preserved; existing Telegram-based independent approval channel (WithCustomerApproval / Telegram /approve) preserved with existing different-actor rules (WebAuthn/Passkey deferred by revision 4.3); no new financial side effects; no automatic grant from membership/observation",
         "states": "representative PENDING->GRANTED->REVOKED via member route; stale version conflict; conflict member blocked; panel account created then member classified staff",
         "boundaries": [
-          "representative access grant/revoke from member route through WebAuthn approval (Telegram disabled) updates status/history and list; wrong customer/rep mismatch 403/400; stale version 409",
+          "representative access grant/revoke from member route through the existing Telegram-based independent approval channel updates status/history and list; wrong customer/rep mismatch 403/400; stale version 409",
           "conflict member denied for all member mutations; existing C10B tests green",
-          "panel-account creation via /api/staff with telegramUserId for member succeeds and C11D now shows staff + panelAccount; duplicate/conflict rejected",
-          "existing role/sender/customer-link unchanged; audit rows; no financial side effects; different-actor rules preserved with WebAuthn"
+          "no panel-account creation route in this card (deferred AUTH-DEP-1); existing config staff member classification verified",
+          "existing role/sender/customer-link unchanged; audit rows; no financial side effects; existing different-actor rules preserved"
         ],
-        "stopConditions": "Q-35 Option B not recorded; existing representative rules conflict; cannot preserve approvals/different-actor rule; conflict guard cannot be enforced; no test run -> no success claim",
+        "stopConditions": "existing representative rules conflict; cannot preserve approvals/different-actor rule; conflict guard cannot be enforced; any proposal to add panel-account creation or a replacement authentication mechanism (deferred auth workstream); revision 4.3 not approved; no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
-        "E2E-C11E-1 representative grant/revoke via member route through the selected Q-35 approval channel (Telegram disabled once replacement approved; existing Telegram approval until then); status/history/list updated; mismatch/stale rejected",
+        "E2E-C11E-1 representative grant/revoke via member route through the existing Telegram-based independent approval channel; status/history/list updated; mismatch/stale rejected",
         "E2E-C11E-2 conflict member denied for member mutations; existing C10B tests green",
-        "E2E-C11E-3 panel-account creation via /api/staff with member TelegramUserId succeeds; C11D shows staff+panelAccount; duplicates rejected",
+        "E2E-C11E-3 no panel-account creation route exists (deferred AUTH-DEP-1); existing config staff member shows staff + panelAccount in C11D",
         "E2E-C11E-4 existing role/sender/customer-link unchanged; audit rows; no financial side effects; operator 403"
       ]
     },
@@ -4883,10 +4891,9 @@
       "title": "Member identity & three-plane access UI (S-15, extends S-01)",
       "dependsOn": [
         "C11E",
-        "C11U5",
         "E01"
       ],
-      "ownerGate": "Q-31/Q-32/Q-35 Option B WebAuthn/Passkey APPROVED; OWNER VISUAL APPROVAL of S-15 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); owner/UI gate satisfied; status blocked-prereq on C11E and C11U5.",
+      "ownerGate": "Q-31/Q-32 APPROVED 2026-12-26; OWNER VISUAL APPROVAL of S-15 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); revision 4.3 (2026-12-26): S-15 uses the existing Telegram-based independent approval flow (WebAuthn/Passkey deferred with the authentication workstream), web-panel plane shows existing config staff only, create-panel-account action deferred (AUTH-DEP-1); visual layout unchanged; owner/UI gate satisfied; status blocked-prereq on C11E and E01.",
       "status": "blocked-prereq",
       "handoff": "handoffs/C11U4.md",
       "commitSha": null,
@@ -4937,39 +4944,37 @@
         "contracts": [
           "Keep S-01 layout/controls/labels/selectors (rowRole<userId>, «ثبت نقش», «اتصال به مشتری…», «ثبت به‌عنوان نماینده», bell/popover, role select options بدون نقش/اپراتور/حسابدار); add three-plane legend (exact labels section 8) and note «عضویت یا مشاهده در گروه هیچ دسترسی ایجاد نمی‌کند؛ هر دسترسی فقط با اقدام صریح مالک و تأیید مستقل در پنل اعطا یا لغو می‌شود.»",
           "New column «نوع عضو»: tags «کارمند», «نمایندهٔ مشتری», «مشتری», «نامشخص» plus «تعارض هویت» amber; indicators small text; existing columns kept",
-          "New owner row actions: «تأیید دسترسی نماینده» (PENDING), «لغو دسترسی نماینده» (GRANTED), «ایجاد/اتصال حساب پنل» (opens staff create dialog prefilled telegramUserId) and «نمایش سه سطح دسترسی» (dialog aria-label «سه سطح دسترسی عضو» with A/B/C cards and read-only app status); conflict row .note.warn and mutation buttons disabled/blocked",
-          "Operator: read-only, no mutation controls; panel/app plane details only owner; all approvals use C11U5 modal"
+          "New owner row actions: «تأیید دسترسی نماینده» (PENDING), «لغو دسترسی نماینده» (GRANTED) and «نمایش سه سطح دسترسی»; «ایجاد/اتصال حساب پنل» is DEFERRED (AUTH-DEP-1 — staff/authentication workstream) and is not rendered (dialog aria-label «سه سطح دسترسی عضو» with A/B/C cards and read-only app status); conflict row .note.warn and mutation buttons disabled/blocked",
+          "Operator: read-only, no mutation controls; panel/app plane details only owner; all approvals use the existing Telegram-based independent approval prompt (WebAuthn/Passkey deferred by revision 4.3)"
         ],
-        "rules": "No auto-grant/classification; existing S-01 tests preserved; no secrets in DOM; no Telegram prompt; shared S-18 WebAuthn/Passkey approval modal (no password re-entry); accessible names exact",
+        "rules": "No auto-grant/classification; existing S-01 tests preserved; no secrets in DOM; no native window.prompt; existing Telegram-based independent approval challenge flow preserved (no password re-entry; WebAuthn/Passkey deferred by revision 4.3); accessible names exact",
         "states": "loading/error/empty/filtered/conflict/representative PENDING/GRANTED/REVOKED/unclassified/staff linked/operator read-only/approval modal/busy/success/validation",
         "boundaries": [
           "classification tags match API for synthetic members",
-          "representative register->grant->revoke via shared WebAuthn approval modal (Chromium CDP virtual authenticator; Telegram disabled); role/sender actions via WebAuthn approval; no Telegram",
-          "create staff from member -> type «کارمند» and user can login",
-          "conflict member blocked; operator read-only; app plane read-only no secrets; web-panel plane shows username/passkey status (not only Telegram link)",
+          "representative register->grant->revoke via the existing Telegram-based independent approval flow; role/sender actions via the same existing approval flow; no WebAuthn/Passkey",
+          "create-panel-account action is not present (deferred AUTH-DEP-1); existing config staff member shows type «کارمند»",
+          "conflict member blocked; operator read-only; app plane read-only no secrets; web-panel plane shows existing config staff link/role only (no username/passkey fields)",
           "dark/mobile/no overflow/zero console errors/zero /api/** interception"
         ],
-        "stopConditions": "S-15 not visually approved; existing S-01 tests break beyond additive changes; no test run -> no success claim",
+        "stopConditions": "S-15 not visually approved; existing S-01 tests break beyond additive changes; any WebAuthn/Passkey, username/password or staff-directory/panel-account creation scope added (deferred by revision 4.3); no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
         "E2E-C11U4-1 owner sees member classification tags and exact three-plane labels/dialog from real API/PG",
-        "E2E-C11U4-2 role assign, sender toggle, representative register/grant/revoke via in-panel approval without Telegram; PG persistence after reload",
-        "E2E-C11U4-3 create panel staff account from member (Manager priority) -> type کارمند; new user logs in with username/password",
+        "E2E-C11U4-2 role assign, sender toggle, representative register/grant/revoke via the existing Telegram-based independent approval flow; PG persistence after reload",
+        "E2E-C11U4-3 no create-panel-account action (deferred AUTH-DEP-1); existing config staff member shows type «کارمند» and web-panel plane with existing config staff link/role",
         "E2E-C11U4-4 conflict member blocked; operator read-only; app plane read-only/no secrets; dark/mobile/no overflow; zero /api/** interception"
       ]
     },
     {
       "id": "E07",
-      "title": "XE2E-06 panel-only staff/group/member three-plane access journey + regressions",
+      "title": "XE2E-06 group/member three-plane access journey + regressions (re-scoped revision 4.3 — existing login + existing Telegram-based independent approval; authentication/WebAuthn deferred)",
       "dependsOn": [
-        "C11U1",
-        "C11U2",
         "C11U3",
         "C11U4",
         "E01"
       ],
-      "ownerGate": "Dependencies must be done (C11U1, C11U2, C11U3, C11U4, E01); D05A1 done before Phase 1B; plan rev 4.2 approval + Q-35 Option B WebAuthn/Passkey implemented + Q-36 revised enforced; no new policy; real browser->API->PostgreSQL E2E; status blocked-prereq.",
+      "ownerGate": "Dependencies must be done (C11U3, C11U4, E01); D05A1 done before Phase 1B; revision 4.3 approval (2026-12-26): re-scoped to the existing login (static access key), existing authorization and existing Telegram-based independent approval — username/password, Owner recovery, WebAuthn/Passkey and staff account management are deferred (C11A/C11S/C11U1/C11U5 deferred; C11B/C11U2 flagged AUTH-DEP-1) and are NOT in this card; Q-36 revised enforced; no new policy; real browser->API->PostgreSQL E2E; status blocked-prereq.",
       "status": "blocked-prereq",
       "handoff": "handoffs/E07.md",
       "commitSha": null,
@@ -5014,33 +5019,237 @@
           "tests/GoldSettle.Tests/RealE2EPolicyHost.cs",
           "tests/e2e-real/40..44 scripts"
         ],
-        "files": "tests/e2e-real/45-cross-access-planes.cjs (new), test-only fixture/harness additive seed, handoffs/E07.md",
+        "files": "tests/e2e-real/45-cross-access-planes.cjs (new; or numbered 45), test-only fixture/harness additive seed, handoffs/E07.md",
         "contracts": [
-          "Real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL; Telegram transport offline/disabled; zero /api/** interception; no non-loopback requests",
-          "Journey: owner bootstrap/login -> create Manager+scope via S-16/in-panel approval -> Manager login/scoped shell only -> create Operator staff linked to observed member -> passive chat discovered -> bind via S-14 approval (no Telegram command) -> S-15 classify member/role/sender/representative actions -> deactivate staff 401 -> restart persistence -> legacy token API regression"
+          "Real Chromium -> real compiled panel -> real API host -> disposable PostgreSQL; zero /api/** interception; no non-loopback requests",
+          "Journey (rev 4.3 active scope): existing static-key staff logins (owner/operator/accountant as configured) -> passive chat observation -> S-14 inventory + bind group via existing Telegram-based independent approval -> one-active-group rejection + disconnect archive + conflict resolution -> S-15 member classification (existing config staff), role/sender/representative actions via existing approval -> restart persistence -> existing regression; no username/password, no recovery codes, no WebAuthn/Passkey, no staff account creation in this card"
         ],
-        "rules": "Synthetic data only; assert prohibited side effects (no Telegram outbound, no access from join/observation, leave no auto-revoke, no second active group per customer, no silent record deletion, no financial rows touched); audit rows; no secrets in DOM/API; WebAuthn Option B active (Chromium CDP virtual authenticator); different-actor rules preserved",
+        "rules": "Synthetic data only; assert prohibited side effects (no access from join/observation, leave no auto-revoke, no second active group per customer, no silent record deletion, no financial rows touched); audit rows; no secrets in DOM/API; existing Telegram-based independent approval active (fake Telegram channel); no WebAuthn/Passkey; existing different-actor rules preserved",
         "states": "all screens loading/error/empty/validation/approval; restart; session expiry",
         "boundaries": [
           "three planes displayed separately; no cross-plane grant; app plane read-only; conflict blocked; disconnect returns discovered with archive snapshot; group binding persisted after restart",
           "one active connected group per customer enforced in UI and API; second group rejected and not persisted; seeded conflict resolved explicitly with archive; no channel row discarded",
-          "WebAuthn/Passkey approval active with Telegram disabled; different-actor approval (split/netting creator != approver) confirmed only by another eligible actor passkey",
-          "legacy Owner/staff keys revoked and remain 401 after migration/deactivation/password change/restart"
+          "existing Telegram-based independent approval active; different-actor approval (split/netting creator != approver) confirmed only by the eligible other actor via the existing Telegram approval channel",
+          "existing static access keys and authorization unchanged; restart persists bindings/member actions/archived groups; no directory/password/passkey/recovery scope"
         ],
-        "stopConditions": "any dependency not done; a required journey needs an unapproved policy; Telegram dependency remains; WebAuthn channel not implemented; legacy bypass, second active group or dropped/archived-without-snapshot channel found; no test run -> no success claim",
+        "stopConditions": "any dependency not done; a required journey needs an unapproved policy; any attempt to include deferred authentication scope (username/password, recovery, WebAuthn/Passkey, staff account management) in this card; second active group or dropped/archived-without-snapshot channel found; revision 4.3 not approved; no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
       },
       "e2eScenarios": [
-        "E2E-E07-1 panel-only Owner bootstrap/login (10 recovery codes shown once) -> create Manager with scope via S-18 WebAuthn approval (no password re-entry) -> Manager username/password login and scoped access only; no Telegram; legacy Owner token 401",
-        "E2E-E07-2 create Operator linked member; passive chat observation -> S-14 bind with WebAuthn approval -> PG binding; binding a second group to same customer rejected in UI and API, not persisted (Q-36 revised); disconnect -> binding revoked and group archived with snapshot, group discovered; no channel record discarded; seeded conflict resolved explicitly with WebAuthn approval, archived snapshot retained; another group can be bound after slot free",
-        "E2E-E07-3 S-15 classification/role/sender/representative actions with WebAuthn approval; observation/leave grants nothing and leave no auto-revoke; conflict member blocked; app plane read-only; web-panel plane shows passkey status",
-        "E2E-E07-4 deactivation 401 immediate and legacy key 401; restart persists directory/bindings/actions/revocations/archived groups; Owner recovery code resets password once invalidating sessions; different-actor approval (split/netting proposer != approver) confirmed only by another eligible actor passkey; existing critical E2E set (01, 15, 22, 23, 30, 40, 41, 42, 43, 44) green after updates",
-        "E2E-E07-5 zero Telegram outbound, zero /api/** interception, no secrets/DOM leaks, audit evidence, dark/mobile/no overflow"
+        "E2E-E07-1 existing static-key staff logins (owner/operator/accountant/manager as configured) work unchanged; revision 4.3 deferred auth scope (username/password, recovery codes, WebAuthn/Passkey, staff directory) is not exercised",
+        "E2E-E07-2 passive chat observation -> S-14 bind via existing Telegram-based independent approval -> PG binding; binding a second group to the same customer rejected in UI and API, not persisted (Q-36 revised); disconnect -> binding revoked and group archived with snapshot, group discovered; no channel record discarded; seeded conflict resolved explicitly via existing independent approval, archived snapshot retained; another group can be bound after slot free",
+        "E2E-E07-3 S-15 classification/role/sender/representative actions with the existing Telegram-based independent approval; observation/leave grants nothing and leave no auto-revoke; conflict member blocked; app plane read-only; web-panel plane shows existing config staff link/role only",
+        "E2E-E07-4 restart persists bindings/member actions/archived groups; existing static access keys and authorization unchanged; existing critical E2E set (01, 15, 22, 23, 30, 40, 41, 42, 43, 44) green after additive updates",
+        "E2E-E07-5 zero /api/** interception, no secrets/DOM leaks, audit evidence, dark/mobile/no overflow"
       ]
+    },
+    {
+      "id": "PA1",
+      "title": "Product Analytics — Funnel Analysis (PENDING/DEFERRED — future Product Analytics workstream)",
+      "dependsOn": [],
+      "workstream": "product-analytics",
+      "disposition": "PENDING/DEFERRED — future Product Analytics workstream (not approved; do not start)",
+      "ownerGate": "PENDING/DEFERRED 2026-12-26 (revision 4.3): owner decision adds a future Product Analytics workstream with Funnel Analysis, Path Analysis and Session Replay, all PENDING/DEFERRED. Separate design and implementation proposal + explicit owner approval required before development. No implementation now.",
+      "status": "deferred",
+      "handoff": null,
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "docs/review/2026-12-23-consolidated-development-replan.md (revision 4.3, deferred workstreams)",
+          "OWNER-DECISIONS.md §O"
+        ],
+        "files": "None yet — proposal only; no application/test code may be created until the separate Product Analytics design and implementation proposal is approved.",
+        "intendedScope": [
+          "Funnel Analysis: measure and visualise conversion/drop-off across approved GoldSettle operational workflows (e.g., trade registration -> approval -> valuation -> obligation -> mock posting -> receipt -> allocation -> settlement) for authorized staff; aggregate counts/rates only; funnel steps, events, dimensions and time windows defined in the separate proposal; no automated financial/customer decisions."
+        ],
+        "privacyRequirements": [
+          "Preserve approved B-15/OI-24 controls: originals preserved, append-only audit, restricted access, no external AI/training.",
+          "Data minimisation and purpose limitation: collect only events needed for the approved analytics purpose; no secondary use without a new owner approval.",
+          "Never capture or store secrets/credentials: passwords, access keys/tokens, session tokens, Owner recovery codes, WebAuthn/Passkey material or assertions, payment card/account numbers.",
+          "Customer and financial data minimised, pseudonymised/aggregated where possible and redacted/masked; Session Replay masks all text inputs and sensitive fields by default.",
+          "Role-based least-privilege access; named owner approval; all access to analytics data audited; no cross-plane access or automatic grants.",
+          "Retention and deletion schedule must be explicitly approved by the owner (ties to B-15/OI-24-retention); no indefinite retention by default; export permissions explicitly approved.",
+          "Synthetic/mock data only until the owner explicitly approves any non-synthetic data; no production/customer data; no external network or third-party analytics without separate approval.",
+          "Session Replay disabled by default with a kill switch; per-role opt-in; privacy impact review by the owner before development.",
+          "Any new UI/UX requires a separate Q-17 design specification and owner visual approval before implementation."
+        ],
+        "proposalRequired": "A separate Product Analytics design and implementation proposal is required before development: intended purpose and scope, event/data model and sources, instrumentation boundaries, aggregation/pseudonymisation/redaction, privacy impact, retention and deletion, access roles and audit, configuration/kill switch, UI/UX screen specification (Q-17), L2 and L3-real E2E plan, rollout and rollback, and explicit owner approval. PENDING/DEFERRED 2026-12-26 (revision 4.3, OWNER-DECISIONS.md §O) — do not start."
+      },
+      "e2eScenarios": []
+    },
+    {
+      "id": "PA2",
+      "title": "Product Analytics — Path Analysis (PENDING/DEFERRED — future Product Analytics workstream)",
+      "dependsOn": [],
+      "workstream": "product-analytics",
+      "disposition": "PENDING/DEFERRED — future Product Analytics workstream (not approved; do not start)",
+      "ownerGate": "PENDING/DEFERRED 2026-12-26 (revision 4.3): owner decision adds a future Product Analytics workstream with Funnel Analysis, Path Analysis and Session Replay, all PENDING/DEFERRED. Separate design and implementation proposal + explicit owner approval required before development. No implementation now.",
+      "status": "deferred",
+      "handoff": null,
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "docs/review/2026-12-23-consolidated-development-replan.md (revision 4.3, deferred workstreams)",
+          "OWNER-DECISIONS.md §O"
+        ],
+        "files": "None yet — proposal only; no application/test code may be created until the separate Product Analytics design and implementation proposal is approved.",
+        "intendedScope": [
+          "Path Analysis: analyse observed navigation/action sequences across panel screens and operational actions to identify common and diverging staff workflows; aggregated/anonymised path views; path definitions, sampling and role-based filtering defined in the separate proposal; no individual performance scoring or automated decisions."
+        ],
+        "privacyRequirements": [
+          "Preserve approved B-15/OI-24 controls: originals preserved, append-only audit, restricted access, no external AI/training.",
+          "Data minimisation and purpose limitation: collect only events needed for the approved analytics purpose; no secondary use without a new owner approval.",
+          "Never capture or store secrets/credentials: passwords, access keys/tokens, session tokens, Owner recovery codes, WebAuthn/Passkey material or assertions, payment card/account numbers.",
+          "Customer and financial data minimised, pseudonymised/aggregated where possible and redacted/masked; Session Replay masks all text inputs and sensitive fields by default.",
+          "Role-based least-privilege access; named owner approval; all access to analytics data audited; no cross-plane access or automatic grants.",
+          "Retention and deletion schedule must be explicitly approved by the owner (ties to B-15/OI-24-retention); no indefinite retention by default; export permissions explicitly approved.",
+          "Synthetic/mock data only until the owner explicitly approves any non-synthetic data; no production/customer data; no external network or third-party analytics without separate approval.",
+          "Session Replay disabled by default with a kill switch; per-role opt-in; privacy impact review by the owner before development.",
+          "Any new UI/UX requires a separate Q-17 design specification and owner visual approval before implementation."
+        ],
+        "proposalRequired": "A separate Product Analytics design and implementation proposal is required before development: intended purpose and scope, event/data model and sources, instrumentation boundaries, aggregation/pseudonymisation/redaction, privacy impact, retention and deletion, access roles and audit, configuration/kill switch, UI/UX screen specification (Q-17), L2 and L3-real E2E plan, rollout and rollback, and explicit owner approval. PENDING/DEFERRED 2026-12-26 (revision 4.3, OWNER-DECISIONS.md §O) — do not start."
+      },
+      "e2eScenarios": []
+    },
+    {
+      "id": "PA3",
+      "title": "Product Analytics — Session Replay (PENDING/DEFERRED — future Product Analytics workstream)",
+      "dependsOn": [],
+      "workstream": "product-analytics",
+      "disposition": "PENDING/DEFERRED — future Product Analytics workstream (not approved; do not start)",
+      "ownerGate": "PENDING/DEFERRED 2026-12-26 (revision 4.3): owner decision adds a future Product Analytics workstream with Funnel Analysis, Path Analysis and Session Replay, all PENDING/DEFERRED. Separate design and implementation proposal + explicit owner approval required before development. No implementation now.",
+      "status": "deferred",
+      "handoff": null,
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "docs/review/2026-12-23-consolidated-development-replan.md (revision 4.3, deferred workstreams)",
+          "OWNER-DECISIONS.md §O"
+        ],
+        "files": "None yet — proposal only; no application/test code may be created until the separate Product Analytics design and implementation proposal is approved.",
+        "intendedScope": [
+          "Session Replay: replay web-panel user sessions for usability/incident review; highest privacy risk — masked field-level capture; explicit purpose, notice, role-restricted access, retention, audit and opt-in configuration defined in the separate proposal; never records credentials, access keys, recovery codes, passkeys/assertions, tokens, payment card/account numbers or customer financial data; disabled by default."
+        ],
+        "privacyRequirements": [
+          "Preserve approved B-15/OI-24 controls: originals preserved, append-only audit, restricted access, no external AI/training.",
+          "Data minimisation and purpose limitation: collect only events needed for the approved analytics purpose; no secondary use without a new owner approval.",
+          "Never capture or store secrets/credentials: passwords, access keys/tokens, session tokens, Owner recovery codes, WebAuthn/Passkey material or assertions, payment card/account numbers.",
+          "Customer and financial data minimised, pseudonymised/aggregated where possible and redacted/masked; Session Replay masks all text inputs and sensitive fields by default.",
+          "Role-based least-privilege access; named owner approval; all access to analytics data audited; no cross-plane access or automatic grants.",
+          "Retention and deletion schedule must be explicitly approved by the owner (ties to B-15/OI-24-retention); no indefinite retention by default; export permissions explicitly approved.",
+          "Synthetic/mock data only until the owner explicitly approves any non-synthetic data; no production/customer data; no external network or third-party analytics without separate approval.",
+          "Session Replay disabled by default with a kill switch; per-role opt-in; privacy impact review by the owner before development.",
+          "Any new UI/UX requires a separate Q-17 design specification and owner visual approval before implementation."
+        ],
+        "proposalRequired": "A separate Product Analytics design and implementation proposal is required before development: intended purpose and scope, event/data model and sources, instrumentation boundaries, aggregation/pseudonymisation/redaction, privacy impact, retention and deletion, access roles and audit, configuration/kill switch, UI/UX screen specification (Q-17), L2 and L3-real E2E plan, rollout and rollback, and explicit owner approval. PENDING/DEFERRED 2026-12-26 (revision 4.3, OWNER-DECISIONS.md §O) — do not start."
+      },
+      "e2eScenarios": []
     }
   ],
   "updated": "2026-12-26",
-  "revision": "4.2",
+  "revision": "4.3",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -5132,6 +5341,12 @@
       "quote": "Planning-only completeness check for Sonnet execution.",
       "summary": "Completed the structured implementation.commands field on D01C and E02–E06 tracker entries (cards already carried commands/acceptance in task-breakdown). No status, dependency, decision, or scope change. Every active task now has ownerGate, structured implementation (files/contracts or scenario/commands/stopConditions) and E2E scenarios; no application or test code changed.",
       "scope": "planning-docs-only; no implementation"
+    },
+    {
+      "date": "2026-12-26",
+      "ref": "Owner decision 2026-12-26 — authentication workstream deferred; Product Analytics workstream added (revision 4.3)",
+      "summary": "Deferred new authentication model, username/password login, Owner recovery redesign and WebAuthn/Passkey implementation — PENDING/DEFERRED for a future authentication workstream (C11A, C11S, C11U1, C11U5; screens S-16..S-18), not done/cancelled; existing login (static access key), authorization and Telegram-based independent approval preserved. Phase 1B re-scoped: C11M, C11C, C11U3, C11D, C11E, C11U4, E07 stay active with existing approval channel and existing config staff; staff management C11B/C11U2 kept active and flagged AUTH-DEP-1 for owner review. Added future Product Analytics workstream PA1 Funnel Analysis, PA2 Path Analysis, PA3 Session Replay — all PENDING/DEFERRED with intended scope + privacy requirements + separate design/implementation proposal required. Tracker rev 4.3: 84 tasks — done 26, ready 6, blocked-owner 4, blocked-prereq 26, blocked-external 1, deferred 21; next eligible D05A2.",
+      "scope": "planning-docs-only; no implementation"
     }
   ],
   "uiDesignPack": {
@@ -5182,73 +5397,100 @@
         "S-18": "C11U5"
       },
       "source": "OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18",
-      "note": "Design-only visual approval of the revised revision 4.2 screens (no application or test code changed by the approval). Revision 4.2 itself remains pending approval; C11A and C11M are blocked-owner on that approval only."
+      "note": "Design-only visual approval of the revised revision 4.2 screens (no application or test code changed by the approval). Revision 4.2 itself remains pending approval; C11A and C11M are blocked-owner on that approval only. Revision 4.3 (2026-12-26): S-14 and S-15 remain visually approved (layout unchanged) and are re-worded to the preserved existing Telegram-based independent approval and existing config staff; S-16, S-17 and S-18 are PENDING/DEFERRED with the authentication workstream (design history; not implemented in the active scope)."
+    },
+    "rev43": {
+      "revision": "4.3",
+      "date": "2026-12-26",
+      "activeScreens": {
+        "S-14": "approved 2026-12-26; rev 4.3 wording uses the existing Telegram-based independent approval (WebAuthn deferred)",
+        "S-15": "approved 2026-12-26; rev 4.3 wording uses the existing Telegram-based independent approval and existing config staff only"
+      },
+      "deferredScreens": {
+        "S-16": "PENDING/DEFERRED — authentication workstream (C11U2 stays active but flagged AUTH-DEP-1)",
+        "S-17": "PENDING/DEFERRED — authentication workstream (C11U1)",
+        "S-18": "PENDING/DEFERRED — authentication workstream (C11U5)"
+      }
     }
   },
   "revisionApproval": {
-    "revision": "4.2",
+    "revision": "4.3",
     "approved": false,
     "requiredFor": [
-      "C11A",
-      "C11S",
-      "C11B",
-      "C11U1",
-      "C11U5",
-      "C11U2",
       "C11M",
       "C11C",
       "C11U3",
       "C11D",
       "C11E",
       "C11U4",
-      "E07"
+      "E07",
+      "C11B",
+      "C11U2"
     ],
     "designDoc": "docs/review/2026-12-26-group-staff-access-replan.md",
-    "note": "Owner approval of revision 4.2 is pending. Decisions recorded 2026-12-26: Q-34 APPROVED (Owner recovery + fail-closed legacy-key policy, §7.2); Q-35 APPROVED as Option B WebAuthn/Passkey (§7.3; all required different-actor approvals preserved; existing Telegram /approve optional compatibility; no password re-entry — Q-29 rejected); Q-36 APPROVED as revised (§7.4; one active connected Telegram group per customer; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution with archive, no silent delete/discard; C11M re-scoped, rev 4.1 multi-group index migration retired). D05A1 was completed and pushed before Phase 1B (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; SHA record e6419853f83782ba29d05d9b0592255eed83809e), satisfying the C11A/C11M dependency; Phase 1B is ordered immediately after D05A1 and C11A is its first card once revision 4.2 is approved. Screens S-14..S-18 were APPROVED by the owner 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; ui-specs.md §18) — design-only visual approval; UI cards C11U1/C11U5/C11U2/C11U3/C11U4 are now blocked-prereq on backend dependencies; revision 4.2 approval itself is still pending (C11A/C11M blocked-owner on it).",
-    "decisionsApproved": {
-      "Q-27": true,
-      "Q-28": true,
-      "Q-29": false,
-      "Q-30": true,
-      "Q-31": true,
-      "Q-32": true,
-      "Q-33": true,
-      "Q-34": true,
-      "Q-35": "Option B WebAuthn/Passkey",
-      "Q-36": "revised: one active connected Telegram group per customer"
-    },
-    "screensPendingVisualApproval": [],
-    "firstPhase1bTask": "C11A",
-    "nextEligibleImplementationTask": "D05A2",
-    "d05a1Completed": {
-      "task": "D05A1",
-      "commitSha": "9e4561a33dadca2aae951eaa0821e0cae4cc7b2b",
-      "shaRecordCommit": "e6419853f83782ba29d05d9b0592255eed83809e",
-      "date": "2026-12-26",
-      "note": "completed by the D05A1 session before Phase 1B; D05A2 flipped ready"
-    },
-    "screensVisualApproval": {
-      "date": "2026-12-26",
-      "quote": "new prototypes are approved",
-      "screens": [
-        "S-14",
-        "S-15",
-        "S-16",
-        "S-17",
-        "S-18"
-      ],
-      "source": "OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18"
-    },
-    "screensApproved": {
-      "S-14": true,
-      "S-15": true,
-      "S-16": true,
-      "S-17": true,
-      "S-18": true
-    }
+    "note": "Owner approval of revision 4.3 is pending (plan approval is separate from visual approval). Revision 4.3 (owner decision 2026-12-26, OWNER-DECISIONS.md §O): the new authentication model, username/password login, Owner recovery redesign and WebAuthn/Passkey implementation are PENDING/DEFERRED for a future authentication workstream (C11A, C11S, C11U1, C11U5; screens S-16/S-17/S-18) — not done, not cancelled; existing login (static access key), authorization and Telegram-based independent approval are preserved. Active Phase 1B scope is re-scoped to the existing approval channel and existing config staff: C11M, C11C, C11U3, C11D, C11E, C11U4, E07. Staff management (C11B, C11U2) stays active but is flagged AUTH-DEP-1 for owner review (unavoidable dependency on the deferred authentication workstream). New future Product Analytics workstream added: PA1 Funnel Analysis, PA2 Path Analysis, PA3 Session Replay — all PENDING/DEFERRED; separate design and implementation proposal required before development."
   },
   "openOwnerGates": [
     "Q-15",
     "Q-26"
+  ],
+  "ownerReviewFlags": [
+    {
+      "id": "AUTH-DEP-1",
+      "date": "2026-12-26",
+      "status": "owner-review-required",
+      "subject": "Staff management (C11B, C11U2/S-16)",
+      "tasks": [
+        "C11B",
+        "C11U2"
+      ],
+      "summary": "Panel staff account management (create/edit/deactivate/reset, credential lifecycle, legacy-key migration/revocation) is kept active but unavoidably depends on the deferred authentication workstream (C11A/C11S/C11U5). Owner to review: un-defer the authentication workstream or keep the cards pending. No replacement authentication mechanism invented."
+    },
+    {
+      "id": "AUTH-DEP-2",
+      "date": "2026-12-26",
+      "status": "owner-review-required",
+      "subject": "Independent approval for active Phase 1B sensitive actions",
+      "tasks": [
+        "C11M",
+        "C11C",
+        "C11U3",
+        "C11E",
+        "C11U4"
+      ],
+      "summary": "Group binding/disconnect/conflict resolution and member representative actions keep using the existing Telegram-based independent approval challenge (WithPanelApproval / WithCustomerApproval; Telegram /approve) until the deferred in-panel approval channel (C11S/C11U5) is approved and implemented. The panel-only-without-Telegram goal is deferred with the authentication workstream."
+    }
+  ],
+  "deferredWorkstreams": [
+    {
+      "id": "authentication",
+      "name": "Future Authentication Workstream",
+      "status": "PENDING/DEFERRED",
+      "decisionRef": "Owner decision 2026-12-26 (revision 4.3), OWNER-DECISIONS.md §O",
+      "tasks": [
+        "C11A",
+        "C11S",
+        "C11U1",
+        "C11U5"
+      ],
+      "screens": [
+        "S-16",
+        "S-17",
+        "S-18"
+      ],
+      "note": "New authentication model, username/password login, Owner recovery redesign and WebAuthn/Passkey implementation deferred — not done, not cancelled. Existing login (static access key), authorization and Telegram-based independent approval preserved. Staff management C11B/C11U2 remains active but flagged AUTH-DEP-1 (unavoidable dependency on this workstream)."
+    },
+    {
+      "id": "product-analytics",
+      "name": "Future Product Analytics Workstream",
+      "status": "PENDING/DEFERRED",
+      "decisionRef": "Owner decision 2026-12-26 (revision 4.3), OWNER-DECISIONS.md §O",
+      "tasks": [
+        "PA1",
+        "PA2",
+        "PA3"
+      ],
+      "note": "Funnel Analysis, Path Analysis, Session Replay — all PENDING/DEFERRED. Intended scope and privacy requirements recorded in the PA1–PA3 task entries; a separate design and implementation proposal and explicit owner approval are required before any development."
+    }
   ]
 }
