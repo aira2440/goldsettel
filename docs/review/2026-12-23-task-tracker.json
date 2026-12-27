@@ -5272,7 +5272,7 @@
       "ownerGate": "ACTIVE (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): dependencies must be done (C11U2, E01); revision 4.4 approved 2026-12-26 (§Q). Real browser→API→PostgreSQL journey for staff management under the existing access-key model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). Status ready — C11U2 and E01 done; revision 4.4 approved 2026-12-26 (§Q); no further owner gate.",
       "status": "done",
       "handoff": "handoffs/E08.md",
-      "commitSha": null,
+      "commitSha": "a23eb1e8874038ef3055f5215a1daed9acb799b7",
       "gates": {
         "G0": {
           "status": "pass",
@@ -5303,8 +5303,8 @@
           "evidence": "Mock/synthetic only: synthetic staff ids 101-105 and created 882001, rejected 889901/889902, synthetic fixture tokens and generated in-memory fixture keys (never printed, committed, logged or audited); FakeTelegram transport with disposable goldsettle_stage_* PG databases created/dropped per run on loopback gs-local-pg; no real Telegram/Kimia/Ganjineh/customer traffic; no production writes or config-file writes; no username/password/recovery/passkey/session scope added (deferred auth routes 404); test-only changes (tests/e2e-real/46-staff-access-keys.cjs new, tests/e2e/15-staff-users.cjs additive); unrelated untracked paths (.claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/.claude/) preserved untouched; no web/dist or graphify-out committed."
         },
         "G7": {
-          "status": "pending",
-          "evidence": "Implementation commit created locally; push to origin/main, remote SHA verification and SHA record commit follow in this task."
+          "status": "pass",
+          "evidence": "handoff handoffs/E08.md + tracker updated; implementation commit a23eb1e8874038ef3055f5215a1daed9acb799b7 (parent 2dfb39181542dcac6eb7245e89e07cbed2f13a5d, 4 files) pushed to origin/main (2dfb391..a23eb1e main -> main); git ls-remote origin main verified a23eb1e8874038ef3055f5215a1daed9acb799b7; handoffs/E08.md, tests/e2e-real/46-staff-access-keys.cjs, tests/e2e/15-staff-users.cjs and docs/review/2026-12-23-task-tracker.json visible on origin/main. E08 marked done; next eligible task in tracker order C11M; no task depends on E08."
         }
       },
       "implementation": {
