@@ -338,6 +338,59 @@ async function recordMatched(result, page, screens) {
         h.assertClean(page);
       } finally { await page.context().close(); }
     });
+
+    // E08 supplementary coverage for the S-16 loading, empty and error states
+    // (the real L3-real journey in tests/e2e-real/46-staff-access-keys.cjs covers
+    // loading and error against the real API; the empty list is structurally
+    // unreachable with a configured Owner, so it is contract-checked here).
+    await result.test('staff-screen-states-loading-empty-error', async () => {
+      const state = { mode: 'loading' };
+      const api = fixtures.createApi({
+        config: { role: 'owner' },
+        handle: async ctx => {
+          if (ctx.method === 'GET' && ctx.path === '/api/staff') {
+            if (state.mode === 'loading') {
+              await new Promise(resolve => setTimeout(resolve, 400));
+              return ctx.json({ items: [] });
+            }
+            if (state.mode === 'error') return ctx.json({ error: 'کلید دسترسی پنل معتبر نیست.' }, 401);
+            return ctx.json({ items: [legacyRow(101, 'owner', 'مالک سامانه')] });
+          }
+          return undefined;
+        }
+      });
+      const page = await h.panelPage(browser, { fixture: api, baseUrl: staticServer.url });
+      try {
+        await page.locator('.rail-nav .rail-link').filter({ hasText: TITLE }).click();
+        await page.getByRole('heading', { name: TITLE, level: 1, exact: true }).waitFor();
+        await page.getByText('در حال خواندن کاربران پنل…', { exact: true }).waitFor({ timeout: 5000 });
+        await page.getByText('کاربری ثبت نشده است', { exact: true }).waitFor({ timeout: 5000 });
+        assert.equal(await page.getByText('در حال خواندن کاربران پنل…', { exact: true }).count(), 0,
+          'loading state clears after the response');
+
+        state.mode = 'error';
+        await page.locator('.rail-nav .rail-link').filter({ hasText: 'صف پیام‌ها' }).click();
+        await page.getByRole('heading', { name: 'صف پیام‌ها', level: 2, exact: true }).waitFor();
+        await page.locator('.rail-nav .rail-link').filter({ hasText: TITLE }).click();
+        await page.getByRole('heading', { name: TITLE, level: 1, exact: true }).waitFor();
+        const errorBox = page.locator('.staff-screen .error');
+        await errorBox.waitFor();
+        assert.ok((await errorBox.innerText()).includes('کلید دسترسی پنل معتبر نیست.'));
+        const retry = errorBox.getByRole('button', { name: 'تلاش دوباره', exact: true });
+        await retry.click();
+        await page.waitForTimeout(150);
+        assert.ok((await errorBox.innerText()).includes('کلید دسترسی پنل معتبر نیست.'),
+          'retry keeps the error state while the API still fails');
+        assert.equal(api.callsFor('GET', '/api/staff').length, 3, 'initial load + failed load + retry reached the fixture');
+
+        state.mode = 'ok';
+        await retry.click();
+        await rowFor(page, 101).waitFor();
+        assert.equal((await rowFor(page, 101).locator('td[data-l="نام نمایشی"]').innerText()).trim(), 'مالک سامانه');
+        assert.equal(api.callsFor('GET', '/api/staff').length, 4, 'successful retry reloaded the staff list');
+        h.assertClean(page);
+      } finally { await page.context().close(); }
+    });
   } finally {
     await browser.close();
     await staticServer.close();
