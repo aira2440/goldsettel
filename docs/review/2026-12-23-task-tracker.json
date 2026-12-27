@@ -4140,7 +4140,7 @@
       "ownerGate": "ACTIVE — owner decision 2026-12-26 (revision 4.4, OWNER-DECISIONS.md §P): staff and user management MUST be implemented now, independently of the deferred authentication redesign. Split the staff-directory and role-management functionality from Username/Password, recovery and Passkey. Keep the existing 64-character access-key authentication and Telegram-based independent approval. Allow the Owner to create, deactivate, assign roles/scopes and securely issue/revoke existing-format access keys directly in the panel without editing configuration files or restarting the application. Persist only key hashes; revoked/deactivated accounts cannot authenticate through legacy configuration; preserve existing permission checks and audit history. Q-27 remains the governing recorded decision for Owner-only staff administration; Q-28/Q-34/Q-35 authentication redesign remain PENDING/DEFERRED (C11A/C11S/C11U1/C11U5). No dependency on deferred auth cards or on any deferred screen. G0 = this owner decision + owner approval of revision 4.4 — APPROVED 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q); plan approval is separate from visual approval and this backend card has no screen gate. Status ready — first eligible task in tracker order (revision 4.4 approved 2026-12-26; §Q).",
       "status": "done",
       "handoff": "handoffs/C11B.md",
-      "commitSha": null,
+      "commitSha": "1b0c5298e00d699f5d3fbf7304bc40a7fb0a908e",
       "gates": {
         "G0": {
           "status": "pass",
@@ -4172,7 +4172,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "handoff handoffs/C11B.md + tracker updated; implementation commit pushed to origin/main, remote SHA verified; SHA record commit follows."
+          "evidence": "handoff handoffs/C11B.md + tracker updated; implementation commit 1b0c5298e00d699f5d3fbf7304bc40a7fb0a908e pushed to origin/main (parent 28e7926f792ff74197934dc17f557c252dc178c3), remote SHA verified; SHA record commit follows."
         }
       },
       "workstream": "staff-management (active)",
