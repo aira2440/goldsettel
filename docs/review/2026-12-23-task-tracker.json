@@ -4413,7 +4413,7 @@
         "E01"
       ],
       "ownerGate": "ACTIVE requirement (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): S-16 is RE-SCOPED for the existing 64-character access-key authentication model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). G0 plan approval of revision 4.4 APPROVED 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q). G0 revised S-16 visual approval APPROVED 2026-12-26 (OWNER-DECISIONS.md §R; flag STAFF-UI-APPROVAL CLOSED): owner confirmed visual approval of the revised S-16 staff-management design in revision 4.4. G0 is satisfied. dependsOn [C11B, E01]: E01 done; C11B is ready and not yet done — blocked-prereq on C11B only. Unblock to ready when C11B is marked done (do not start before C11B completes; no further owner gate remains).",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11U2.md",
       "commitSha": "4848e0e1c2810d547a5a77d96684ca2059103010",
       "gates": {
@@ -4446,8 +4446,8 @@
           "evidence": "Mock/synthetic only: synthetic staff ids 101-105 and created 881001, rejected 881998/881999/881002/881003, synthetic fixture tokens and generated fixture keys; FakeTelegram transport with disposable goldsettle_stage_* PG databases created/dropped per run on loopback gs-local-pg; no real Telegram/Kimia/Ganjineh/customer traffic; no production writes; no raw key/hash committed, logged, listed or audited; unrelated untracked paths (.claude/, GoldSettle-Latest/, docs/review.rar, independent-review doc, server/Properties/, web/.claude/) and user AGENTS.md policy edit preserved unstaged; no web/dist or graphify-out committed."
         },
         "G7": {
-          "status": "pending",
-          "evidence": "BLOCKED ON PUSH ONLY: implementation commit 4848e0e1c2810d547a5a77d96684ca2059103010 is created locally on main (verified by git log/status; working tree clean for task files). git push origin main was denied by the auto-mode permission classifier ([Out-of-Place Publication]); no remote update happened (git ls-remote origin main still fdbf4b4d7a45bc3aae49b6c6760c7e306de39dc8). Resume: user approves git push origin main (or runs it), verify remote SHA == implementation SHA, then mark G7 pass, commit the SHA record and mark C11U2 + dependent E08 ready->done transitions. handoffs/C11U2.md records the full evidence (G0-G6 pass, tests 42-staff-users 11/11, L1 15-staff-users 2/2, full backend 379 pass/2 skip/0 fail, graphify 3062/13821/108 SHA256 fcab179f...)."
+          "status": "pass",
+          "evidence": "handoff handoffs/C11U2.md + tracker updated; implementation commit 4848e0e1c2810d547a5a77d96684ca2059103010 (parent fdbf4b4d7a45bc3aae49b6c6760c7e306de39dc8, 10 files) and SHA record commit 0ce2726974ae7be9af4f8e983a0574dea77d19e6 pushed to origin/main (fdbf4b4..0ce2726 main -> main); git ls-remote origin main verified 0ce2726974ae7be9af4f8e983a0574dea77d19e6; handoffs/C11U2.md, tests/e2e-real/42-staff-users.cjs and web/src/main.jsx visible on origin/main. C11U2 marked done; E08 (dependsOn C11U2, E01 — both done) marked ready."
         }
       },
       "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.3 (rev 4.4); docs/review/2026-12-23-ui-specs.md section 15b S-16 (rev 4.4); docs/review/ui-design-2026-12-24/prototype.html?screen=staff",
@@ -4479,7 +4479,8 @@
         "stopConditions": "C11B not done (dependency must be marked done first); any username/password/recovery/passkey/legacy-key-migration UI added (deferred — stop); raw key persisted/shown twice/logged; existing login/nav tests break beyond additive nav update; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; cd web && npm run build; full backend suite with disposable GOLDSETTLE_TEST_PG; Playwright/Chromium L3-real tests/e2e-real/42-staff-users.cjs + regressions 01/15/22/23/30/40/41; L1 manifests; graphify fresh + --check",
         "started": "2026-12-27",
-        "startingSha": "fdbf4b4d7a45bc3aae49b6c6760c7e306de39dc8"
+        "startingSha": "fdbf4b4d7a45bc3aae49b6c6760c7e306de39dc8",
+        "completed": "2026-12-27"
       },
       "e2eScenarios": [
         "E2E-C11U2-1 owner opens «کاربران و دسترسی پنل»; creates Manager with customer scope via real form → existing Telegram approval challenge → row persisted in PG and shown after reload; created user logs in with issued 64-char key and gets scoped access only",
@@ -5268,8 +5269,8 @@
         "C11U2",
         "E01"
       ],
-      "ownerGate": "ACTIVE (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): dependencies must be done (C11U2, E01); revision 4.4 approved 2026-12-26 (§Q). Real browser→API→PostgreSQL journey for staff management under the existing access-key model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). Status blocked-prereq.",
-      "status": "blocked-prereq",
+      "ownerGate": "ACTIVE (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): dependencies must be done (C11U2, E01); revision 4.4 approved 2026-12-26 (§Q). Real browser→API→PostgreSQL journey for staff management under the existing access-key model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). Status ready — C11U2 and E01 done; revision 4.4 approved 2026-12-26 (§Q); no further owner gate.",
+      "status": "ready",
       "handoff": "handoffs/E08.md",
       "commitSha": null,
       "gates": {
