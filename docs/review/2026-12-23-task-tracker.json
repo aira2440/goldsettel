@@ -4419,35 +4419,35 @@
       "gates": {
         "G0": {
           "status": "pass",
-          "evidence": "Owner visual approval of the revised rev 4.4 S-16 (existing 64-char access-key model) recorded 2026-12-26 in OWNER-DECISIONS.md §R: \"The owner confirms visual approval of the revised S-16 staff management design in revision 4.4.\" Plan approval of revision 4.4 recorded 2026-12-26 (§Q: «the plan is approved»). Flag STAFF-UI-APPROVAL closed; C11U2 owner gate satisfied (blocked-prereq on C11B only)."
+          "evidence": "Revision 4.4 plan APPROVED by owner 2026-12-26 (OWNER-DECISIONS §Q «the plan is approved»); owner decision §P (staff/user management active now under the existing 64-char access-key model + existing Telegram-based independent approval); G0 revised S-16 visual approval APPROVED 2026-12-26 (§R «The owner confirms visual approval of the revised S-16 staff management design in revision 4.4.»; flag STAFF-UI-APPROVAL closed). C11U2 first eligible in tracker order (dependsOn C11B and E01 done); starting SHA fdbf4b4d7a45bc3aae49b6c6760c7e306de39dc8; pre-edit graphify 3025 nodes/13738 edges/100 communities; mock-only (P01 real Kimia blocked)."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo: Build succeeded, 0 Warning(s) 0 Error(s) (no server change). cd web && npm run build: vite build succeeded (29 modules, dist web/dist/assets/index-*.js 468.80 kB, css 36.33 kB)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "L3-real browser->API->PostgreSQL with real compiled panel + real Program host + real Telegram approval provider (synthetic transport only via RealE2EPolicyHost) + disposable goldsettle_stage_* PG: node tests/e2e-real/42-staff-users.cjs -> 11/11 steps passed: E2E-C11U2-1 create Manager 881001 scope 12 via form + approval -> issue 64-char key -> one-time dialog -> Manager login scoped dashboard 12 200 / 21 403, /api/staff + /api/customers 403; -2 key dialog clears key from DOM on close, rotation old key 401 / new 200, revoke 401, staff audit rows staff_key_issued/staff_key_revoked carry no raw key or 64-hex, list/DOM/console no key; -3 edit PUT approval 403->200 with expectedVersion 5 and exact body, reload persists scope 21 (dashboard 21 200 / 12 403), deactivate key 401 + row غیرفعال, reactivate + new key 200, stale 409 inline «اطلاعات کاربر تغییر کرده است؛ فهرست را تازه کنید.», duplicate 409 inline, Manager-without-scope and invalid-role inline before API; -4 legacy operator 102 deactivated and legacy accountant 105 edited -> config tokens 401 immediately, untouched Manager/Support legacy tokens 200, Owner row only صدور کلید جدید + API Owner deactivate 400 after approval; -5 non-owner operator/manager/accountant/support no nav item and direct staff API 403; cancelled prompt and missing/cancelled approval leave state unchanged; -6 real host restart persists directory/scopes/revocations (key still 200, legacy tokens still 401), dark 1440 + mobile 390 drawer/cards/no overflow, zero console/page errors, zero page.route interception, loopback only."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Changed screen S-16 (nav item «کاربران و دسترسی پنل», Staff component, create/edit/one-time key dialogs) covered by real browser->real compiled panel->real API->disposable PostgreSQL tests/e2e-real/42-staff-users.cjs 11/11 (E2E-C11U2-1..6; zero /api/** interception; real existing Telegram approval prompts for create/edit/deactivate/reactivate/issue/revoke). L1 fixture UI contract supplementary: tests/e2e/15-staff-users.cjs 2/2 and tests/e2e/run-all.cjs all 14 active scripts pass (15-staff-users 2/2; ui-control coverage 443/443 100% · screens 56; business-scenario coverage 41/42 97.6%, BS-42 env-gated unchanged; 02-shell-navigation 5/5, 12-states-and-errors 2/2, 13-responsive-a11y 3/3 green after the additive Owner-only nav item). L3-real regressions green: 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: Passed! - Failed: 0, Passed: 379, Skipped: 2, Total: 381, Duration 10 m 37 s (exit 0). Skips are the pre-existing tool-gated S24 encrypted cold backup and S09 OCR tests (unchanged). No server/schema change; all prior test classes green including C11B_ StaffManagement, C11U2 does not alter backend. L1 fixture suite: all 14 active scripts pass (15-staff-users 2/2; ui-control coverage 443/443 100% · screens 56; business-scenario coverage 41/42, BS-42 env-gated unchanged). L3-real regressions 01/15/20/21/22/23/30/31/32/33/34 green."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended files; python scripts/code_graph.py -> 3062 nodes, 13821 edges, 108 communities (158 files; baseline 3025/13738/100/156); python scripts/code_graph.py --check -> Graphify current: 158 files, source SHA256 fcab179ffe361558255317799ac2ae215e77910e31bce844efca1891872cb5a1; graphify-out/ ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Mock/synthetic only: synthetic staff ids 101-105 and created 881001, rejected 881998/881999/881002/881003, synthetic fixture tokens and generated fixture keys; FakeTelegram transport with disposable goldsettle_stage_* PG databases created/dropped per run on loopback gs-local-pg; no real Telegram/Kimia/Ganjineh/customer traffic; no production writes; no raw key/hash committed, logged, listed or audited; unrelated untracked paths (.claude/, GoldSettle-Latest/, docs/review.rar, independent-review doc, server/Properties/, web/.claude/) and user AGENTS.md policy edit preserved unstaged; no web/dist or graphify-out committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pending",
+          "evidence": "BLOCKED ON PUSH ONLY: implementation commit <implementation commit SHA — recorded in the following SHA record commit> is created locally on main (verified by git log/status; working tree clean for task files). git push origin main was denied by the auto-mode permission classifier ([Out-of-Place Publication]); no remote update happened (git ls-remote origin main still fdbf4b4d7a45bc3aae49b6c6760c7e306de39dc8). Resume: user approves git push origin main (or runs it), verify remote SHA == implementation SHA, then mark G7 pass, commit the SHA record and mark C11U2 + dependent E08 ready->done transitions. handoffs/C11U2.md records the full evidence (G0-G6 pass, tests 42-staff-users 11/11, L1 15-staff-users 2/2, full backend 379 pass/2 skip/0 fail, graphify 3062/13821/108 SHA256 fcab179f...)."
         }
       },
       "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.3 (rev 4.4); docs/review/2026-12-23-ui-specs.md section 15b S-16 (rev 4.4); docs/review/ui-design-2026-12-24/prototype.html?screen=staff",
@@ -4477,7 +4477,9 @@
           "non-owner has no nav item/controls and API returns 403; Owner row has no deactivate/role-change/revoke; validation errors shown inline; dark/mobile/no overflow/zero /api/** interception/zero console errors"
         ],
         "stopConditions": "C11B not done (dependency must be marked done first); any username/password/recovery/passkey/legacy-key-migration UI added (deferred — stop); raw key persisted/shown twice/logged; existing login/nav tests break beyond additive nav update; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; cd web && npm run build; full backend suite with disposable GOLDSETTLE_TEST_PG; Playwright/Chromium L3-real tests/e2e-real/42-staff-users.cjs + regressions 01/15/22/23/30/40/41; L1 manifests; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; cd web && npm run build; full backend suite with disposable GOLDSETTLE_TEST_PG; Playwright/Chromium L3-real tests/e2e-real/42-staff-users.cjs + regressions 01/15/22/23/30/40/41; L1 manifests; graphify fresh + --check",
+        "started": "2026-12-27",
+        "startingSha": "fdbf4b4d7a45bc3aae49b6c6760c7e306de39dc8"
       },
       "e2eScenarios": [
         "E2E-C11U2-1 owner opens «کاربران و دسترسی پنل»; creates Manager with customer scope via real form → existing Telegram approval challenge → row persisted in PG and shown after reload; created user logs in with issued 64-char key and gets scoped access only",

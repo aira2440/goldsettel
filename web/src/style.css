@@ -492,3 +492,23 @@ table.r-table tr.is-warn { background: var(--warn-soft); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---- C11U2 (Q-17 S-16 rev 4.4): panel staff management — additive, token-based ---- */
+.staff-screen .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.staff-screen .page-head .lede { color: var(--muted); margin: 4px 0 0; max-width: 70ch; }
+.staff-screen .panel { margin-bottom: var(--gap-stack); }
+.staff-screen .panel-head h2 { margin: 0; }
+.staff-screen .tag.gold { background: var(--gold-soft); color: var(--warn); }
+.staff-screen .tag.danger { background: var(--danger-soft); color: var(--danger); }
+.staff-screen .staff-legacy-warning { flex-basis: 100%; }
+.staff-screen .staff-key-box { direction: ltr; unicode-bidi: isolate; font-family: var(--font-mono); font-size: 13px; word-break: break-all; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; user-select: all; }
+.staff-screen .staff-key-box code { user-select: all; }
+.staff-screen .staff-dialog { width: min(100%, 38rem); }
+.staff-screen .staff-dialog label.check { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink); }
+.staff-screen .staff-dialog select[multiple] { min-height: 96px; }
+.staff-screen .field-error { display: block; font-size: 11.5px; color: var(--danger); margin-top: 2px; }
+.staff-screen .note.warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); border-inline-start-color: var(--warn); }
+@media (max-width: 700px) {
+  .staff-screen .page-head { align-items: flex-start; }
+  .staff-screen .page-head > button { width: 100%; }
+}

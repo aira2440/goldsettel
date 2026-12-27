@@ -523,6 +523,9 @@ function memberById(members, id) {
       const dialog = page.getByRole('dialog', { name: 'اتصال عضو به مشتری', exact: true });
       await dialog.waitFor();
       await dialog.getByLabel('جستجوی مشتری', { exact: true }).fill('بهرام');
+      // C11U2: the dialog fetches /api/customers asynchronously; wait for the filtered option
+      // instead of racing the fetch before asserting the exact option list.
+      await dialog.locator('select[name=linkCustomer] option').filter({ hasText: '21 · بهرام نادری' }).waitFor({ state: 'attached' });
       const options = await dialog.locator('select[name=linkCustomer] option').allTextContents();
       assert.deepEqual(options, ['انتخاب مشتری…', '21 · بهرام نادری'], 'search narrows the existing-customer select');
       await dialog.locator('select[name=linkCustomer]').selectOption(profile21);

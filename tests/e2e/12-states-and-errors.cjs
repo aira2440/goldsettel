@@ -101,7 +101,7 @@ async function goto(page, tab) {
       const accountantApi = fixtures.createApi({ config: { role: 'accountant' }, state: { messages: [fixtures.message()] } });
       const accountant = await h.panelPage(browser, { fixture: accountantApi, baseUrl: staticServer.url });
       await accountant.getByRole('heading', { name: 'صف پیام‌ها', exact: true }).waitFor();
-      for (const hidden of ['مدیریت مشتریان', 'اتصال گروه‌ها', 'سابقه ارسال و دریافت', 'صف بررسی فیش', 'درخواست‌های حساب', 'بستن روز و موارد زمانی']) {
+      for (const hidden of ['مدیریت مشتریان', 'کاربران و دسترسی پنل', 'اتصال گروه‌ها', 'سابقه ارسال و دریافت', 'صف بررسی فیش', 'درخواست‌های حساب', 'بستن روز و موارد زمانی']) {
         assert.equal(await accountant.locator('.rail-link').filter({ hasText: hidden }).count(), 0, `accountant must not see ${hidden}`);
       }
       assert.equal(await accountant.locator('summary').filter({ hasText: 'ورود دستی مدرک' }).count(), 0, 'accountant has no manual intake');
@@ -111,7 +111,7 @@ async function goto(page, tab) {
       const operatorApi = fixtures.createApi({ config: { role: 'operator' }, state: { messages: [fixtures.message()] } });
       const operator = await h.panelPage(browser, { fixture: operatorApi, baseUrl: staticServer.url });
       await operator.getByRole('heading', { name: 'صف پیام‌ها', exact: true }).waitFor();
-      for (const hidden of ['مدیریت مشتریان', 'اتصال گروه‌ها', 'سابقه ارسال و دریافت']) {
+      for (const hidden of ['مدیریت مشتریان', 'کاربران و دسترسی پنل', 'اتصال گروه‌ها', 'سابقه ارسال و دریافت']) {
         assert.equal(await operator.locator('.rail-link').filter({ hasText: hidden }).count(), 0, `operator must not see ${hidden}`);
       }
       assert.equal(await operator.getByRole('button', { name: 'بارگذاری نمونه آفلاین', exact: true }).count(), 0, 'operator has no offline sample');

@@ -8,7 +8,7 @@
 
 const OWNER_TABS = [
   'داشبورد تسویه', 'صف پیام‌ها', 'معاملات و ارزش‌گذاری', 'درخواست‌های حساب', 'صف بررسی فیش', 'بستن روز و موارد زمانی',
-  'دستورهای پرداخت', 'اتصال گروه‌ها', 'مدیریت مشتریان', 'سابقه ارسال و دریافت'
+  'دستورهای پرداخت', 'اتصال گروه‌ها', 'مدیریت مشتریان', 'کاربران و دسترسی پنل', 'سابقه ارسال و دریافت'
 ];
 const OPERATOR_TABS = [
   'داشبورد تسویه', 'صف پیام‌ها', 'معاملات و ارزش‌گذاری', 'درخواست‌های حساب', 'صف بررسی فیش', 'بستن روز و موارد زمانی', 'دستورهای پرداخت'
@@ -514,7 +514,31 @@ const entries = [
   { screen: 'panel:owner:requests', name: 'ثبت تأیید مستقل', kind: 'submit', test: '04-requests-allocation#receive-request-actions' },
   { screen: 'panel:owner:requests', name: 'لغو و توقف ارسال', kind: 'summary', test: '04-requests-allocation#receive-request-actions' },
   { screen: 'panel:owner:requests', name: 'دلیل لغو', kind: 'input', test: '04-requests-allocation#receive-request-actions' },
-  { screen: 'panel:owner:requests', name: 'لغو درخواست', kind: 'submit', test: '04-requests-allocation#receive-request-actions' }
+  { screen: 'panel:owner:requests', name: 'لغو درخواست', kind: 'submit', test: '04-requests-allocation#receive-request-actions' },
+
+  // C11U2 — S-16 re-scoped staff management (existing 64-char access-key model)
+  { screen: 'panel:owner:staff', name: 'کاربر جدید', kind: 'button', test: '15-staff-users#staff-screen-controls-and-dialogs' },
+  { screen: 'panel:owner:staff', name: 'ویرایش', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'panel:owner:staff', name: 'غیرفعال کردن', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'panel:owner:staff', name: 'فعال کردن', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'panel:owner:staff', name: 'صدور کلید دسترسی', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'panel:owner:staff', name: 'صدور کلید جدید', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'panel:owner:staff', name: 'ابطال کلید دسترسی', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'dialog:staff-create', name: 'شناسهٔ عددی تلگرام', kind: 'input', test: '15-staff-users#staff-screen-controls-and-dialogs' },
+  { screen: 'dialog:staff-create', name: 'نام نمایشی', kind: 'input', test: '15-staff-users#staff-screen-controls-and-dialogs' },
+  { screen: 'dialog:staff-create', name: 'نقش پنل', kind: 'select', test: '15-staff-users#staff-screen-controls-and-dialogs' },
+  { screen: 'dialog:staff-create', name: 'دامنهٔ مدیر', kind: 'select', test: '15-staff-users#staff-screen-controls-and-dialogs' },
+  { screen: 'dialog:staff-create', name: 'دسترسی اضطراری سراسری (GlobalEmergency)', kind: 'checkbox', test: '15-staff-users#staff-screen-controls-and-dialogs' },
+  { screen: 'dialog:staff-create', name: 'ایجاد کاربر', kind: 'button', test: '15-staff-users#staff-screen-controls-and-dialogs' },
+  { screen: 'dialog:staff-create', name: 'انصراف', kind: 'button', test: '15-staff-users#staff-screen-controls-and-dialogs' },
+  { screen: 'dialog:staff-edit', name: 'نام نمایشی', kind: 'input', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'dialog:staff-edit', name: 'نقش پنل', kind: 'select', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'dialog:staff-edit', name: 'دامنهٔ مدیر', kind: 'select', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'dialog:staff-edit', name: 'دسترسی اضطراری سراسری (GlobalEmergency)', kind: 'checkbox', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'dialog:staff-edit', name: 'ذخیره تغییرات', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'dialog:staff-edit', name: 'انصراف', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'dialog:staff-key', name: 'کپی کلید', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+  { screen: 'dialog:staff-key', name: 'بستن', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' }
 ];
 
 entries.IGNORES = [];

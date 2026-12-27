@@ -261,6 +261,10 @@ function createApi(options = {}) {
     if (method === 'GET' && path === '/api/manager-reports') {
       return ctx.json({ reports: config.managerReports ?? [] });
     }
+    // C11U2 — S-16 staff directory read model (fixture default; tests may override handlers).
+    if (method === 'GET' && path === '/api/staff') {
+      return ctx.json({ items: config.staff ?? [] });
+    }
     if (method === 'GET' && /^\/api\/groups\/-?\d+\/members$/.test(path)) {
       const chatId = Number(path.split('/')[3]);
       return ctx.json(config.members ?? {
