@@ -4415,7 +4415,7 @@
       "ownerGate": "ACTIVE requirement (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): S-16 is RE-SCOPED for the existing 64-character access-key authentication model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). G0 plan approval of revision 4.4 APPROVED 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q). G0 revised S-16 visual approval APPROVED 2026-12-26 (OWNER-DECISIONS.md §R; flag STAFF-UI-APPROVAL CLOSED): owner confirmed visual approval of the revised S-16 staff-management design in revision 4.4. G0 is satisfied. dependsOn [C11B, E01]: E01 done; C11B is ready and not yet done — blocked-prereq on C11B only. Unblock to ready when C11B is marked done (do not start before C11B completes; no further owner gate remains).",
       "status": "ready",
       "handoff": "handoffs/C11U2.md",
-      "commitSha": null,
+      "commitSha": "4848e0e1c2810d547a5a77d96684ca2059103010",
       "gates": {
         "G0": {
           "status": "pass",
@@ -4447,7 +4447,7 @@
         },
         "G7": {
           "status": "pending",
-          "evidence": "BLOCKED ON PUSH ONLY: implementation commit <implementation commit SHA — recorded in the following SHA record commit> is created locally on main (verified by git log/status; working tree clean for task files). git push origin main was denied by the auto-mode permission classifier ([Out-of-Place Publication]); no remote update happened (git ls-remote origin main still fdbf4b4d7a45bc3aae49b6c6760c7e306de39dc8). Resume: user approves git push origin main (or runs it), verify remote SHA == implementation SHA, then mark G7 pass, commit the SHA record and mark C11U2 + dependent E08 ready->done transitions. handoffs/C11U2.md records the full evidence (G0-G6 pass, tests 42-staff-users 11/11, L1 15-staff-users 2/2, full backend 379 pass/2 skip/0 fail, graphify 3062/13821/108 SHA256 fcab179f...)."
+          "evidence": "BLOCKED ON PUSH ONLY: implementation commit 4848e0e1c2810d547a5a77d96684ca2059103010 is created locally on main (verified by git log/status; working tree clean for task files). git push origin main was denied by the auto-mode permission classifier ([Out-of-Place Publication]); no remote update happened (git ls-remote origin main still fdbf4b4d7a45bc3aae49b6c6760c7e306de39dc8). Resume: user approves git push origin main (or runs it), verify remote SHA == implementation SHA, then mark G7 pass, commit the SHA record and mark C11U2 + dependent E08 ready->done transitions. handoffs/C11U2.md records the full evidence (G0-G6 pass, tests 42-staff-users 11/11, L1 15-staff-users 2/2, full backend 379 pass/2 skip/0 fail, graphify 3062/13821/108 SHA256 fcab179f...)."
         }
       },
       "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.3 (rev 4.4); docs/review/2026-12-23-ui-specs.md section 15b S-16 (rev 4.4); docs/review/ui-design-2026-12-24/prototype.html?screen=staff",
