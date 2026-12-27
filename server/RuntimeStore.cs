@@ -8,7 +8,7 @@ using Npgsql;
 // DTO is a compatibility projection. All changes to a projection commit together.
 internal sealed class RuntimeStore : IDisposable
 {
-    internal const int CurrentSchemaVersion = 18;
+    internal const int CurrentSchemaVersion = 19;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly NpgsqlConnection session;
     private readonly string connection;
@@ -110,6 +110,8 @@ internal sealed class RuntimeStore : IDisposable
                   "Revision" integer NOT NULL, "UpdateId" text NOT NULL, "Evidence" text NOT NULL,
                   PRIMARY KEY ("InboxId", "Revision"));
                 """);
+            // v19 (C11B): StaffDirectory is appended to the existing SecurityProjection JSON text column;
+            // no new table, column or index is required and older projections load with an empty directory.
     }
 
     private static void VerifyAttachment(string directory, string name, string hash)
@@ -159,6 +161,7 @@ internal sealed class RuntimeStore : IDisposable
             Obligations = projection?.Obligations ?? [],
             TradePostings = projection?.TradePostings ?? [],
             PaymentShares = projection?.PaymentShares ?? [],
+            StaffDirectory = projection?.StaffDirectory ?? [],
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => StoreUnits.ReadOrder(x, Decode<Order>(x.Evidence))).ToList(),
             Entries = db.Entries.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<Entry>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Reference = x.Reference, Quarantined = x.Quarantined, Delivery = x.Quarantined ? "held" : Decode<Entry>(x.Evidence).Delivery }).ToList(),
@@ -230,7 +233,7 @@ internal sealed class RuntimeStore : IDisposable
             checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations,
                 state.DayClosures, state.DayNotices, state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports, state.CustomerProfiles, state.CustomerChanges, state.Representatives, state.Discoveries, state.RepresentativeChanges,
                 state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions, state.ManagerReports,
-                state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares));
+                state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? []));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();

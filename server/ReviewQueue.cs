@@ -27,7 +27,6 @@ sealed class ReviewConflict : Exception;
 sealed partial class Pilot
 {
     private readonly ReviewPolicy reviewPolicy;
-    private readonly StaffAccount[] reviewStaff;
     private static readonly HashSet<string> ReviewFields =
         ["bank", "method", "amount", "destination", "date", "time", "tracking", "depositor"];
 

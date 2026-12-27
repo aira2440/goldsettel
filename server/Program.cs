@@ -172,6 +172,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 400;
         await context.Response.WriteAsJsonAsync(new { error = error.Message });
     }
+    catch (StaffConflict error)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = error.Message });
+    }
     catch (Exception error) when (settings.Operations.Managed && !context.RequestAborted.IsCancellationRequested)
     {
         Console.Error.WriteLine($"Request failed ({error.GetType().Name}).");
@@ -612,6 +618,27 @@ app.MapPost("/api/trades/{id:guid}/obligation", (Guid id, TradeAction input, Htt
 app.MapPost("/api/trades/{id:guid}/post", (Guid id, TradeAction input, HttpContext context, Pilot pilot) =>
     pilot.WithPanelApproval(context, () => pilot.PostTrade(Actor(context), id, input)))
     .WithMetadata(reviewSensitive, new PanelOperation("ثبت در کیمیا (ماک)"));
+// C11B — Owner-only panel staff directory, roles/Manager scope and existing-format access keys.
+// GET is owner-only without approval; every mutation uses the existing Telegram-based approval challenge.
+app.MapGet("/api/staff", (HttpContext context, Pilot pilot) => pilot.ListStaff(Actor(context))).WithMetadata(owner);
+app.MapPost("/api/staff", (StaffCreateInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.CreateStaff(Actor(context), input)))
+    .WithMetadata(ownerSensitive, new PanelOperation("ایجاد کاربر پنل"));
+app.MapPut("/api/staff/{telegramUserId:long}", (long telegramUserId, StaffUpdateInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.UpdateStaff(Actor(context), telegramUserId, input)))
+    .WithMetadata(ownerSensitive, new PanelOperation("ویرایش کاربر پنل"));
+app.MapPost("/api/staff/{telegramUserId:long}/deactivate", (long telegramUserId, StaffVersionInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.DeactivateStaff(Actor(context), telegramUserId, input)))
+    .WithMetadata(ownerSensitive, new PanelOperation("غیرفعال‌سازی کاربر پنل"));
+app.MapPost("/api/staff/{telegramUserId:long}/reactivate", (long telegramUserId, StaffVersionInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.ReactivateStaff(Actor(context), telegramUserId, input)))
+    .WithMetadata(ownerSensitive, new PanelOperation("فعال‌سازی کاربر پنل"));
+app.MapPost("/api/staff/{telegramUserId:long}/access-key/issue", (long telegramUserId, StaffVersionInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.IssueStaffKey(Actor(context), telegramUserId, input)))
+    .WithMetadata(ownerSensitive, new PanelOperation("صدور کلید دسترسی"));
+app.MapPost("/api/staff/{telegramUserId:long}/access-key/revoke", (long telegramUserId, StaffVersionInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.RevokeStaffKey(Actor(context), telegramUserId, input)))
+    .WithMetadata(ownerSensitive, new PanelOperation("ابطال کلید دسترسی"));
 try { app.Run(); }
 catch (Exception error) when (settings.Operations.Managed)
 {

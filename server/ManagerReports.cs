@@ -59,7 +59,8 @@ sealed partial class Pilot
         var account = reviewStaff.FirstOrDefault(item => item.TelegramId == recipient);
         if (account is null) return null;
         if (account.Role == StaffRole.Owner) return IsOwner(account.TelegramId) ? account : null;
-        if (account.Role == StaffRole.Manager && managerSettings.Scopes?.ContainsKey(account.TelegramId) == true) return account;
+        if (account.Role == StaffRole.Manager && ManagerScopeFor(account.TelegramId) is { } scope &&
+            (scope.Customers.Length != 0 || scope.GlobalEmergency)) return account;
         return null;
     }
 
@@ -90,7 +91,8 @@ sealed partial class Pilot
         {
             if (actor.Role is not (StaffRole.Owner or StaffRole.Manager)) throw new ScopeDenied();
             var owner = actor.Role == StaffRole.Owner && IsOwner(actor.TelegramId);
-            if (actor.Role == StaffRole.Manager && managerSettings.Scopes?.ContainsKey(actor.TelegramId) != true)
+            if (actor.Role == StaffRole.Manager && !(ManagerScopeFor(actor.TelegramId) is { } granted &&
+                (granted.Customers.Length != 0 || granted.GlobalEmergency)))
                 throw new ScopeDenied();
             var reports = state.ManagerReports
                 .Where(item => owner || item.Recipient == actor.TelegramId)

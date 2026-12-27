@@ -53,7 +53,7 @@ sealed partial class Pilot
             binding.Customer == customer && binding.RevokedAt is null && HasRole(actor, binding.ChatId, actor.Role));
 
     private bool CanManage(StaffAccount actor, PolicyScope? scope) =>
-        actor.Role == StaffRole.Manager && managerSettings.Scopes?.GetValueOrDefault(actor.TelegramId) is { } granted &&
+        actor.Role == StaffRole.Manager && ManagerScopeFor(actor.TelegramId) is { } granted &&
         (scope is null ? granted.GlobalEmergency : granted.Customers.Contains(scope.Customer, StringComparer.Ordinal));
 
     private bool CanEditPolicy(StaffAccount actor, PolicyDraft rule) =>

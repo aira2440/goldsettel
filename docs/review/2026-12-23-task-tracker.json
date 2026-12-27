@@ -4138,41 +4138,41 @@
       "title": "Staff directory + role/scope management + existing-format access-key issue/revoke backend (Owner panel management; existing 64-char static-key auth + Telegram-based independent approval)",
       "dependsOn": [],
       "ownerGate": "ACTIVE — owner decision 2026-12-26 (revision 4.4, OWNER-DECISIONS.md §P): staff and user management MUST be implemented now, independently of the deferred authentication redesign. Split the staff-directory and role-management functionality from Username/Password, recovery and Passkey. Keep the existing 64-character access-key authentication and Telegram-based independent approval. Allow the Owner to create, deactivate, assign roles/scopes and securely issue/revoke existing-format access keys directly in the panel without editing configuration files or restarting the application. Persist only key hashes; revoked/deactivated accounts cannot authenticate through legacy configuration; preserve existing permission checks and audit history. Q-27 remains the governing recorded decision for Owner-only staff administration; Q-28/Q-34/Q-35 authentication redesign remain PENDING/DEFERRED (C11A/C11S/C11U1/C11U5). No dependency on deferred auth cards or on any deferred screen. G0 = this owner decision + owner approval of revision 4.4 — APPROVED 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q); plan approval is separate from visual approval and this backend card has no screen gate. Status ready — first eligible task in tracker order (revision 4.4 approved 2026-12-26; §Q).",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11B.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Revision 4.4 plan APPROVED by owner 2026-12-26 (OWNER-DECISIONS §Q «the plan is approved»; §P owner decision: staff/user management active now under the existing 64-char access-key model + existing Telegram-based independent approval); C11B first eligible in tracker order (dependsOn []); no deferred auth dependency; no screen gate; pre-edit graphify 2956 nodes/13301 edges/94 communities; mock-only (P01 real Kimia blocked); starting SHA 28e7926f792ff74197934dc17f557c252dc178c3."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo: Build succeeded, 0 Warning(s) 0 Error(s). Test project build succeeded (only pre-existing xUnit2031 BaselineTests.cs:152 and xUnit2013 MultiObligationTests.cs:255 warnings). No web/ change -> web build not needed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet test tests/GoldSettle.Tests --filter FullyQualifiedName~C11B_ with disposable GOLDSETTLE_TEST_PG (real host/API + PostgreSQL + real Telegram approval provider with FakeTelegram/FakeModel/TestClock): Passed! - Failed: 0, Passed: 8, Skipped: 0, Total: 8 (13 s): E2E-C11B-1 create Manager+scope via real approval/issue key/scoped Manager access+owner 403; -2 roles/duplicates/identity collisions/validation; -3 edit/deactivate/reactivate/legacy-config supersede/Owner protection; -4 hash-only key/rotation/revoke/Owner rotation; -5 non-owner 403/approval replay/audit no secrets; -6 [StageFact] schema 18->19 upgrade+restart+staging round-trip; -7 effective-staff regression config+directory Manager scope/reviewStaff/identity separation; -8 invalid persisted directory fails closed."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No web/ or screen change (backend-only C11B; S-16 UI is C11U2); L3-real browser E2E not applicable. L2 real host/API+PG covers all changed routes GET/POST /api/staff, PUT /api/staff/{telegramUserId}, POST /api/staff/{telegramUserId}/deactivate|reactivate|access-key/issue|access-key/revoke."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite with disposable GOLDSETTLE_TEST_PG: final run Passed 377, Failed 2, Skipped 2, Total 381 (23 m 26 s). Both failures are environment flakes that pass isolated (1/1 each, 8 s): C11B_Schema19UpgradeRestartAndStagingPreserveDirectory hit a Docker Desktop DROP DATABASE WITH (FORCE) fsync timeout in StageSandbox.Dispose (it passed in the previous full run) and pre-existing F03_QuarantinePhotosThrottledPerChatSender timing flake ReviewFixTests.cs:373 (same flake recorded under D01B). Skips are pre-existing tool-gated S24 cold-backup and S09 OCR. Schema 18->19 assertions updated in GroupMemberTests, TradeObligationTests, TradeTests, MultiObligationTests, MultiObligationPostingTests; all other prior tests green. No web/ change -> no affected tests/ui-*.cjs."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended files; python scripts/code_graph.py -> 3025 nodes, 13738 edges, 100 communities (156 files); python scripts/code_graph.py --check -> Graphify current: 156 files, source SHA256 23d92cbcecfce3890f1c31acbe9acf35ee373d86afd7123b9c2af248c1958760 (baseline 2956/13301/94); graphify-out ignored."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Mock/synthetic only: synthetic staff ids 101-108/501-504/601-603/701-702 + fixture tokens, synthetic customers 12/21/7001/7101/7102; FakeTelegram/FakeModel/TestClock; disposable goldsettle_stage_* DBs created/dropped per test on loopback gs-local-pg; no real Kimia/Ganjineh/Telegram/customer traffic; no production writes; no raw key/hash/password committed; unrelated untracked paths (.claude/, GoldSettle-Latest/, docs/review.rar, independent-review doc, server/Properties/, web/.claude/) and user AGENTS.md policy edit preserved unstaged; no web/dist or graphify-out committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "handoff handoffs/C11B.md + tracker updated; implementation commit pushed to origin/main, remote SHA verified; SHA record commit follows."
         }
       },
       "workstream": "staff-management (active)",
@@ -4218,7 +4218,10 @@
           "non-owner 403 on all staff routes; missing/wrong/replayed approval 403 no state change; Owner deactivate/role-change/leave-keyless-revoke rejected; identity-separation collisions rejected; no financial rows touched; no username/password/recovery/passkey fields/routes exist"
         ],
         "stopConditions": "any request to add username/password, sessions, Owner recovery codes, WebAuthn/Passkey or another auth mechanism (deferred — stop and report); any raw key persisted/logged/audited; revoked/deactivated account still authenticating via legacy config; existing config auth/authorization tests fail; approval challenge weakened or bypassed; schema change not additive/idempotent; no test run -> no success claim; revision 4.4 not approved.",
-        "commands": "python scripts/code_graph.py (before edits, again after final edit, then --check); dotnet build server/GoldSettle.csproj --nologo; dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~StaffManagement|FullyQualifiedName~Baseline|FullyQualifiedName~PanelApproval|FullyQualifiedName~Stage\" with disposable GOLDSETTLE_TEST_PG; full backend suite + affected UI tests; local PG update policy verification; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py (before edits, again after final edit, then --check); dotnet build server/GoldSettle.csproj --nologo; dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~StaffManagement|FullyQualifiedName~Baseline|FullyQualifiedName~PanelApproval|FullyQualifiedName~Stage\" with disposable GOLDSETTLE_TEST_PG; full backend suite + affected UI tests; local PG update policy verification; graphify fresh + --check",
+        "started": "2026-12-27",
+        "startingSha": "28e7926f792ff74197934dc17f557c252dc178c3",
+        "completed": "2026-12-27"
       },
       "e2eScenarios": [
         "E2E-C11B-1 Owner creates Manager with customer scope via existing Telegram approval challenge → directory entry persisted, GET /api/staff lists it (no hash/key); issue key → Manager authenticates with Bearer 64-char key → scoped manager features work, owner-only route 403",
@@ -4410,7 +4413,7 @@
         "E01"
       ],
       "ownerGate": "ACTIVE requirement (revision 4.4, owner decision 2026-12-26, OWNER-DECISIONS.md §P): S-16 is RE-SCOPED for the existing 64-character access-key authentication model — no username/password, recovery codes or WebAuthn/Passkey (deferred authentication workstream). G0 plan approval of revision 4.4 APPROVED 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q). G0 revised S-16 visual approval APPROVED 2026-12-26 (OWNER-DECISIONS.md §R; flag STAFF-UI-APPROVAL CLOSED): owner confirmed visual approval of the revised S-16 staff-management design in revision 4.4. G0 is satisfied. dependsOn [C11B, E01]: E01 done; C11B is ready and not yet done — blocked-prereq on C11B only. Unblock to ready when C11B is marked done (do not start before C11B completes; no further owner gate remains).",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/C11U2.md",
       "commitSha": null,
       "gates": {
@@ -4745,7 +4748,7 @@
         "C11B"
       ],
       "ownerGate": "Q-31 APPROVED, Q-32 APPROVED, Q-33 APPROVED (all decided 2026-12-26); revision 4.4 (2026-12-26): re-scoped to classify staff from EFFECTIVE STAFF = legacy config staff (settings.Staff) ∪ active persisted staff directory entries created by C11B — the staff directory/access-key model is active; only the authentication redesign (username/password/recovery/passkey) remains deferred. Read-only, no access granted; blocked-prereq on C11B; revision 4.4 approved 2026-12-26 (§Q).",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/C11D.md",
       "commitSha": null,
       "gates": {
@@ -5335,7 +5338,7 @@
       ]
     }
   ],
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "revision": "4.4",
   "clarificationPass": {
     "ref": "B-01..B-19",

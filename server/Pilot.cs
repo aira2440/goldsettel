@@ -81,6 +81,7 @@ sealed record PilotState
     public List<Obligation> Obligations { get; init; } = [];
     public List<TradePosting> TradePostings { get; init; } = [];
     public List<ObligationShare> PaymentShares { get; init; } = [];
+    public List<StaffDirectoryEntry>? StaffDirectory { get; set; } = [];
 }
 
 sealed partial class Pilot : IDisposable
@@ -93,7 +94,8 @@ sealed partial class Pilot : IDisposable
     private const int AuditThrottleLimit = 10_000;
     private readonly Dictionary<(string Kind, long Chat, long User), DateTimeOffset> auditThrottle = [];
     private readonly long? configuredOwner;
-    private readonly HashSet<long> staff;
+    private readonly PilotSettings settings;
+    private readonly HashSet<long> configStaff;
     private bool capturing;
     private readonly int? mediaAccessDays;
     internal bool LogBootstrapCode { get; }
@@ -110,6 +112,7 @@ sealed partial class Pilot : IDisposable
     public Pilot(PilotSettings settings, TimeProvider? clock = null, IKimiaBalances? balances = null, IKimiaPosting? posting = null)
     {
         settings.ValidateStaff();
+        this.settings = settings;
         mediaAccessDays = settings.Operations.MediaAccessDays;
         LogBootstrapCode = !settings.Operations.Managed;
         appAccounts = settings.AppAccounts;
@@ -133,8 +136,7 @@ sealed partial class Pilot : IDisposable
         receiveApprovalsEnabled = settings.ReceiveApprovalsEnabled;
         receiveBanks = settings.ReceiveBanks;
         reviewPolicy = settings.ReviewQueue;
-        reviewStaff = settings.Staff;
-        staff = settings.Staff.Select(x => x.TelegramId).ToHashSet();
+        configStaff = settings.Staff.Select(x => x.TelegramId).ToHashSet();
         configuredOwner = settings.Staff.SingleOrDefault(x => x.Role == StaffRole.Owner)?.TelegramId;
         this.clock = clock ?? TimeProvider.System;
         DataPath = settings.DataPath;
@@ -159,6 +161,7 @@ sealed partial class Pilot : IDisposable
                     ?? throw new InvalidDataException("Pilot state is empty.") : new PilotState();
             }
             ValidateStateIdentity();
+            ValidateStaffDirectory();
             if (state.TelegramEnvelopes.FirstOrDefault() is { } envelope)
                 Originals.Open(Convert.FromBase64String(envelope.Ciphertext));
             else if (state.ReceiveRequests.FirstOrDefault()?.Accounts.FirstOrDefault() is { } account)

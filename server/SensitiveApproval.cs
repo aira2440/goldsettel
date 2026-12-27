@@ -43,7 +43,8 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
                 request.Method, request.Path.Value!, "", SHA256.HashData(Encoding.UTF8.GetBytes(request.QueryString.Value ?? "")), 0, null);
             return await Challenge(context, account, read, panel);
         }
-        if (panel is not null && (!HttpMethods.IsPost(request.Method) || request.QueryString.HasValue)) return false;
+        // Panel operations are bound to method, path and exact body digest; C11B adds PUT for staff updates.
+        if (panel is not null && ((!HttpMethods.IsPost(request.Method) && !HttpMethods.IsPut(request.Method)) || request.QueryString.HasValue)) return false;
         var limit = request.Path == "/api/intake/manual" ? 12 * 1024 * 1024 : BodyLimit;
         // Exact bytes are hashed and then replayed to ASP.NET model binding. No transformed payload.
         if (request.ContentLength > limit || request.ContentType is not { } contentType ||

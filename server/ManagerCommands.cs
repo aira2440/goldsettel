@@ -9,7 +9,7 @@ sealed partial class Pilot
 
     private bool CanUseManagerCommands(StaffAccount actor) =>
         managerCommandsEnabled && actor.Role == StaffRole.Manager &&
-        managerSettings.Scopes?.GetValueOrDefault(actor.TelegramId) is { } scope &&
+        ManagerScopeFor(actor.TelegramId) is { } scope &&
         (scope.Customers.Length != 0 || scope.GlobalEmergency);
 
     private void RequireManagerCommands(StaffAccount actor)

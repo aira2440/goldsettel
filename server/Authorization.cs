@@ -4,6 +4,12 @@ using System.Text;
 enum StaffRole { Owner, Operator, Accountant, Manager, Support }
 
 sealed record StaffAccount(long TelegramId, StaffRole Role, string TokenSha256);
+// C11B: persisted panel-directory entry. Only the SHA-256 hash of an access key is stored; the raw key is
+// returned once by the issue route and never persisted, logged or listed.
+sealed record StaffDirectoryEntry(Guid Id, long TelegramUserId, string DisplayName, StaffRole Role, bool Active, string? TokenSha256,
+    int KeyVersion, DateTimeOffset? KeyIssuedAt, long? KeyIssuedBy, DateTimeOffset? KeyRevokedAt, long? KeyRevokedBy,
+    string[]? ManagerCustomers = null, bool ManagerGlobalEmergency = false, long Version = 1, DateTimeOffset CreatedAt = default,
+    long? CreatedBy = null, DateTimeOffset UpdatedAt = default, long? UpdatedBy = null);
 sealed record BindingVersion(long ChatId, string Customer, int Version, long Actor, DateTimeOffset? ValidFrom, DateTimeOffset? RevokedAt = null)
 {
     public string ChatIdText => StoreUnits.Id(ChatId);
@@ -20,19 +26,20 @@ sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Grou
     List<ManagerReport>? ManagerReports = null, List<GroupMemberObservation>? GroupMembers = null, List<GroupMemberEvent>? GroupMemberEvents = null,
     List<Trade>? Trades = null, List<TradeChange>? TradeChanges = null, List<TradeReview>? TradeReviews = null,
     List<Obligation>? Obligations = null, List<TradePosting>? TradePostings = null,
-    List<ObligationShare>? PaymentShares = null);
+    List<ObligationShare>? PaymentShares = null, List<StaffDirectoryEntry>? StaffDirectory = null);
 
 sealed class ScopeDenied : Exception;
 
-sealed class PanelIdentity(PilotSettings settings)
+sealed class PanelIdentity(Pilot pilot)
 {
     internal StaffAccount? Authenticate(string? header)
     {
         if (header is null || !header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) || header.Length != 71)
             return null;
         var digest = SHA256.HashData(Encoding.UTF8.GetBytes(header[7..]));
-        return settings.Staff.SingleOrDefault(account =>
-            CryptographicOperations.FixedTimeEquals(digest, Convert.FromHexString(account.TokenSha256)));
+        // C11B: directory-first authentication against the live Pilot state; config staff remain valid
+        // only while no directory entry supersedes their Telegram user id.
+        return pilot.AuthenticatePanel(digest);
     }
 }
 

@@ -132,7 +132,7 @@ public sealed partial class BaselineTests
         Assert.All(pilot.Snapshot().PaymentShares, share => Assert.Equal("applied", share.Status));
         using (var db = new StoreDb(database.Connection))
         {
-            Assert.Equal(18, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(19, db.Checkpoints.Single().SchemaVersion);
             Assert.Empty(db.Orders);
             Assert.Empty(db.Outbox);
         }
