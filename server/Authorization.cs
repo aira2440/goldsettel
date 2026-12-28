@@ -14,6 +14,9 @@ sealed record BindingVersion(long ChatId, string Customer, int Version, long Act
 {
     public string ChatIdText => StoreUnits.Id(ChatId);
 }
+// C11M: append-only archive snapshot of a group record removed from the current channel set by an explicit,
+// approved Owner action (disconnect or conflict resolution). History is never deleted.
+sealed record ArchivedGroup(Guid Id, Group Group, DateTimeOffset ArchivedAt, long ArchivedBy, string Reason);
 sealed record LinkChallenge(string Customer, long ChatId, long Actor, DateTimeOffset Expires);
 sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Groups, List<ReceiveRequest>? ReceiveRequests = null, List<ManagerPolicy>? Policies = null, List<AllocationReservation>? Allocations = null,
     List<DayClosure>? DayClosures = null, List<DayNotice>? DayNotices = null, List<DateOnly>? ReminderDays = null,
@@ -26,9 +29,17 @@ sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Grou
     List<ManagerReport>? ManagerReports = null, List<GroupMemberObservation>? GroupMembers = null, List<GroupMemberEvent>? GroupMemberEvents = null,
     List<Trade>? Trades = null, List<TradeChange>? TradeChanges = null, List<TradeReview>? TradeReviews = null,
     List<Obligation>? Obligations = null, List<TradePosting>? TradePostings = null,
-    List<ObligationShare>? PaymentShares = null, List<StaffDirectoryEntry>? StaffDirectory = null);
+    List<ObligationShare>? PaymentShares = null, List<StaffDirectoryEntry>? StaffDirectory = null,
+    List<ArchivedGroup>? ArchivedGroups = null);
 
 sealed class ScopeDenied : Exception;
+// C11M: a conflicting group state is readable for explicit inspection/resolution but blocks unsafe binding
+// and write paths with the conflict payload (HTTP 409).
+sealed class GroupConflictException(string message, object? conflict = null, int statusCode = 409) : Exception(message)
+{
+    internal object? Conflict { get; } = conflict;
+    internal int StatusCode { get; } = statusCode;
+}
 
 sealed class PanelIdentity(Pilot pilot)
 {

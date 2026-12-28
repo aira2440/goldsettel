@@ -8,7 +8,7 @@ using Npgsql;
 // DTO is a compatibility projection. All changes to a projection commit together.
 internal sealed class RuntimeStore : IDisposable
 {
-    internal const int CurrentSchemaVersion = 19;
+    internal const int CurrentSchemaVersion = 20;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly NpgsqlConnection session;
     private readonly string connection;
@@ -112,6 +112,8 @@ internal sealed class RuntimeStore : IDisposable
                 """);
             // v19 (C11B): StaffDirectory is appended to the existing SecurityProjection JSON text column;
             // no new table, column or index is required and older projections load with an empty directory.
+            // v20 (C11M): ArchivedGroups is appended to the same SecurityProjection JSON text column; no new
+            // table, column or index, and IX_Channels_CustomerId stays UNIQUE (never dropped or recreated).
     }
 
     private static void VerifyAttachment(string directory, string name, string hash)
@@ -128,6 +130,7 @@ internal sealed class RuntimeStore : IDisposable
         var check = db.Checkpoints.AsNoTracking().Single();
         var projection = check.SecurityProjection is null ? null : Decode<SecurityProjection>(check.SecurityProjection);
         var members = db.Members.AsNoTracking().ToList();
+        var channels = db.Channels.AsNoTracking().ToList();
         return new PilotState
         {
             Owner = check.OwnerId is null ? null : Number(check.OwnerId), Bot = check.BotId is null ? null : Number(check.BotId), Offset = Number(check.Cursor),
@@ -152,7 +155,9 @@ internal sealed class RuntimeStore : IDisposable
             ReleaseFlags = projection?.ReleaseFlags ?? [],
             ReleaseEvents = projection?.ReleaseEvents ?? [],
             ShadowDecisions = projection?.ShadowDecisions ?? [],
-            Groups = projection?.Groups ?? db.Channels.AsNoTracking().ToList().Select(x => new Group(x.CustomerId, Number(x.Id), x.Title, members.Where(m => m.ChannelId == x.Id).Select(m => Number(m.UserId)).ToList())).OrderBy(x => x.Customer).ToList(),
+            // C11M: persisted projection groups are loaded exactly as stored; any Channel row not represented
+            // there is cross-checked in read-only (never deleted or repaired) so conflicts stay visible.
+            Groups = LoadGroups(projection, channels, members),
             GroupMembers = projection?.GroupMembers ?? [],
             GroupMemberEvents = projection?.GroupMemberEvents ?? [],
             Trades = projection?.Trades ?? [],
@@ -162,6 +167,7 @@ internal sealed class RuntimeStore : IDisposable
             TradePostings = projection?.TradePostings ?? [],
             PaymentShares = projection?.PaymentShares ?? [],
             StaffDirectory = projection?.StaffDirectory ?? [],
+            ArchivedGroups = projection?.ArchivedGroups ?? [],
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => StoreUnits.ReadOrder(x, Decode<Order>(x.Evidence))).ToList(),
             Entries = db.Entries.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<Entry>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Reference = x.Reference, Quarantined = x.Quarantined, Delivery = x.Quarantined ? "held" : Decode<Entry>(x.Evidence).Delivery }).ToList(),
@@ -171,6 +177,83 @@ internal sealed class RuntimeStore : IDisposable
             PendingTelegram = db.Jobs.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<TelegramWork>(x.Evidence)).ToList(),
             Revisions = db.Revisions.AsNoTracking().OrderBy(x => x.InboxId).ThenBy(x => x.Revision).AsEnumerable().Select(x => new SourceRevision(x.InboxId, x.Revision, x.UpdateId, x.Evidence)).ToList()
         };
+    }
+
+    private static List<Group> LoadGroups(SecurityProjection? projection, List<StoreChannel> channels, List<StoreMember> members)
+    {
+        var groups = projection?.Groups?.ToList() ?? [];
+        foreach (var row in channels.OrderBy(x => x.CustomerId, StringComparer.Ordinal).ThenBy(x => x.Id, StringComparer.Ordinal))
+        {
+            var chat = long.Parse(row.Id, System.Globalization.CultureInfo.InvariantCulture);
+            if (groups.Any(g => g.ChatId == chat && g.Customer == row.CustomerId)) continue;
+            groups.Add(new Group(row.CustomerId, chat, row.Title,
+                members.Where(m => m.ChannelId == row.Id).Select(m => Number(m.UserId)).ToList()));
+        }
+        return groups;
+    }
+
+    // C11M: Channels rows are removed only when the same saved state carries a matching ArchivedGroups
+    // snapshot (same chat and customer); any unarchived removal keeps the historical-row prohibition.
+    // A persisted conflicting state may still persist bookkeeping/resolution saves: a projection-only group
+    // row that cannot occupy the UNIQUE customer slot stays intact in the projection (never dropped or
+    // silently rewritten) and is skipped for the relational Channels table until the conflict is resolved.
+    private static HashSet<string> UpsertChannels(StoreDb db, PilotState state)
+    {
+        var incoming = state.Groups.Select(x => new StoreChannel { Id = Id(x.ChatId), CustomerId = x.Customer, Title = x.Title }).ToList();
+        var incomingIds = incoming.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+        var existing = db.Channels.ToList();
+        var removed = existing.Where(x => !incomingIds.Contains(x.Id)).ToList();
+        foreach (var row in removed)
+        {
+            var chat = Number(row.Id);
+            if (!state.ArchivedGroups.Any(a => a.Group.ChatId == chat && a.Group.Customer == row.CustomerId))
+                throw new InvalidDataException("Historical row removal prohibited.");
+        }
+        if (removed.Count > 0)
+        {
+            // Remove member rows of archived channels too so the channel delete honors its foreign key
+            // before the UNIQUE IX_Channels_CustomerId slot is reused.
+            var removedIds = removed.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+            db.Members.RemoveRange(db.Members.Where(x => removedIds.Contains(x.ChannelId)).ToList());
+            db.Channels.RemoveRange(removed);
+            db.SaveChanges();
+            existing = db.Channels.ToList();
+        }
+        var byId = existing.ToDictionary(x => x.Id, StringComparer.Ordinal);
+        var byCustomer = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var row in existing) byCustomer[row.CustomerId] = row.Id;
+        var skipped = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var row in incoming)
+        {
+            if (byId.TryGetValue(row.Id, out var current))
+            {
+                if (current.CustomerId != row.CustomerId)
+                {
+                    // Existing relational row moving to a customer that already holds the UNIQUE slot would
+                    // violate IX_Channels_CustomerId in a persisted conflict state; keep it untouched.
+                    if (byCustomer.TryGetValue(row.CustomerId, out var holder) && holder != row.Id)
+                    {
+                        skipped.Add(row.Id);
+                        continue;
+                    }
+                    byCustomer.Remove(current.CustomerId);
+                    byCustomer[row.CustomerId] = row.Id;
+                }
+                db.Entry(current).CurrentValues.SetValues(row);
+                continue;
+            }
+            if (byCustomer.ContainsKey(row.CustomerId))
+            {
+                // Cannot occupy the UNIQUE IX_Channels_CustomerId slot while another row for this customer
+                // remains (persisted conflict state); the projection keeps every row unchanged.
+                skipped.Add(row.Id);
+                continue;
+            }
+            db.Channels.Add(row);
+            byId[row.Id] = row;
+            byCustomer[row.CustomerId] = row.Id;
+        }
+        return skipped;
     }
 
     // Upsert only; never delete audit/source/history. Jobs are the sole mutable queue.
@@ -184,9 +267,39 @@ internal sealed class RuntimeStore : IDisposable
         else if (current.Count > 0) throw new InvalidDataException("Historical row removal prohibited.");
     }
 
+    // C11M pre-validation before any DB write (runs outside the faulting save wrapper so nothing is written
+    // and the writer stays usable): a new or worsened single-active violation is rejected explicitly. A
+    // persisted conflicting state may only be saved by an explicit resolution that strictly reduces
+    // violations (see GroupRules.ValidateSave). Channel removals require a matching ArchivedGroups snapshot.
+    private void ValidateBeforeWrite(PilotState state)
+    {
+        using var db = Db();
+        var checkpoint = db.Checkpoints.AsNoTracking().Single();
+        var persisted = checkpoint.SecurityProjection is null ? null : Decode<SecurityProjection>(checkpoint.SecurityProjection);
+        var channels = db.Channels.AsNoTracking().ToList();
+        var baselineGroups = persisted?.Groups?.ToList() ?? [];
+        foreach (var row in channels)
+        {
+            var chat = Number(row.Id);
+            if (!baselineGroups.Any(g => g.ChatId == chat && g.Customer == row.CustomerId))
+                baselineGroups.Add(new Group(row.CustomerId, chat, row.Title, []));
+        }
+        var incomingIds = state.Groups.Select(x => Id(x.ChatId)).ToHashSet(StringComparer.Ordinal);
+        foreach (var row in channels.Where(x => !incomingIds.Contains(x.Id)))
+        {
+            var chat = Number(row.Id);
+            if (!state.ArchivedGroups.Any(a => a.Group.ChatId == chat && a.Group.Customer == row.CustomerId))
+                throw new InvalidDataException("Historical row removal prohibited.");
+        }
+        var violation = GroupRules.ValidateSave(state, new PilotState { Bindings = persisted?.Bindings ?? [], Groups = baselineGroups });
+        if (violation is not null) throw new InvalidDataException(violation);
+        if (GroupRules.UnsafeState(state) is { } unsafeState) throw new InvalidDataException(unsafeState);
+    }
+
     internal void Save(PilotState state, string directory, long? updateId = null, Action? beforeCommit = null)
     {
         if (faulted || session.State != ConnectionState.Open) throw new IOException("Transactional writer requires restart.");
+        ValidateBeforeWrite(state);
         try
         {
             using var db = Db(); using var tx = db.Database.BeginTransaction();
@@ -194,8 +307,8 @@ internal sealed class RuntimeStore : IDisposable
             if (checkpoint.Stage != "active") throw new InvalidOperationException("Not active.");
             var customers = state.CustomerProfiles.Select(x => x.KimiaCode).Concat(state.Groups.Select(x => x.Customer)).Concat(state.Messages.Select(x => x.Customer)).Concat(state.Orders.SelectMany(x => new[] { x.Payer, x.Receiver })).Distinct(StringComparer.Ordinal);
             Upsert(db, db.Customers, customers.Select(x => new StoreCustomer { Id = x }), x => x.Id);
-            Upsert(db, db.Channels, state.Groups.Select(x => new StoreChannel { Id = Id(x.ChatId), CustomerId = x.Customer, Title = x.Title }), x => x.Id);
-            Upsert(db, db.Members, state.Groups.SelectMany(x => x.Members.Select(m => new StoreMember { ChannelId = Id(x.ChatId), UserId = Id(m) })), x => (x.ChannelId, x.UserId, x.Version), removeMissing: true);
+            var skippedChannels = UpsertChannels(db, state);
+            Upsert(db, db.Members, state.Groups.Where(x => !skippedChannels.Contains(Id(x.ChatId))).SelectMany(x => x.Members.Select(m => new StoreMember { ChannelId = Id(x.ChatId), UserId = Id(m) })), x => (x.ChannelId, x.UserId, x.Version), removeMissing: true);
             Upsert(db, db.Inbox, state.Messages.Select(x => new StoreInbox { Id = x.Id, Channel = x.Mode is "sample" or "manual" or "app" ? x.Mode : "telegram", ChatId = Id(x.ChatId), MessageId = Id(x.Mode is "sample" or "manual" ? x.Id : x.MessageId), Revision = x.Revision, CustomerId = x.Customer, SenderId = Id(x.Sender), SentUtc = x.SentAt.ToUniversalTime(), OffsetMinutes = (int)x.SentAt.Offset.TotalMinutes, Evidence = Encode(x), Quarantined = x.Quarantined }), x => x.Id);
             var attachments = state.Messages.Where(x => x.File is not null).Select(x => new StoreAttachment { InboxId = x.Id, Path = x.File!, Sha256 = x.StorageDigest ?? x.Digest ?? throw new InvalidDataException("Missing digest.") }).ToList();
             var existingAttachments = db.Attachments.AsNoTracking().ToDictionary(x => x.InboxId);
@@ -233,7 +346,7 @@ internal sealed class RuntimeStore : IDisposable
             checkpoint.SecurityProjection = Encode(new SecurityProjection(state.Bindings, state.Groups, state.ReceiveRequests, state.Policies, state.Allocations,
                 state.DayClosures, state.DayNotices, state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports, state.CustomerProfiles, state.CustomerChanges, state.Representatives, state.Discoveries, state.RepresentativeChanges,
                 state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions, state.ManagerReports,
-                state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? []));
+                state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? [], state.ArchivedGroups ?? []));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();

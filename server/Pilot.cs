@@ -82,6 +82,7 @@ sealed record PilotState
     public List<TradePosting> TradePostings { get; init; } = [];
     public List<ObligationShare> PaymentShares { get; init; } = [];
     public List<StaffDirectoryEntry>? StaffDirectory { get; set; } = [];
+    public List<ArchivedGroup> ArchivedGroups { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
@@ -159,6 +160,7 @@ sealed partial class Pilot : IDisposable
                 if (File.Exists(Path.Combine(DataPath, "store.postgres"))) throw new PilotException("پوشه به پایگاه تراکنشی منتقل شده است؛ بازگشت خودکار به JSON ممنوع است.");
                 state = File.Exists(statePath) ? JsonSerializer.Deserialize<PilotState>(File.ReadAllText(statePath), Json)
                     ?? throw new InvalidDataException("Pilot state is empty.") : new PilotState();
+                committed = Clone(state);
             }
             ValidateStateIdentity();
             ValidateStaffDirectory();
@@ -183,6 +185,10 @@ sealed partial class Pilot : IDisposable
             BootstrapCustomers(Customers.Concat(settings.AllocationCustomers));
             BootstrapRepresentatives();
             BootstrapMemberObservations();
+            // C11M: truly unsafe or unreadable group shapes fail closed at startup (no auto-repair). A safely
+            // readable conflicting state (multiple active bindings / group rows / stale channel rows) loads
+            // for read-only Owner inspection and explicit approved resolution instead.
+            if (GroupRules.UnsafeState(state) is { } unsafeState) throw new PilotException(unsafeState);
             if (state.Owner is null && configuredOwner is not null)
                 OwnerCode = settings.Operations.Managed ? settings.OwnerBootstrapCode : Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
             // A restart cannot prove an operation in flight was delivered.
@@ -219,7 +225,12 @@ sealed partial class Pilot : IDisposable
                 if (state.Postings[index].Delivery is { State: "sending" } delivery)
                     state.Postings[index] = state.Postings[index] with { Delivery = delivery with { State = "unknown" } };
             RecordRecoveryStart();
-            Save();
+            // C11M: a safely readable state with group conflicts (multi active bindings or multiple group rows)
+            // starts without an automatic startup rewrite so stored conflicting records stay exactly as stored.
+            // Owner can inspect them read-only and resolve through the explicit approved route; startup never
+            // deletes, repairs, merges or picks a winner. Ordinary audit/approval bookkeeping saves and the
+            // explicit resolution (which strictly reduces conflicts) are allowed by the save guard.
+            if (!GroupRules.HasBlockingInvariantViolation(state)) Save();
             OpenRecoveryIfAudited();
         }
         catch { relational?.Dispose(); writerLease.Dispose(); throw; }
@@ -247,6 +258,8 @@ sealed partial class Pilot : IDisposable
             catch { state = Clone(committed!); throw; }
             return;
         }
+        var violation = GroupRules.ValidateSave(state, committed);
+        if (violation is not null) throw new InvalidDataException(violation);
         var temp = statePath + ".tmp";
         if (new FileInfo(temp).LinkTarget is not null) throw new IOException("State staging path must be a regular file.");
         var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write, Share = FileShare.None };
@@ -254,6 +267,7 @@ sealed partial class Pilot : IDisposable
         using (var file = new FileStream(temp, options))
         { JsonSerializer.Serialize(file, state, Json); file.Flush(true); }
         File.Move(temp, statePath, true);
+        committed = Clone(state);
     }
 
     internal PilotState Snapshot()
@@ -496,6 +510,7 @@ sealed partial class Pilot : IDisposable
             var caseIds = copy.TimingCases.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
             copy.ExtraLedger.RemoveAll(item => !caseIds.Contains(item.CaseId));
             copy.Groups.Clear();
+            copy.ArchivedGroups.Clear();
             copy.Activity.Clear();
             copy.Owner = null;
             return copy;
@@ -553,6 +568,9 @@ sealed partial class Pilot : IDisposable
             if (!IsOwner(sender) || !links.TryGetValue(code, out var challenge) ||
                 challenge.Actor != sender || challenge.Expires <= clock.GetUtcNow() || ActiveBinding(challenge.ChatId) is not null || !CustomerActive(challenge.Customer))
                 return null;
+            // C11M: single active group per customer — a pending legacy link code cannot bind a second group
+            // or bypass an unresolved conflict. Rejected without state change.
+            if (GroupRules.HasActiveBinding(state.Bindings, challenge.Customer) || GroupConflictsFor(challenge.Customer).Count > 0) return null;
             Group? group = null;
             SaveSecurity(() => group = AddBinding(challenge.Customer, challenge.ChatId, "", sender));
             links.Remove(code);
@@ -599,10 +617,28 @@ sealed partial class Pilot : IDisposable
             if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
             if (AppAccount.IsChannel(chat)) throw new ScopeDenied();
             var binding = ActiveBinding(chat) ?? throw new ScopeDenied();
+            // C11M: explicit disconnect archives the full Group snapshot (Reason="revoke") and frees the
+            // customer's single-active slot in the same transaction; binding history is retained.
+            var now = clock.GetUtcNow();
+            var groupIndex = state.Groups.FindIndex(x => x.ChatId == chat && x.Customer == binding.Customer);
+            var archived = state.ArchivedGroups.Any(a => a.Group.ChatId == chat && a.Group.Customer == binding.Customer);
+            if (groupIndex < 0 && !archived)
+                throw new PilotException("رکورد گروه برای این اتصال فعال یافت نشد؛ ابتدا تعارض اتصال گروه را بررسی کنید.");
             SaveSecurity(() =>
             {
-                state.Bindings[state.Bindings.IndexOf(binding)] = binding with { RevokedAt = clock.GetUtcNow() };
+                state.Bindings[state.Bindings.IndexOf(binding)] = binding with { RevokedAt = now };
                 Log("group_revoke", chat, null, $"actor={actor.TelegramId};version={binding.Version}");
+                if (groupIndex >= 0)
+                {
+                    var group = state.Groups[groupIndex];
+                    state.Groups.RemoveAt(groupIndex);
+                    if (!archived)
+                    {
+                        var snapshot = new ArchivedGroup(Guid.NewGuid(), group, now, actor.TelegramId, "revoke");
+                        state.ArchivedGroups.Add(snapshot);
+                        Log("group_archived", chat, null, $"actor={actor.TelegramId};customer={group.Customer};reason=revoke;archive={snapshot.Id:D}");
+                    }
+                }
             });
         }
     }

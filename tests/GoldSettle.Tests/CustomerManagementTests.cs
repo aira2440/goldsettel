@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 public sealed partial class BaselineTests
@@ -14,6 +15,10 @@ public sealed partial class BaselineTests
         using var sandbox = new Sandbox();
         using var host = sandbox.Host(new FakeTelegram(), new FakeModel(), approve: false);
         using var client = Client(host);
+        // C11M/Q-36 reconciliation: the default fixture binds customers 12 and 21; explicit disconnect frees the slot.
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        pilot.Revoke(OwnerAccount, Group12);
+        pilot.Revoke(OwnerAccount, Group21);
         var response = await client.PostAsJsonAsync("/api/link", new { customer, chatId });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.False(string.IsNullOrWhiteSpace((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString()));
@@ -138,10 +143,18 @@ public sealed partial class BaselineTests
         Assert.Equal(chat.ToString(), confirm.GetProperty("chatId").GetString());
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(path + "/groups/discovery/" + challenge + "/confirm", new {})).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/link", new { customer="21",chatId=chat.ToString() })).StatusCode);
-        // Second group using private manual challenge; signed Int64 never travels through a JS number.
-        var code = (await CMRead(await client.PostAsJsonAsync(path + "/groups/link", new { chatId = "-5151319392" }))).GetProperty("code").GetString();
+        // C11M/Q-36 reconciliation: customer 0031 already has its single active group, so a second group is rejected;
+        // the private manual challenge below binds a fresh customer 0032 (signed Int64 never travels through a JS number).
+        using (var secondGroup = await client.PostAsJsonAsync(path + "/groups/link", new { chatId = "-5151319392" }))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, secondGroup.StatusCode);
+            Assert.Contains("این مشتری در حال حاضر یک گروه متصل فعال دارد", (await secondGroup.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString());
+        }
+        var other = await CMRead(await client.PostAsJsonAsync("/api/customers", CMDraft("0032")));
+        var otherPath = "/api/customers/" + other.GetProperty("id").GetGuid();
+        var code = (await CMRead(await client.PostAsJsonAsync(otherPath + "/groups/link", new { chatId = "-5151319392" }))).GetProperty("code").GetString();
         telegram.Enqueue(Update(3, Owner, 8003, "/bind " + code, "private", Owner));
-        await Until(client, s => s.GetProperty("state").GetProperty("groups").EnumerateArray().Count(g => g.GetProperty("customer").GetString()=="0031")==2);
+        await Until(client, s => s.GetProperty("state").GetProperty("groups").EnumerateArray().Any(g => g.GetProperty("customer").GetString()=="0032"));
         var repDraft = new RepresentativeDraft("نماینده آزمایشی", "09123456789", "9009", [chat.ToString()]);
         var rep = await CMRead(await client.PostAsJsonAsync(path + "/representatives", repDraft));
         var repId = rep.GetProperty("id").GetGuid();
@@ -182,12 +195,17 @@ public sealed partial class BaselineTests
         var profile = pilot.Snapshot().CustomerProfiles.Single(x=>x.KimiaCode=="12");
         var old = pilot.AddIncoming(Group12, 8888, CustomerSender, "text", "synthetic history", DateTimeOffset.UtcNow, null,null,"",null);
         Assert.NotNull(old);
-        var link = pilot.LinkCode(OwnerAccount,"12",-500001);
+        // C11M/Q-36 reconciliation: customer 12 already has an active group, so the pending inactive-customer link
+        // is exercised against a fresh unbound synthetic customer; the status checks below stay on customer 12.
+        pilot.CreateCustomer(OwnerAccount, CMDraft("0050"));
+        var unbound = pilot.Snapshot().CustomerProfiles.Single(x=>x.KimiaCode=="0050");
+        var link = pilot.LinkCode(OwnerAccount,"0050",-500001);
+        pilot.ChangeCustomerStatus(OwnerAccount,unbound.Id,new("INACTIVE",unbound.Version,null));
         pilot.ChangeCustomerStatus(OwnerAccount,profile.Id,new("INACTIVE",profile.Version,null));
         Assert.Equal("quarantined",pilot.SenderDisposition(Group12,CustomerSender));
         Assert.Null(pilot.AddIncoming(Group12,8889,CustomerSender,"text","synthetic",DateTimeOffset.UtcNow,null,null,"",null));
         Assert.Null(pilot.BindPrivate(Owner,link));
-        Assert.Throws<PilotException>(()=>pilot.LinkCode(OwnerAccount,"12",-500002));
+        Assert.Throws<PilotException>(()=>pilot.LinkCode(OwnerAccount,"0050",-500002));
         Assert.Throws<PilotException>(()=>pilot.ChangeCustomerStatus(OwnerAccount,profile.Id,new("BLOCKED",profile.Version+1,null)));
         pilot.ChangeCustomerStatus(OwnerAccount,profile.Id,new("BLOCKED",profile.Version+1,"synthetic hold"));
         Assert.Throws<PilotException>(()=>pilot.ChangeCustomerStatus(OwnerAccount,profile.Id,new("ACTIVE",profile.Version+2,null)));
@@ -261,7 +279,9 @@ public sealed partial class BaselineTests
         using var host=sandbox.Host(new FakeTelegram(),new FakeModel(),approve:false);
         using var client=Client(host);
         Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync("/api/link",new{customer="12",chatId=-9007199254740993L})).StatusCode);
-        var response=await CMRead(await client.PostAsJsonAsync("/api/link",new{customer="12",chatId="-9223372036854775808"}));
+        // C11M/Q-36 reconciliation: customer 12 already has an active group; the exact-int64 link uses a fresh customer.
+        await CMRead(await client.PostAsJsonAsync("/api/customers", CMDraft("0064")));
+        var response=await CMRead(await client.PostAsJsonAsync("/api/link",new{customer="0064",chatId="-9223372036854775808"}));
         Assert.False(string.IsNullOrEmpty(response.GetProperty("code").GetString()));
     }
 }

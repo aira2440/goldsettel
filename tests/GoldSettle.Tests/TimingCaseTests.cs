@@ -255,6 +255,8 @@ public sealed partial class BaselineTests
         Assert.Empty(AllocationView(pilot.SettlementDayView(limitedManager)).GetProperty("cases").EnumerateArray());
         Assert.Single(AllocationView(pilot.SettlementDayView(op)).GetProperty("cases").EnumerateArray());
         pilot.Revoke(OwnerAccount, Group21);
+        // C11M/Q-36 reconciliation: customer 12 must disconnect its default Group12 before Group21 can bind to it.
+        pilot.Revoke(OwnerAccount, Group12);
         Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "12", Group21)));
         pilot.Allow(OwnerAccount, Group21, op.TelegramId, StaffRole.Operator);
         Assert.Empty(AllocationView(pilot.SettlementDayView(PolicyManager)).GetProperty("cases").EnumerateArray());

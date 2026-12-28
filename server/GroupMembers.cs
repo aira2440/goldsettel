@@ -37,11 +37,9 @@ sealed partial class Pilot
         {
             if (AppAccount.IsChannel(binding.ChatId)) continue;
             var group = state.Groups.FirstOrDefault(x => x.ChatId == binding.ChatId);
-            if (group is null)
-            {
-                group = new Group(binding.Customer, binding.ChatId, "", []);
-                state.Groups.Add(group);
-            }
+            // C11M: load/bootstrap never repairs or invents group records; a binding whose group row is
+            // missing stays exactly as stored and is reported by the explicit conflict/consistency handling.
+            if (group is null) continue;
             foreach (var user in group.Members)
                 AddLegacyObservation(binding.ChatId, user, null, null, null, now);
             foreach (var user in staff)

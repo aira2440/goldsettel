@@ -4498,41 +4498,41 @@
         "D05A1"
       ],
       "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26 (§7.4): each customer may have only one active connected Telegram group; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution (archive snapshots, audit, independent approval); no silent delete/discard; C11M re-scoped to enforcement/conflict/archive; rev 4.1 multi-group index migration withdrawn/retired; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; dependency satisfied); revision 4.4 (2026-12-26): resolution uses the existing Telegram-based independent approval channel (WebAuthn/Passkey deferred with the authentication workstream); blocked only on OWNER APPROVAL of revision 4.4 (no screen gate for this backend card) — revision 4.4 APPROVED by owner 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q); G0 satisfied; status ready.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11M.md",
       "commitSha": null,
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Revision 4.4 plan APPROVED 2026-12-26 (OWNER-DECISIONS §Q «the plan is approved»); owner decision revised Q-36 APPROVED 2026-12-26 (each customer at most one active connected Telegram group; IX_Channels_CustomerId UNIQUE preserved; read-only conflict detection + explicit Owner resolution with archive snapshots/audit/existing Telegram-based independent approval; no silent delete/discard); dependency D05A1 done; C11M first eligible in tracker order (node scripts/next-review.mjs -> Next eligible task: C11M); starting SHA 77dcddb5bcfc5bc742696719b3afdcd010c2f9b1; pre-edit graphify baseline 3083 nodes/13856 edges/107 communities (159 files, from E08). Reconciliation: actual repository/local PostgreSQL baseline verified at schema 19 (C11B 18->19; C11A/C11S deferred, not revived) -> C11M additive 19->20 (C11C follows 20->21); read-only inspection of safely readable conflicting state allowed, binding/worsening writes blocked, truly unsafe shapes fail closed at startup (no auto-repair/merge/winner selection); resolution uses existing Telegram approval. Mock-only (P01 real Kimia blocked); existing 64-char access-key auth unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo: Build succeeded, 0 Warning(s) 0 Error(s); test project build only pre-existing xUnit2031 (BaselineTests.cs:152) and xUnit2013 (MultiObligationTests.cs:255) warnings. No web/ change -> web build not needed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~C11M_\" with disposable GOLDSETTLE_TEST_PG (real host/API + PostgreSQL + real Telegram approval provider with FakeTelegram/FakeModel/TestClock): Passed! - Failed: 0, Passed: 8, Skipped: 0, Total: 8. E2E-C11M-1 SecondGroupBindingRejectedOnAllPaths; -2 [StageFact] PostgresUniquenessPreservedAndSaveRejectsSecondGroup (index UNIQUE + EF .IsUnique() + Save rejection + restart); -3 LegacyConflictInspectionIsReadOnlyJson and [StageFact] LegacyConflictInspectionIsReadOnlyPostgres (rows identical, 409 binding, 403 non-owner); -4 [StageFact] ExplicitResolutionArchivesAndAudits (stale 409, exact-set 400, approval action «رفع تعارض اتصال گروه», archive snapshots, audit, restart); -5 [StageFact] RevokeArchivesSnapshotAndFreesSlot + RevokeMissingGroupIsInconsistentOrIdempotent (unsafe shape fails closed; archive-permitted removal vs Historical row removal prohibited); -6 [StageFact] StagingRejectsConflictsAndSchemaUpgradePreservesRows (zero rows; unique index; schema 19->20 preserves rows/empty archives)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No web/ or screen change (backend-only C11M; conflict UI is later card C11U3/S-14). All changed endpoints (GET /api/groups/conflicts, POST /api/groups/conflicts/{customerCode}/resolve, /api/link, /api/binding/revoke, customer groups/discovery routes, LegacyStage.Import) exercised through real host/API + disposable PostgreSQL in G2. L3-real browser->API->PostgreSQL regressions green: 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 42 11/11."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --no-build with disposable GOLDSETTLE_TEST_PG: Passed! - Failed: 0, Passed: 387, Skipped: 2, Total: 389, Duration 17 m 33 s (exit 0). Skips are pre-existing tool-gated S24 encrypted cold backup and S09 OCR tests. Earlier full-suite runs hit only Docker Desktop DROP DATABASE fsync timeout in StageSandbox.Dispose on C11B_Schema19UpgradeRestartAndStagingPreserveDirectory and C11M_StagingRejectsConflictsAndSchemaUpgradePreservesRows; both pass isolated (C11M-6 1/1 in 6 s; C11B 1/1; no assertion failures). Reconciled existing tests: schema literals 19->20, projection order +archivedGroups, single-active fixture customers/disconnects; no assertions weakened. L3-real regressions 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 42 11/11."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended files; python scripts/code_graph.py -> 3140 nodes, 14251 edges, 99 communities (160 files; baseline 3083/13856/107/159). python scripts/code_graph.py --check -> Graphify current: 160 files, source SHA256 f07f3e47c191036ca7d6aaaabf910c4e20523ab0dff3157a5940774a3d970806. graphify-out/ ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Mock/synthetic only: synthetic customer codes 12/21/0031/0032/0033/0045/0050/0064 etc., synthetic chat ids, synthetic fixture staff tokens, FakeTelegram/FakeModel/TestClock; disposable goldsettle_stage_* DBs created/dropped per run on loopback gs-local-pg; no real Kimia/Ganjineh/Telegram/customer traffic; no production writes or real customer data; existing 64-char access-key authentication and Telegram approval unchanged; no deferred auth scope revived; no secrets/raw keys in committed files; unrelated untracked paths (.claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/.claude/) preserved untouched; no app/, pilot-data*, goldsettle.local.json, web/dist or graphify-out committed. Local PG upgrade followed AGENTS policy with private backup outside repo."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pending",
+          "evidence": "Implementation commit created locally; push to origin/main, remote SHA verification and SHA record commit follow in this task."
         }
       },
       "implementation": {
@@ -4542,11 +4542,11 @@
           "server/RuntimeStore.cs:11 (CurrentSchemaVersion), :91-112 (UpgradeSchema), :153 (Load fallback from Channels), :194 (Save Upsert db.Channels state.Groups x=>x.Id removeMissing:false throws Historical row removal prohibited.; Members removeMissing:true)",
           "server/TransactionalStore.cs:31 (StoreChannel Id, CustomerId, Version, Title), :94-96 (HasIndex(x => x.CustomerId).IsUnique() - PRESERVE), :178-260 (LegacyStage.Import/VerifyCounts)",
           "server/Authorization.cs:7 (BindingVersion), SecurityProjection; server/Pilot.cs:6 (Group record)",
-          "live local gs-local-pg/goldsettle_stage_local schema 18: IX_Channels_CustomerId UNIQUE (CREATE UNIQUE INDEX), Channels 0 rows"
+          "live local gs-local-pg/goldsettle_stage_local actual baseline verified 2026-12-26: schema 19 (C11B 18->19; C11A/C11S deferred), IX_Channels_CustomerId UNIQUE (CREATE UNIQUE INDEX), Channels 0 rows -> C11M additive upgrade 19->20"
         ],
-        "files": "server/CustomerGroups.cs (single-active invariant, DetectGroupConflicts, resolution, archive on revoke), server/Pilot.cs (Revoke, discovery/bind paths, audit), server/Authorization.cs (ArchivedGroup record + trailing List<ArchivedGroup>? ArchivedGroups = null), server/RuntimeStore.cs (CurrentSchemaVersion 20->21 verify at session start; additive UpgradeSchema; Save pre-validation + archive-permitted channel removal; Load ordering), server/TransactionalStore.cs (LegacyStage.Import validation only; do NOT touch StoreDb.OnModelCreating unique index), server/Program.cs (conflict routes; approval wiring), tests/GoldSettle.Tests/GroupSingleActiveTests.cs, existing GroupMemberTests/PilotTests, handoffs/C11M.md",
+        "files": "server/CustomerGroups.cs (single-active invariant, DetectGroupConflicts, resolution, archive on revoke), server/Pilot.cs (Revoke, discovery/bind paths, audit), server/Authorization.cs (ArchivedGroup record + trailing List<ArchivedGroup>? ArchivedGroups = null), server/RuntimeStore.cs (CurrentSchemaVersion 19->20 at actual baseline — C11B 19, C11A/C11S deferred; additive UpgradeSchema; Save pre-validation + archive-permitted channel removal; Load ordering), server/TransactionalStore.cs (LegacyStage.Import validation only; do NOT touch StoreDb.OnModelCreating unique index), server/Program.cs (conflict routes; approval wiring), tests/GoldSettle.Tests/GroupSingleActiveTests.cs, existing GroupMemberTests/PilotTests, handoffs/C11M.md",
         "contracts": [
-          "sealed record ArchivedGroup(Guid Id, Group Group, DateTimeOffset ArchivedAt, long ArchivedBy, string Reason); Group snapshot includes Customer, ChatId, Title, Members, Roles; SecurityProjection trailing optional List<ArchivedGroup>? ArchivedGroups = null (additive/idempotent schema 20 -> 21; verify actual at session start; deferred authentication cards C11A/C11S are not part of this card); NO DDL on IX_Channels_CustomerId; old states load ArchivedGroups empty",
+          "sealed record ArchivedGroup(Guid Id, Group Group, DateTimeOffset ArchivedAt, long ArchivedBy, string Reason); Group snapshot includes Customer, ChatId, Title, Members, Roles; SecurityProjection trailing optional List<ArchivedGroup>? ArchivedGroups = null (additive/idempotent schema 19 -> 20 at actual baseline — C11B 19, deferred C11A/C11S excluded; no intermediate schema); NO DDL on IX_Channels_CustomerId; old states load ArchivedGroups empty",
           "Single-active invariant: state.Bindings active (RevokedAt == null) count per customer <= 1 and state.Groups (Channels rows) per customer <= 1; per-chat active binding <= 1 preserved; EnsureFreeGroup(customer, chat) rejects another active binding for the customer with «این مشتری در حال حاضر یک گروه متصل فعال دارد؛ ابتدا اتصال گروه فعلی را قطع کنید.» and rejects a current Group row for another chat (stale/conflict); same check at top of AddBinding covers LinkCode+BindPrivate, ConfirmDiscovery, panel POST /api/groups/{chatId}/binding and future paths; ObserveDiscovery/StartDiscovery do not proceed for a customer with an active group; confirm re-checks",
           "PostgreSQL IX_Channels_CustomerId UNIQUE preserved unchanged: StoreDb.OnModelCreating keeps .IsUnique(); UpgradeSchema does not drop/recreate the index; no non-unique replacement; unique index remains final DB guard",
           "RuntimeStore.Save pre-validates before any DB write: >1 Group row for any customer or >1 active binding for any customer throws explicit error listing customer codes/chat ids and writes nothing (fail-closed; never silently drop/merge); removing a Channels row permitted ONLY when matching ArchivedGroups snapshot (same ChatId/Customer) is present in the same saved state, otherwise still throws Historical row removal prohibited.; member rows re-projected from remaining groups",
@@ -4555,17 +4555,17 @@
           "GET /api/groups/conflicts (PanelAccess(false, Owner)) -> {conflicts:[{customerCode, customerName, type, conflictVersion, activeBindings:[{chatId, version, validFrom, actor, title}], groupRows:[{chatId, title, memberCount, bound}], blocksNewBinding}]}; conflictVersion deterministic hash (SHA-256 hex of customer code + sorted active binding chat ids/versions + sorted group-row chat ids/titles + archive-relevant state), stable until state changes; binding attempt for customer with unresolved conflict -> 409 {error, conflict} no state change",
           "POST /api/groups/conflicts/{customerCode}/resolve body {conflictVersion, keepChatId?, revokeChatIds[], archiveChatIds[], acknowledge:true} — Owner only, ownerSensitive + PanelOperation(\"رفع تعارض اتصال گروه\") via the existing Telegram-based independent approval channel (WithPanelApproval / Telegram /approve; WebAuthn/Passkey deferred by revision 4.3), WithPanelApproval; deterministic validation: conflictVersion must match current snapshot (409), keepChatId if supplied must be active binding, revokeChatIds must equal exactly other active binding chat ids, archiveChatIds must equal exactly Group rows not kept active (incl. stale channel rows), overlapping/missing/extra sets -> 400/409 naming exact expected sets, acknowledge:true required; no partial resolution (one transaction or none); success: mark bindings revoked (history kept), append full ArchivedGroup snapshots (Reason=\"conflict_resolution\"), remove archived groups from state.Groups (Channels rows via archive rule), audit group_conflict_resolved (actor=<id>;customer=<code>;keep=<chatId|none>;revoked=<ids>;archived=<ids>;conflictVersion=<v>) + group_archived; archived never auto re-bound; non-owner 403; missing/invalid approval 403; stale version 409; repeat on resolved customer 400/409 safe; no financial/ledger effect",
           "LegacyStage.Import: validate state.Groups <= 1 row per customer and active state.Bindings <= 1 per customer; if violated throw InvalidDataException listing conflicting customer codes/chat ids and insert ZERO rows (no reduction, no silent drop, no automatic conflict resolution in staging); dedicated staging DB still gets UNIQUE IX_Channels_CustomerId from EF model; single-group staging/activation regression green; exercise only in new dedicated empty goldsettle_stage_* DB, never goldsettle_stage_local",
-          "Local PostgreSQL policy: private pg_dump backup outside repo (path in handoff, never commit); stop app 127.0.0.1:5182; rebuild/publish; start from app/ with GOLDSETTLE_CONFIG=D:\\Project\\goldsettel\\goldsettle.local.json (startup runs UpgradeSchema); verify /health/ready 204, /api/state staff Bearer 200, Checkpoints active|21, pg_indexes IX_Channels_CustomerId still UNIQUE, row counts preserved; never hand-edit live DB. Rollback: no index/DDL changes; checkpoint 20->21 means old binary refuses newer state -> stop app, restore pre-migration private DB backup (or delete disposable test DB), git revert, start, verify schema 20; archived groups/revocation history never deleted; never drop/alter IX_Channels_CustomerId"
+          "Local PostgreSQL policy: private pg_dump backup outside repo (path in handoff, never commit); stop app 127.0.0.1:5182; rebuild/publish; start from app/ with GOLDSETTLE_CONFIG=D:\\Project\\goldsettel\\goldsettle.local.json (startup runs UpgradeSchema); verify /health/ready 204, /api/state staff Bearer 200, Checkpoints active|20, pg_indexes IX_Channels_CustomerId still UNIQUE, row counts preserved; never hand-edit live DB. Rollback: no index/DDL changes; checkpoint 19->20 means old binary refuses newer state -> stop app, restore pre-migration private DB backup (or delete disposable test DB), git revert, start, verify schema 19; archived groups/revocation history never deleted; never drop/alter IX_Channels_CustomerId"
         ],
         "rules": "Each customer at most one active connected Telegram group AND at most one current Group/Channels row; each group chat at most one active customer; PostgreSQL IX_Channels_CustomerId UNIQUE preserved unchanged; no data migration/rewrite/deletion; all archives/revocations only from explicit Owner action with approval + audit; conflict detection read-only; never auto-repair/pick winner; staging rejects conflicts explicitly with zero rows; legacy single-group flows preserved; no financial effect",
-        "states": "no group; one active group + one current row; disconnected (binding revoked + ArchivedGroup snapshot, slot free); conflict states (multi_active_bindings / multiple_group_rows / stale_channel_row) visible read-only and blocking new binding with 409; resolved via explicit approved action (keep one or none; exact revoke/archive sets); schema 20 with empty ArchivedGroups -> upgrade 21 -> restart preserved",
+        "states": "no group; one active group + one current row; disconnected (binding revoked + ArchivedGroup snapshot, slot free); conflict states (multi_active_bindings / multiple_group_rows / stale_channel_row) visible read-only and blocking new binding with 409; resolved via explicit approved action (keep one or none; exact revoke/archive sets); schema 19 with empty ArchivedGroups -> upgrade 20 -> restart preserved",
         "boundaries": [
           "binding a second group to a customer with an active group rejected 409/400 on all paths (panel POST, legacy LinkCode/BindPrivate, ConfirmDiscovery, direct AddBinding); existing active binding/group unchanged; no state change",
           "IX_Channels_CustomerId still UNIQUE after startup/restart and StoreDb model still .IsUnique(); saving 2 Groups for one customer throws explicit conflict error leaving DB unchanged; no DDL/drop/recreate",
           "legacy conflict seed loads without deleting/altering any record; GET /api/groups/conflicts returns exact conflicts/conflictVersion; binding for that customer 409; rows identical before/after; non-owner 403",
           "explicit resolve: extra bindings revoked (history present), ArchivedGroup snapshots appended (title/members/roles intact), removed from state.Groups/Channels, audit group_conflict_resolved + group_archived; stale conflictVersion 409; incomplete/overlapping sets rejected; non-owner 403; missing approval 403; repeat rejected safely; archived survive restart",
           "Revoke archives group snapshot and frees slot (no Historical row removal prohibited. for archived rows; unarchived removal still throws); Bindings history + ArchivedGroups retained; new group to same customer succeeds after revoke; second active binding still rejected",
-          "staging multi-group snapshot rejected with explicit InvalidDataException listing customer/chat ids and zero rows; fresh staging DB keeps UNIQUE IX_Channels_CustomerId; single-group staging/activation regression green; schema 20->21 preserves all rows and ArchivedGroups empty; local PG verified (schema 21, unique index UNIQUE, counts preserved, backup path)"
+          "staging multi-group snapshot rejected with explicit InvalidDataException listing customer/chat ids and zero rows; fresh staging DB keeps UNIQUE IX_Channels_CustomerId; single-group staging/activation regression green; schema 19->20 preserves all rows and ArchivedGroups empty; local PG verified (schema 20, unique index UNIQUE, counts preserved, backup path)"
         ],
         "stopConditions": "any proposal to drop/alter IX_Channels_CustomerId or allow multiple groups per customer (retired Q-36 proposal); any change deleting/discarding conflicting records without archive; schema version unexpected; staging cannot reject conflicts without inserting rows; existing single-group/binding tests break; D05A1 not done; no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~ChannelMigration|FullyQualifiedName~Stage|FullyQualifiedName~GroupMember\" with disposable GOLDSETTLE_TEST_PG; L3-real baseline 01/30; graphify fresh + --check; local PG policy verification commands"
@@ -4576,7 +4576,7 @@
         "E2E-C11M-3 legacy conflict detection — seed disposable DB/JSON state with 2 active bindings and/or 2 group rows and a stale channel row; load/startup succeeds without deleting/altering any record; GET /api/groups/conflicts exact conflicts/conflictVersion; binding 409; rows identical before/after; non-owner 403",
         "E2E-C11M-4 explicit resolution — Owner resolve with matching conflictVersion, exact keepChatId/revokeChatIds/archiveChatIds + independent approval (existing Telegram-based channel) -> extra bindings revoked (history kept), ArchivedGroup snapshots appended (title/members/roles intact) and removed from state.Groups/Channels, audit group_conflict_resolved + group_archived; no silent drop; one active binding/group remains; stale conflictVersion 409; incomplete/overlapping sets rejected; non-owner 403; missing approval 403; repeat rejected safely; archived snapshots survive restart",
         "E2E-C11M-5 explicit Revoke archives group snapshot and frees customer slot (no Historical row removal prohibited. for archived rows; unarchived removal still throws); state.Groups/Channels no longer contain revoked group; Bindings history + ArchivedGroups retained; binding new group to same customer succeeds after revoke; second active binding still rejected",
-        "E2E-C11M-6 staging parity — multi-group legacy JSON snapshot staged into new dedicated goldsettle_stage_* DB rejected with explicit InvalidDataException listing customer/chat ids and zero rows; fresh staging DB keeps UNIQUE IX_Channels_CustomerId; single-group staging/activation regression green; schema 20->21 preserves all rows and ArchivedGroups empty; local PG policy verification (schema 20->21, unique index UNIQUE, counts preserved, backup path) recorded in handoffs/C11M.md"
+        "E2E-C11M-6 staging parity — multi-group legacy JSON snapshot staged into new dedicated goldsettle_stage_* DB rejected with explicit InvalidDataException listing customer/chat ids and zero rows; fresh staging DB keeps UNIQUE IX_Channels_CustomerId; single-group staging/activation regression green; schema 19->20 preserves all rows and ArchivedGroups empty; local PG policy verification (schema 19->20, unique index UNIQUE, counts preserved, backup path) recorded in handoffs/C11M.md"
       ]
     },
     {
@@ -4586,7 +4586,7 @@
         "C11M"
       ],
       "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26; revision 4.3 (2026-12-26): panel binding/disconnect use the existing Telegram-based independent approval channel (WithPanelApproval / Telegram /approve) — WebAuthn/Passkey deferred with the authentication workstream; blocked-prereq on C11M; owner approval of revision 4.3 pending.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/C11C.md",
       "commitSha": null,
       "gates": {
@@ -4632,9 +4632,9 @@
           "server/Authorization.cs (SecurityProjection)",
           "server/RuntimeStore.cs/TransactionalStore.cs"
         ],
-        "files": "server/Authorization.cs (trailing optional List<ObservedChat>? ObservedChats = null after ArchivedGroups; no reorder), server/Telegram.cs, server/Pilot.cs, server/CustomerGroups.cs (or new server/GroupConnections.cs partial), server/RuntimeStore.cs, server/TransactionalStore.cs (schema bump 21->22; idempotent additive upgrade), server/Program.cs routes, tests/GoldSettle.Tests/GroupConnectionTests.cs, handoffs/C11C.md",
+        "files": "server/Authorization.cs (trailing optional List<ObservedChat>? ObservedChats = null after ArchivedGroups; no reorder), server/Telegram.cs, server/Pilot.cs, server/CustomerGroups.cs (or new server/GroupConnections.cs partial), server/RuntimeStore.cs, server/TransactionalStore.cs (schema bump 20->21; idempotent additive upgrade), server/Program.cs routes, tests/GoldSettle.Tests/GroupConnectionTests.cs, handoffs/C11C.md",
         "contracts": [
-          "sealed record ObservedChat(long ChatId, string? Title, string Type, string Source, DateTimeOffset FirstSeen, DateTimeOffset LastSeen, bool CurrentlyMember); trailing optional List<ObservedChat>? ObservedChats = null; ObservedChatSource = my_chat_member | group_message | chat_member | legacy; schema 21 -> 22 (verify actual at session start)",
+          "sealed record ObservedChat(long ChatId, string? Title, string Type, string Source, DateTimeOffset FirstSeen, DateTimeOffset LastSeen, bool CurrentlyMember); trailing optional List<ObservedChat>? ObservedChats = null; ObservedChatSource = my_chat_member | group_message | chat_member | legacy; schema 20 -> 21 (actual baseline after C11M 19->20; C11A/C11S deferred)",
           "Passive observation only group/supergroup negative chat IDs (never private positive chat, never AppAccount.IsChannel); my_chat_member add/leave records title/type/id and CurrentlyMember (member|administrator|creator|restricted -> true; left|kicked -> false); group message or chat_member update records chat (no text/sender/receipts for unconnected chat; existing behavior unchanged); cap title 250, strip control chars; upsert by ChatId preserve FirstSeen; log chat_observed only on first observation; inside existing capture/save boundary (never Save directly)",
           "GET /api/groups/inventory (PanelAccess(false, Owner)): botUsername/addToGroupUrl optional (https://t.me/{username}?startgroup=true); connected from active bindings + groups (customer code/name, binding version/validFrom/actor, member count, lastObservedAt); at most one connected item per customer (Q-36); discovered = ObservedChats without active binding (CurrentlyMember included, sorted currently-member first then LastSeen desc); pendingChallenges = pending/observed state.Discoveries (DiscoveryView); conflicts summary + items from DetectGroupConflicts() (C11M); never expose legacy link codes/secrets",
           "POST /api/groups/{chatId:long}/binding {customerId?, customerCode?} ownerSensitive + PanelOperation(\"اتصال گروه به مشتری\") via the existing Telegram-based independent approval channel (WithPanelApproval / Telegram /approve; WebAuthn/Passkey deferred by revision 4.3): chatId<0, not AppAccount channel, ObservedChat exists CurrentlyMember=true (else 400 «گروه در فهرست شناسایی‌شده‌های فعال نیست؛ ابتدا ربات را به گروه اضافه کنید.»), active customer profile, DetectGroupConflicts for customer -> unresolved 409 {error, conflict}, EnsureFreeGroup rejects second active group with Q-36 message, SaveSecurity AddBinding(profile.KimiaCode, chatId, observed.Title ?? \"\", actor.ActorId), log group_link source=panel, return inventory item or {chatId, customerCode, state:\"bound\"}; idempotent same customer already bound returns existing; another customer conflict 400; second group same customer rejected 409/400 never allowed",
@@ -4648,7 +4648,7 @@
           "owner inventory shows discovered; bind via the existing Telegram-based independent approval channel to active customer -> binding persisted, connected updated, discovered removed; binding second group to same customer rejected 409/400, first binding/group unchanged, no state change",
           "bind to second customer for same chat while active -> 400; bot left -> 400; inactive/unknown customer -> 400/403; AppAccount channel/positive chat -> 400/403; customer with unresolved conflict -> 409 with conflict payload",
           "disconnect via /api/binding/revoke (existing Telegram-based independent approval) -> binding revoked, group archived (C11M), discovered again CurrentlyMember true; bot remains; no Telegram command; owner may bind different group to same customer afterwards",
-          "legacy /api/link + /bind + /discover + confirm discovery still work (single-group invariant); private chat never observed; operator 403; audit rows; inventory conflicts matches GET /api/groups/conflicts; schema 21->22 upgrade/restart PG+JSON"
+          "legacy /api/link + /bind + /discover + confirm discovery still work (single-group invariant); private chat never observed; operator 403; audit rows; inventory conflicts matches GET /api/groups/conflicts; schema 20->21 upgrade/restart PG+JSON"
         ],
         "stopConditions": "Q-36 revised/Q-35 Option B not recorded; C11M not done; passive discovery would require storing unconnected message content (not allowed); second active group for a customer allowed; existing legacy flows break; no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
@@ -4659,7 +4659,7 @@
         "E2E-C11C-3 bind to second customer for same chat while active 400; bot left 400; inactive/unknown customer 400; AppAccount channel/positive chat rejected; customer with unresolved conflict 409 with conflict payload",
         "E2E-C11C-4 disconnect via /api/binding/revoke (existing Telegram-based independent approval) -> binding revoked, group archived (C11M), group discovered again CurrentlyMember true, bot still present; no Telegram command; owner may bind a different group to same customer afterwards",
         "E2E-C11C-5 legacy /api/link + /bind + /discover + confirm discovery still work (single-group invariant); discovery/binding grants no member access",
-        "E2E-C11C-6 schema bump 21->22 upgrade/restart JSON+PG; private chat ignored; operator 403; audit rows; inventory conflicts matches GET /api/groups/conflicts; no financial effect"
+        "E2E-C11C-6 schema bump 20->21 upgrade/restart JSON+PG; private chat ignored; operator 403; audit rows; inventory conflicts matches GET /api/groups/conflicts; no financial effect"
       ]
     },
     {
@@ -5344,7 +5344,7 @@
       ]
     }
   ],
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "revision": "4.4",
   "clarificationPass": {
     "ref": "B-01..B-19",

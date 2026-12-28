@@ -404,7 +404,9 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         using var host = sandbox.Host(telegram, new FakeModel(), approve: false);
         using var owner = Client(host);
         const long target = -4501;
-        var issued = await owner.PostAsJsonAsync("/api/link", new { customer = "12", chatId = target });
+        // C11M/Q-36 reconciliation: customer 12 already has an active group, so a fresh unbound synthetic customer is used.
+        (await owner.PostAsJsonAsync("/api/customers", CMDraft("0045", key: Guid.NewGuid()))).EnsureSuccessStatusCode();
+        var issued = await owner.PostAsJsonAsync("/api/link", new { customer = "0045", chatId = target });
         issued.EnsureSuccessStatusCode();
         var code = (await issued.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString();
         telegram.Enqueue(Update(1, target, 951, "/bind " + code));
@@ -429,10 +431,12 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         var clock = new TestClock();
         var settings = new PilotSettings { DataPath = sandbox.DataPath, Staff = [OwnerAccount] };
         using var pilot = new Pilot(settings, clock);
-        var expired = pilot.LinkCode(OwnerAccount, "12", -3301);
+        // C11M/Q-36 reconciliation: a second group for customer 12 is now forbidden, so -3301 binds a fresh customer.
+        pilot.CreateCustomer(OwnerAccount, CMDraft("0031"));
+        var expired = pilot.LinkCode(OwnerAccount, "0031", -3301);
         clock.Now += TimeSpan.FromMinutes(5);
         Assert.Null(pilot.BindPrivate(Owner, expired));
-        var code = pilot.LinkCode(OwnerAccount, "12", -3301);
+        var code = pilot.LinkCode(OwnerAccount, "0031", -3301);
         var claims = await Task.WhenAll(Task.Run(() => pilot.BindPrivate(Owner, code)), Task.Run(() => pilot.BindPrivate(Owner, code)));
         Assert.Single(claims.OfType<Group>());
         var first = pilot.AddIncoming(Group12, 961, Owner, "text", "first", clock.Now, null, null, "", null, title: "Same")!;
@@ -445,10 +449,10 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         Assert.Empty(pilot.Snapshot().Orders);
         var payer = LegacyOrderFixture.Add(pilot, new(1, "21", "12", "2026-01-15", 10, 0, "DEMO-4821", second.Id, Group21, -3301));
         Assert.Throws<PilotException>(() => pilot.QueueInstruction(OwnerAccount, payer.Id));
-        Assert.Equal("12", pilot.AddIncoming(-3301, 963, Owner, "text", "rename", clock.Now, null, null, "", null, title: "Renamed")!.Customer);
+        Assert.Equal("0031", pilot.AddIncoming(-3301, 963, Owner, "text", "rename", clock.Now, null, null, "", null, title: "Renamed")!.Customer);
         pilot.Revoke(OwnerAccount, -3301);
         Assert.Null(pilot.AddIncoming(-3301, 964, Owner, "text", "revoked", clock.Now, null, null, "", null));
-        Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "12", -3301)));
+        Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "0031", -3301)));
         Assert.Equal(2, pilot.AddIncoming(-3301, 964, Owner, "text", "rebound", clock.Now, null, null, "", null)!.Binding);
         Assert.Equal([1, 2], pilot.Snapshot().Bindings.Where(x => x.ChatId == -3301).Select(x => x.Version));
     }

@@ -178,6 +178,13 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = error.Message });
     }
+    catch (GroupConflictException error)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = error.StatusCode;
+        if (error.Conflict is null) await context.Response.WriteAsJsonAsync(new { error = error.Message });
+        else await context.Response.WriteAsJsonAsync(new { error = error.Message, conflict = error.Conflict });
+    }
     catch (Exception error) when (settings.Operations.Managed && !context.RequestAborted.IsCancellationRequested)
     {
         Console.Error.WriteLine($"Request failed ({error.GetType().Name}).");
@@ -460,6 +467,13 @@ app.MapPost("/api/binding/revoke", (BindingInput input, HttpContext context, Pil
     pilot.WithPanelApproval(context, () => pilot.Revoke(Actor(context), input.ChatId));
     return Results.Ok();
 }).WithMetadata(ownerSensitive, new PanelOperation("لغو اتصال گروه"));
+// C11M — read-only single-active group conflict inspection and explicit Owner resolution with independent
+// Telegram-based approval (WebAuthn/Passkey remains deferred with the authentication workstream).
+app.MapGet("/api/groups/conflicts", (HttpContext context, Pilot pilot) =>
+    pilot.GroupConflicts(Actor(context))).WithMetadata(owner);
+app.MapPost("/api/groups/conflicts/{customerCode}/resolve", (string customerCode, GroupConflictResolveInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.ResolveGroupConflict(Actor(context), customerCode, input)))
+    .WithMetadata(ownerSensitive, new PanelOperation("رفع تعارض اتصال گروه"));
 app.MapPost("/api/message/{id:int}/analyse", async (int id, HttpContext context, Pilot pilot, MessageReader reader, CancellationToken ct) =>
 {
     var (message, source) = pilot.WithMessage(Actor(context), id, _ =>
@@ -655,6 +669,8 @@ record MemberLinkInput(Guid CustomerId, long? ExpectedVersion = null);
 record CustomerSenderInput(long ChatId, long UserId, bool Enabled);
 record ManualInput(long ChatId, string Customer, string Source, string? Text, DateTimeOffset SentAt, string? ContentBase64 = null, string? Mime = null);
 record BindingInput(long ChatId);
+record GroupConflictResolveInput(string? ConflictVersion, JsonElement? KeepChatId = null, JsonElement[]? RevokeChatIds = null,
+    JsonElement[]? ArchiveChatIds = null, bool Acknowledge = false);
 record OrderInput(int MessageId, string Day, long AmountToman, string Destination, long? PayerChatId = null);
 record ReviewInput(int MessageId, int? OrderId, string? SlipId, long ExpectedVersion, string? Reason);
 

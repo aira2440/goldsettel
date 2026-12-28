@@ -177,6 +177,9 @@ internal static class LegacyStage
         using var db = new StoreDb(connection);
         // EnsureCreated is deliberately restricted to staging databases; no production migration is invoked.
         db.Database.EnsureCreated();
+        // C11M: single active group per customer — reject conflicting snapshots before inserting any row
+        // (zero rows; no reduction, silent drop or automatic conflict resolution in staging).
+        GroupRules.ValidateLegacySnapshot(state);
         using var tx = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
         db.Database.ExecuteSqlRaw("SELECT pg_advisory_xact_lock(505005)");
         RuntimeStore.UpgradeSchema(db);
@@ -239,7 +242,7 @@ internal static class LegacyStage
                 state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions,
                 state.ManagerReports.Select(x =>
                     x.Status is "queued" or "sending" or "retry" ? x with { Status = "held" } : x).ToList(),
-                state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? []), Json),
+                state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? [], state.ArchivedGroups ?? []), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();
