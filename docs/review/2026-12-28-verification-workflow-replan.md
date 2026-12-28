@@ -118,7 +118,7 @@ Any source or test change after a Phase B run invalidates the evidence that depe
 
 ### V03 — L3-real round runner *(code; priority 3)*
 
-- **Depends on:** `V02`. **G0:** owner approval 2026-12-28 §S. **Files:** new `tests/e2e-real/run-round.cjs` (or `scripts/e2e-real-round.mjs`; record exact name), additive updates only to `tests/e2e-real/lib/harness.cjs` if needed (reuse `publishPanel`/`seed`), `handoffs/V03.md`.
+- **Depends on:** `V02`. **G0:** owner approval 2026-12-28 §S. **Recommended model: `claude-opus-5-6` (Opus 5.6) — not Sonnet-ready as written; see §9.** **Files:** new `tests/e2e-real/run-round.cjs` (or `scripts/e2e-real-round.mjs`; record exact name), additive updates only to `tests/e2e-real/lib/harness.cjs` if needed (reuse `publishPanel`/`seed`), `handoffs/V03.md`.
 - **Purpose:** run the full existing L3-real regression set (all `tests/e2e-real/[0-9]*.cjs` scripts) without repeating panel publish and fixture generation for every script.
 - **Contract:**
   - CLI: `node tests/e2e-real/run-round.cjs [--scripts 01,15,...] [--all] [--lanes 1|2] [--report-dir <dir>] [--stop-on-fail]`.
@@ -135,7 +135,7 @@ Any source or test change after a Phase B run invalidates the evidence that depe
 
 ### V04 — Full backend suite parallel lanes *(code; priority 4)*
 
-- **Depends on:** `V02`. **G0:** owner approval 2026-12-28 §S. **Files:** new `scripts/run-backend-suite.mjs`, `handoffs/V04.md`. **No test code change** (test body and `DisableTestParallelization` stay untouched).
+- **Depends on:** `V02`. **G0:** owner approval 2026-12-28 §S. **Recommended model: `claude-sonnet-5-6` (Sonnet 5.6) — compatible.** **Files:** new `scripts/run-backend-suite.mjs`, `handoffs/V04.md`. **No test code change** (test body and `DisableTestParallelization` stay untouched).
 - **Purpose:** move the intentional 120 s test `DelayedModelDoesNotBlockPollingOrOwnerStatus` off the critical path by running it in a separate `dotnet test` process concurrently with the rest of the suite.
 - **Contract:**
   - `node scripts/run-backend-suite.mjs [--no-build] [--with-env-tools] [--report-dir <dir>]`:
@@ -152,7 +152,7 @@ Any source or test change after a Phase B run invalidates the evidence that depe
 
 ### V01 — Dedicated per-task PostgreSQL database with in-place baseline restore *(code; priority 5)*
 
-- **Depends on:** `V02`. **G0:** owner approval 2026-12-28 §S (owner idea 2026-12-27). **Files:** new `tests/GoldSettle.Tests/TaskTestDatabase.cs` (or equivalent helper), `tests/GoldSettle.Tests/StageTests.cs` (`StageSandbox`), `scripts/run-backend-suite.mjs` (lane env), `handoffs/V01.md`; update test project only; no server/web change.
+- **Depends on:** `V02`. **G0:** owner approval 2026-12-28 §S (owner idea 2026-12-27). **Recommended model: `claude-opus-5-6` (Opus 5.6) — not Sonnet-ready as written; see §9.** **Files:** new `tests/GoldSettle.Tests/TaskTestDatabase.cs` (or equivalent helper), `tests/GoldSettle.Tests/StageTests.cs` (`StageSandbox`), `scripts/run-backend-suite.mjs` (lane env), `handoffs/V01.md`; update test project only; no server/web change.
 - **Purpose:** stop creating and dropping a PostgreSQL database per test (90 `StageSandbox` instances). Use one dedicated disposable test database per task (and per parallel lane), created once, restored to a clean baseline in place before each isolated test.
 - **Contract:**
   - Database name: `goldsettle_stage_task_<task>_<lane>` (lowercase ASCII, ≤63 chars), from env `GOLDSETTLE_TEST_DB_TASK` (default `default`) and `GOLDSETTLE_TEST_DB_LANE` (default `l1`). Refuse any name that is not `goldsettle_stage_task_*`, and explicitly refuse `goldsettle_stage_local` and `goldsettle_stage_<hex>` names; never connect to or modify the application database or another project's database.
@@ -252,3 +252,18 @@ Progress: 32/90 = 35.6% of all tasks; 32/68 = 47.1% of required (non-deferred, n
 ## 8. Files changed by this revision (V05)
 
 `docs/review/2026-12-28-verification-workflow-replan.md` (new), `AGENTS.md`, `docs/review/2026-12-23-consolidated-development-replan.md`, `docs/review/2026-12-23-task-breakdown.md`, `docs/review/2026-12-23-task-tracker.json`, `docs/review/2026-12-23-decision-list.md`, `docs/review/2026-12-23-kickoff-prompt.md`, `tests/README.md`, `docs/review/discovery-v0.9/OWNER-DECISIONS.md` (§S), `handoffs/V05.md`. No server/web/test source changed.
+
+---
+
+## 9. Model assignment for the optimization cards (2026-12-28)
+
+The workstream convention is one card per Sonnet session. Assessed against the repository on 2026-12-28:
+
+| Card | Recommended model | Verdict |
+|---|---|---|
+| V02 | `claude-sonnet-5-6` (Sonnet 5.6) | Compatible — standalone Node script (`record`/`check`/`list`/`--selftest`), no PG/network, same class as `scripts/next-review.mjs`. |
+| V04 | `claude-sonnet-5-6` (Sonnet 5.6) | Compatible — wrapper spawning two `dotnet test` lanes with separate `--results-directory` and merged TRX counts; no test code change. |
+| V03 | `claude-opus-5-6` (Opus 5.6) | **Not Sonnet-ready as written.** (1) Node has no PostgreSQL client (`pg` module absent, `psql` not on PATH) — template/clone needs a new C# `RealE2EFixture` mode via Npgsql. (2) The env-gated fixture variants (`GOLDSETTLE_REAL_E2E_SUPPORT`, `ACCOUNTANT`, `UXC5`, `D01U`) change seeded database content (extra accounts, orders, journal), not only `config.json`, and scripts set them before `createEnvironment()` (15, 30, 33, 34, 42, 46) — one template per lane is insufficient; templates per variant combination are needed. (3) Per-script `fixture.json` `panelPort`, `config.json` `storeConnection`/`panel.port` and the policy-host config/fixture paths must be rewritten consistently; scripts with external fixture do not drop their DB (runner owns cleanup). |
+| V01 | `claude-opus-5-6` (Opus 5.6) | **Not Sonnet-ready as written.** (1) Three tests hold two `StageSandbox` instances at the same time — `C11M_StagingRejectsConflictsAndSchemaUpgradePreservesRows` (staging + database), `C11B_Schema19UpgradeRestartAndStagingPreserveDirectory` (database + staged), `RecoveryTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend` (source + destination) — a single shared task DB would be reset while another instance is alive; a slot/lease design (e.g. `goldsettle_stage_task_<task>_<lane>_<slot>`) or explicit per-test distinct names is required. (2) EF `EnsureCreated` after `DROP SCHEMA IF EXISTS goldsettle CASCADE` and its interaction with `LegacyStage.Import`/`RuntimeStore.UpgradeSchema`/advisory lock 505005 must be verified before relying on it; 29 test files and 90 `StageSandbox` instantiations are affected. |
+
+The owner condition on a dedicated test database per task and lane and a clean baseline before each isolated test is carried into the V01 and V03 contracts (`goldsettle_stage_task_<task>_<lane>`; never `goldsettle_stage_local` or another project's database). If an all-Sonnet run is required, split V03 (C# template/clone fixture mode first, runner second) and V01 (slot-aware `StageSandbox` first, run on Sonnet with a rewritten contract) — otherwise run V03 and V01 on Opus 5.6 as assigned. The tracker cards carry the same value in `implementation.recommendedModel` and `verificationProtocol.modelAssignment`.

@@ -726,7 +726,7 @@ Plan: `docs/review/2026-12-28-verification-workflow-replan.md`. Order: `V05` →
 - **Rollback:** `git revert <V05 commit>`.
 - **Stop:** any change that removes/weakens a test, gate or security rule → stop/report; tracker validation fails → fix before done.
 
-### V02 — Verification evidence recorder — `scripts/verify.mjs` *(ready; dependsOn V05; G0 owner approval 2026-12-28 §S)*
+### V02 — Verification evidence recorder — `scripts/verify.mjs` *(ready; dependsOn V05; G0 owner approval 2026-12-28 §S; recommended model `claude-sonnet-5-6`)*
 
 - **Verification (rev 4.5 protocol, APPROVED 2026-12-28 §S):** **Phase A** focused during debugging: card tests V02_. **Phase B** final gates on frozen code: build → focused L2 → full backend suite + all existing L3-real scripts + this card's L3-real script + affected L1 → graphify fresh + `--check`. **Phase C** any later source/test edit reruns the affected focused checks and the mandatory final gates before done. Focused results never satisfy `G2`/`G3`/`G4`. Detail: `docs/review/2026-12-28-verification-workflow-replan.md`.
 - **Files:** `scripts/verify.mjs` (new), `handoffs/V02.md`. No server/web/test/harness change.
@@ -741,7 +741,7 @@ Plan: `docs/review/2026-12-28-verification-workflow-replan.md`. Order: `V05` →
 - **Commands:** Phase A: `node scripts/verify.mjs --selftest` + record/check/list on synthetic commands. Phase B: build; full backend suite with disposable `GOLDSETTLE_TEST_PG`; `python scripts/code_graph.py` then `--check`; commit + push + remote SHA. Measure and record before/after in handoffs/V02.md.
 - **Acceptance:** all E2E-V02-1…6 pass; selftest passes; no test behaviour change; measurement recorded. **Rollback:** delete `scripts/verify.mjs`. **Stop:** if recording cannot avoid secrets in command/env → stop/report and keep manual handoff method; existing tests change → stop.
 
-### V03 — L3-real round runner *(blocked-prereq on V02; G0 owner approval 2026-12-28 §S)*
+### V03 — L3-real round runner *(blocked-prereq on V02; G0 owner approval 2026-12-28 §S; recommended model `claude-opus-5-6` — not Sonnet-ready as written, see replan §9)*
 
 - **Verification (rev 4.5 protocol, APPROVED 2026-12-28 §S):** **Phase A** focused during debugging: card tests V03_. **Phase B** final gates on frozen code: build → focused L2 → full backend suite + all existing L3-real scripts + this card's L3-real script + affected L1 → graphify fresh + `--check`. **Phase C** any later source/test edit reruns the affected focused checks and the mandatory final gates before done. Focused results never satisfy `G2`/`G3`/`G4`. Detail: `docs/review/2026-12-28-verification-workflow-replan.md`.
 - **Files:** `tests/e2e-real/run-round.cjs` (new; exact name recorded in handoff), additive changes only to `tests/e2e-real/lib/harness.cjs` if needed, `handoffs/V03.md`.
@@ -757,7 +757,7 @@ Plan: `docs/review/2026-12-28-verification-workflow-replan.md`. Order: `V05` →
 - **Commands:** Phase A `node tests/e2e-real/run-round.cjs --scripts 01,20,21`; Phase B full backend suite + full 13-script round (1 lane and 2 lanes, repeated ≥2×) + graphify fresh/--check; measure baseline 13-script round ≈ 10m43s vs after; accept only if results identical and faster.
 - **Acceptance:** E2E-V03-1…7 pass; identical results; faster. **Rollback:** delete `run-round.cjs` / revert additive harness change; individual script commands remain the fallback. **Stop:** any script result differs from individual run; any assertion weakened; TEMPLATE clone unsupported → stop/report.
 
-### V04 — Full backend suite parallel lanes *(blocked-prereq on V02; G0 owner approval 2026-12-28 §S)*
+### V04 — Full backend suite parallel lanes *(blocked-prereq on V02; G0 owner approval 2026-12-28 §S; recommended model `claude-sonnet-5-6`)*
 
 - **Verification (rev 4.5 protocol, APPROVED 2026-12-28 §S):** **Phase A** focused during debugging: card tests V04_. **Phase B** final gates on frozen code: build → focused L2 → full backend suite + all existing L3-real scripts + this card's L3-real script + affected L1 → graphify fresh + `--check`. **Phase C** any later source/test edit reruns the affected focused checks and the mandatory final gates before done. Focused results never satisfy `G2`/`G3`/`G4`. Detail: `docs/review/2026-12-28-verification-workflow-replan.md`.
 - **Files:** `scripts/run-backend-suite.mjs` (new), `handoffs/V04.md`. No test code change.
@@ -770,7 +770,7 @@ Plan: `docs/review/2026-12-28-verification-workflow-replan.md`. Order: `V05` →
 - **Commands:** Phase A `node scripts/run-backend-suite.mjs` (two lanes); Phase B build + three consecutive runs + graphify fresh/--check; commit + push + remote SHA.
 - **Rollback:** delete `scripts/run-backend-suite.mjs`. **Stop:** any count mismatch or new flake → revert to sequential full suite and report.
 
-### V01 — Dedicated per-task PostgreSQL database (per task and lane) with in-place clean-baseline restore for StageSandbox *(blocked-prereq on V02; G0 owner approval 2026-12-28 §S incl. owner condition on dedicated test database)*
+### V01 — Dedicated per-task PostgreSQL database (per task and lane) with in-place clean-baseline restore for StageSandbox *(blocked-prereq on V02; G0 owner approval 2026-12-28 §S incl. owner condition on dedicated test database; recommended model `claude-opus-5-6` — not Sonnet-ready as written, see replan §9)*
 
 - **Verification (rev 4.5 protocol, APPROVED 2026-12-28 §S):** **Phase A** focused during debugging: card tests V01_. **Phase B** final gates on frozen code: build → focused L2 → full backend suite + all existing L3-real scripts + this card's L3-real script + affected L1 → graphify fresh + `--check`. **Phase C** any later source/test edit reruns the affected focused checks and the mandatory final gates before done. Focused results never satisfy `G2`/`G3`/`G4`. Detail: `docs/review/2026-12-28-verification-workflow-replan.md`.
 - **Files:** `tests/GoldSettle.Tests/TaskTestDatabase.cs` (new helper) or equivalent, `tests/GoldSettle.Tests/StageTests.cs` (`StageSandbox`), `scripts/run-backend-suite.mjs` (lane env), `handoffs/V01.md`. Tests only; no server/web change.
