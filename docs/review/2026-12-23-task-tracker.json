@@ -4500,7 +4500,7 @@
       "ownerGate": "Q-30 APPROVED with revised Q-36 APPROVED 2026-12-26 (§7.4): each customer may have only one active connected Telegram group; PostgreSQL IX_Channels_CustomerId UNIQUE preserved; application + UI enforcement; conflict detection + explicit resolution (archive snapshots, audit, independent approval); no silent delete/discard; C11M re-scoped to enforcement/conflict/archive; rev 4.1 multi-group index migration withdrawn/retired; D05A1 DONE 2026-12-26 (commit 9e4561a33dadca2aae951eaa0821e0cae4cc7b2b; dependency satisfied); revision 4.4 (2026-12-26): resolution uses the existing Telegram-based independent approval channel (WebAuthn/Passkey deferred with the authentication workstream); blocked only on OWNER APPROVAL of revision 4.4 (no screen gate for this backend card) — revision 4.4 APPROVED by owner 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q); G0 satisfied; status ready.",
       "status": "done",
       "handoff": "handoffs/C11M.md",
-      "commitSha": null,
+      "commitSha": "459841900f5d8872bcb2aaafbe473dec5d746b38",
       "gates": {
         "G0": {
           "status": "pass",
@@ -4531,8 +4531,8 @@
           "evidence": "Mock/synthetic only: synthetic customer codes 12/21/0031/0032/0033/0045/0050/0064 etc., synthetic chat ids, synthetic fixture staff tokens, FakeTelegram/FakeModel/TestClock; disposable goldsettle_stage_* DBs created/dropped per run on loopback gs-local-pg; no real Kimia/Ganjineh/Telegram/customer traffic; no production writes or real customer data; existing 64-char access-key authentication and Telegram approval unchanged; no deferred auth scope revived; no secrets/raw keys in committed files; unrelated untracked paths (.claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/.claude/) preserved untouched; no app/, pilot-data*, goldsettle.local.json, web/dist or graphify-out committed. Local PG upgrade followed AGENTS policy with private backup outside repo."
         },
         "G7": {
-          "status": "pending",
-          "evidence": "Implementation commit created locally; push to origin/main, remote SHA verification and SHA record commit follow in this task."
+          "status": "pass",
+          "evidence": "handoff handoffs/C11M.md + tracker updated; implementation commit 459841900f5d8872bcb2aaafbe473dec5d746b38 (parent 77dcddb5bcfc5bc742696719b3afdcd010c2f9b1, 22 files) pushed to origin/main (77dcddb..4598419 main -> main); git ls-remote origin main verified 459841900f5d8872bcb2aaafbe473dec5d746b38; handoffs/C11M.md, tests/GoldSettle.Tests/GroupSingleActiveTests.cs and docs/review/2026-12-23-task-tracker.json visible on origin/main. C11M marked done; C11C (dependsOn C11M) marked ready; next eligible task in tracker order C11C. SHA record commit follows."
         }
       },
       "implementation": {
