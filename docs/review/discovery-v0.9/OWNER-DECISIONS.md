@@ -329,3 +329,28 @@ Recorded verbatim from the owner instruction (planning/documentation only — no
 | STAFF-S16-STILL-DEFERRED (2026-12-26) | Future authentication redesign and Product Analytics | (unchanged from §O/§P) | **UNCHANGED.** `C11A`, `C11S`, `C11U1`, `C11U5` (screens S-17/S-18) and `PA1`–`PA3` remain `deferred`/PENDING; open owner gates Q-15 and Q-26 only; real Kimia `P01` remains blocked; mock-only safety rules continue. |
 
 **Existing decisions unchanged:** completed tasks and approved business rules are preserved; Q-01…Q-25, C-01…C-12, B-01…B-19 and the 2026-12-26 Q-27…Q-36 and §P/§Q records remain in force; AUTH-DEP-1 closed, AUTH-DEP-2 remains. **No application or test code implemented.**
+
+
+## S. Owner approval 2026-12-28 — verification workflow optimization APPROVED with conditions (revision 4.5)
+
+Recorded verbatim from the owner reply to the verification-workflow optimization offer (planning only — no application or test code changed; C11M was committed and pushed as `4598419` / SHA record `fe1bbaf` before reconciliation):
+
+> I approve the verification optimization proposal, with the following conditions:
+> - Prioritize V05 → V02 → V03 → V04 → V01.
+> - Use a dedicated test database per task (and per parallel lane), restoring a clean baseline before each isolated test. Never reset or modify the application database or another project's database.
+> - Preserve all existing acceptance scenarios, G0–G7 gates, financial invariants, security checks, and real browser/API/PostgreSQL E2E coverage.
+> - Measure actual time savings and test stability before accepting each optimization. Treat the estimated 10–15 hours of savings as a hypothesis, not a verified result.
+> - Do not interfere with C11M or modify files it is currently using. After C11M is committed and pushed, reconcile the authoritative tracker and remaining task cards.
+> - Produce the revised Sonnet-ready plan, including dependencies, verification commands, acceptance criteria, rollback procedures, and updated progress counts.
+> Planning only in this session. Do not start implementation.
+
+| Ref | Subject | Owner decision (verbatim) | Status / remaining open |
+|---|---|---|---|
+| VERIFY-OPT-APPROVED (2026-12-28) | Verification workflow optimization (three-phase protocol + V05 → V02 → V03 → V04 → V01) | «I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01 ...» | **APPROVED with conditions.** Plan revision 4.5: `docs/review/2026-12-28-verification-workflow-replan.md`. Tracker revision 4.5 (90 tasks): V05 done (docs), V02 ready, V03/V04/V01 blocked-prereq on V02; D06A1/D06B1 reconciled ready; counts done 32, ready 11, blocked-prereq 25, blocked-external 1 (D10), deferred 21; **next eligible V02**. No V02–V01 implementation started. |
+| VERIFY-DB-ISOLATION (2026-12-28) | Dedicated test database per task and lane | «Use a dedicated test database per task (and per parallel lane), restoring a clean baseline before each isolated test. Never reset or modify the application database or another project's database.» | **BINDING for V01/V03/V04.** Test DB names `goldsettle_stage_task_<task>_<lane>`; refuse `goldsettle_stage_local` and non-disposable names; placeholders only under `GOLDSETTLE_TEST_PG`; clean baseline before each isolated test. |
+| VERIFY-PRESERVE (2026-12-28) | Preserve all acceptance and safety coverage | «Preserve all existing acceptance scenarios, G0–G7 gates, financial invariants, security checks, and real browser/API/PostgreSQL E2E coverage.» | **BINDING.** No test removed, skipped, weakened or replaced; G0–G7 unchanged; three-phase protocol documented in AGENTS.md, plan §5.4, task-breakdown common conventions + each remaining card, kickoff prompt. |
+| VERIFY-MEASURE (2026-12-28) | Measure before accepting each optimization | «Measure actual time savings and test stability before accepting each optimization. Treat the estimated 10–15 hours of savings as a hypothesis, not a verified result.» | **BINDING.** Each of V02–V01 records before/after measurement and stability in its handoff; no optimization accepted without it. |
+| VERIFY-NO-C11M-INTERFERENCE (2026-12-28) | Do not interfere with C11M; reconcile after it is pushed | «Do not interfere with C11M or modify files it is currently using. After C11M is committed and pushed, reconcile the authoritative tracker and remaining task cards.» | **SATISFIED.** C11M committed `4598419` / pushed, SHA record `fe1bbaf` on origin/main; tracker/cards reconciled in this revision. |
+| VERIFY-PLAN (2026-12-28) | Revised Sonnet-ready plan | «Produce the revised Sonnet-ready plan, including dependencies, verification commands, acceptance criteria, rollback procedures, and updated progress counts. Planning only in this session. Do not start implementation.» | **DELIVERED (planning only).** `docs/review/2026-12-28-verification-workflow-replan.md` + tracker V05–V01 + task-breakdown Phase 1C + AGENTS.md + kickoff prompt. No application/test code changed; no V02–V01 implementation started. |
+
+**Existing decisions unchanged:** completed tasks and approved business rules are preserved; Q-01…Q-25, C-01…C-12, B-01…B-19, §P/§Q/§R remain in force; AUTH-DEP-1 closed, AUTH-DEP-2 remains; Q-15 remainder and Q-26 (external `D10`) stay open; real Kimia `P01` remains blocked; mock-only safety rules continue. **No application or test code implemented.**

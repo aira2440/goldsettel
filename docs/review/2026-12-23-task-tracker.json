@@ -61,6 +61,11 @@
     "C11U2",
     "E08",
     "C11M",
+    "V05",
+    "V02",
+    "V03",
+    "V04",
+    "V01",
     "C11C",
     "C11U3",
     "C11D",
@@ -1629,7 +1634,7 @@
         "files": "review/posting screen components (web/src/ReviewQueue/PaymentMatch components in main.jsx), tests/e2e-real/04-multi-obligation.cjs, existing UI tests, handoffs/D05U.md",
         "uiSpec": "Shares table with obligation IDs/amounts/total, deterministic closest-amount allocation order and remaining amount; total = gross; over-total remainder shown separately as split/surplus path, not as obligation share; existing controls preserved; RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API contract conflict -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/04-multi-obligation.cjs"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/04-multi-obligation.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/04-multi-obligation.cjs; affected L1 payment/review scripts; backend smoke FullyQualifiedName~D05A1_|FullyQualifiedName~D05A2_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D05U-1 300/500/200 + 600 renders shares 500 then 100 on 200 with total = gross from real API/PG",
@@ -1708,7 +1713,7 @@
         ],
         "steps": "add records/projection/schema; implement Kimia-backed CreditView; ceiling preview/confirm; reconcile with audit/version/role checks; routes; tests; handoff.",
         "stopConditions": "dependency not done; EDGE-Q03-1 blocks role decision (staff availability undeterminable) -> stop/report; required stale-balance rule not in existing code -> stop/report; never treat unknown as 0/unlimited; never replace Kimia with internal ledger; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D08A1_|FullyQualifiedName~S13. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D08A1-1 set ceiling via approved flow and read back",
@@ -1779,7 +1784,7 @@
           "reservation/introduction -> neutral"
         ],
         "stopConditions": "classification B-02 conflict, unknown auto-approve, or any bypass of shared ceiling controls -> stop; confirmation must never re-apply financial effect.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D08A2_|FullyQualifiedName~S18|FullyQualifiedName~S14|FullyQualifiedName~TRD_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D08A2-1 over-ceiling new debt blocked/review per B-02",
@@ -1838,7 +1843,7 @@
         "files": "web/src/PartnerDossier.jsx (or approved credit screen), tests/e2e-real/02-credit-dossier.cjs, existing UI tests, handoffs/D08AU.md",
         "uiSpec": "Credit dossier shows ceiling, latest verified Kimia balance (Source=Kimia, AsOf, balance state), remaining/unknown badge (نامشخص; never render 0 or unlimited), history, Accountant reconciliation action (Manager only when no Accountant available per EDGE-Q03-1; hidden otherwise), manager set-ceiling dialog with preview/approval; no score, no value-based second-approval copy; existing tabs/classes; RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API contract conflict; never render unknown as 0/unlimited; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/02-credit-dossier.cjs"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/02-credit-dossier.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/02-credit-dossier.cjs; L1 tests/ui-partner-dossier.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D08AU-1 set ceiling via real UI->API->PG with preview/approval",
@@ -1908,7 +1913,7 @@
         ],
         "rules": "Only free portion eligible (introduced amount excluded; e.g. introduced 400M + active instruction 250M -> only 150M free); obligation rows preserved with netting reference; valid payment slip is sufficient agreement evidence and must exist/belong to same customer/payment; no separate document; authorized approval + audit + traceability; idempotent; overpayment stays SurplusCase/creditor-balance path (D06B1), never auto-net; states proposed->approved->applied or proposed->rejected; stale 409; unauthorized 403.",
         "stopConditions": "dependency not done; free-portion formula or approval authority conflict -> stop/report; never require separate agreement document (Q-12); never auto-net overpayment; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D08B1_|FullyQualifiedName~S18|FullyQualifiedName~S14|FullyQualifiedName~D05A2_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D08B1-1 introduced 400M + active instruction 250M -> only 150M free",
@@ -1968,7 +1973,7 @@
         "files": "new screen per approved spec (likely web/src/Netting.jsx + nav), tests/e2e-real/03-netting.cjs, handoffs/D08BU.md",
         "uiSpec": "Proposal builder showing free portions; payment-slip reference as agreement evidence (no document upload field); approval state; preserved rows read-only; authorized approver controls role-aware; reuse shell/tokens; RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API contract conflict; do not add separate agreement-document UI (Q-12); no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/03-netting.cjs"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/03-netting.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/03-netting.cjs; affected L1. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D08BU-1 proposal->payment-slip reference->approval->applied via real UI->API->PG",
@@ -2049,7 +2054,7 @@
           "manager reorders criteria -> deterministic different result"
         ],
         "stopConditions": "dependency not done; request for numerical limits beyond existing ReceiveLimits or creditworthiness score -> stop/report (Q-07/Q-24); criteria/tie-break conflict -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D02A_|FullyQualifiedName~S14. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D02A-1 settings approved/versioned and audit",
@@ -2119,7 +2124,7 @@
           "no invented payer-count/amount/rerun limits"
         ],
         "stopConditions": "dependency not done; solver conflicts with approved criteria/policy or existing limits -> stop/report; never invent numbers or credit score; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D02B1_|FullyQualifiedName~S14|FullyQualifiedName~D02A_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D02B1-1 two 500M accounts, debtor A both/debtor B first -> 1,000M coverage B->first/A->second",
@@ -2189,7 +2194,7 @@
           "manual edit records who/why/version"
         ],
         "stopConditions": "dependency not done; edit semantics conflict with approved criteria or unapproved new limit requested -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D02B2_|FullyQualifiedName~D02B1_|FullyQualifiedName~S14. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D02B2-1 edit valid shares with audit/version",
@@ -2250,7 +2255,7 @@
         "files": "allocation UI components in web/src/, tests/e2e-real/05-allocation-preview.cjs, existing tests/ui-allocations.cjs, handoffs/D02BU.md",
         "uiSpec": "Criteria-order panel offers exactly Earlier due date / Urgency / Minimum number of payments (reorderable; no score criterion); plan table with reasons/remaining/version; editable shares; stale/conflict messages; rerun button with no invented frequency limit; Kimia unknown capacity shown unknown, never 0/unlimited; existing controls preserved; RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API contract conflict -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/05-allocation-preview.cjs"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/05-allocation-preview.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/05-allocation-preview.cjs; L1 tests/ui-allocations.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D02BU-1 criteria-order panel + preview reasons/remaining from real API/PG",
@@ -2325,7 +2330,7 @@
           "closed day follows existing explicit close-day handling only"
         ],
         "stopConditions": "dependency not done; requested behavior resets/erases original overdue/due/history (contradicts Q-25) -> stop/report; cutoff/close-day change -> stop (C-03); no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D03A1_|FullyQualifiedName~S16|FullyQualifiedName~S14. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D03A1-1 full/partial selection totals and remainder stays today",
@@ -2394,7 +2399,7 @@
           "original history query returns original due/overdue unchanged"
         ],
         "stopConditions": "dependency not done; deficit/surplus needed -> defer D03A3; requested reset of original overdue -> stop (Q-25); no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D03A2_|FullyQualifiedName~D03A1_|FullyQualifiedName~D02B1_|FullyQualifiedName~S14|FullyQualifiedName~S16. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D03A2-1 next-day run excludes carried part and is idempotent",
@@ -2453,7 +2458,7 @@
         "files": "settlement-day screen component, tests/e2e-real/06-carry-over.cjs, existing tests/ui-settlement-day.cjs, handoffs/D03U.md",
         "uiSpec": "Day selector; obligation rows with original due date and persistent overdue badge/history; partial amount input (Persian digits); totals; locked indicator; preview/confirm; next-day execution shown separately from original due/overdue (never reset/cleared); fixed cutoff 18:00 Tehran shown unchanged; no reallocation controls (Q-08 retired); RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API conflict or any UI behavior resetting overdue status -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/06-carry-over.cjs"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/06-carry-over.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/06-carry-over.cjs; L1 tests/ui-settlement-day.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D03U-1 partial/full selection with Persian digits persists",
@@ -2619,7 +2624,7 @@
         "D05A2"
       ],
       "ownerGate": "Q-09 APPROVED 2026-12-25 (§J): \"Receipt of a valid payment slip in the Telegram group constitutes payment after the existing validation controls. If funds are not collected, the Operator must report non-collection as soon as possible, by 18:00 Tehran on the same day. Create a reconciliation and correction workflow using the existing approved accounting correction mechanism. Do not apply a second financial effect or assume confirmed bank collection merely from the slip. Preserve audit history and flag any unresolved late-report edge cases.\" EDGE-Q09-1 late-report and EDGE-Q09-2 anchor-day flagged. EDGE-Q09-1 (late report) and EDGE-Q09-2 (anchor day for same day) flagged in decision-list §4.1. No open owner gate.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/D06A1.md",
       "commitSha": null,
       "gates": {
@@ -2680,7 +2685,7 @@
           "Operator-only report enforced"
         ],
         "stopConditions": "dependency not done; EDGE-Q09-1/EDGE-Q09-2 requires new policy -> flag/route review and stop/report; existing correction mechanism cannot support case -> stop/report; never add second financial effect or assume confirmed bank collection from slip; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D06A1_|FullyQualifiedName~S18|FullyQualifiedName~S19|FullyQualifiedName~S17. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D06A1-1 valid group slip is payment via existing validation; Operator on-time non-collection report queues existing Correct once with no second financial effect",
@@ -2741,7 +2746,7 @@
         "files": "screen per spec, tests/e2e-real/08-non-collection.cjs (or approved script name recorded in handoff), handoffs/D06AU.md",
         "uiSpec": "Operator non-collection report form/status with 18:00 Tehran same-day deadline; late-report flag/reconciliation review display; Operator-only report controls role-aware; audit/history; no positive collection-confirmation or objection-period controls (removed by Q-09); no assumed bank collection label; existing payment screens preserved; RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API conflict or any positive-collection-confirmation/objection-period UI contradicting Q-09 -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/08-non-collection.cjs; affected L1 payment scripts. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D06AU-1 Operator reports non-collection via real UI->API->PG and existing correction queued once",
@@ -2759,7 +2764,7 @@
         "D05A2"
       ],
       "ownerGate": "Q-10 APPROVED 2026-12-25 (§J): \"An overpayment creates a customer creditor balance, approved by the Accountant. Example: debt 500 million, payment 550 million, credited surplus 50 million. No automatic netting, invented refunds, or changes to the credit ceiling.\" B-08 partial/no-auto-offset remains. No open owner gate.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/D06B1.md",
       "commitSha": null,
       "gates": {
@@ -2820,7 +2825,7 @@
           "300M payment on 500M obligation -> partial 300M applied, no creditor balance"
         ],
         "stopConditions": "dependency not done; request for automatic netting/refund/disposition/ceiling change -> stop/report (Q-10 excludes); Accountant approval cannot be enforced -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D06B1_|FullyQualifiedName~Split|FullyQualifiedName~S18|FullyQualifiedName~D05A2_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D06B1-1 500M debt + 550M payment -> 500M applied and 50M creditor balance approved by Accountant with audit",
@@ -2880,7 +2885,7 @@
         "files": "surplus/creditor-balance screen, tests/e2e-real/09-creditor-balance.cjs, handoffs/D06BU.md",
         "uiSpec": "Shows surplus amount (e.g. 50M), customer creditor balance status pending/approved/rejected, Accountant approval control role-aware, reason/audit; NO disposition-option selector, refund button, auto-netting button or credit-ceiling edit; existing split UI contracts preserved; RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API conflict or any netting/refund/ceiling UI contradicting Q-10 -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/09-creditor-balance.cjs"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/09-creditor-balance.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/09-creditor-balance.cjs; L1 tests/ui-payment-split.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D06BU-1 500M debt + 550M payment -> 50M creditor balance approved by Accountant via real UI->API->PG",
@@ -2952,7 +2957,7 @@
           "unauthorized role -> 403; cumulative/remaining absent"
         ],
         "stopConditions": "existing behavior conflicts with six-field allowlist and fix needs new policy -> stop/report; owner requests cumulative/remaining without reversing C-01 -> stop; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D07A_|FullyQualifiedName~S19|FullyQualifiedName~S18. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D07A-1 recipient copy contains exactly the six fields with synthetic posting data",
@@ -3011,7 +3016,7 @@
         "files": "settings/preview screen, tests/e2e-real/15-creditor-copy-preview.cjs (or approved script name recorded in handoff), handoffs/D07U.md",
         "uiSpec": "Fixed-policy read-only preview of six-field creditor copy (no masking-policy selector/options; no cumulative/remaining); original-untouched indicator; role-aware access; no forbidden personal/internal fields in preview or payload (payer identity, source account/card, phone, Telegram group info); never display/send original media to creditor; RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API conflict or any policy-selector/cumulative/remaining UI contradicting Q-11/C-01 -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real new creditor-copy-preview script (card name 15-creditor-copy-preview; choose next free NN on collision and record in handoff); affected L1. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D07U-1 preview renders exactly six approved fields from real API/PG",
@@ -3135,7 +3140,7 @@
           "confirm retry idempotent per version"
         ],
         "stopConditions": "existing queue semantics conflict with advisory warning and no approved policy -> stop/report; request to add monetary ceilings/value-based approvals -> stop (Q-14); no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D09B_|FullyQualifiedName~S10|FullyQualifiedName~F0. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D09B-1 Manager configures duration via approved flow and reads back/versioned",
@@ -3194,7 +3199,7 @@
         "files": "settings/queue screens, real-browser E2E script (record exact file in handoff), handoffs/D09U.md",
         "uiSpec": "Manager configures queue inactivity warning duration (positive minutes/disable) with preview/confirm/version; queue warnings/escalation audit display; NO authority table, monetary ceilings, value-based second-approval flags or sample-table values; existing role permissions/independent approvals shown as existing; role-aware; RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API conflict or any authority-ceiling/value-based-approval UI contradicting Q-14 -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real new queue-warning script (record exact file in handoff); affected L1. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-D09U-1 Manager configures warning duration via real UI->API->PG (preview/confirm/version)",
@@ -3319,7 +3324,7 @@
         "files": "tests/e2e-real/10-cross-trade-credit-settlement.cjs, report fixture, handoffs/E02.md",
         "scenario": "Register trade (operator UI) -> second staff approves via real private approval -> valuation (Q-21 Definition B) -> obligation (Q-23 due same day 18:00 Tehran) + mock posting -> credit dossier Kimia-authoritative balance/ceiling/consumption (Q-03; unknown never 0/unlimited) -> receipt closest-amount match (Q-22) and posting -> balance reduces; assert draft zero obligations, self-approval rejected, one Kimia pair, shared credit ceiling enforced and not bypassed, Persian dates/RTL/no console errors.",
         "stopConditions": "missing prerequisite UI approval/feature; defect found -> record, do not patch product here; no real Kimia/real payment.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/10-cross-trade-credit-settlement.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "XE2E-01 full journey via tests/e2e-real/10-cross-trade-credit-settlement.cjs real browser->API->PG"
@@ -3374,7 +3379,7 @@
         "files": "tests/e2e-real/11-cross-over-ceiling-repayment.cjs, handoffs/E03.md",
         "scenario": "Seed/consume above ceiling; real UI/API posts repayment/receipt; assert debt-reducing succeeds and consumption reduces; assert new debt-increasing blocked/review per B-02 and Kimia-authoritative balance (Q-03); no false block of repayment.",
         "stopConditions": "classification missing -> blocked; defect found -> record, do not patch product here.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/11-cross-over-ceiling-repayment.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "XE2E-02 via tests/e2e-real/11-cross-over-ceiling-repayment.cjs real browser->API->PG"
@@ -3432,7 +3437,7 @@
         "files": "tests/e2e-real/12-cross-allocation-carry.cjs (replace old reallocation script; no reallocation scenario), handoff",
         "scenario": "A/B coverage via Manager criteria order preview/edit/confirm (max coverage/min payments, oldest-request tie-break) -> partial same-debtor carry-over -> next-day run executes separately while original due/overdue/history unchanged -> rerun uses free balances only (no new frequency limit); assert original overdue preserved, next-day execution separately tracked, no reallocation-to-another-debtor step, no auto-release, no duplicate orders, capacity safeguards respected.",
         "stopConditions": "prerequisite blocked; request to test reallocation to another debtor -> stop (Q-08 retired); defect found -> record, do not patch product here.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/12-cross-allocation-carry.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "XE2E-03 allocation->same-debtor carry-over via tests/e2e-real/12-cross-allocation-carry.cjs; no reallocation scenario or assertions"
@@ -3494,7 +3499,7 @@
         "files": "tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs, handoff",
         "scenario": "3-obligation closest-amount shares (300/500/200 + 600) -> valid Group slip posting (one pair) -> Operator on-time non-collection report queues existing correction once with no second financial effect (plus late-report branch shows late flag/reconciliation review, no auto-correction) -> overpayment creates Accountant-approved creditor balance with no auto-net/refund/ceiling change -> recipient message/preview exactly six approved fields, original receipt unchanged/never sent; assert shares sum gross, no forbidden personal/internal fields, no cumulative/remaining (C-01), no real Kimia/real bank.",
         "stopConditions": "prerequisite blocked; defect found -> record, do not patch product here.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "XE2E-04 via tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs real browser->API->PG"
@@ -3550,7 +3555,7 @@
         "files": "tests/e2e-real/14-cross-queue-release.cjs, handoff",
         "scenario": "Manager configures queue inactivity warning duration -> idle claimed case triggers warning/escalation audit; existing role permissions and independent approval flows remain intact (no value-based monetary ceilings or second approvals added); S26 release stop/resume/rollback still works through real UI/API; assert no production/real Kimia.",
         "stopConditions": "prerequisite/dependency defect or request for value-based authority gate (retired — do not implement); defect found -> record, do not patch product here.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/14-cross-queue-release.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "XE2E-05 via tests/e2e-real/14-cross-queue-release.cjs; no above-ceiling second-approval scenario"
@@ -4651,7 +4656,7 @@
           "legacy /api/link + /bind + /discover + confirm discovery still work (single-group invariant); private chat never observed; operator 403; audit rows; inventory conflicts matches GET /api/groups/conflicts; schema 20->21 upgrade/restart PG+JSON"
         ],
         "stopConditions": "Q-36 revised/Q-35 Option B not recorded; C11M not done; passive discovery would require storing unconnected message content (not allowed); second active group for a customer allowed; existing legacy flows break; no test run -> no success claim",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~C11C_|FullyQualifiedName~GroupSingleActive|FullyQualifiedName~TMEM_|FullyQualifiedName~Stage. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-C11C-1 my_chat_member add/leave on unconnected group -> ObservedChat state title/CurrentlyMember; unconnected group message persists no message/sender rows/content",
@@ -4733,7 +4738,7 @@
           "dark/mobile/no overflow/zero console errors/zero /api/** interception; no Telegram outbound"
         ],
         "stopConditions": "S-14 not visually approved; Q-36 revised not recorded; single-active rule or conflict panel cannot be tested in real browser; existing groups selectors/tests cannot be preserved; second group per customer accepted; any WebAuthn/Passkey, username/password or staff-directory scope added (deferred by revision 4.3); no test run -> no success claim",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/40-group-access.cjs + 08-groups; L1 tests/e2e/08-groups.cjs + tests/ui-group-members.cjs; backend smoke FullyQualifiedName~TMEM_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-C11U3-1 observed chat appears in discovered list; owner binds via the existing Telegram-based independent approval flow, connected state + PG persist after reload/restart",
@@ -4814,7 +4819,7 @@
           "/api/access/roles exact catalog; no new audit/data mutation; C10 regression green"
         ],
         "stopConditions": "Q-31/Q-32/Q-33 not approved; need to add permission flags not approved; app account token/raw key/hash would be exposed (never); C11B not done or revision 4.4 not approved; no test run -> no success claim",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~C11D_|FullyQualifiedName~TMEM_|FullyQualifiedName~C11B_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-C11D-1 classify directory staff (active/inactive), legacy config staff, representative PENDING/GRANTED, customer, unclassified with exact indicators",
@@ -4892,7 +4897,7 @@
           "existing role/sender/customer-link unchanged; audit rows; no financial side effects; existing different-actor rules preserved"
         ],
         "stopConditions": "existing representative rules conflict; cannot preserve approvals/different-actor rule; conflict guard cannot be enforced; any proposal to add username/password/recovery/passkey or another auth mechanism (deferred auth workstream); revision 4.4 not approved; no test run -> no success claim",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~C11E_|FullyQualifiedName~C11D_|FullyQualifiedName~TMEM_|FullyQualifiedName~C11B_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-C11E-1 representative grant/revoke via member route through the existing Telegram-based independent approval channel; status/history/list updated; mismatch/stale rejected",
@@ -4972,7 +4977,7 @@
           "dark/mobile/no overflow/zero console errors/zero /api/** interception"
         ],
         "stopConditions": "S-15 not visually approved; existing S-01 tests break beyond additive changes; any username/password/recovery/WebAuthn/Passkey/passkey-status scope added (deferred); no test run -> no success claim",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/41-member-access.cjs + 23-group-members; L1 tests/ui-group-members.cjs + tests/e2e/15-staff-users.cjs; backend smoke FullyQualifiedName~C11D_|FullyQualifiedName~C11E_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-C11U4-1 owner sees member classification tags and exact three-plane labels/dialog from real API/PG",
@@ -5048,7 +5053,7 @@
           "existing static access keys and authorization unchanged; staff directory/access-key management active (C11B/C11U2/E08); restart persists bindings/member actions/archived groups; no username/password/passkey/recovery scope"
         ],
         "stopConditions": "any dependency not done; a required journey needs an unapproved policy; any attempt to include deferred authentication scope (username/password, recovery, WebAuthn/Passkey) in this card; second active group or dropped/archived-without-snapshot channel found; revision 4.4 not approved; no test run -> no success claim",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check"
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/45-cross-access-planes.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available)."
       },
       "e2eScenarios": [
         "E2E-E07-1 existing static-key staff logins (owner/operator/accountant/manager as configured) work unchanged; deferred auth scope (username/password, recovery codes, WebAuthn/Passkey) is not exercised",
@@ -5342,10 +5347,405 @@
         "E2E-E08-4 restart restores directory/scopes/revocations from PostgreSQL; audit rows have no raw key/hash; no raw key in DOM after one-time dialog closes",
         "E2E-E08-5 non-owner 403/no nav; existing critical E2E set (01, 15, 22, 23, 30, 40, 41, 42) green; dark/mobile/no overflow/zero console errors/zero /api/** interception/no non-loopback requests"
       ]
+    },
+    {
+      "id": "V05",
+      "title": "Verification workflow rollout — three-phase protocol, per-card overlay, tracker reconciliation (docs only)",
+      "dependsOn": [],
+      "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate.",
+      "status": "done",
+      "handoff": "handoffs/V05.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "pass",
+          "evidence": "Owner approval 2026-12-28 OWNER-DECISIONS.md §S (verification optimization proposal approved with conditions)."
+        },
+        "G1": {
+          "status": "n/a",
+          "evidence": "Docs-only verification workflow card (V05)."
+        },
+        "G2": {
+          "status": "n/a",
+          "evidence": "Docs-only verification workflow card (V05)."
+        },
+        "G3": {
+          "status": "n/a",
+          "evidence": "Docs-only verification workflow card (V05)."
+        },
+        "G4": {
+          "status": "n/a",
+          "evidence": "Docs-only verification workflow card (V05)."
+        },
+        "G5": {
+          "status": "n/a",
+          "evidence": "Docs-only verification workflow card (V05)."
+        },
+        "G6": {
+          "status": "pass",
+          "evidence": "Docs-only; no secrets/customer data; no source/test code changed."
+        },
+        "G7": {
+          "status": "pass",
+          "evidence": "Docs commit recorded in handoffs/V05.md; pushed to origin/main; remote SHA verified; tracker revision 4.5."
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "docs/review/2026-12-28-verification-workflow-replan.md (new, owner-approved plan)",
+          "AGENTS.md §Verification workflow",
+          "docs/review/2026-12-23-task-tracker.json",
+          "docs/review/2026-12-23-task-breakdown.md",
+          "docs/review/2026-12-23-consolidated-development-replan.md §5.4",
+          "docs/review/2026-12-23-kickoff-prompt.md",
+          "tests/README.md"
+        ],
+        "files": "docs/review/2026-12-28-verification-workflow-replan.md (new), AGENTS.md, docs/review/2026-12-23-consolidated-development-replan.md, docs/review/2026-12-23-task-breakdown.md, docs/review/2026-12-23-task-tracker.json, docs/review/2026-12-23-decision-list.md, docs/review/2026-12-23-kickoff-prompt.md, tests/README.md, docs/review/discovery-v0.9/OWNER-DECISIONS.md (§S), handoffs/V05.md",
+        "contracts": [
+          "Three-phase protocol (A focused during debugging; B final full gates on frozen code; C invalidation rerun) is explicit in AGENTS.md, the plan, task-breakdown common conventions + each remaining card, the tracker commands of every remaining active card, and the kickoff prompt",
+          "No acceptance scenario, G0–G7 gate, financial invariant, security check, test isolation rule or real browser→API→PostgreSQL E2E requirement is removed, weakened, skipped or replaced",
+          "Tracker revision 4.5: V05 done, V02 ready, V03/V04/V01 blocked-prereq on V02; D06A1/D06B1 reconciled ready (deps D01C+D05A2 done); counts done 32, ready 11, blocked-prereq 25, blocked-external 1, deferred 21; total 90 tasks",
+          "No application/test code changed; docs-only task does not require graphify regeneration"
+        ],
+        "rules": "Planning/docs only; keep C11M done evidence intact; owner conditions from §S applied verbatim.",
+        "states": "Tracker revision 4.5 with 90 tasks; next eligible V02.",
+        "boundaries": [
+          "no server/web/tests source changed",
+          "completed handoffs/tracker evidence preserved",
+          "MVP progress.json and historical trackers untouched"
+        ],
+        "stopConditions": "any change that removes/weakens a test, gate or security rule -> stop/report; tracker validation fails -> fix before done; no test run -> no success claim",
+        "commands": "node scripts/next-review.mjs; node -e \"JSON.parse(require('fs').readFileSync('docs/review/2026-12-23-task-tracker.json','utf8')); console.log('json ok')\"; git diff --stat; commit + push + remote SHA verify"
+      },
+      "e2eScenarios": [
+        "E2E-V05-1 node scripts/next-review.mjs validates tracker revision 4.5 (90 tasks) and prints next eligible V02",
+        "E2E-V05-2 every remaining active card’s implementation.commands contains the Phase A focused filter, Phase B final gates and Phase C invalidation rule",
+        "E2E-V05-3 AGENTS.md, consolidated plan §5.4, task-breakdown common conventions and kickoff prompt state the three-phase protocol; no acceptance scenario or gate weakened",
+        "E2E-V05-4 D06A1/D06B1 reconciled to ready (deps D01C+D05A2 done); counts recorded in tracker corrections and handoffs/V05.md"
+      ]
+    },
+    {
+      "id": "V02",
+      "title": "Verification evidence recorder — scripts/verify.mjs (record command/fingerprint, detect stale evidence; redaction)",
+      "dependsOn": [
+        "V05"
+      ],
+      "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate.",
+      "status": "ready",
+      "handoff": "handoffs/V02.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "docs/review/2026-12-28-verification-workflow-replan.md §3 V02",
+          "scripts/code_graph.py (source SHA256 manifest graphify-out/manifest.json)",
+          "tests/README.md (evidence taxonomy)"
+        ],
+        "files": "scripts/verify.mjs (new), handoffs/V02.md. No server/web/test source change; no harness change.",
+        "contracts": [
+          "node scripts/verify.mjs record --id <name> [--card <ID>] [--phase A|B] -- <command> [args...]: runs command from repo root, captures exit code, duration ms, stdout/stderr log paths (temp dir), UTC timestamps, git rev-parse HEAD, tracked-dirty state hash, graphify source SHA256 when graphify-out/manifest.json exists; writes JSON to GOLDSETTLE_VERIFY_DIR (default OS temp gs-verify/); prints record path; exits with wrapped command exit code",
+          "node scripts/verify.mjs check --record <path>: compares record fingerprint to current HEAD + tracked-dirty hash + graphify source SHA; exit 0 current, exit 1 stale (prints differing field), exit 2 invalid record",
+          "node scripts/verify.mjs list [--dir <dir>]: lists records newest first",
+          "node scripts/verify.mjs --selftest: runs record/check/stale/redaction scenarios in a temp directory with synthetic node -e commands (no PG/network)",
+          "Redaction: never record environment-variable values; redact Password=..., token and key-like values in recorded command text; log capture is local temp only; never print GOLDSETTLE_TEST_PG",
+          "Records are never written inside the repository; no test, harness, server or web file is modified"
+        ],
+        "rules": "Wraps commands only; does not change test behavior, assertions or gates. Evidence still recorded manually in handoff until V02 is done, then handoff cites the record paths.",
+        "states": "record written -> current until source changes -> stale (exit 1) after HEAD/dirty/graphify change; invalid record exit 2",
+        "boundaries": [
+          "selftest passes with no network/PG",
+          "failing wrapped command keeps its exit code and record says failed",
+          "stale detection after a source edit",
+          "no secret in record JSON/stdout",
+          "record path outside repo"
+        ],
+        "stopConditions": "if recording cannot avoid secrets in command/env -> stop/report and keep manual handoff method; no selftest run -> no success claim; existing tests change -> stop",
+        "commands": "Three-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused: node scripts/verify.mjs --selftest; record/check/list on synthetic commands. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).\nAcceptance: E2E-V02-1 selftest passes; E2E-V02-2 passing and failing record exit codes kept; E2E-V02-3 stale after source edit (exit 1); E2E-V02-4 no password/token/PG string in record; E2E-V02-5 records never in repo; E2E-V02-6 full backend suite regression unchanged. Measure and record before/after in handoffs/V02.md; accept only if selftest passes and no test behavior change."
+      },
+      "e2eScenarios": [
+        "E2E-V02-1 selftest: record -> check current -> edit synthetic source -> check stale; redaction scenario",
+        "E2E-V02-2 record of passing command exits 0 and of failing command keeps its non-zero exit code, JSON valid",
+        "E2E-V02-3 a source edit after record makes check report stale (exit 1) and name the differing field",
+        "E2E-V02-4 record contains no password/token/GOLDSETTLE_TEST_PG value",
+        "E2E-V02-5 records written only to temp/GOLDSETTLE_VERIFY_DIR, never in repo",
+        "E2E-V02-6 existing tests and harness unchanged (full backend suite regression green)"
+      ]
+    },
+    {
+      "id": "V03",
+      "title": "L3-real round runner — publish panel once, one template fixture per lane, fresh per-script database, optional 2 lanes",
+      "dependsOn": [
+        "V02"
+      ],
+      "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate.",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/V03.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "docs/review/2026-12-28-verification-workflow-replan.md §3 V03",
+          "tests/e2e-real/lib/harness.cjs (createEnvironment, publishPanel, GOLDSETTLE_REAL_E2E_PANEL_DIR/FIXTURE)",
+          "tests/e2e-real/lib/seed.cjs (generateFixture/cleanupFixture)",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs"
+        ],
+        "files": "tests/e2e-real/run-round.cjs (new; exact name recorded in handoff), additive changes only to tests/e2e-real/lib/harness.cjs if needed, handoffs/V03.md",
+        "contracts": [
+          "CLI: node tests/e2e-real/run-round.cjs [--scripts 01,15,...] [--all] [--lanes 1|2] [--report-dir <dir>] [--stop-on-fail]",
+          "Publishes the panel once per round into a private temp dir (GOLDSETTLE_REAL_E2E_PANEL_DIR); generates one template fixture per lane (seed.generateFixture / RealE2EFixture)",
+          "Per script: CREATE DATABASE goldsettle_stage_<unique> TEMPLATE <lane template> on disposable GOLDSETTLE_TEST_PG + per-script temp fixture dir (config.json DB name rewritten, fixture.json database updated), run unchanged script with GOLDSETTLE_REAL_E2E_FIXTURE + GOLDSETTLE_REAL_E2E_PANEL_DIR",
+          "Every script runs full real Chromium -> real compiled panel -> real API -> disposable PG, zero /api/** interception, same assertions/reports; no script skipped or modified",
+          "Each lane has own fixture root, port and template DB; --lanes 2 runs two scripts concurrently; default 1 lane",
+          "Drops per-script DBs and templates/temp dirs at end (best effort; failures listed as leftovers, never silent); summary JSON round-*.json with per-script result/duration/lane/DB names, publish count, fixture count, total duration; exit non-zero on any script failure"
+        ],
+        "rules": "Reuses existing harness/seed; never drops or modifies goldsettle_stage_local or any non-disposable database; no assertion weakened.",
+        "states": "round start -> publish once -> lane template fixture(s) -> per-script DB clone + run -> collect results -> cleanup -> summary JSON + exit code",
+        "boundaries": [
+          "parallel lanes no port/DB collision",
+          "failing script does not skip remaining (unless --stop-on-fail)",
+          "leftover DBs listed",
+          "same results as individual script runs"
+        ],
+        "stopConditions": "any script result differs from individual run; any interception/console/network assertion weakened; TEMPLATE clone unsupported -> stop/report; no measurement -> no acceptance claim",
+        "commands": "Three-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused: node tests/e2e-real/run-round.cjs --scripts 01,20,21. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).\nAcceptance: E2E-V03-1 small round same pass results; E2E-V03-2 summary proves publish once + one fixture per lane; E2E-V03-3 per-script unique DB + clean baseline; E2E-V03-4 failure handling; E2E-V03-5 --lanes 2 no collision; E2E-V03-6 full 13-script round matches current results; E2E-V03-7 leftovers reported/cleanable. Measure baseline 13-script round ~10m43s vs after (1 lane and 2 lanes, repeated >=2x); accept only if identical results and faster."
+      },
+      "e2eScenarios": [
+        "E2E-V03-1 small round (01,20,21) yields same pass results as individual runs",
+        "E2E-V03-2 summary proves panel published once and one template fixture per lane",
+        "E2E-V03-3 each script receives its own database name and clean baseline",
+        "E2E-V03-4 a failing script does not skip the rest (unless --stop-on-fail) and exit is non-zero",
+        "E2E-V03-5 --lanes 2 runs two scripts with no port/DB collision",
+        "E2E-V03-6 full 13-script round matches current results",
+        "E2E-V03-7 leftover DBs reported and cleanable; measured before/after duration and stability recorded in handoffs/V03.md"
+      ]
+    },
+    {
+      "id": "V04",
+      "title": "Full backend suite parallel lanes — run the 120 s DelayedModel test in a separate dotnet test process concurrently with the rest",
+      "dependsOn": [
+        "V02"
+      ],
+      "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate.",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/V04.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "docs/review/2026-12-28-verification-workflow-replan.md §3 V04",
+          "tests/GoldSettle.Tests/BaselineTests.cs:14 (DisableTestParallelization), :32/:54/:645 (DelayedModelDoesNotBlockPollingOrOwnerStatus 120 s)"
+        ],
+        "files": "scripts/run-backend-suite.mjs (new), handoffs/V04.md. No test code change.",
+        "contracts": [
+          "node scripts/run-backend-suite.mjs [--no-build] [--with-env-tools] [--report-dir <dir>]: builds test project (unless --no-build); Lane 1 dotnet test --no-build --filter \"FullyQualifiedName~DelayedModelDoesNotBlockPollingOrOwnerStatus\"; Lane 2 dotnet test --no-build --filter \"FullyQualifiedName!~DelayedModelDoesNotBlockPollingOrOwnerStatus\"; both concurrently with separate TRX dirs and GOLDSETTLE_TEST_DB_LANE values (l1/l2); merges pass/fail/skip totals; exit non-zero if either lane fails",
+          "Every test runs exactly once across the two lanes; total equals full suite total; no test excluded; test body and DisableTestParallelization untouched",
+          "Optional V02 record for the aggregate; no fixed port/env collision between lanes"
+        ],
+        "rules": "Wrapper only; test code, filters coverage and gates unchanged.",
+        "states": "build -> two lanes concurrently -> merge totals -> report + exit code",
+        "boundaries": [
+          "sum of lanes equals full-suite total",
+          "each test name appears exactly once",
+          "no fixed port/env collision",
+          "three consecutive runs same counts"
+        ],
+        "stopConditions": "any count mismatch or new flake -> revert to sequential full suite and report; no measurement -> no acceptance claim",
+        "commands": "Three-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused: node scripts/run-backend-suite.mjs (two lanes). Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).\nAcceptance: E2E-V04-1 sum of lanes equals full suite total and each test appears once; E2E-V04-2 failing test makes exit non-zero; E2E-V04-3 no port/env collision; E2E-V04-4 three runs same counts; E2E-V04-5 plain dotnet test unchanged; E2E-V04-6 duration comparison (baseline 11m11s–17m33s) recorded; accept only if counts identical, no new flakes, duration lower."
+      },
+      "e2eScenarios": [
+        "E2E-V04-1 sum of both lanes equals full-suite total and every test name appears exactly once",
+        "E2E-V04-2 a failing test makes the runner exit non-zero",
+        "E2E-V04-3 no fixed port or env collision between lanes",
+        "E2E-V04-4 three consecutive runs show identical pass/skip counts",
+        "E2E-V04-5 plain dotnet test still works; test code unchanged",
+        "E2E-V04-6 duration before/after measured and recorded in handoffs/V04.md"
+      ]
+    },
+    {
+      "id": "V01",
+      "title": "Dedicated per-task PostgreSQL database (per task and lane) with in-place clean-baseline restore for StageSandbox",
+      "dependsOn": [
+        "V02"
+      ],
+      "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate. Owner condition (2026-12-28): dedicated test database per task and per parallel lane, clean baseline before each isolated test, never reset/modify the application database or another project database.",
+      "status": "blocked-prereq",
+      "handoff": "handoffs/V01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "implementation": {
+        "sourceRefs": [
+          "docs/review/2026-12-28-verification-workflow-replan.md §3 V01",
+          "tests/GoldSettle.Tests/StageTests.cs:177-214 (StageSandbox create/drop per test)",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs (disposable goldsettle_stage_* naming)",
+          "server/RuntimeStore.cs UpgradeSchema; server/TransactionalStore.cs LegacyStage.Import (EnsureCreated)"
+        ],
+        "files": "tests/GoldSettle.Tests/TaskTestDatabase.cs (new helper) or equivalent, tests/GoldSettle.Tests/StageTests.cs (StageSandbox), scripts/run-backend-suite.mjs (lane env), handoffs/V01.md. Tests only; no server/web change.",
+        "contracts": [
+          "Database name goldsettle_stage_task_<task>_<lane> (lowercase ASCII, <=63 chars) from GOLDSETTLE_TEST_DB_TASK (default default) and GOLDSETTLE_TEST_DB_LANE (default l1); refuse any name not starting goldsettle_stage_task_; explicitly refuse goldsettle_stage_local and goldsettle_stage_<hex> names",
+          "StageSandbox resolves/creates the task DB once (if missing) via admin connection from GOLDSETTLE_TEST_PG; before each test resets baseline in place: DROP SCHEMA IF EXISTS goldsettle CASCADE then recreate via StoreDb EnsureCreated (or equivalent verified recreate); Dispose does not drop the DB (temp dir cleanup only); public surface Connection/Root/Snapshot() unchanged",
+          "Task/lane cleanup: GOLDSETTLE_TEST_DB_CLEANUP=1 (or explicit helper command) drops only the task DB at task end; recorded in handoff",
+          "V04 runner sets distinct GOLDSETTLE_TEST_DB_LANE (l1/l2) for its child processes; no shared-name collision; tests needing separate fresh DBs remain compatible",
+          "Never connect to, reset or modify goldsettle_stage_local (application DB) or other project databases (productops-postgres, ptc-postgres, etc.); disposable test PG only"
+        ],
+        "rules": "Owner V01 condition: dedicated test database per task and lane; clean baseline before each isolated test; never reset/modify application or other project DBs. No assertion removed.",
+        "states": "task DB created once -> per-test baseline reset (schema drop + recreate) -> tests run -> end-of-task cleanup (env or helper) drops only task DB",
+        "boundaries": [
+          "one CREATE DATABASE per task/lane and zero DROP DATABASE during run",
+          "state from test N absent in test N+1",
+          "refuses goldsettle_stage_local",
+          "cleanup drops only task DB",
+          "lanes use different DB names",
+          "no Docker DROP fsync flake across three consecutive full-suite runs",
+          "no leftover task DB after cleanup"
+        ],
+        "stopConditions": "if in-place reset leaves state between tests or EnsureCreated cannot recreate schema after drop -> stop/report and keep create/drop StageSandbox fallback; any refusal check fails -> stop; no measurement -> no acceptance claim",
+        "commands": "Three-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused: FullyQualifiedName~Stage|FullyQualifiedName~C11B_Schema19|FullyQualifiedName~C11M_Staging (with GOLDSETTLE_TEST_DB_TASK=<task>). Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).\nAcceptance: E2E-V01-1 all existing [StageFact] pass using shared task DB; E2E-V01-2 one CREATE DATABASE per task/lane and zero DROP during run; E2E-V01-3 clean baseline before each test; E2E-V01-4 refuses goldsettle_stage_local/non-task names; E2E-V01-5 cleanup drops only task DB; E2E-V01-6 V04 lanes use different DB names; E2E-V01-7 full suite counts match and three consecutive runs show no Docker DROP fsync flake; no leftover task DB. Measure baseline (full-suite duration 11m11s–17m33s, flake count, 13 leftover DBs) vs after; accept only if identical tests, no flake, zero leftovers."
+      },
+      "e2eScenarios": [
+        "E2E-V01-1 all existing [StageFact] tests pass using the shared task database",
+        "E2E-V01-2 only one CREATE DATABASE per task/lane and zero DROP DATABASE during the run",
+        "E2E-V01-3 clean baseline before each test (test N state absent in test N+1)",
+        "E2E-V01-4 refuses goldsettle_stage_local and non-goldsettle_stage_task_* names",
+        "E2E-V01-5 cleanup drops only the task database",
+        "E2E-V01-6 V04 lanes use different database names",
+        "E2E-V01-7 full suite matches baseline counts and three consecutive runs show no Docker DROP fsync flake; no leftover task DB; before/after recorded in handoffs/V01.md"
+      ]
     }
   ],
   "updated": "2026-12-28",
-  "revision": "4.4",
+  "revision": "4.5",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -5461,6 +5861,11 @@
       "ref": "Owner visual approval 2026-12-26 — revised rev 4.4 S-16 staff-management design approved (OWNER-DECISIONS.md §R; STAFF-UI-APPROVAL closed)",
       "summary": "Owner: «The owner confirms visual approval of the revised S-16 staff management design in revision 4.4.» Flag STAFF-UI-APPROVAL closed; C11U2 G0 satisfied (plan approval §Q + revised S-16 visual approval §R) and status blocked-owner → blocked-prereq (dependsOn C11B not yet done, E01 done). C11U2 becomes ready when C11B is marked done. Counts: 85 tasks — done 27, ready 8 (C11B, C11M, D05U, D08A1, D02A, D03A1, D07A, D09B), blocked-owner 0, blocked-prereq 28, blocked-external 1 (D10), deferred 21; next eligible C11B unchanged. Planning/docs only; no application or test code changed.",
       "scope": "planning-docs-only; no implementation"
+    },
+    {
+      "date": "2026-12-28",
+      "ref": "Owner approval 2026-12-28 — verification workflow optimization approved with conditions (OWNER-DECISIONS.md §S)",
+      "summary": "Plan revision 4.5 (planning only, no application/test code changed): three-phase verification protocol (A focused during debugging; B final gates on frozen code; C invalidation rerun) documented in docs/review/2026-12-28-verification-workflow-replan.md, AGENTS.md, consolidated plan §5.4, task breakdown common conventions + each remaining card, kickoff prompt, tests/README.md; tracker implementation.commands updated for every remaining active card. New tasks V05 (done, docs), V02 (ready), V03/V04/V01 (blocked-prereq on V02) inserted after C11M in order V05→V02→V03→V04→V01. Stale readiness reconciled: D06A1 and D06B1 → ready (deps D01C+D05A2 done). Counts: 90 tasks — done 32, ready 11 (V02, C11C, C11D, D05U, D08A1, D02A, D03A1, D07A, D09B, D06A1, D06B1), blocked-prereq 25, blocked-external 1 (D10), deferred 21; next eligible V02. No acceptance scenario, gate, financial invariant, security check or real E2E removed or weakened; no V02–V01 implementation started."
     }
   ],
   "uiDesignPack": {
@@ -5555,13 +5960,15 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.4",
+    "revision": "4.5",
     "approved": true,
+    "date": "2026-12-28",
     "requiredFor": [
-      "C11B",
-      "C11U2",
-      "E08",
-      "C11M",
+      "V05",
+      "V02",
+      "V03",
+      "V04",
+      "V01",
       "C11C",
       "C11U3",
       "C11D",
@@ -5569,11 +5976,10 @@
       "C11U4",
       "E07"
     ],
-    "designDoc": "docs/review/2026-12-26-group-staff-access-replan.md",
-    "note": "Owner approved revision 4.4 on 2026-12-26 («the plan is approved»; OWNER-DECISIONS.md §Q; decision-list rev 4.4 §2). Owner confirmed visual approval of the revised rev 4.4 S-16 design on 2026-12-26 (OWNER-DECISIONS.md §R; flag STAFF-UI-APPROVAL CLOSED); C11U2 G0 is satisfied and it is blocked-prereq on C11B only (unblock to ready when C11B is done). Owner decision 2026-12-26 (OWNER-DECISIONS.md §P): staff and user management is implemented NOW, independently of the deferred authentication redesign; staff-directory, role/scope management and existing-format 64-char access-key issue/revoke are split into active cards C11B (backend, ready), C11U2 (S-16 re-scoped, blocked-prereq on C11B) and E08 (real E2E journey); C11A is re-scoped to the deferred authentication redesign only. Existing 64-character access-key authentication and Telegram-based independent approval are preserved; only key hashes are persisted; revoked/deactivated accounts cannot authenticate via legacy config. Future authentication redesign (C11A/C11S/C11U1/C11U5; S-17/S-18) and Product Analytics (PA1–PA3) remain PENDING/DEFERRED. AUTH-DEP-1 closed; AUTH-DEP-2 remains. Tracker rev 4.4: 85 tasks — done 27 (incl. D05A2), ready 8 (C11B, C11M, D05U, D08A1, D02A, D03A1, D07A, D09B), blocked-owner 0, blocked-prereq 28 (incl. C11U2 — awaits C11B), blocked-external 1 (D10), deferred 21; next eligible C11B (first in order); C11M follows its position in order.",
-    "date": "2026-12-26",
-    "quote": "the plan is approved",
-    "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#Q"
+    "designDoc": "docs/review/2026-12-28-verification-workflow-replan.md",
+    "quote": "I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and per parallel lane ... measure actual time savings and test stability before accepting each optimization ... Planning only in this session. Do not start implementation.",
+    "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#S",
+    "note": "Owner approved verification optimization 2026-12-28 (§S). V05 done (docs only); V02 ready; V03/V04/V01 blocked-prereq on V02; D06A1/D06B1 reconciled ready (deps D01C+D05A2 done); counts: 90 tasks — done 32, ready 11, blocked-prereq 25, blocked-external 1 (D10), deferred 21; next eligible V02."
   },
   "openOwnerGates": [
     "Q-15",
@@ -5625,5 +6031,31 @@
       ],
       "note": "Funnel Analysis, Path Analysis, Session Replay — all PENDING/DEFERRED. Intended scope and privacy requirements recorded in the PA1–PA3 task entries; a separate design and implementation proposal and explicit owner approval are required before any development."
     }
-  ]
+  ],
+  "verificationProtocol": {
+    "doc": "docs/review/2026-12-28-verification-workflow-replan.md",
+    "revision": "4.5",
+    "approved": true,
+    "approvedDate": "2026-12-28",
+    "approvalRef": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#S",
+    "phases": {
+      "A": "focused tests only during debugging (card filter + graphify-affected classes; card L3-real script only)",
+      "B": "final gates on frozen code: build + focused L2 + full backend suite + all existing L3-real + card L3-real + affected L1 + graphify fresh/--check",
+      "C": "any later source/test edit invalidates evidence: rerun affected focused checks and the mandatory final gates before done"
+    },
+    "order": [
+      "V05",
+      "V02",
+      "V03",
+      "V04",
+      "V01"
+    ],
+    "invariants": [
+      "no test removed/skipped/weakened",
+      "G0–G7 unchanged",
+      "disposable test PG only; never reset/modify goldsettle_stage_local or other project DBs",
+      "real browser→API→PostgreSQL E2E preserved",
+      "owner approval requirements preserved"
+    ]
+  }
 }

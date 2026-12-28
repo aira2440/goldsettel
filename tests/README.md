@@ -150,3 +150,14 @@ NODE_PATH=… CHROMIUM_PATH=… node tests/persian-dates-ui.cjs
 ```
 
 The first check compares the conversion day-by-day with `Intl` and covers parse/format/offset/detail values without a browser; the second drives the built web panel with synthetic fixtures and asserts Persian display/input while API values remain Gregorian ISO. Existing UI tests whose selectors/assertions named the old Gregorian labels or text were updated minimally (`ui-requests`, `ui-customer-app`, `ui-settlement-day`, `ui-timing-cases`). The manager policy command text in `ManagerDashboard` keeps the server command syntax (Gregorian dates inside the command text); parsed preview/limit dates are shown in Persian.
+
+
+## Verification workflow (revision 4.5, approved 2026-12-28, OWNER-DECISIONS §S)
+
+Full detail: `docs/review/2026-12-28-verification-workflow-replan.md`. Use three phases for every task:
+
+- **Phase A — during implementation/debugging:** run only the focused tests for the changed behaviour and its direct dependencies (the card's focused filter from its tracker `implementation.commands` + graphify-affected classes, with disposable `GOLDSETTLE_TEST_PG`; only the card's own L3-real script). Do not run the full backend suite or the full L3-real round while iterating.
+- **Phase B — final verification on frozen code:** build; focused L2; the card's real browser→API→PostgreSQL E2E and the existing L3-real regression set; full backend suite (or `scripts/run-backend-suite.mjs` once V04 is done); affected L1 `tests/ui-*.cjs` + `tests/e2e/run-all.cjs` when web changed; graphify fresh + `--check`. Record commands, exit codes, counts, durations and commit SHA in the handoff.
+- **Phase C — invalidation:** any source or test edit after a final run invalidates the dependent evidence; rerun the affected focused checks and the mandatory final gates before marking the task done. Focused results never satisfy `G2`/`G3`/`G4`.
+
+No test, assertion, gate, scenario or real browser E2E is removed, skipped, weakened or replaced to save time. Use disposable test databases only: never reset or modify `goldsettle_stage_local` (the application database) or another project's database. Proposed optimization cards in tracker order after `C11M`: `V05` (done — docs), `V02` (`scripts/verify.mjs` evidence recorder), `V03` (L3-real round runner), `V04` (backend suite parallel lanes), `V01` (dedicated per-task/per-lane test database `goldsettle_stage_task_<task>_<lane>` with in-place clean-baseline restore); each is accepted only after its own before/after measurement.
