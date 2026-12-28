@@ -43,6 +43,9 @@ internal static class TaskTestDatabase
     // RuntimeStore's writer lock uses 505005 and is intentionally different.
     internal const long LeaseLockKey = 570101;
     internal const int MaxIdentifierLength = 63;
+    // DROP DATABASE on the shared Docker Desktop instance can wait for a long checkpoint sync
+    // (observed 30-38 s). The Npgsql default 30 s command timeout cancels the DROP mid-checkpoint.
+    internal const int DropDatabaseTimeoutSeconds = 240;
 
     private static readonly Regex SafePart = new("^[a-z0-9_]+$", RegexOptions.Compiled);
     private static readonly Regex TaskName = new(@"^goldsettle_stage_task_[a-z0-9_]+$", RegexOptions.Compiled);
@@ -637,7 +640,7 @@ internal static class TaskTestDatabase
             ValidateName(name);
             using var conn = new NpgsqlConnection(adminCs);
             conn.Open();
-            using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\"{(withForce ? " WITH (FORCE)" : "")}", conn);
+            using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\"{(withForce ? " WITH (FORCE)" : "")}", conn) { CommandTimeout = DropDatabaseTimeoutSeconds };
             drop.ExecuteNonQuery();
         }
         catch (Exception ex)
@@ -710,7 +713,7 @@ internal static class TaskTestDatabase
                     // Existing per-test disposable path: fresh goldsettle_stage_<guid> dropped WITH (FORCE).
                     using var conn = new NpgsqlConnection(admin);
                     conn.Open();
-                    using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{DatabaseName}\" WITH (FORCE)", conn);
+                    using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{DatabaseName}\" WITH (FORCE)", conn) { CommandTimeout = DropDatabaseTimeoutSeconds };
                     drop.ExecuteNonQuery();
                     Interlocked.Increment(ref disposableDrops);
                     Log($"[V01] fallback-drop db={DatabaseName}");

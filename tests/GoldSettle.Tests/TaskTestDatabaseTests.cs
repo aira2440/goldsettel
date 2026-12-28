@@ -33,7 +33,7 @@ public sealed class TaskTestDatabaseTests
     {
         using var connection = new NpgsqlConnection(connectionString);
         connection.Open();
-        using var command = new NpgsqlCommand(sql, connection);
+        using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = TaskTestDatabase.DropDatabaseTimeoutSeconds };
         command.ExecuteNonQuery();
     }
 
@@ -134,9 +134,11 @@ public sealed class TaskTestDatabaseTests
                 Assert.NotEqual(first.DatabaseName, second.DatabaseName);
                 Assert.Equal(0L, GoldSettleTableCount(second.Connection));
                 using (var db = new StoreDb(first.Connection)) Assert.Single(db.Checkpoints);
-                // E2E-V01-2: reusing an existing task/slot database issues no CREATE DATABASE and no disposable DROP/CREATE.
+                // E2E-V01-2: reusing the existing base task database issues no CREATE DATABASE; the _s2
+                // slot is created at most once (only when it did not exist yet); no disposable DROP/CREATE.
                 var now = TaskTestDatabase.Snapshot();
-                Assert.Equal(afterFirst.CreatedTaskDatabases, now.CreatedTaskDatabases);
+                Assert.InRange(now.CreatedTaskDatabases - afterFirst.CreatedTaskDatabases, 0, 1);
+                Assert.Equal(baseName, first.DatabaseName);
                 Assert.Equal(afterFirst.DisposableCreates, now.DisposableCreates);
                 Assert.Equal(afterFirst.DisposableDrops, now.DisposableDrops);
             }
