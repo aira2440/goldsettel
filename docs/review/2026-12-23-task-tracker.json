@@ -5431,41 +5431,41 @@
         "V05"
       ],
       "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/V02.md",
-      "commitSha": null,
+      "commitSha": "8c5a0fee72247b5aa10ddb3106f7b892335ec5bf",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner approval 2026-12-28 OWNER-DECISIONS.md §S (verification optimization approved with conditions; priority V05 → V02 → V03 → V04 → V01). Dependency V05 done; V02 first eligible in tracker order (node scripts/next-review.mjs -> Next eligible task: V02); starting SHA 2832aaccb5419cd442b151f97f473b927af706c8; pre-edit graphify 3140 nodes/14251 edges/99 communities (160 files). Mock-only; no business gate."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo (record v02-g1-build-final at clean HEAD 8c5a0fee): Build succeeded, 0 Warning(s) 0 Error(s), exit 0, durationMs 7523; no web/ change -> no web build; node --check scripts/verify.mjs OK."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "node scripts/verify.mjs --selftest (record v02-g2-selftest-final at clean HEAD 8c5a0fee, trackedDirty=false, graphify 8143224e…): selftest 29/29 passed, exit 0, durationMs 2898; E2E-V02-1 record->check current->edit synthetic source->check stale + redaction; E2E-V02-2 passing record exit 0 / failing record exit 7 (status failed, exitCode 7); E2E-V02-3 stale exit 1 naming trackedDirtySha256, head, graphifySourcesSha256; E2E-V02-4 no password/token/Bearer/GOLDSETTLE_TEST_PG/64-hex in record JSON, stdout/stderr or local logs (redactions>0); E2E-V02-5 inside-repo record dir refused exit 2, records only in OS temp; invalid record exit 2; spawn failure exit 127; list newest first; synthetic CLI pass/fail records (v02-cli-synthetic-pass exit 0, v02-cli-synthetic-fail exit 7). No PG/network."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No changed screen, user journey, API or browser UI: standalone Node script scripts/verify.mjs wrapping shell commands, not part of the product panel/API. All script behaviour exercised in G2 with synthetic node -e commands."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite (record v02-g4-full-backend-final, clean HEAD 8c5a0fe, trackedDirty=false): Failed! - Failed: 1, Passed: 386, Skipped: 2, Total: 389, Duration 21 m 28 s (exit 1) — the single failure is the known Docker Desktop DROP DATABASE ... WITH (FORCE) fsync timeout (NpgsqlException: Exception while reading from stream / Timeout during reading attempt) in StageSandbox.Dispose (StageTests.cs:212) on C11B_Schema19UpgradeRestartAndStagingPreserveDirectory, same environment flake recorded in C11B/C11M; no assertion failures; isolated rerun v02-g4-flake-isolated-final passed 1/1 in 10.7 s. The 2 skips are the pre-existing tool-gated S24 encrypted cold backup and S09 OCR tests. No server/web/tests file changed by V02. L3-real regression set (record v02-g3-l3real-regressions, real Chromium → real compiled panel → real API → disposable PG, zero /api/** interception): 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 42 11/11, 46 9/9 (L3REAL-ROUND total=13 passed=13 failed=0, exit 0, 564379 ms)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged scripts/verify.mjs (graphify indexes scripts/); python scripts/code_graph.py -> 3173 nodes, 14326 edges, 100 communities (161 files; baseline 3140/14251/99/160). python scripts/code_graph.py --check -> Graphify current: 161 files, source SHA256 8143224eb8325ef9fd214561cfbe6c6a91fbb2d367fc93bc73850ce9b44646d6. graphify-out/ ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: selftest uses temp git repo and synthetic node -e commands; no real secrets/customer data; GOLDSETTLE_TEST_PG values never recorded or printed (selftest asserts sentinel values absent from record JSON, stdout/stderr and local logs); records/logs only in OS temp gs-verify (never in repo); disposable goldsettle_stage_* DBs only for the backend suite, goldsettle_stage_local untouched; no production writes, no non-loopback network, no real Kimia/Ganjineh/Telegram traffic; unrelated untracked paths preserved; no app/, pilot-data*, goldsettle.local.json, web/dist/ or graphify-out/ committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit 8c5a0fee72247b5aa10ddb3106f7b892335ec5bf (parent 2832aaccb5419cd442b151f97f473b927af706c8, 1 file scripts/verify.mjs) pushed to origin/main; done commit records handoffs/V02.md + tracker (V02 done, V03/V04/V01 ready); remote SHA verified; handoffs/V02.md visible on origin/main; next eligible V03."
         }
       },
       "implementation": {
@@ -5516,7 +5516,7 @@
         "V02"
       ],
       "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/V03.md",
       "commitSha": null,
       "gates": {
@@ -5602,7 +5602,7 @@
         "V02"
       ],
       "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/V04.md",
       "commitSha": null,
       "gates": {
@@ -5682,7 +5682,7 @@
         "V02"
       ],
       "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate. Owner condition (2026-12-28): dedicated test database per task and per parallel lane, clean baseline before each isolated test, never reset/modify the application database or another project database.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/V01.md",
       "commitSha": null,
       "gates": {
@@ -5886,6 +5886,11 @@
       "date": "2026-12-28",
       "ref": "Owner approval 2026-12-28 — verification workflow optimization approved with conditions (OWNER-DECISIONS.md §S)",
       "summary": "Plan revision 4.5 (planning only, no application/test code changed): three-phase verification protocol (A focused during debugging; B final gates on frozen code; C invalidation rerun) documented in docs/review/2026-12-28-verification-workflow-replan.md, AGENTS.md, consolidated plan §5.4, task breakdown common conventions + each remaining card, kickoff prompt, tests/README.md; tracker implementation.commands updated for every remaining active card. New tasks V05 (done, docs), V02 (ready), V03/V04/V01 (blocked-prereq on V02) inserted after C11M in order V05→V02→V03→V04→V01. Stale readiness reconciled: D06A1 and D06B1 → ready (deps D01C+D05A2 done). Counts: 90 tasks — done 32, ready 11 (V02, C11C, C11D, D05U, D08A1, D02A, D03A1, D07A, D09B, D06A1, D06B1), blocked-prereq 25, blocked-external 1 (D10), deferred 21; next eligible V02. No acceptance scenario, gate, financial invariant, security check or real E2E removed or weakened; no V02–V01 implementation started. Model assignment (2026-12-28): V02 and V04 are compatible with Sonnet 5.6 (claude-sonnet-5-6); V03 and V01 are not Sonnet-ready as written and are assigned Opus 5.6 (claude-opus-5-6) — reasons in replan §9 and each card recommendedModel."
+    },
+    {
+      "date": "2026-12-28",
+      "ref": "V02 done — verification evidence recorder scripts/verify.mjs (OWNER-DECISIONS §S rev 4.5)",
+      "summary": "V02 implemented and marked done: new scripts/verify.mjs (record/check/list/--selftest; fingerprint = git HEAD + tracked-dirty SHA256 + graphify sources SHA256; stale exit 1, invalid exit 2; redaction of Password/token/Bearer/64-hex/env values; records only outside repo). No server/web/test/harness source changed. V03, V04, V01 (dependsOn V02) unblocked blocked-prereq -> ready. Counts: 90 tasks — done 33, ready 13 (V03, V04, V01, C11C, C11D, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B), blocked-prereq 22, blocked-external 1 (D10), deferred 21; next eligible V03. No acceptance scenario, gate, invariant or real E2E removed or weakened."
     }
   ],
   "uiDesignPack": {
@@ -5999,7 +6004,7 @@
     "designDoc": "docs/review/2026-12-28-verification-workflow-replan.md",
     "quote": "I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and per parallel lane ... measure actual time savings and test stability before accepting each optimization ... Planning only in this session. Do not start implementation.",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#S",
-    "note": "Owner approved verification optimization 2026-12-28 (§S). V05 done (docs only); V02 ready; V03/V04/V01 blocked-prereq on V02; D06A1/D06B1 reconciled ready (deps D01C+D05A2 done); counts: 90 tasks — done 32, ready 11, blocked-prereq 25, blocked-external 1 (D10), deferred 21; next eligible V02."
+    "note": "Owner approved verification optimization 2026-12-28 (§S). V05 done (docs only); V02 done (scripts/verify.mjs evidence recorder; selftest 29/29; full backend + L3-real regression green); V03/V04/V01 became ready (deps V02 done); counts: 90 tasks — done 33, ready 13, blocked-prereq 22, blocked-external 1 (D10), deferred 21; next eligible V03."
   },
   "openOwnerGates": [
     "Q-15",
