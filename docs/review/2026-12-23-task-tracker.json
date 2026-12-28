@@ -5355,7 +5355,7 @@
       "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate.",
       "status": "done",
       "handoff": "handoffs/V05.md",
-      "commitSha": null,
+      "commitSha": "248407c9673dc6fc335514faa13e73ed36ae58a2",
       "gates": {
         "G0": {
           "status": "pass",
@@ -5387,7 +5387,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Docs commit recorded in handoffs/V05.md; pushed to origin/main; remote SHA verified; tracker revision 4.5."
+          "evidence": "Docs commit 248407c9673dc6fc335514faa13e73ed36ae58a2 pushed to origin/main (fe1bbaf..248407c); git ls-remote origin main verified 248407c9673dc6fc335514faa13e73ed36ae58a2; handoffs/V05.md visible on origin/main; tracker revision 4.5; next eligible V02."
         }
       },
       "implementation": {
