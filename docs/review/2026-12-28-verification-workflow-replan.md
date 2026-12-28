@@ -1,6 +1,31 @@
-# GoldSettle — Verification Workflow Optimization Plan (Revision 4.5, 2026-12-28)
+# GoldSettle — Verification Workflow Optimization Plan (Revision 4.6, 2026-12-28 — proposed order V01 → V04 → V03; revision 4.5 approved content preserved below)
 
-**Status:** APPROVED by the owner on 2026-12-28 with conditions (`docs/review/discovery-v0.9/OWNER-DECISIONS.md` §S). This is a **planning-only** update: no application or test code was changed, and the optimization tasks `V02`/`V03`/`V04`/`V01` were **not** started. `V05` (documentation rollout) is the only docs deliverable of this revision.
+**Revision 4.6 status: PROPOSED — PENDING OWNER APPROVAL.** Planning-only revision requested by the owner on 2026-12-28. No application/test code, test database, or repository data was changed, implemented, or cleaned up by this session. Revision 4.5 remains the last approved revision (`docs/review/discovery-v0.9/OWNER-DECISIONS.md` §S); `V05` (docs) and `V02` (`scripts/verify.mjs`) are **done**; `V01`, `V04` and `V03` are `blocked-owner` on revision 4.6 approval (`revisionApproval.requiredFor: ["V01","V04","V03"]`).
+
+**Owner instruction (verbatim, 2026-12-28):**
+
+> Revise the verification plan to prioritize V01 → V04 → V03, subject to the following conditions:
+>
+> - V01 must reuse dedicated task-specific PostgreSQL databases, with isolated slots for simultaneous sandboxes and a verified clean baseline before each test. Leave schema creation to the code under test to preserve migration and empty-schema coverage.
+> - Protect the application database goldsettle_stage_local and all unrelated databases. Verify ownership and isolation before resetting any test database. Preserve the existing disposable-database fallback and explicitly record any fallback.
+> - Keep every existing test, assertion, E2E scenario, and acceptance gate unchanged.
+> - Record V02's teardown-only failure and isolated successful rerun accurately. Defer the clean full-suite confirmation until V01's mandatory regression runs. Do not represent the previous full-suite run as fully green.
+> - Measure actual stability and time savings before accepting each optimization. Reconcile dependencies, task cards, tracker, and kickoff instructions.
+>
+> Planning only. Do not implement anything or execute database cleanup in this session. Present the revised plan for approval.
+
+**What revision 4.6 changes (pending approval):**
+1. **Order** `V05 → V02 → V01 → V04 → V03` (tracker `order`: `V05, V02, V01, V04, V03` before `C11C`): V01 first (removes the recurring Docker `DROP DATABASE` teardown stall — C11B, C11M, V02), V04 second (small, uses V01's lane-aware task databases; `dependsOn: ["V02","V01"]`), V03 third (largest independent card; keeps its full saving).
+2. **V01 contract revised (§3 V01):** dedicated task-specific databases with isolated slots for simultaneous sandboxes (`_s2`, …), a verified clean baseline before each test reached by dropping the `goldsettle` schema and **leaving schema creation to the code under test** (no `EnsureCreated` in the reset — preserves empty-schema and migration coverage), ownership/isolation verification before any reset, the existing per-test disposable-database path preserved as fallback and **explicitly recorded**, cleanup of task databases only; `scripts/run-backend-suite.mjs` is V04's deliverable, not V01's.
+3. **V02 evidence recorded accurately (§3 V02, §10):** final full-suite run on frozen V02 code ended with a teardown-only failure (386 pass / 1 fail / 2 skip of 389) and that test passed an isolated rerun (1/1); the prior run is **not** represented as fully green; the clean exit-0 full-suite confirmation is deferred to V01's mandatory regression runs (E2E-V01-7).
+4. **Reconciled dependencies, cards, tracker and kickoff prompt:** V04 dependsOn `["V02","V01"]`; V01/V04/V03 `blocked-owner` pending revision 4.6 approval; until approval the selector's next eligible task is `C11C`; once approved, V01 is first.
+5. **Nothing weakened:** every existing test, assertion, E2E scenario (E2E-V01-1…7, E2E-V02-1…6, E2E-V03-1…7, E2E-V04-1…6) and G0–G7 gate is unchanged; V01 gains additive checks E2E-V01-8…10 for the new conditions.
+
+---
+
+## Revision 4.5 (APPROVED 2026-12-28, `OWNER-DECISIONS.md` §S) — approved baseline preserved
+
+**Status:** APPROVED by the owner on 2026-12-28 with conditions (`docs/review/discovery-v0.9/OWNER-DECISIONS.md` §S). This is a **planning-only** update: no application or test code was changed, and the optimization tasks `V02`/`V03`/`V04`/`V01` were **not** started. `V05` (documentation rollout) is the only docs deliverable of this revision. (Revision 4.6 above revises the order and the V01/V04/V03 cards; §1, §2 and §4 are unchanged.)
 
 **Owner approval (verbatim, 2026-12-28):**
 
@@ -35,6 +60,10 @@ The cost driver is **repeated full-suite / full-E2E verification rounds during d
 | L3-real harness reuse support | `GOLDSETTLE_REAL_E2E_FIXTURE` and `GOLDSETTLE_REAL_E2E_PANEL_DIR` already exist but are not used in regression rounds | `tests/e2e-real/lib/harness.cjs:15`, `:223-225` |
 | Host resources | 8 logical CPUs | `nproc` |
 | Stale readiness found | `D06A1` and `D06B1` were `blocked-prereq` although their dependencies `D01C` and `D05A2` are done | `node scripts/next-review.mjs` / tracker check 2026-12-28 |
+| V02 measured full backend suite | 386 pass / 1 teardown-only fail / 2 skip / 389 in 21m28s (exit 1; Docker `DROP DATABASE` stall in `StageSandbox.Dispose` on `C11B_Schema19UpgradeRestartAndStagingPreserveDirectory`; isolated rerun 1/1 in 10.7 s); earlier run 385 / 2 (C11B + C11M staging) / 2 in 22m8s | records `v02-g4-full-backend-final`, `v02-g4-flake-isolated-final`, `v02-g4-full-backend` (V02 handoff; §10) |
+| V02 measured L3-real round | 13 scripts, 13/13 passed in 564 s | record `v02-g3-l3real-regressions` (V02 handoff) |
+| Leftover disposable DBs after V02 | 17 `goldsettle_stage_<hex>` DBs (`pg_database` 2026-12-28; 13 at plan baseline, +4 after V02 runs) | `pg_database` query |
+| `StageSandbox` footprint (2026-12-28 re-count) | 84 `[StageFact]`, 94 `new StageTests.StageSandbox()` textual occurrences across 29 files (93 constructions) | grep 2026-12-28 |
 
 **No test, assertion, gate, scenario, financial invariant, authorization check, isolation rule or owner approval requirement is removed, weakened or skipped by this revision.** Only *when* and *how* the same tests are run changes.
 
@@ -89,7 +118,7 @@ Any source or test change after a Phase B run invalidates the evidence that depe
 
 ---
 
-## 3. Proposed optimization tasks (priority order V05 → V02 → V03 → V04 → V01)
+## 3. Proposed optimization tasks (priority order revision 4.6: V05 → V02 → V01 → V04 → V03)
 
 ### V05 — Verification workflow rollout and card overlay *(docs only; implemented by this revision, marked `done`)*
 
@@ -101,6 +130,8 @@ Any source or test change after a Phase B run invalidates the evidence that depe
 - **Measured saving:** none directly; enables consistent execution and later tooling.
 
 ### V02 — Verification evidence recorder *(code; priority 2)*
+
+**Status (2026-12-28):** **done** — implementation commit `8c5a0fee72247b5aa10ddb3106f7b892335ec5bf` (`scripts/verify.mjs`), done commit `04c939b274adcf65dabcd2ddd40e34af2aa81f06`, SHA record `83480ceb246fc4f09be35d3e83114dc96ed9962d` on `origin/main`; selftest 29/29; L3-real 13/13; **the full backend suite ended with a teardown-only failure whose isolated rerun passed — not a fully green run; G4 status is `pending`, clean exit-0 confirmation deferred to V01's mandatory regression runs (see §10)**.
 
 - **Depends on:** `V05`. **G0:** owner approval 2026-12-28 §S. **Files:** new `scripts/verify.mjs`, `handoffs/V02.md` (no test behavior change; graphify regeneration required because `scripts/` is indexed).
 - **Purpose:** prevent stale/invalidated evidence by recording each verification command with its source fingerprint and letting a later check detect staleness.
@@ -116,9 +147,9 @@ Any source or test change after a Phase B run invalidates the evidence that depe
 - **Stop:** if recording cannot avoid secrets in command/env, stop/report and keep the manual handoff method.
 - **Rollback:** delete `scripts/verify.mjs`; no other file depends on it.
 
-### V03 — L3-real round runner *(code; priority 3)*
+### V03 — L3-real round runner *(code; execution position 3 of 3 after V05/V02 — third after V01 and V04; revision 4.6 pending owner approval)*
 
-- **Depends on:** `V02`. **G0:** owner approval 2026-12-28 §S. **Recommended model: `claude-opus-5-6` (Opus 5.6) — not Sonnet-ready as written; see §9.** **Files:** new `tests/e2e-real/run-round.cjs` (or `scripts/e2e-real-round.mjs`; record exact name), additive updates only to `tests/e2e-real/lib/harness.cjs` if needed (reuse `publishPanel`/`seed`), `handoffs/V03.md`.
+- **Depends on:** `V02` (unchanged). Execution order third (tracker `order`); once V01/V04 are done its Phase B regression runs use the V04 runner and V01 lane databases. **G0:** owner approval 2026-12-28 §S + revision 4.6 approval (pending). **Recommended model: `claude-opus-5-6` (Opus 5.6) — not Sonnet-ready as written; see §9.** **Files:** new `tests/e2e-real/run-round.cjs` (or `scripts/e2e-real-round.mjs`; record exact name), additive updates only to `tests/e2e-real/lib/harness.cjs` if needed (reuse `publishPanel`/`seed`), `handoffs/V03.md`.
 - **Purpose:** run the full existing L3-real regression set (all `tests/e2e-real/[0-9]*.cjs` scripts) without repeating panel publish and fixture generation for every script.
 - **Contract:**
   - CLI: `node tests/e2e-real/run-round.cjs [--scripts 01,15,...] [--all] [--lanes 1|2] [--report-dir <dir>] [--stop-on-fail]`.
@@ -133,9 +164,9 @@ Any source or test change after a Phase B run invalidates the evidence that depe
 - **Stop:** any script result differs from individual run; any interception/console/network assertion weakened; template clone unsupported by the disposable PG server → stop/report.
 - **Rollback:** delete `run-round.cjs` / revert additive harness change; individual script commands remain the fallback (current behavior unchanged).
 
-### V04 — Full backend suite parallel lanes *(code; priority 4)*
+### V04 — Full backend suite parallel lanes *(code; execution position 2 of 3 after V05/V02 — second after V01; revision 4.6 pending owner approval)*
 
-- **Depends on:** `V02`. **G0:** owner approval 2026-12-28 §S. **Recommended model: `claude-sonnet-5-6` (Sonnet 5.6) — compatible.** **Files:** new `scripts/run-backend-suite.mjs`, `handoffs/V04.md`. **No test code change** (test body and `DisableTestParallelization` stay untouched).
+- **Depends on:** `V02`, `V01` (revision 4.6: the two lanes use V01's lane-aware task databases via `GOLDSETTLE_TEST_DB_LANE=l1/l2`). **G0:** owner approval 2026-12-28 §S + revision 4.6 approval (pending). **Recommended model: `claude-sonnet-5-6` (Sonnet 5.6) — compatible.** **Files:** new `scripts/run-backend-suite.mjs`, `handoffs/V04.md`. **No test code change** (test body and `DisableTestParallelization` stay untouched).
 - **Purpose:** move the intentional 120 s test `DelayedModelDoesNotBlockPollingOrOwnerStatus` off the critical path by running it in a separate `dotnet test` process concurrently with the rest of the suite.
 - **Contract:**
   - `node scripts/run-backend-suite.mjs [--no-build] [--with-env-tools] [--report-dir <dir>]`:
@@ -146,25 +177,26 @@ Any source or test change after a Phase B run invalidates the evidence that depe
   - Every test runs exactly once across the two lanes (total = full suite total); no test is excluded.
   - Optional use of V02 record for the aggregate (until V02 implemented earlier, this card depends on it).
 - **Acceptance checks:** `E2E-V04-1` sum of both lanes equals full suite total and every test name appears exactly once; `E2E-V04-2` a failing test makes exit non-zero (simulated? or observe existing run); `E2E-V04-3` no fixed port/env collision; `E2E-V04-4` three consecutive runs show same pass/skip counts; `E2E-V04-5` plain `dotnet test` still works and test code unchanged; `E2E-V04-6` duration comparison recorded.
-- **Measurement:** baseline full backend suite 11m11s / 17m33s. Measure after with V04 and record; accept only if counts identical, no new flakes across repeated runs, and duration lower (expected ~2 minutes saved from the 120 s long pole).
+- **Measurement:** baseline = V01's sequential full-suite runs (three consecutive runs at V01 completion; pre-V01 baselines 11m11s–21m28s with Docker DROP teardown flakes, V02 final 21m28s). Measure after with V04 and record; accept only if counts identical, no new flakes across repeated runs, and duration lower (expected ~2 minutes saved from the 120 s long pole).
 - **Stop:** any count mismatch or new flake; revert to sequential full suite and report.
 - **Rollback:** delete `scripts/run-backend-suite.mjs`; no other file depends on it.
 
-### V01 — Dedicated per-task PostgreSQL database with in-place baseline restore *(code; priority 5)*
+### V01 — Dedicated per-task PostgreSQL database with isolated slots, verified clean-baseline restore and recorded fallback *(code; execution position 1 of 3 after V05/V02 — first after V02; revision 4.6 pending owner approval)*
 
-- **Depends on:** `V02`. **G0:** owner approval 2026-12-28 §S (owner idea 2026-12-27). **Recommended model: `claude-opus-5-6` (Opus 5.6) — not Sonnet-ready as written; see §9.** **Files:** new `tests/GoldSettle.Tests/TaskTestDatabase.cs` (or equivalent helper), `tests/GoldSettle.Tests/StageTests.cs` (`StageSandbox`), `scripts/run-backend-suite.mjs` (lane env), `handoffs/V01.md`; update test project only; no server/web change.
-- **Purpose:** stop creating and dropping a PostgreSQL database per test (90 `StageSandbox` instances). Use one dedicated disposable test database per task (and per parallel lane), created once, restored to a clean baseline in place before each isolated test.
+- **Depends on:** `V02`. **G0:** owner approval 2026-12-28 §S + revision 4.6 conditions (pending owner approval). **Recommended model: `claude-opus-5-6` (Opus 5.6) — not Sonnet-ready as written; see §9.** **Files:** new `tests/GoldSettle.Tests/TaskTestDatabase.cs` (or equivalent helper), `tests/GoldSettle.Tests/StageTests.cs` (`StageSandbox`), `handoffs/V01.md`; update test project only; no server/web change. `scripts/run-backend-suite.mjs` is V04's deliverable and is **not** created or edited by V01 (`V01` only reads `GOLDSETTLE_TEST_DB_TASK` / `GOLDSETTLE_TEST_DB_LANE`).
+- **Purpose:** stop creating and dropping a PostgreSQL database per test (93 `new StageTests.StageSandbox()` constructions across 29 files; 84 `[StageFact]` tests). Use one dedicated disposable task database per task (and per parallel lane), slot-isolated for simultaneous sandboxes, verified to a clean empty baseline before each isolated test — removing the recurring Docker `DROP DATABASE ... WITH (FORCE)` teardown stall (C11B, C11M, V02) and the leftover `goldsettle_stage_<hex>` databases (13 → 17).
 - **Contract:**
-  - Database name: `goldsettle_stage_task_<task>_<lane>` (lowercase ASCII, ≤63 chars), from env `GOLDSETTLE_TEST_DB_TASK` (default `default`) and `GOLDSETTLE_TEST_DB_LANE` (default `l1`). Refuse any name that is not `goldsettle_stage_task_*`, and explicitly refuse `goldsettle_stage_local` and `goldsettle_stage_<hex>` names; never connect to or modify the application database or another project's database.
-  - `StageSandbox` constructor resolves/creates the task DB once (if missing) via admin connection from `GOLDSETTLE_TEST_PG`; before each test resets the baseline in place: drop the `goldsettle` schema (`DROP SCHEMA IF EXISTS goldsettle CASCADE`) and recreate the EF schema (`using var db = new StoreDb(connection); db.Database.EnsureCreated();` or equivalent verified recreate) so each test starts exactly as a fresh database; `Dispose` does not drop the database (best-effort temp dir cleanup only).
-  - Task/lane cleanup: `GOLDSETTLE_TEST_DB_CLEANUP=1` (or an explicit `node`/helper command) drops the task DB at task end; record cleanup in handoff. Without the env the DB persists for the task.
-  - V04 runner sets distinct `GOLDSETTLE_TEST_DB_LANE` (`l1`/`l2`) for its two child processes; no shared-name collision.
-  - Tests that require a separate fresh database name remain compatible; no assertion or test case is removed. Existing `StageTests.StageSandbox` public surface (`Connection`, `Root`, `Snapshot()`) stays.
-- **Acceptance checks:** `E2E-V01-1` all existing `[StageFact]` tests pass using the shared task DB (full suite); `E2E-V01-2` only one `CREATE DATABASE` per task/lane and zero `DROP DATABASE` during the run (verified from helper counter/log); `E2E-V01-3` clean baseline before each test (state written by test N is absent in test N+1); `E2E-V01-4` refuses `goldsettle_stage_local` and non-`goldsettle_stage_task_*` names; `E2E-V01-5` cleanup command drops only the task DB; `E2E-V01-6` V04 lanes use different DB names; `E2E-V01-7` full backend suite counts/match and three consecutive runs show no Docker `DROP DATABASE` fsync flake; no leftover task DB after cleanup.
-- **Measurement:** baseline = full-suite duration (11m11s–17m33s), flake count (C11B 1, C11M multiple reruns), leftover DBs (13). After = same run with V01; record duration, flake count, DB creation/drop counts and leftovers. Accept only if tests pass identically, no flake, and leftovers are zero.
-- **Stop:** if in-place reset leaves state between tests or EF `EnsureCreated` cannot recreate schema after drop, stop/report and keep `StageSandbox` create/drop as fallback.
-- **Rollback:** revert `TaskTestDatabase.cs`/`StageTests.cs` diff; per-test create/drop behavior returns; no data impact (disposable DBs only).
-
+  - **Naming:** canonical `goldsettle_stage_task_<task>_<lane>` (lowercase ASCII `[a-z0-9_]`, ≤63 chars) from env `GOLDSETTLE_TEST_DB_TASK` (default `default`) and `GOLDSETTLE_TEST_DB_LANE` (default `l1`); simultaneous-sandbox slot `n > 1` = `goldsettle_stage_task_<task>_<lane>_s<n>` (e.g. `_s2`). Refuse any name not starting `goldsettle_stage_task_`; explicitly refuse `goldsettle_stage_local` and `^goldsettle_stage_[0-9a-f]{32}$` (the per-test disposable pattern); never connect to or modify the application database or another project's database.
+  - **Isolated slots for simultaneous sandboxes:** a per-(task, lane) in-process lease table; the first live `StageSandbox` of a test takes slot 1 (canonical name), a second live instance in the same test takes slot 2 (`_s2`), etc.; the slot is released on `Dispose`; sequential tests reuse slot 1. Known simultaneous pairs: `C11M_StagingRejectsConflictsAndSchemaUpgradePreservesRows` (`GroupSingleActiveTests.cs:717`, `:796`), `C11B_Schema19UpgradeRestartAndStagingPreserveDirectory` (`StaffManagementTests.cs:568`, `:638`), `S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend` (`RecoveryTests.cs:26-27`; tool-gated). `ManagerReportTests.cs:169`/`:297` construct sandboxes sequentially in separate using blocks (slot 1 reused; no simultaneous instance).
+  - **Ownership and isolation verification before any reset** (using the admin connection from `GOLDSETTLE_TEST_PG`, never a different server): (1) `current_database()` equals the exact computed task DB name and passes the name guards above; (2) the task database exists and is owned by the current role (or the current `goldsettle` admin role); (3) no other session is connected to the task database (`pg_stat_activity` excluding the current backend); (4) no non-system objects exist outside schema `goldsettle` (if any exist, never drop them). If any check fails, the in-place reset is refused and the sandbox falls back (below).
+  - **Verified clean baseline — schema creation left to the code under test:** before each test `DROP SCHEMA IF EXISTS goldsettle CASCADE`, then verify `information_schema.schemata` has no `goldsettle` schema and `information_schema.tables` for `goldsettle` is 0. **Do not call `EnsureCreated` in the reset** — the schema is created lazily by the code under test (`LegacyStage.Import` validates identifiers at `TransactionalStore.cs:148` *before* `EnsureCreated` at `:179`; `RuntimeStore` opens only an existing schema), preserving empty-schema coverage (`ReviewFixTests.F02_LegacyImportRejectsNonContiguousIdentifiersBeforeWrites` asserts zero tables after a rejected import) and migration coverage (the historical-schema tests drop columns / rewrite `SchemaVersion` on a fresh schema created by their own import). The task DB is created once if missing via admin connection; `Dispose` does not drop the DB (unique temp `Root` cleanup only); public surface `Connection`/`Root`/`Snapshot()` unchanged.
+  - **Existing disposable-database fallback preserved and explicitly recorded:** any reset/verification failure (name guard, ownership/isolation check, `DROP SCHEMA` error, leftover tables/objects, a schema the code cannot recreate) leaves the task DB untouched and falls back to the existing per-test path: a fresh disposable `goldsettle_stage_<guid>` database created and dropped with `DROP DATABASE ... WITH (FORCE)` in `Dispose`. Every fallback is recorded explicitly — a reason line in the helper log (stderr) and fallback counts in the handoff — never silent; the fallback path never drops or resets anything outside that fresh disposable name.
+  - **Task/lane cleanup:** `GOLDSETTLE_TEST_DB_CLEANUP=1` (or an explicit helper command) drops only `goldsettle_stage_task_<task>_<lane>` and its `_s<n>` slots after the same name guards; recorded in handoff. Without the env the task DB persists for the task. Never drops `goldsettle_stage_local`, `goldsettle_stage_<hex>` leftovers, or any other database.
+  - **V04 interop:** the V04 runner (implemented later, `dependsOn: ["V02","V01"]`) sets distinct `GOLDSETTLE_TEST_DB_LANE` (`l1`/`l2`) for its two child processes; V01 reads the env vars only. Tests needing a separate fresh database name remain compatible; no assertion or test case is removed.
+- **Acceptance checks (E2E-V01-1…7 unchanged; E2E-V01-8…10 additive for revision 4.6 conditions):** `E2E-V01-1` all existing `[StageFact]` tests pass using the shared task DB (full suite); `E2E-V01-2` only one `CREATE DATABASE` per task/lane and zero `DROP DATABASE` during the run (verified from helper counter/log); `E2E-V01-3` clean baseline before each test (state written by test N is absent in test N+1); `E2E-V01-4` refuses `goldsettle_stage_local` and non-`goldsettle_stage_task_*` names; `E2E-V01-5` cleanup command drops only the task DB; `E2E-V01-6` V04 lanes use different DB names; `E2E-V01-7` full backend suite counts match (387 pass / 2 skip / 0 fail of 389 when clean) and three consecutive runs show no Docker `DROP DATABASE` fsync flake; no leftover task DB after cleanup. `E2E-V01-8` simultaneous sandboxes get isolated slots (the two-instance tests pass; second instance uses `_s2`; no reset under a live instance; slot released on `Dispose`). `E2E-V01-9` baseline verified empty without pre-creation: after reset no `goldsettle` schema and zero tables; schema created lazily by the code under test (F02 zero-tables test and the C11M staging test pass unchanged). `E2E-V01-10` ownership/isolation verification before reset: foreign owner, extra session on the task DB, or an unexpected non-`goldsettle` object makes the reset refuse and fall back to a fresh disposable `goldsettle_stage_<guid>` DB, with the fallback explicitly recorded (helper log + handoff); `goldsettle_stage_local` is never connected to.
+- **Measurement:** baseline = full-suite duration (11m11s–21m28s; V02 final 21m28s, 386 pass / 1 teardown-only fail / 2 skip), flake count (C11B 1, C11M multiple, V02 2 runs with 1–2 teardown failures), leftover DBs (13 → 17). After = same run with V01: record duration, flake count, DB creation/drop counts, fallback count, leftovers. Accept only if tests pass identically (same counts, no assertion change), no flake, zero leftover task DBs after cleanup, and the three consecutive full-suite runs are green — the first clean exit-0 full-suite record also closes V02's deferred G4 confirmation (§10).
+- **Stop:** if in-place reset leaves state between tests, the baseline verification finds leftover objects, ownership/isolation checks fail repeatedly, or the code under test cannot create the schema after the schema drop → stop/report and keep the existing per-test create/drop `StageSandbox` as fallback; any refusal check fails → stop.
+- **Rollback:** revert the `TaskTestDatabase.cs`/`StageTests.cs` diff; per-test create/drop behavior returns; no data impact (disposable DBs only); the 17 existing leftover `goldsettle_stage_<hex>` DBs are not touched by V01 (separate explicit cleanup decision; never `goldsettle_stage_local`).
 ---
 
 ## 4. Per-card verification overlay (remaining active cards)
@@ -211,34 +243,37 @@ The same overlay is embedded in each tracker task's `implementation.commands` an
 
 ---
 
-## 5. Dependencies and execution order
+## 5. Dependencies and execution order (revision 4.6, pending owner approval)
 
 ```
-C11M (done 2026-12-28) ─┬─ V05 (done by this planning update, docs only)
-                        │     └─ V02 ─┬─ V03
-                        │            ├─ V04
-                        │            └─ V01
-                        └─ C11C (ready) → C11U3 → …
+C11M (done 2026-12-28)
+ └─ V05 (done) ── V02 (done) ─┬─ V01 (blocked-owner: rev 4.6 approval; then ready)
+                              │     └─ V04 (blocked-owner: rev 4.6 approval; dependsOn V02, V01)
+                              │           └─ V03 (blocked-owner: rev 4.6 approval; dependsOn V02; ordered after V04)
+                              └─ C11C (ready) → C11U3 → …
 ```
 
-Tracker `order` inserts `V05, V02, V03, V04, V01` immediately after `C11M` and before `C11C`, so the selector picks them in the owner's priority order. `V03`, `V04`, `V01` depend only on `V02`, so each becomes eligible after V02 and is selected in the listed order. `V01` also updates the V04 runner to pass lane-specific database names.
+Tracker `order` places the V cards immediately after `C11M` in the execution order `V05, V02, V01, V04, V03`, before `C11C`. Hard dependencies: `V01` → `V02`; `V04` → `V02`, `V01` (lane-aware task databases); `V03` → `V02` only — its third position is the execution order, and it also benefits from V01/V04 being done. `V03` produces its own per-script disposable databases (TEMPLATE clone) independent of V01's task DBs.
 
+Revision 4.6 rationale for the order: the recurring Docker `DROP DATABASE ... WITH (FORCE)` teardown stall inside the full backend suite (C11B, C11M, V02) is the dominant unplanned cost and is removed only by V01; running V04 (two concurrent lanes doubling DB churn) or V03 (13 template clones) before V01 multiplies that exposure while each card needs repeated stable runs for its measurement. `V01` first removes the flake class for every later run; `V04` then banks its small ~2 min saving against V01's stable lanes; `V03` keeps its largest per-round saving (~4–6 min) as it is independent and loses nothing by running third.
+
+While revision 4.6 is pending approval, `V01`, `V04`, `V03` are `blocked-owner` and the selector's next eligible task is `C11C`; once approved they become `ready` and the selector picks `V01`, then `V04`, then `V03`.
 ---
 
-## 6. Updated progress counts (tracker revision 4.5)
+## 6. Updated progress counts (tracker revision 4.6, pending owner approval)
 
 | State | Count |
 |---|---|
-| Total tasks | 90 (85 + 5 new: V05, V02, V03, V04, V01) |
-| done | 32 (31 + V05) |
-| ready | 11 (V02, C11C, C11D, D05U, D08A1, D02A, D03A1, D07A, D09B, D06A1, D06B1) |
-| blocked-prereq | 25 (includes V03, V04, V01; D06A1/D06B1 reconciled from blocked-prereq to ready) |
+| Total tasks | 90 (85 + 5: V05, V02, V01, V04, V03) |
+| done | 33 (31 earlier + V05 + V02) |
+| ready | 10 (C11C, C11D, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B) |
+| blocked-owner | 3 (V01, V04, V03 — revision 4.6 approval) |
+| blocked-prereq | 22 |
 | blocked-external | 1 (D10) |
 | deferred | 21 |
 
-Next eligible task in tracker order: **`V02`**. After V02: `V03` → `V04` → `V01`, then `C11C` etc.
-Progress: 32/90 = 35.6% of all tasks; 32/68 = 47.1% of required (non-deferred, non-external) tasks.
-
+Next eligible while revision 4.6 approval is pending: **`C11C`** (`node scripts/next-review.mjs`). Once revision 4.6 is approved: **`V01`**, then `V04`, then `V03`, then `C11C` etc.
+Progress: 33/90 = 36.7% of all tasks; 33/68 = 48.5% of required (non-deferred, non-external) tasks. (Revision 4.5 counts at approval time are preserved in tracker `corrections` and `OWNER-DECISIONS.md` §S.)
 ---
 
 ## 7. Rollback and measurement rules
@@ -246,10 +281,11 @@ Progress: 32/90 = 35.6% of all tasks; 32/68 = 47.1% of required (non-deferred, n
 - Each V card records its own `git revert` rollback; V02–V04 are standalone scripts with no existing test behavior changed; V01 is a test-project-only change with per-test create/drop behavior as the fallback.
 - Every optimization is accepted only after its own before/after measurement is recorded in `handoffs/<ID>.md` (duration, counts, flake count, leftover DBs). The estimated 10–15 hours saving across remaining tasks is a hypothesis; do not report it as verified.
 - If a measurement shows no gain, a regression, or new flakiness, stop on that card, record the evidence and do not force the change.
+- Revision 4.6 (pending approval): V01 keeps the existing per-test create/drop disposable-database path (`goldsettle_stage_<guid>`) as the fallback, explicitly recorded whenever used; no database cleanup is performed in the planning session; V02's G4 clean confirmation is supplied by V01's first clean full-suite run (§10).
 
 ---
 
-## 8. Files changed by this revision (V05)
+## 8. Files changed by revision 4.5 (V05)
 
 `docs/review/2026-12-28-verification-workflow-replan.md` (new), `AGENTS.md`, `docs/review/2026-12-23-consolidated-development-replan.md`, `docs/review/2026-12-23-task-breakdown.md`, `docs/review/2026-12-23-task-tracker.json`, `docs/review/2026-12-23-decision-list.md`, `docs/review/2026-12-23-kickoff-prompt.md`, `tests/README.md`, `docs/review/discovery-v0.9/OWNER-DECISIONS.md` (§S), `handoffs/V05.md`. No server/web/test source changed.
 
@@ -264,6 +300,21 @@ The workstream convention is one card per Sonnet session. Assessed against the r
 | V02 | `claude-sonnet-5-6` (Sonnet 5.6) | Compatible — standalone Node script (`record`/`check`/`list`/`--selftest`), no PG/network, same class as `scripts/next-review.mjs`. |
 | V04 | `claude-sonnet-5-6` (Sonnet 5.6) | Compatible — wrapper spawning two `dotnet test` lanes with separate `--results-directory` and merged TRX counts; no test code change. |
 | V03 | `claude-opus-5-6` (Opus 5.6) | **Not Sonnet-ready as written.** (1) Node has no PostgreSQL client (`pg` module absent, `psql` not on PATH) — template/clone needs a new C# `RealE2EFixture` mode via Npgsql. (2) The env-gated fixture variants (`GOLDSETTLE_REAL_E2E_SUPPORT`, `ACCOUNTANT`, `UXC5`, `D01U`) change seeded database content (extra accounts, orders, journal), not only `config.json`, and scripts set them before `createEnvironment()` (15, 30, 33, 34, 42, 46) — one template per lane is insufficient; templates per variant combination are needed. (3) Per-script `fixture.json` `panelPort`, `config.json` `storeConnection`/`panel.port` and the policy-host config/fixture paths must be rewritten consistently; scripts with external fixture do not drop their DB (runner owns cleanup). |
-| V01 | `claude-opus-5-6` (Opus 5.6) | **Not Sonnet-ready as written.** (1) Three tests hold two `StageSandbox` instances at the same time — `C11M_StagingRejectsConflictsAndSchemaUpgradePreservesRows` (staging + database), `C11B_Schema19UpgradeRestartAndStagingPreserveDirectory` (database + staged), `RecoveryTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend` (source + destination) — a single shared task DB would be reset while another instance is alive; a slot/lease design (e.g. `goldsettle_stage_task_<task>_<lane>_<slot>`) or explicit per-test distinct names is required. (2) EF `EnsureCreated` after `DROP SCHEMA IF EXISTS goldsettle CASCADE` and its interaction with `LegacyStage.Import`/`RuntimeStore.UpgradeSchema`/advisory lock 505005 must be verified before relying on it; 29 test files and 90 `StageSandbox` instantiations are affected. |
+| V01 | `claude-opus-5-6` (Opus 5.6) | **Not Sonnet-ready as written** (revision 4.6 settles the design: slot lease + lazy schema creation + ownership/isolation verification + recorded fallback). (1) Three tests hold two `StageSandbox` instances at the same time — `C11M_StagingRejectsConflictsAndSchemaUpgradePreservesRows` (staging + database), `C11B_Schema19UpgradeRestartAndStagingPreserveDirectory` (database + staged), `RecoveryTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend` (source + destination) — a single shared task DB would be reset while another instance is alive; a slot/lease design (e.g. `goldsettle_stage_task_<task>_<lane>_<slot>`) or explicit per-test distinct names is required. (2) EF `EnsureCreated` after `DROP SCHEMA IF EXISTS goldsettle CASCADE` and its interaction with `LegacyStage.Import`/`RuntimeStore.UpgradeSchema`/advisory lock 505005 must be verified before relying on it; 29 test files and 90 `StageSandbox` instantiations are affected. |
 
 The owner condition on a dedicated test database per task and lane and a clean baseline before each isolated test is carried into the V01 and V03 contracts (`goldsettle_stage_task_<task>_<lane>`; never `goldsettle_stage_local` or another project's database). If an all-Sonnet run is required, split V03 (C# template/clone fixture mode first, runner second) and V01 (slot-aware `StageSandbox` first, run on Sonnet with a rewritten contract) — otherwise run V03 and V01 on Opus 5.6 as assigned. The tracker cards carry the same value in `implementation.recommendedModel` and `verificationProtocol.modelAssignment`.
+
+---
+
+## 8.1 Files changed by revision 4.6 (planning only, pending owner approval)
+
+`docs/review/2026-12-28-verification-workflow-replan.md` (this file), `docs/review/2026-12-23-task-tracker.json` (revision 4.6: `order`, `revisionApproval` pending, V01/V04/V03 cards, V02 G4 pending, `verificationProtocol`, corrections), `docs/review/2026-12-23-task-breakdown.md`, `docs/review/2026-12-23-consolidated-development-replan.md`, `docs/review/2026-12-23-decision-list.md`, `docs/review/2026-12-23-kickoff-prompt.md`, `AGENTS.md` (rule references), `tests/README.md`, `docs/review/discovery-v0.9/OWNER-DECISIONS.md` (§T instruction), `handoffs/V02.md` (evidence-accuracy note). No server/web/test source changed; no database touched or cleaned up.
+
+---
+
+## 10. V02 full-suite evidence — accurate record and deferred clean confirmation (revision 4.6)
+
+- **Implementation:** `scripts/verify.mjs` only (`8c5a0fee72247b5aa10ddb3106f7b892335ec5bf`, parent `2832aac`); no `server/`, `web/` or `tests/` file changed by V02 (`git diff fe1bbaf..8c5a0fe -- server tests web` = `tests/README.md` docs only). Selftest 29/29 (`v02-g2-selftest-final`), build clean (`v02-g1-build-final`), L3-real 13/13 scripts (`v02-g3-l3real-regressions`, 564 s).
+- **Final full backend suite on the frozen V02 code** (record `v02-g4-full-backend-final`, clean HEAD `8c5a0fe`, `trackedDirty=false`): `Failed! - Failed: 1, Passed: 386, Skipped: 2, Total: 389, Duration 21 m 28 s` (exit 1). The single failure is **teardown-only**: `NpgsqlException: Exception while reading from stream / Timeout during reading attempt` in `StageSandbox.Dispose` (`StageTests.cs:212`) for `C11B_Schema19UpgradeRestartAndStagingPreserveDirectory` (`StaffManagementTests.cs:664`) — the known Docker Desktop `DROP DATABASE ... WITH (FORCE)` fsync stall (same class as C11B/C11M handoffs); no assertion failed. **Isolated rerun of that test on the same code passed 1/1 in 10.7 s** (record `v02-g4-flake-isolated-final`). The 2 skips are the pre-existing tool-gated S24 cold-backup and S09 OCR tests. The earlier full-suite run on the pre-hardening tree (record `v02-g4-full-backend`) was 385 pass / 2 teardown flake failures (C11B + C11M staging) / 2 skip; both flaked tests passed isolated.
+- **This is not represented as a fully green full-suite run.** V02's G4 status is `pending`: the clean exit-0 full-suite confirmation is deferred to **V01's mandatory regression runs** (E2E-V01-7: three consecutive full-suite runs on V01's final code, which includes `scripts/verify.mjs` and every existing test). The first clean exit-0 record (389 tests: 387 pass / 2 skip / 0 fail) is appended to V02 G4, which then becomes `pass`. No extra pre-V01 full-suite run is scheduled.
+
