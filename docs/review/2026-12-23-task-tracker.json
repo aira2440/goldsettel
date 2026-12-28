@@ -5387,7 +5387,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Docs commit 248407c9673dc6fc335514faa13e73ed36ae58a2 pushed to origin/main (fe1bbaf..248407c); git ls-remote origin main verified 248407c9673dc6fc335514faa13e73ed36ae58a2; handoffs/V05.md visible on origin/main; tracker revision 4.5; next eligible V02."
+          "evidence": "Docs commit 248407c9673dc6fc335514faa13e73ed36ae58a2 pushed to origin/main (fe1bbaf..248407c); SHA record commit c9f23462c5a0ea249929de176a9a525b8d670ab6 on origin/main; git ls-remote origin main verified c9f23462c5a0ea249929de176a9a525b8d670ab6; handoffs/V05.md and revision 4.5 docs visible on origin/main; tracker revision 4.5; next eligible V02."
         }
       },
       "implementation": {
