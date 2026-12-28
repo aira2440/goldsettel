@@ -175,20 +175,22 @@ public sealed class StageTests
 
     internal sealed class StageSandbox : IDisposable
     {
-        private readonly string admin;
-        private readonly string database = "goldsettle_stage_" + Guid.NewGuid().ToString("N");
+        // V01 (revision 4.6): a reusable task database goldsettle_stage_task_<task>_<lane> (slot 1) or
+        // goldsettle_stage_task_<task>_<lane>_s<n> (slot n>1 for a simultaneous sandbox in the same test),
+        // reset to a verified empty baseline before each isolated test. Any name-guard, lease,
+        // ownership/isolation or reset failure is recorded and falls back to a fresh disposable
+        // goldsettle_stage_<guid> database dropped WITH (FORCE) on Dispose. Test bodies are never wrapped.
+        private readonly TaskTestDatabase.Lease lease;
         internal string Root { get; } = Path.Combine(Path.GetTempPath(), "gs-s05-" + Guid.NewGuid().ToString("N"));
-        internal string Connection { get; }
+        internal string Connection => lease.Connection;
+        internal string DatabaseName => lease.DatabaseName;
+        internal int Slot => lease.Slot;
+        internal bool UsedFallback => lease.UsedFallback;
+        internal string? FallbackReason => lease.FallbackReason;
         internal StageSandbox()
         {
-            var builder = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_PG"));
-            builder.Pooling = false;
-            admin = builder.ConnectionString;
-            builder.Database = database;
-            Connection = builder.ConnectionString;
+            lease = TaskTestDatabase.Acquire(Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_PG") ?? "");
             Directory.CreateDirectory(Root);
-            using var conn = new NpgsqlConnection(admin); conn.Open();
-            using var command = new NpgsqlCommand($"CREATE DATABASE {database}", conn); command.ExecuteNonQuery();
         }
         internal string Snapshot()
         {
@@ -208,9 +210,28 @@ public sealed class StageTests
         }
         public void Dispose()
         {
-            using var conn = new NpgsqlConnection(admin); conn.Open();
-            using var command = new NpgsqlCommand($"DROP DATABASE {database} WITH (FORCE)", conn); command.ExecuteNonQuery();
-            Directory.Delete(Root, true);
+            // Release the slot first, then the lease and (fallback only) the disposable database.
+            // A Dispose-time infrastructure failure must never convert a failed test into a pass, so
+            // the disposable drop failure is recorded as a warning and the temp root is still cleaned.
+            try
+            {
+                lease.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[V01][fallback-drop-failed] db={DatabaseName} error={ex.Message}");
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(Root)) Directory.Delete(Root, true);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"[V01][root-cleanup-failed] root={Root} error={ex.Message}");
+                }
+            }
         }
     }
 }
