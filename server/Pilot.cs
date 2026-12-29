@@ -83,6 +83,7 @@ sealed record PilotState
     public List<ObligationShare> PaymentShares { get; init; } = [];
     public List<StaffDirectoryEntry>? StaffDirectory { get; set; } = [];
     public List<ArchivedGroup> ArchivedGroups { get; init; } = [];
+    public List<ObservedChat> ObservedChats { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
@@ -185,6 +186,7 @@ sealed partial class Pilot : IDisposable
             BootstrapCustomers(Customers.Concat(settings.AllocationCustomers));
             BootstrapRepresentatives();
             BootstrapMemberObservations();
+            BootstrapObservedChats();
             // C11M: truly unsafe or unreadable group shapes fail closed at startup (no auto-repair). A safely
             // readable conflicting state (multiple active bindings / group rows / stale channel rows) loads
             // for read-only Owner inspection and explicit approved resolution instead.
@@ -511,6 +513,7 @@ sealed partial class Pilot : IDisposable
             copy.ExtraLedger.RemoveAll(item => !caseIds.Contains(item.CaseId));
             copy.Groups.Clear();
             copy.ArchivedGroups.Clear();
+            copy.ObservedChats.Clear();
             copy.Activity.Clear();
             copy.Owner = null;
             return copy;

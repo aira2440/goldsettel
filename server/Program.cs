@@ -471,6 +471,13 @@ app.MapPost("/api/binding/revoke", (BindingInput input, HttpContext context, Pil
 // Telegram-based approval (WebAuthn/Passkey remains deferred with the authentication workstream).
 app.MapGet("/api/groups/conflicts", (HttpContext context, Pilot pilot) =>
     pilot.GroupConflicts(Actor(context))).WithMetadata(owner);
+// C11C — passive chat discovery inventory and panel group binding (single active group per customer;
+// existing Telegram-based independent approval via WithPanelApproval).
+app.MapGet("/api/groups/inventory", (HttpContext context, Pilot pilot, Telegram telegram) =>
+    pilot.GroupInventory(Actor(context), telegram)).WithMetadata(owner);
+app.MapPost("/api/groups/{chatId:long}/binding", (long chatId, GroupBindingInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.BindGroupFromPanel(Actor(context), chatId, input)))
+    .WithMetadata(ownerSensitive, new PanelOperation("اتصال گروه به مشتری"));
 app.MapPost("/api/groups/conflicts/{customerCode}/resolve", (string customerCode, GroupConflictResolveInput input, HttpContext context, Pilot pilot) =>
     pilot.WithPanelApproval(context, () => pilot.ResolveGroupConflict(Actor(context), customerCode, input)))
     .WithMetadata(ownerSensitive, new PanelOperation("رفع تعارض اتصال گروه"));
@@ -669,6 +676,7 @@ record MemberLinkInput(Guid CustomerId, long? ExpectedVersion = null);
 record CustomerSenderInput(long ChatId, long UserId, bool Enabled);
 record ManualInput(long ChatId, string Customer, string Source, string? Text, DateTimeOffset SentAt, string? ContentBase64 = null, string? Mime = null);
 record BindingInput(long ChatId);
+record GroupBindingInput(Guid? CustomerId = null, string? CustomerCode = null);
 record GroupConflictResolveInput(string? ConflictVersion, JsonElement? KeepChatId = null, JsonElement[]? RevokeChatIds = null,
     JsonElement[]? ArchiveChatIds = null, bool Acknowledge = false);
 record OrderInput(int MessageId, string Day, long AmountToman, string Destination, long? PayerChatId = null);

@@ -69,14 +69,30 @@ sealed partial class Pilot
     }
 
     // Called from Telegram.Handle inside CaptureTelegram; the envelope and observation share one save.
-    internal void RecordChatMember(JsonElement chatMember)
+    // C11C: passive chat observation runs for every group/supergroup member update (never private/channel);
+    // member rows are still materialized only for connected groups, so unconnected chats store no sender data.
+    internal void RecordChatMember(JsonElement chatMember, string source = "chat_member")
     {
         lock (gate)
         {
             if (!chatMember.TryGetProperty("chat", out var chat) || !chat.TryGetProperty("id", out var chatIdValue) ||
-                !chatIdValue.TryGetInt64(out var chatId) || chatId >= 0 || AppAccount.IsChannel(chatId) || ActiveBinding(chatId) is null)
+                !chatIdValue.TryGetInt64(out var chatId) || chatId >= 0 || AppAccount.IsChannel(chatId))
                 return;
-            if (!chatMember.TryGetProperty("new_chat_member", out var member) || !member.TryGetProperty("user", out var user))
+            var hasMember = chatMember.TryGetProperty("new_chat_member", out var member) && member.ValueKind == JsonValueKind.Object;
+            var status = hasMember && member.TryGetProperty("status", out var statusValue) && statusValue.ValueKind == JsonValueKind.String
+                ? statusValue.GetString() : null;
+            if (source == "my_chat_member")
+                ObserveChat(chatId, MemberText(chat, "title"), MemberText(chat, "type"), "my_chat_member", status switch
+                {
+                    "member" or "administrator" or "creator" or "restricted" => true,
+                    "left" or "kicked" => false,
+                    _ => null
+                });
+            else
+                ObserveChat(chatId, MemberText(chat, "title"), MemberText(chat, "type"), "chat_member", null);
+            if (ActiveBinding(chatId) is null || !hasMember)
+                return;
+            if (!member.TryGetProperty("user", out var user))
                 return;
             if (!user.TryGetProperty("id", out var userIdValue) || !userIdValue.TryGetInt64(out var userId) || userId <= 0 ||
                 user.TryGetProperty("is_bot", out var isBot) && isBot.ValueKind == JsonValueKind.True)
@@ -88,8 +104,6 @@ sealed partial class Pilot
                 if (actor.TryGetProperty("is_bot", out var actorBot) && actorBot.ValueKind == JsonValueKind.True)
                     return;
             }
-            var status = member.TryGetProperty("status", out var statusValue) && statusValue.ValueKind == JsonValueKind.String
-                ? statusValue.GetString() : null;
             var mapped = status switch
             {
                 "member" or "administrator" or "creator" or "restricted" => "present",

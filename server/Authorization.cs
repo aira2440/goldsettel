@@ -17,6 +17,11 @@ sealed record BindingVersion(long ChatId, string Customer, int Version, long Act
 // C11M: append-only archive snapshot of a group record removed from the current channel set by an explicit,
 // approved Owner action (disconnect or conflict resolution). History is never deleted.
 sealed record ArchivedGroup(Guid Id, Group Group, DateTimeOffset ArchivedAt, long ArchivedBy, string Reason);
+// C11C: passive chat observation for panel discovery/inventory. Only chat identity/title/type/membership
+// is stored; unconnected groups never store message content, sender data or receipts.
+// Source is one of: my_chat_member | group_message | chat_member | legacy.
+sealed record ObservedChat(long ChatId, string? Title, string Type, string Source, DateTimeOffset FirstSeen,
+    DateTimeOffset LastSeen, bool CurrentlyMember);
 sealed record LinkChallenge(string Customer, long ChatId, long Actor, DateTimeOffset Expires);
 sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Groups, List<ReceiveRequest>? ReceiveRequests = null, List<ManagerPolicy>? Policies = null, List<AllocationReservation>? Allocations = null,
     List<DayClosure>? DayClosures = null, List<DayNotice>? DayNotices = null, List<DateOnly>? ReminderDays = null,
@@ -30,7 +35,7 @@ sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Grou
     List<Trade>? Trades = null, List<TradeChange>? TradeChanges = null, List<TradeReview>? TradeReviews = null,
     List<Obligation>? Obligations = null, List<TradePosting>? TradePostings = null,
     List<ObligationShare>? PaymentShares = null, List<StaffDirectoryEntry>? StaffDirectory = null,
-    List<ArchivedGroup>? ArchivedGroups = null);
+    List<ArchivedGroup>? ArchivedGroups = null, List<ObservedChat>? ObservedChats = null);
 
 sealed class ScopeDenied : Exception;
 // C11M: a conflicting group state is readable for explicit inspection/resolution but blocks unsafe binding

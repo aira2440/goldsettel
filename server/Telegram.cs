@@ -329,8 +329,8 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
     private (string Disposition, string? Reply) Handle(JsonElement update, out long? replyChat)
     {
         replyChat = null;
-        if (update.TryGetProperty("chat_member", out var chatMember)) { pilot.RecordChatMember(chatMember); return ("member-update", null); }
-        if (update.TryGetProperty("my_chat_member", out var myChatMember)) { pilot.RecordChatMember(myChatMember); return ("member-update", null); }
+        if (update.TryGetProperty("chat_member", out var chatMember)) { pilot.RecordChatMember(chatMember, "chat_member"); return ("member-update", null); }
+        if (update.TryGetProperty("my_chat_member", out var myChatMember)) { pilot.RecordChatMember(myChatMember, "my_chat_member"); return ("member-update", null); }
         var edited = update.TryGetProperty("edited_message", out var message);
         if (!edited && !update.TryGetProperty("message", out message)) return ("unsupported", null);
         if (!message.TryGetProperty("from", out var sender) || sender.GetProperty("is_bot").GetBoolean()
@@ -383,6 +383,9 @@ sealed class Worker(Pilot pilot, Telegram telegram, MessageReader reader, Receip
             return ("private", null);
         }
         if (type is not ("group" or "supergroup")) return ("unsupported", null);
+        // C11C: passive chat-only observation for every group/supergroup message (unconnected chats store
+        // chat identity/title/membership only; no message content, sender or receipt rows).
+        pilot.ObserveChat(chat, String(group, "title"), type, "group_message", true);
         if (!edited)
             pilot.ObserveSender(chat, user, String(sender, "first_name"), String(sender, "last_name"), String(sender, "username"), false);
         if (!edited && command.Length > 0 && command[0].StartsWith('/'))

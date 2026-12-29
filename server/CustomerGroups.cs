@@ -349,7 +349,9 @@ sealed partial class Pilot
         }
     }
 
-    private Group AddBinding(string customer, long chat, string title, long actor)
+    private Group AddBinding(string customer, long chat, string title, long actor) => CreateBinding(customer, chat, title, actor, null);
+
+    private Group CreateBinding(string customer, long chat, string title, long actor, string? source)
     {
         // C11M: last line of defense — every binding path (LinkCode+BindPrivate, ConfirmDiscovery, panel, future)
         // passes the single-active-group invariant here.
@@ -359,7 +361,9 @@ sealed partial class Pilot
         state.Bindings.Add(new(chat, customer, version, actor, clock.GetUtcNow()));
         state.Groups.RemoveAll(x => x.ChatId == chat);
         state.Groups.Add(group);
-        Log("group_link", chat, null, $"actor={actor};version={version}");
+        // C11C: the bound chat is always present in the inventory (legacy bindings are seeded silently).
+        EnsureBoundChatObserved(chat, title);
+        Log("group_link", chat, null, source is null ? $"actor={actor};version={version}" : $"actor={actor};version={version};source={source}");
         return group;
     }
 
