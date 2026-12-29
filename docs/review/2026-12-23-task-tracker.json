@@ -4756,41 +4756,41 @@
         "C11B"
       ],
       "ownerGate": "Q-31 APPROVED, Q-32 APPROVED, Q-33 APPROVED (all decided 2026-12-26); revision 4.4 (2026-12-26): re-scoped to classify staff from EFFECTIVE STAFF = legacy config staff (settings.Staff) ∪ active persisted staff directory entries created by C11B — the staff directory/access-key model is active; only the authentication redesign (username/password/recovery/passkey) remains deferred. Read-only, no access granted; blocked-prereq on C11B; revision 4.4 approved 2026-12-26 (§Q).",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11D.md",
-      "commitSha": null,
+      "commitSha": "6043e117fe3c7c34d7548fad0aac739b4d67d987",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate in card: Q-31/Q-32/Q-33 APPROVED 2026-12-26; revision 4.4 re-scope (effective staff = legacy config staff (settings.Staff) union persisted staff directory entries created by C11B; authentication redesign deferred) approved 2026-12-26 (OWNER-DECISIONS §Q); revision 4.6 APPROVED 2026-12-28 (§U); dependsOn C11B done; selector node scripts/next-review.mjs -> Next eligible task: C11D (done=37, ready=9); starting SHA 27b50516208985f649cb1579c716a86166345456; pre-edit graphify 3359 nodes / 14952 edges / 121 communities (167 files; source SHA256 fcc11d4f…). Read-only card; mock-only; no new business gate."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo at frozen code: Build succeeded, 0 Warning(s), 0 Error(s); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo: Build succeeded, 0 Error(s), 2 pre-existing xUnit analyzer warnings (BaselineTests.cs xUnit2031, MultiObligationTests.cs xUnit2013). No web/ change -> no web build."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused filter on frozen 6043e117fe3c7c34d7548fad0aac739b4d67d987 with disposable GOLDSETTLE_TEST_PG and V01 task DB lane (GOLDSETTLE_TEST_DB_TASK=c11d GOLDSETTLE_TEST_DB_LANE=l1 GOLDSETTLE_TEST_DB_RUN=c11d-b1): FullyQualifiedName~C11D_|FullyQualifiedName~TMEM_|FullyQualifiedName~C11B_ -> 25 passed / 0 failed / 0 skipped (22 s): 3 new C11D_ tests (E2E-C11D-1..4) + 14 TMEM_ C10 member regressions + 8 C11B_ staff-directory regressions. C11DAssertNoSecrets on list, /access and /api/access/roles."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Real browser -> real compiled panel -> real API -> disposable PostgreSQL E2E regressions on frozen 6043e11: V03 runner node tests/e2e-real/run-round.cjs --all --lanes 2 --report-dir %TEMP%/gs-c11d/e2e-round-final2 (NODE_PATH=%TEMP%/gs-e2e-deps/node_modules, CHROMIUM_PATH=Chrome) -> round 20261229t191234ze4a0 passed 13/13, exit 0, 332562 ms, publish 1, 8 templates, counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 42 11/11, 46 9/9; cleanup dropped 21 DBs, leftovers none, temp dir removed. No web change -> no tests/ui-*.cjs / L1 run required. First attempt 20261229t191019z7eef failed 0/13 (playwright module not resolvable; env fixed, 0 leftover DBs)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite on frozen 6043e11 via node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-c11d/backend-g4-final with GOLDSETTLE_TEST_DB_TASK=c11d: discovered 407; lane l1 1/1 pass 122256 ms; lane l2 406 = 404 pass / 2 pre-existing tool-gated skips (S24, S09) / 0 fail 539840 ms; merged 407 = 405 pass / 2 skip / 0 fail; coverage ok (missing 0, unexpected 0, duplicates 0, crossLaneDuplicates 0, countersConsistent true); exit 0; total 541197 ms. V01 cleanup helper task c11d lanes l1/l2 1/1 each -> no goldsettle_stage_task_c11d_* remains; goldsettle_stage_local intact. Existing L3-real regression set covered by G3; no web change."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended code/tests (server/GroupMembers.cs, server/Program.cs, tests/GoldSettle.Tests/BaselineTests.cs, tests/GoldSettle.Tests/MemberAccessTests.cs new): python scripts/code_graph.py -> 3379 nodes, 15100 edges, 104 communities (168 files; pre-edit 3359/14952/121/167); python scripts/code_graph.py --check -> Graphify current: 168 files, source SHA256 d2709c71f0635dd6163f08db4e929b9e6d7128889373616e8b47c3e19123e61f. Affected callers reviewed: ListMembers -> MemberObservationView (additive fields; reviewStaff/SenderDisposition unchanged); new MemberAccess/AccessRolesCatalog routes; Sandbox optional trailing parameters compile-time only for existing tests. graphify-out/ ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: fake Telegram/model, synthetic member/customer ids, synthetic app account hash and disposable PostgreSQL databases (goldsettle_stage_task_c11d_*, V03 round goldsettle_stage_v03_*); goldsettle_stage_local untouched (schema stays 21, app PID 25156 on 127.0.0.1:5182 left running); no production writes, no real Telegram/Kimia traffic, no non-loopback network; read models never expose token hashes/raw keys/passwords/passkeys/secrets (asserted on list, /access, /api/access/roles); read-only (no access/role granted, no schema change, domain state unchanged except existing authorization_denied audit rows for 403 denials); no financial effect; unrelated untracked paths preserved."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit 6043e117fe3c7c34d7548fad0aac739b4d67d987 (parent 27b50516208985f649cb1579c716a86166345456; 4 files incl. new tests/GoldSettle.Tests/MemberAccessTests.cs); done commit (handoffs/C11D.md new + tracker C11D done + G0-G7 + C11E ready) and docs-only SHA-record commit pushed to origin/main; remote SHA verified with git ls-remote origin main; handoffs/C11D.md and tracker visible on origin/main; done-commit SHA recorded in following docs-only SHA-record commit."
         }
       },
       "implementation": {
@@ -4836,7 +4836,7 @@
         "C11B"
       ],
       "ownerGate": "Q-31 APPROVED; revision 4.4 (2026-12-26): representative actions use the existing Telegram-based independent approval channel (WithCustomerApproval / Telegram /approve) — WebAuthn/Passkey deferred; panel-account creation/attachment from a member is ACTIVE again and reuses the C11B staff API under the existing 64-char access-key model (telegramUserId = member.UserId; key issued from S-16/C11B; no username/password/recovery/passkey); status blocked-prereq on C11D and C11B; revision 4.4 approved 2026-12-26 (§Q).",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/C11E.md",
       "commitSha": null,
       "gates": {
