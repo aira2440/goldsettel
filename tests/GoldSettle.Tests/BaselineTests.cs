@@ -494,7 +494,7 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
         private readonly string? previousConfig = Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
         private PilotSettings settings;
         public string DataPath => settings.DataPath;
-        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false, SettlementDaySettings? settlementDays = null, PaymentMatchingSettings? paymentMatching = null, bool bootstrapOwner = true, bool mockPostingEnabled = false)
+        public Sandbox(StaffAccount[]? additionalStaff = null, ReviewPolicy? reviewPolicy = null, bool receiveApprovals = false, ManagerPolicySettings? managerPolicy = null, bool allocationEnabled = false, bool instructionDispatchEnabled = false, SettlementDaySettings? settlementDays = null, PaymentMatchingSettings? paymentMatching = null, bool bootstrapOwner = true, bool mockPostingEnabled = false, bool appSimulationEnabled = false, Func<PilotState, AppAccount[]>? appAccounts = null)
         {
             Directory.CreateDirectory(root);
             settings = new PilotSettings
@@ -516,13 +516,32 @@ public sealed partial class BaselineTests(ITestOutputHelper output)
             var config = Path.Combine(root, "fixture.json");
             File.WriteAllText(config, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
             Environment.SetEnvironmentVariable("GOLDSETTLE_CONFIG", config);
-            if (!bootstrapOwner) return;
-            using var pilot = new Pilot(settings);
-            Assert.True(pilot.TryOwn(Owner, pilot.OwnerCode!));
-            Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "12", Group12)));
-            Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "21", Group21)));
-            pilot.SetCustomerSender(OwnerAccount, Group12, CustomerSender, true);
-            pilot.SetCustomerSender(OwnerAccount, Group21, CustomerSender, true);
+            if (bootstrapOwner)
+            {
+                using (var pilot = new Pilot(settings))
+                {
+                    Assert.True(pilot.TryOwn(Owner, pilot.OwnerCode!));
+                    Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "12", Group12)));
+                    Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "21", Group21)));
+                    pilot.SetCustomerSender(OwnerAccount, Group12, CustomerSender, true);
+                    pilot.SetCustomerSender(OwnerAccount, Group21, CustomerSender, true);
+                }
+            }
+            // C11D: optional synthetic customer-app config (simulation enabled / app accounts).
+            if (appSimulationEnabled || appAccounts is not null)
+            {
+                PilotState snapshot;
+                using (var seed = new Pilot(settings)) snapshot = seed.Snapshot();
+                settings = settings with
+                {
+                    AppSimulationEnabled = appSimulationEnabled,
+                    MockPostingEnabled = mockPostingEnabled || appSimulationEnabled,
+                    Telegram = appSimulationEnabled ? new() : settings.Telegram,
+                    AppAccounts = appAccounts?.Invoke(snapshot) ?? []
+                };
+                using var validated = new Pilot(settings);
+                File.WriteAllText(config, JsonSerializer.Serialize(settings, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+            }
         }
         public void Activate(string connection)
         {

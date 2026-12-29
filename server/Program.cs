@@ -424,6 +424,12 @@ app.MapGet("/api/groups/{chatId:long}/members", (long chatId, string? search, st
     pilot.ListMembers(Actor(context), chatId, search, status,
         int.TryParse(page, NumberStyles.Integer, CultureInfo.InvariantCulture, out var pageNumber) ? pageNumber : 1,
         int.TryParse(pageSize, NumberStyles.Integer, CultureInfo.InvariantCulture, out var sizeNumber) ? sizeNumber : 25)).WithMetadata(memberReaders);
+// C11D — read-only member identity classification and three-plane access read model. No mutation,
+// no access granted; the Owner-only access route never exposes token hashes, keys or credentials.
+app.MapGet("/api/groups/{chatId:long}/members/{userId:long}/access", (long chatId, long userId,
+    HttpContext context, Pilot pilot) => pilot.MemberAccess(Actor(context), chatId, userId)).WithMetadata(owner);
+app.MapGet("/api/access/roles", () => Pilot.AccessRolesCatalog())
+    .WithMetadata(new PanelAccess(false, StaffRole.Owner, StaffRole.Operator));
 app.MapPost("/api/groups/{chatId:long}/members/refresh", async (long chatId, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
     var actor = Actor(context);

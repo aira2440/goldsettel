@@ -272,15 +272,17 @@ sealed partial class Pilot
             var total = ordered.Length;
             var safePage = Math.Max(1, page);
             var safeSize = Math.Clamp(pageSize, 1, 100);
+            var ownerView = IsOwner(actor.TelegramId) && actor.Role == StaffRole.Owner;
             var items = ordered.Skip((safePage - 1) * safeSize).Take(safeSize)
-                .Select(x => MemberObservationView(x, group, binding, boundProfile)).ToArray();
+                .Select(x => MemberObservationView(x, group, binding, boundProfile, ownerView)).ToArray();
             var refreshedAt = state.GroupMembers.Where(x => x.ChatId == chatId && x.Source == "admin")
                 .Select(x => (DateTimeOffset?)x.LastSeen).Max();
             return new { chatId, refreshedAt, items, total, note = MemberCoverageNote };
         }
     }
 
-    private object MemberObservationView(GroupMemberObservation x, Group? group, BindingVersion? binding, CustomerProfile? boundProfile)
+    private object MemberObservationView(GroupMemberObservation x, Group? group, BindingVersion? binding, CustomerProfile? boundProfile,
+        bool ownerView)
     {
         StaffRole? role = group?.Roles is not null && group.Roles.TryGetValue(x.UserId, out var groupRole) ? groupRole : null;
         var staffAccount = reviewStaff.FirstOrDefault(account => account.TelegramId == x.UserId);
@@ -288,6 +290,7 @@ sealed partial class Pilot
         var representative = boundProfile is null || binding is null ? null :
             state.Representatives.LastOrDefault(r => r.CustomerId == boundProfile.Id && r.TelegramUserId == x.UserId &&
                 r.Memberships.Any(m => m.ChatId == x.ChatId && m.BindingVersion == binding.Version));
+        var identity = ClassifyMember(x, binding, boundProfile);
         return new
         {
             x.UserId, x.FirstName, x.LastName, x.Username, x.IsBot, x.Status, x.Source,
@@ -298,9 +301,180 @@ sealed partial class Pilot
             customerId = profile?.Id,
             customerCode = profile?.KimiaCode,
             representativeStatus = representative?.Status,
-            senderAccess = SenderDisposition(x.ChatId, x.UserId) == "received"
+            senderAccess = SenderDisposition(x.ChatId, x.UserId) == "received",
+            memberType = identity.MemberType,
+            indicators = MemberIndicators(identity),
+            conflict = identity.Conflict,
+            representativeId = identity.MatchedRepresentative?.Id,
+            representativeVersion = identity.MatchedRepresentative?.Version,
+            panelAccount = ownerView ? MemberPanelAccount(identity) : null
         };
     }
+
+    // C11D — read-only member identity classification and three-plane access read model.
+    // Effective staff = persisted directory entries (C11B) ∪ legacy config staff; classification is
+    // derived on every read and never grants access, changes roles or resolves conflicts. Conflicts
+    // are flagged only; no state is mutated and no token hash/key/password/passkey is ever exposed.
+    private sealed record MemberIdentity(string MemberType, bool Staff, bool StaffActive, bool Representative,
+        bool Customer, bool PanelAccount, bool Conflict, StaffDirectoryEntry? Directory, StaffAccount? LegacyConfig,
+        CustomerRepresentative? MatchedRepresentative, CustomerProfile? Profile);
+
+    private MemberIdentity ClassifyMember(GroupMemberObservation x, BindingVersion? binding, CustomerProfile? boundProfile)
+    {
+        var directory = DirectoryEntry(x.UserId);
+        var legacyConfig = settings.Staff.FirstOrDefault(account => account.TelegramId == x.UserId);
+        var effectiveStaff = directory is not null || legacyConfig is not null;
+        // A directory entry supersedes the config entry for the same TelegramUserId (active or inactive).
+        var staffActive = directory is not null ? directory.Active : legacyConfig is not null;
+        var panelAccount = directory is not null;
+        var profile = state.CustomerProfiles.FirstOrDefault(item => item.TelegramUserId == x.UserId);
+        var representative = boundProfile is null || binding is null ? null :
+            state.Representatives.LastOrDefault(r => r.CustomerId == boundProfile.Id && r.TelegramUserId == x.UserId &&
+                r.Memberships.Any(m => m.ChatId == x.ChatId && m.BindingVersion == binding.Version));
+        var representativeIndicator = representative is not null && representative.Status != "REVOKED";
+        var customer = profile is not null;
+        var conflict = (effectiveStaff ? 1 : 0) + (representativeIndicator ? 1 : 0) + (customer ? 1 : 0) > 1;
+        var memberType = effectiveStaff ? "staff" : representativeIndicator ? "representative" : customer ? "customer" : "unclassified";
+        return new(memberType, effectiveStaff, staffActive, representativeIndicator, customer, panelAccount, conflict,
+            directory, legacyConfig, representative, profile);
+    }
+
+    private static object MemberIndicators(MemberIdentity identity) =>
+        new
+        {
+            staff = identity.Staff,
+            staffActive = identity.StaffActive,
+            representative = identity.Representative,
+            customer = identity.Customer,
+            panelAccount = identity.PanelAccount
+        };
+
+    private static object? MemberPanelAccount(MemberIdentity identity)
+    {
+        if (identity.Directory is { } entry)
+            return new { telegramUserId = StoreUnits.Id(entry.TelegramUserId), role = (int)entry.Role, active = entry.Active, source = "directory" };
+        if (identity.LegacyConfig is { } account)
+            return new { telegramUserId = StoreUnits.Id(account.TelegramId), role = (int)account.Role, active = true, source = "legacy-config" };
+        return null;
+    }
+
+    private static string MemberDisplayName(GroupMemberObservation x)
+    {
+        var name = string.Join(" ", new[] { x.FirstName, x.LastName }.Where(v => !string.IsNullOrWhiteSpace(v))).Trim();
+        if (string.IsNullOrWhiteSpace(name)) name = x.Username ?? "";
+        return string.IsNullOrWhiteSpace(name) ? x.UserId.ToString(System.Globalization.CultureInfo.InvariantCulture) : name;
+    }
+
+    // Owner-only three-plane access read model for one observed member (read-only).
+    internal object MemberAccess(StaffAccount actor, long chatId, long userId)
+    {
+        lock (gate)
+        {
+            RequireMemberGroupOwner(actor, chatId);
+            var member = state.GroupMembers.FirstOrDefault(x => x.ChatId == chatId && x.UserId == userId) ?? throw new AppNotFound();
+            var group = state.Groups.FirstOrDefault(x => x.ChatId == chatId);
+            var binding = ActiveBinding(chatId);
+            var boundProfile = binding is null ? null : state.CustomerProfiles.FirstOrDefault(x => x.KimiaCode == binding.Customer);
+            var identity = ClassifyMember(member, binding, boundProfile);
+            StaffRole? role = group?.Roles is not null && group.Roles.TryGetValue(member.UserId, out var groupRole) ? groupRole : null;
+            var planeProfile = (boundProfile is null ? null :
+                    state.CustomerProfiles.FirstOrDefault(p => p.TelegramUserId == member.UserId && p.KimiaCode == boundProfile.KimiaCode))
+                ?? state.CustomerProfiles.FirstOrDefault(p => p.TelegramUserId == member.UserId);
+            var matched = identity.MatchedRepresentative;
+            var membershipCurrent = matched is not null && binding is not null &&
+                matched.Memberships.Any(m => m.ChatId == chatId && m.BindingVersion == binding.Version);
+            object webPanel;
+            if (identity.Directory is { } entry)
+                webPanel = new
+                {
+                    linked = true, telegramUserId = StoreUnits.Id(entry.TelegramUserId), displayName = entry.DisplayName,
+                    role = (int)entry.Role, active = entry.Active, source = "directory"
+                };
+            else if (identity.LegacyConfig is { } account)
+                webPanel = new
+                {
+                    linked = true, telegramUserId = StoreUnits.Id(account.TelegramId), displayName = StaffRoleLabel(account.Role),
+                    role = (int)account.Role, active = true, source = "legacy-config"
+                };
+            else
+                webPanel = new
+                {
+                    linked = false, telegramUserId = (string?)null, displayName = (string?)null,
+                    role = (int?)null, active = (bool?)null, source = (string?)null
+                };
+            var appRows = appAccounts
+                .Where(a => boundProfile is not null && string.Equals(a.KimiaCode, boundProfile.KimiaCode, StringComparison.Ordinal))
+                .Select(a => new
+                {
+                    channelId = StoreUnits.Id(a.ChannelId),
+                    version = a.Version,
+                    active = appSimulationEnabled && AppAccountCurrent(a)
+                }).ToArray();
+            return new
+            {
+                member = new
+                {
+                    userId = member.UserId,
+                    displayName = MemberDisplayName(member),
+                    status = member.Status,
+                    source = member.Source,
+                    lastSeen = member.LastSeen,
+                    isBot = member.IsBot
+                },
+                memberType = identity.MemberType,
+                indicators = MemberIndicators(identity),
+                conflict = identity.Conflict,
+                planes = new
+                {
+                    telegramGroup = new
+                    {
+                        role,
+                        senderAccess = SenderDisposition(member.ChatId, member.UserId) == "received",
+                        representativeStatus = matched?.Status,
+                        representativeId = matched?.Id,
+                        representativeVersion = matched?.Version,
+                        customerCode = planeProfile?.KimiaCode,
+                        customerId = planeProfile?.Id,
+                        membershipCurrent
+                    },
+                    webPanel,
+                    customerApp = new { simulationEnabled = appSimulationEnabled, accounts = appRows }
+                }
+            };
+        }
+    }
+
+    // C11D — static read-only three-plane permission catalog (design section 10 exact contract);
+    // no enforcement change and no new permission flags.
+    private const string AccessRolesJson = """
+{
+  "planes": [
+    { "key": "telegram_group", "label": "دسترسی گروه تلگرام", "note": "فقط در گروه متصل اثر دارد؛ عضویت مجوز نیست." },
+    { "key": "web_panel", "label": "دسترسی پنل وب", "note": "ورود با نام کاربری و گذرواژه؛ جدا از گروه و اپ مشتری." },
+    { "key": "customer_app", "label": "دسترسی اپ مشتری", "note": "حساب شبیه‌سازی‌شدهٔ مشتری؛ در این نسخه فقط نمایش خواندنی." }
+  ],
+  "roles": {
+    "telegram_group": [
+      { "key": "group_operator", "label": "اپراتور گروه", "assignable": true, "summary": "مشاهده و کارهای گروهی مجاز طبق قواعد موجود گروه/صف" },
+      { "key": "group_accountant", "label": "حسابدار گروه", "assignable": true, "summary": "کارهای حسابداری مجاز طبق قواعد موجود گروه" },
+      { "key": "customer_sender", "label": "فرستندهٔ مجاز مشتری", "assignable": true, "summary": "ارسال پیام/فیش در همان گروه متصل" },
+      { "key": "representative", "label": "نمایندهٔ مشتری", "assignable": true, "summary": "نمایندهٔ همان مشتری در گروه‌های متصل؛ اعطا/لغو مستقل" }
+    ],
+    "web_panel": [
+      { "key": "owner", "label": "مالک", "assignable": false, "summary": "همهٔ بخش‌ها و عملیات حساس با تأیید مستقل" },
+      { "key": "manager", "label": "مدیر", "assignable": true, "summary": "داشبورد تسویه، گزارش‌ها و سیاست‌های مشتریان در دامنهٔ تعیین‌شده" },
+      { "key": "operator", "label": "اپراتور", "assignable": true, "summary": "صف پیام، درخواست‌ها، صف فیش، بستن روز، دستورها (مطابق نقش‌های موجود)" },
+      { "key": "accountant", "label": "حسابدار", "assignable": true, "summary": "صف پیام، دستورها، داشبورد (مطابق نقش‌های موجود)" },
+      { "key": "support", "label": "پشتیبان", "assignable": true, "summary": "بدون دسترسی به صفحه‌های عملیاتی پنل (مطابق رفتار موجود)" }
+    ],
+    "customer_app": [
+      { "key": "app_account", "label": "حساب اپ مشتری", "assignable": false, "summary": "حساب شبیه‌سازی‌شدهٔ مشتری؛ تنظیم فعلی از پیکربندی" }
+    ]
+  }
+}
+""";
+
+    internal static JsonElement AccessRolesCatalog() => JsonDocument.Parse(AccessRolesJson).RootElement.Clone();
 
     internal Group AssignMemberRole(StaffAccount actor, long chatId, long userId, StaffRole? role)
     {
