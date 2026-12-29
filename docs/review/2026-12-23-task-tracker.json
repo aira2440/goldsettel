@@ -4625,7 +4625,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Implementation commit 9e5dbd4190b6323d6386d699e59b314c30047d7e (parent 6675c72abf28f4943372ee3df36a84e8402e1dda; 17 files incl. new server/GroupConnections.cs and tests/GoldSettle.Tests/GroupConnectionTests.cs); done commit (handoffs/C11C.md + tracker C11C done + G0-G7) and docs-only SHA-record commit pushed to origin/main; remote SHA verified with git ls-remote origin main; handoffs/C11C.md and tracker visible on origin/main; done-commit SHA recorded in following docs-only SHA-record commit."
+          "evidence": "Implementation commit 9e5dbd4190b6323d6386d699e59b314c30047d7e (parent 6675c72abf28f4943372ee3df36a84e8402e1dda; 17 files incl. new server/GroupConnections.cs and tests/GoldSettle.Tests/GroupConnectionTests.cs); done commit 38e9c557e9d6da4ba3193e6919c899611fc53764 (parent 9e5dbd4190b6323d6386d699e59b314c30047d7e; handoffs/C11C.md new + tracker C11C done + G0-G7) pushed to origin/main (6675c72..38e9c55 main -> main); remote SHA verified with git ls-remote origin main = 38e9c557e9d6da4ba3193e6919c899611fc53764; handoffs/C11C.md and tracker visible on origin/main; done-commit SHA recorded in following docs-only SHA-record commit."
         }
       },
       "implementation": {
