@@ -228,6 +228,7 @@ function memberById(members, id) {
       const operatorMembers = await h.apiRequest(host.baseUrl, `/api/groups/${groupId}/members?page=1&pageSize=100`, { token: operatorToken });
       assert.equal(operatorMembers.status, 200, 'operator can read the group-scoped member list via the real API');
       assert.equal(operatorMembers.json.total, 8);
+      assert.ok(operatorMembers.json.items.every(item => item.panelAccount === null), 'C11U4: panel-account details stay owner-only');
 
       const events = await h.apiRequest(host.baseUrl, '/api/member-events?unacknowledged=true', { token: operatorToken });
       assert.equal(events.status, 200);
@@ -302,6 +303,29 @@ function memberById(members, id) {
       assert.equal((await leftRow.locator('td[data-l="نقش فعلی"] .tag').innerText()).trim(), 'اپراتور');
       assert.equal((await rowFor(page, 'مریم احمدی').locator('td[data-l="نقش فعلی"]').innerText()).trim(), 'بدون نقش');
       assert.equal((await rowFor(page, 'سارا محمدی').locator('td[data-l="وضعیت"] .tag').innerText()).trim(), 'حاضر');
+
+      // C11U4 (S-15): classification column, three-plane legend, indicators and owner row actions.
+      const headers = (await page.locator('.member-panel table.r-table thead th').allTextContents()).map(text => text.trim());
+      assert.ok(headers.includes('نوع عضو'), 'member table exposes the «نوع عضو» classification column');
+      const legend = page.locator('.member-panel .member-legend');
+      assert.equal(await legend.count(), 1, 'three-plane legend is rendered once');
+      assert.deepEqual((await legend.locator('.tag').allTextContents()).map(text => text.trim()),
+        ['دسترسی گروه تلگرام', 'دسترسی پنل وب', 'دسترسی اپ مشتری'], 'legend shows the exact three plane labels');
+      const typeCell = name => rowFor(page, name).locator('td[data-l="نوع عضو"]');
+      for (const [name, expected] of [['101', 'کارمند'], ['102', 'کارمند'], ['103', 'کارمند'],
+        ['مریم احمدی', 'نامشخص'], ['حسین کریمی', 'نامشخص'], ['نگار رضایی', 'نامشخص'], ['سارا محمدی', 'نامشخص'], ['رضا کاظمی', 'نامشخص']]) {
+        assert.deepEqual((await typeCell(name).locator('.tag').allTextContents()).map(text => text.trim()), [expected],
+          `${name} classification tag`);
+      }
+      assert.equal(await page.locator('.member-panel .member-conflict-tag').count(), 0, 'no identity conflict at baseline');
+      assert.equal((await typeCell('مریم احمدی').locator('small.member-indicators').innerText()).trim(), 'بدون هویت');
+      assert.equal((await typeCell('101').locator('small.member-indicators').innerText()).trim(), 'کارمند فعال (پیکربندی) · نقش پنل: مالک');
+      assert.equal(await rowFor(page, '101').getByRole('button', { name: 'ایجاد/اتصال حساب پنل', exact: true }).count(), 0,
+        'staff row does not offer panel account creation');
+      assert.equal(await rowFor(page, 'مریم احمدی').getByRole('button', { name: 'ایجاد/اتصال حساب پنل', exact: true }).count(), 1);
+      assert.equal(await rowFor(page, 'مریم احمدی').getByRole('button', { name: 'نمایش سه سطح دسترسی', exact: true }).count(), 1);
+      assert.equal((await h.apiRequest(host.baseUrl, `/api/groups/${groupId}/members/${manifest.observedMemberId}/access`, { token: operatorToken })).status, 403,
+        'C11U4: three-plane access read model is owner-only');
 
       const bell = page.getByRole('button', { name: BELL_LABEL, exact: true });
       assert.equal(await bell.getAttribute('aria-expanded'), 'false');
@@ -593,7 +617,8 @@ function memberById(members, id) {
       await operatorLogin(operatorPanel, operatorToken, env.baseUrl);
       assert.equal(await page.locator('.rail-link').filter({ hasText: 'اتصال گروه‌ها' }).count(), 0, 'operator has no Groups tab');
       assert.equal(await page.locator('.rail-link').filter({ hasText: 'مدیریت مشتریان' }).count(), 0, 'operator has no Customers tab');
-      for (const label of ['ثبت عضویت', 'ثبت نقش', 'به‌روزرسانی فهرست مدیران', 'ساخت کد عضویت (/member)', 'ثبت دسترسی فرستنده', 'لغو اتصال', 'ثبت به‌عنوان نماینده', 'اتصال به مشتری…']) {
+      for (const label of ['ثبت عضویت', 'ثبت نقش', 'به‌روزرسانی فهرست مدیران', 'ساخت کد عضویت (/member)', 'ثبت دسترسی فرستنده', 'لغو اتصال', 'ثبت به‌عنوان نماینده', 'اتصال به مشتری…',
+        'نمایش سه سطح دسترسی', 'ایجاد/اتصال حساب پنل', 'تأیید دسترسی نماینده', 'لغو دسترسی نماینده']) {
         assert.equal(await page.getByRole('button', { name: label, exact: true }).count(), 0, `operator has no «${label}» control`);
       }
       const bell = page.getByRole('button', { name: BELL_LABEL, exact: true });
@@ -786,6 +811,12 @@ function memberById(members, id) {
         'owner bell badge stays clear after restart');
       assert.ok((await rowFor(afterOwner.page, 'نگار رضایی').locator('td[data-l="اتصال مشتری"]').innerText()).includes('21'));
       assert.ok((await rowFor(afterOwner.page, 'سارا محمدی').locator('td[data-l="اتصال مشتری"]').innerText()).includes('نماینده: در انتظار دسترسی'));
+      const restartTypeTag = async name => (await rowFor(afterOwner.page, name).locator('td[data-l="نوع عضو"] .tag').first().innerText()).trim();
+      assert.equal(await restartTypeTag('مریم احمدی'), 'نامشخص', 'role assignment never classifies the member as staff');
+      assert.equal(await restartTypeTag('نگار رضایی'), 'مشتری', 'customer-link classifies the member as customer after restart');
+      assert.equal(await restartTypeTag('سارا محمدی'), 'نمایندهٔ مشتری', 'PENDING representative is classified after restart');
+      assert.equal(await restartTypeTag('101'), 'کارمند', 'legacy config staff stays classified after restart');
+      assert.equal(await afterOwner.page.locator('.member-panel .member-conflict-tag').count(), 0, 'no identity conflict in the C10U flow');
 
       afterOperator = await h.openPanel(browser, host.baseUrl, { width: 1440, height: 900, colorScheme: 'light' });
       panels.push(afterOperator);

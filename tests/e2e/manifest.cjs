@@ -339,6 +339,9 @@ const entries = [
   { screen: 'panel:owner:groups-members', name: 'ثبت نقش', kind: 'button', test: '08-groups#groups-member-panel' },
   { screen: 'panel:owner:groups-members', name: 'اتصال به مشتری…', kind: 'button', test: '08-groups#groups-member-panel' },
   { screen: 'panel:owner:groups-members', name: 'ثبت به‌عنوان نماینده', kind: 'button', test: '08-groups#groups-member-panel' },
+  // C11U4 (S-15): member identity classification row actions rendered for every non-bot member row
+  { screen: 'panel:owner:groups-members', name: 'نمایش سه سطح دسترسی', kind: 'button', test: '08-groups#groups-member-panel' },
+  { screen: 'panel:owner:groups-members', name: 'ایجاد/اتصال حساب پنل', kind: 'button', test: '08-groups#groups-member-panel' },
   { screen: 'panel:owner:groups-members', name: 'کپی فرمان', kind: 'button', test: '08-groups#groups-member-panel' },
   { screen: 'dialog:member-customer-link', name: 'جستجوی مشتری', kind: 'input', test: '08-groups#groups-member-panel' },
   { screen: 'dialog:member-customer-link', name: 'مشتری', kind: 'select', test: '08-groups#groups-member-panel' },

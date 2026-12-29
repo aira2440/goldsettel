@@ -512,3 +512,28 @@ table.r-table tr.is-warn { background: var(--warn-soft); }
   .staff-screen .page-head { align-items: flex-start; }
   .staff-screen .page-head > button { width: 100%; }
 }
+
+/* ---- C11U4 (Q-17 S-15 rev 4.4): member identity & three-plane access — additive, token-based ---- */
+.member-panel .tag.gold, .member-access-dialog .tag.gold { background: var(--gold-soft); color: var(--warn); }
+.member-panel .tag.accent, .member-access-dialog .tag.accent { background: var(--accent-soft); color: var(--accent); }
+.member-panel .tag.danger, .member-access-dialog .tag.danger { background: var(--danger-soft); color: var(--danger); }
+.member-panel .member-legend { margin-top: 10px; background: var(--surface-2); }
+.member-panel .member-legend p { margin: 0; font-size: 12.5px; line-height: 1.9; }
+.member-panel .member-legend .tag { margin-inline-end: 6px; }
+.member-panel .member-indicators { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.8; }
+.member-panel .member-conflict-tag { margin-inline-start: 6px; }
+.member-panel .member-conflict-note { overflow-wrap: anywhere; }
+.member-access-dialog { width: min(100%, 56rem); }
+.member-access-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+.member-access-card { border: 1px solid var(--line); border-radius: var(--r-input); padding: 12px; background: var(--surface-2); min-width: 0; }
+.member-access-card h4 { margin: 0 0 8px; }
+.member-access-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 10px; margin: 0; font-size: 12.5px; }
+.member-access-kv dt { color: var(--muted); margin: 0; }
+.member-access-kv dd { margin: 0; overflow-wrap: anywhere; }
+.member-access-app-list { margin: 0; padding-inline-start: 18px; font-size: 12.5px; }
+.member-access-app-list li { margin: 3px 0; overflow-wrap: anywhere; }
+.member-staff-dialog { width: min(100%, 38rem); }
+.member-staff-dialog label.check { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink); }
+.member-staff-dialog select[multiple] { min-height: 96px; }
+.member-staff-dialog .field-error { display: block; font-size: 11.5px; color: var(--danger); margin-top: 2px; }
+@media (max-width: 800px) { .member-access-cards { grid-template-columns: 1fr; } }

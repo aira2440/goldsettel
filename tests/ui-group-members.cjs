@@ -14,13 +14,36 @@ const ROLE_OPTIONS = ['بدون نقش', 'اپراتور', 'حسابدار'];
 const NOTE = 'ربات فقط اعضایی را می‌بیند که پیام فرستاده‌اند یا رویداد عضویت/خروج آن‌ها دریافت شده است؛ فهرست کامل نیست.';
 
 function members() {
-  const base = { isBot: false, firstSeen: '2026-01-14T10:00:00Z', lastSeen: '2026-01-15T09:00:00Z', joinedAt: '2026-01-14T10:00:00Z', leftAt: null, messageCount: 0, flaggedAt: null, acknowledgedAt: null, acknowledgedBy: null, role: null, staffRole: null, customerCode: null, representativeStatus: null, senderAccess: false };
+  const base = { isBot: false, firstSeen: '2026-01-14T10:00:00Z', lastSeen: '2026-01-15T09:00:00Z', joinedAt: '2026-01-14T10:00:00Z', leftAt: null, messageCount: 0, flaggedAt: null, acknowledgedAt: null, acknowledgedBy: null, role: null, staffRole: null, customerCode: null, representativeStatus: null, representativeId: null, representativeVersion: null, senderAccess: false,
+    // C11U4 (S-15) classification fields (C11D read model)
+    memberType: 'unclassified', indicators: { staff: false, staffActive: false, representative: false, customer: false, panelAccount: false }, conflict: false, panelAccount: null };
   return [
-    { ...base, userId: 777001, firstName: 'مریم', lastName: 'احمدی', username: 'maryam_a', status: 'present', source: 'chat_member' },
-    { ...base, userId: 777002, firstName: 'حسین', lastName: 'کریمی', username: 'hkarimi', status: 'left', source: 'chat_member', leftAt: '2026-01-15T08:00:00Z', flaggedAt: '2026-01-15T08:00:00Z', role: 1, customerCode: '12', senderAccess: true },
+    { ...base, userId: 777001, firstName: 'مریم', lastName: 'احمدی', username: 'maryam_a', status: 'present', source: 'chat_member',
+      memberType: 'staff', staffRole: 'manager', indicators: { staff: true, staffActive: true, representative: false, customer: false, panelAccount: true },
+      panelAccount: { telegramUserId: '777001', role: 3, active: true, source: 'directory' } },
+    { ...base, userId: 777002, firstName: 'حسین', lastName: 'کریمی', username: 'hkarimi', status: 'left', source: 'chat_member', leftAt: '2026-01-15T08:00:00Z', flaggedAt: '2026-01-15T08:00:00Z', role: 1, customerCode: '12', senderAccess: true,
+      memberType: 'customer', indicators: { staff: false, staffActive: false, representative: false, customer: true, panelAccount: false } },
     { ...base, userId: 777004, firstName: 'سارا', lastName: 'محمدی', username: 'sara_m', status: 'present', source: 'message', messageCount: 3 },
     { ...base, userId: 777005, firstName: 'ربات', lastName: 'آزمایشی', username: 'test_bot', isBot: true, status: 'present', source: 'chat_member' }
   ];
+}
+
+// C11U4 (S-15) owner-only three-plane access read model mirroring GET /api/groups/{chatId}/members/{userId}/access.
+function memberAccess(member) {
+  const name = [member.firstName, member.lastName].filter(Boolean).join(' ');
+  return {
+    member: { userId: member.userId, displayName: name, status: member.status, source: member.source, lastSeen: member.lastSeen, isBot: !!member.isBot },
+    memberType: member.memberType,
+    indicators: member.indicators,
+    conflict: !!member.conflict,
+    planes: {
+      telegramGroup: { role: member.role ?? null, senderAccess: !!member.senderAccess, representativeStatus: member.representativeStatus, representativeId: member.representativeId, representativeVersion: member.representativeVersion, customerCode: member.customerCode, customerId: member.customerCode === '21' ? 'cust-21' : member.customerCode ? 'cust-12' : null, membershipCurrent: !!member.representativeStatus },
+      webPanel: member.panelAccount
+        ? { linked: true, telegramUserId: String(member.panelAccount.telegramUserId), displayName: name, role: member.panelAccount.role, active: member.panelAccount.active, source: member.panelAccount.source }
+        : { linked: false, telegramUserId: null, displayName: null, role: null, active: null, source: null },
+      customerApp: member.customerCode === '21' ? { simulationEnabled: true, accounts: [{ channelId: 'channel-21', version: 2, active: true }] } : { simulationEnabled: false, accounts: [] }
+    }
+  };
 }
 
 function leaveEvent() {
@@ -88,8 +111,47 @@ function ownerApi() {
       },
       'POST /api/groups/-1201/members/777004/representative': ctx => {
         assert.deepEqual(ctx.body, { fullName: 'سارا محمدی', mobile: '09120000004', telegramUserId: '777004', groups: ['-1201'] });
-        list.find(item => item.userId === 777004).representativeStatus = 'PENDING';
-        return ctx.json({ id: 'rep-new', status: 'PENDING', telegramUserId: '777004', groups: ['-1201'] });
+        const member = list.find(item => item.userId === 777004);
+        member.representativeStatus = 'PENDING';
+        member.representativeId = '11111111-1111-1111-1111-111111111111';
+        member.representativeVersion = 1;
+        member.memberType = 'representative';
+        member.indicators = { ...member.indicators, representative: true };
+        return ctx.json({ id: member.representativeId, status: 'PENDING', telegramUserId: '777004', groups: ['-1201'] });
+      },
+      // C11U4 (S-15) additive handlers: three-plane access read model, representative grant/revoke, panel-account create.
+      'GET /api/groups/-1201/members/777004/access': ctx => ctx.json(memberAccess(list.find(item => item.userId === 777004))),
+      'POST /api/groups/-1201/members/777004/representative-access': ctx => {
+        if (!ctx.call.approval) {
+          return ctx.json({ approvalRequired: true, approval: {
+            id: 'ab000000-0000-0000-0000-000000000002',
+            action: ctx.body.action === 'grant' ? 'اعطای دسترسی نماینده' : 'لغو دسترسی نماینده',
+            command: '/approve SYNTHETIC_ONLY', expires: new Date(Date.now() + 180000).toISOString()
+          } }, 403);
+        }
+        const member = list.find(item => item.userId === 777004);
+        assert.equal(ctx.body.representativeId, '11111111-1111-1111-1111-111111111111');
+        assert.equal(ctx.body.expectedVersion, member.representativeVersion);
+        member.representativeStatus = ctx.body.action === 'grant' ? 'GRANTED' : 'REVOKED';
+        member.representativeVersion += 1;
+        member.indicators = { ...member.indicators, representative: member.representativeStatus !== 'REVOKED' };
+        member.memberType = member.representativeStatus === 'GRANTED' ? 'representative' : (member.indicators.customer ? 'customer' : 'unclassified');
+        api.repCalls.push({ header: ctx.call.approval, body: ctx.body });
+        return ctx.json({ id: member.representativeId, status: member.representativeStatus, version: member.representativeVersion });
+      },
+      'POST /api/staff': ctx => {
+        if (!ctx.call.approval) {
+          return ctx.json({ approvalRequired: true, approval: {
+            id: 'ab000000-0000-0000-0000-000000000003', action: 'ایجاد کاربر پنل',
+            command: '/approve SYNTHETIC_ONLY', expires: new Date(Date.now() + 180000).toISOString()
+          } }, 403);
+        }
+        api.staffCalls.push({ header: ctx.call.approval, body: ctx.body });
+        const member = list.find(item => item.userId === 777004);
+        member.memberType = 'staff';
+        member.panelAccount = { telegramUserId: ctx.body.telegramUserId, role: 3, active: true, source: 'directory' };
+        member.indicators = { ...member.indicators, staff: true, staffActive: true, panelAccount: true };
+        return ctx.json({ telegramUserId: ctx.body.telegramUserId, displayName: ctx.body.displayName, role: 3, roleKey: ctx.body.role, active: true, source: 'directory', hasAccessKey: false, keyVersion: 0, keyIssuedAt: null, keyRevokedAt: null, managerCustomers: ctx.body.managerCustomers ?? [], managerGlobalEmergency: false, version: 1, createdAt: '2026-01-15T12:00:00Z', updatedAt: null });
       },
       'POST /api/member-events/evt-777002/ack': ctx => {
         const event = events.find(item => item.id === 'evt-777002');
@@ -103,6 +165,8 @@ function ownerApi() {
     }
   });
   api.roleCalls = [];
+  api.repCalls = [];
+  api.staffCalls = [];
   api.calls = calls;
   return api;
 }
@@ -217,6 +281,72 @@ const rowFor = (page, name) => page.locator('.member-panel table.r-table tbody t
     await owner.getByText('نماینده ثبت شد؛ دسترسی نیازمند تأیید مستقل است.').waitFor();
     assert.match(await rowFor(owner, 'سارا محمدی').locator('td[data-l="اتصال مشتری"]').innerText(), /نماینده: در انتظار دسترسی/);
 
+    // ---- C11U4 (S-15): classification tags, three-plane legend/dialog, representative grant/revoke, panel-account create ----
+    const legend = owner.locator('.member-legend');
+    await legend.waitFor();
+    const legendText = await legend.innerText();
+    for (const piece of ['دسترسی گروه تلگرام', 'نقش گروهی و اجازهٔ فرستنده؛ فقط در همان گروه متصل اثر دارد.', 'دسترسی پنل وب', 'حساب کاربر پنل با کلید دسترسی ۶۴ کاراکتری؛ نقش و دامنهٔ پنل.', 'دسترسی اپ مشتری', 'حساب شبیه‌سازی‌شدهٔ مشتری؛ جدا از گروه و پنل.', 'عضویت یا مشاهده در گروه هیچ دسترسی ایجاد نمی‌کند؛ هر دسترسی فقط با اقدام صریح مالک و تأیید مستقل در پنل اعطا یا لغو می‌شود.']) {
+      assert.ok(legendText.includes(piece), `three-plane legend includes «${piece}»`);
+    }
+    assert.equal((await rowFor(owner, 'مریم احمدی').locator('td[data-l="نوع عضو"] .tag').first().innerText()).trim(), 'کارمند');
+    assert.match(await rowFor(owner, 'مریم احمدی').locator('td[data-l="نوع عضو"] .member-indicators').innerText(), /کارمند فعال \(دایرکتوری\) · نقش پنل: مدیر/);
+    assert.equal(await rowFor(owner, 'مریم احمدی').getByRole('button', { name: 'ایجاد/اتصال حساب پنل', exact: true }).count(), 0, 'staff member has no panel-account create action');
+    assert.equal((await rowFor(owner, 'حسین کریمی').locator('td[data-l="نوع عضو"] .tag').first().innerText()).trim(), 'مشتری');
+    assert.equal((await rowFor(owner, 'سارا محمدی').locator('td[data-l="نوع عضو"] .tag').first().innerText()).trim(), 'نمایندهٔ مشتری');
+    assert.equal(await rowFor(owner, 'سارا محمدی').getByRole('button', { name: 'تأیید دسترسی نماینده', exact: true }).count(), 1);
+
+    const grantPrompt = await h.withDialog(owner, 'accept', () => rowFor(owner, 'سارا محمدی').getByRole('button', { name: 'تأیید دسترسی نماینده', exact: true }).click());
+    assert.equal(grantPrompt.type, 'prompt');
+    assert.ok(grantPrompt.message.includes('اعطای دسترسی نماینده'));
+    await owner.getByText('دسترسی نماینده تأیید شد.').waitFor();
+    await rowFor(owner, 'سارا محمدی').locator('td[data-l="اتصال مشتری"]').getByText('نماینده: مجاز', { exact: true }).waitFor();
+    assert.equal(owner.fixture.repCalls.length, 1);
+    assert.equal(owner.fixture.repCalls[0].header, 'ab000000-0000-0000-0000-000000000002');
+    assert.deepEqual(owner.fixture.repCalls[0].body, { action: 'grant', representativeId: '11111111-1111-1111-1111-111111111111', expectedVersion: 1 });
+
+    const revokePrompt = await h.withDialog(owner, 'accept', () => rowFor(owner, 'سارا محمدی').getByRole('button', { name: 'لغو دسترسی نماینده', exact: true }).click());
+    assert.equal(revokePrompt.type, 'prompt');
+    assert.ok(revokePrompt.message.includes('لغو دسترسی نماینده'));
+    await owner.getByText('دسترسی نماینده لغو شد.').waitFor();
+    await rowFor(owner, 'سارا محمدی').locator('td[data-l="اتصال مشتری"]').getByText('نماینده: لغو شده', { exact: true }).waitFor();
+    assert.equal(owner.fixture.repCalls.length, 2);
+    assert.deepEqual(owner.fixture.repCalls[1].body, { action: 'revoke', representativeId: '11111111-1111-1111-1111-111111111111', expectedVersion: 2 });
+    await rowFor(owner, 'سارا محمدی').getByRole('button', { name: 'ثبت مجدد به‌عنوان نماینده', exact: true }).waitFor();
+
+    await rowFor(owner, 'سارا محمدی').getByRole('button', { name: 'نمایش سه سطح دسترسی', exact: true }).click();
+    const accessDialog = owner.getByRole('dialog', { name: 'سه سطح دسترسی عضو', exact: true });
+    await accessDialog.waitFor();
+    await accessDialog.locator('.member-access-card').first().waitFor();
+    const accessText = await accessDialog.innerText();
+    for (const piece of ['دسترسی گروه تلگرام', 'دسترسی پنل وب', 'دسترسی اپ مشتری', 'هیچ سطحی از سطح دیگری مجوز نمی‌گیرد.']) assert.ok(accessText.includes(piece), `access dialog includes «${piece}»`);
+    assert.match(await accessDialog.locator('.member-access-card[aria-label="دسترسی پنل وب"]').innerText(), /حساب پنل متصل نیست/);
+    assert.match(await accessDialog.locator('.member-access-card[aria-label="دسترسی اپ مشتری"]').innerText(), /channel-21/);
+    assert.equal(await accessDialog.locator('input, select, textarea, [type=password]').count(), 0, 'three-plane access dialog is read-only (no credential fields)');
+    assert.ok(!/[0-9a-f]{64}/i.test(accessText), 'no secret-like value in the access dialog');
+    await accessDialog.getByRole('button', { name: 'بستن', exact: true }).click();
+    await owner.waitForFunction(() => !document.querySelector('[role=dialog][aria-label="سه سطح دسترسی عضو"]'));
+
+    await rowFor(owner, 'سارا محمدی').getByRole('button', { name: 'ایجاد/اتصال حساب پنل', exact: true }).click();
+    const staffDialog = owner.getByRole('dialog', { name: 'ایجاد/اتصال حساب پنل', exact: true });
+    await staffDialog.waitFor();
+    assert.equal(await staffDialog.locator('input[name=memberStaffTelegramId]').inputValue(), '777004');
+    assert.equal(await staffDialog.locator('input[name=memberStaffDisplayName]').inputValue(), 'سارا محمدی');
+    assert.equal(await staffDialog.locator('select[name=memberStaffRole]').inputValue(), 'manager');
+    assert.deepEqual(await staffDialog.locator('select[name=memberStaffRole] option').allTextContents(), ['مدیر', 'اپراتور', 'حسابدار', 'پشتیبان']);
+    await staffDialog.locator('select[name=managerCustomers] option[value="21"]').waitFor({ state: 'attached' });
+    await staffDialog.locator('select[name=managerCustomers]').selectOption(['21']);
+    const createPrompt = await h.withDialog(owner, 'accept', () => staffDialog.getByRole('button', { name: 'ایجاد کاربر', exact: true }).click());
+    assert.equal(createPrompt.type, 'prompt');
+    assert.ok(createPrompt.message.includes('ایجاد کاربر پنل'));
+    await owner.getByText('حساب پنل ایجاد و به عضو متصل شد. برای صدور کلید دسترسی به «کاربران و دسترسی پنل» بروید.').waitFor();
+    assert.equal(owner.fixture.staffCalls.length, 1);
+    assert.equal(owner.fixture.staffCalls[0].header, 'ab000000-0000-0000-0000-000000000003');
+    assert.deepEqual(owner.fixture.staffCalls[0].body, { telegramUserId: '777004', displayName: 'سارا محمدی', role: 'manager', managerCustomers: ['21'], managerGlobalEmergency: false });
+    await rowFor(owner, 'سارا محمدی').locator('td[data-l="نوع عضو"] .tag').filter({ hasText: 'کارمند' }).waitFor();
+    assert.equal(await rowFor(owner, 'سارا محمدی').getByRole('button', { name: 'ایجاد/اتصال حساب پنل', exact: true }).count(), 0, 'linked staff member has no panel-account create action');
+    assert.match(await rowFor(owner, 'سارا محمدی').locator('td[data-l="نوع عضو"] .member-indicators').innerText(), /کارمند فعال \(دایرکتوری\) · نقش پنل: مدیر/);
+    assert.ok(!/[0-9a-f]{64}/i.test(await owner.locator('.member-panel').innerText()), 'no access key or secret rendered in the member panel');
+
     const bell = owner.getByRole('button', { name: 'اعلان‌های عضویت', exact: true });
     assert.equal((await bell.locator('.bell-badge').innerText()).trim(), '۱');
     await bell.click();
@@ -305,7 +435,7 @@ const rowFor = (page, name) => page.locator('.member-panel table.r-table tbody t
     assert.equal((await opBell.locator('.bell-badge').innerText()).trim(), '۱');
     assert.equal(await operator.locator('.rail-link').filter({ hasText: 'اتصال گروه‌ها' }).count(), 0);
     assert.equal(await operator.locator('.rail-link').filter({ hasText: 'مدیریت مشتریان' }).count(), 0);
-    for (const label of ['ثبت عضویت', 'ثبت نقش', 'به‌روزرسانی فهرست مدیران', 'ساخت کد عضویت (/member)', 'ثبت دسترسی فرستنده', 'لغو اتصال', 'ثبت به‌عنوان نماینده', 'اتصال به مشتری…']) {
+    for (const label of ['ثبت عضویت', 'ثبت نقش', 'به‌روزرسانی فهرست مدیران', 'ساخت کد عضویت (/member)', 'ثبت دسترسی فرستنده', 'لغو اتصال', 'ثبت به‌عنوان نماینده', 'اتصال به مشتری…', 'نمایش سه سطح دسترسی', 'ایجاد/اتصال حساب پنل', 'تأیید دسترسی نماینده', 'لغو دسترسی نماینده']) {
       assert.equal(await operator.getByRole('button', { name: label, exact: true }).count(), 0, `operator has no «${label}» control`);
     }
     await opBell.click();

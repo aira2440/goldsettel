@@ -156,6 +156,35 @@ const memberDisplayName = member => {
 const memberEventKind = kind => kind==='left' ? 'خروج از گروه' : kind==='joined' ? 'عضویت در گروه' : 'رویداد عضویت';
 const roleOptionValue = role => role===1 ? '1' : role===2 ? '2' : '';
 const roleNumber = value => value==='1' ? 1 : value==='2' ? 2 : null;
+// C11U4 (Q-17 S-15 rev 4.4): member identity classification labels and the shared three-plane
+// legend (design section 8.2). Classification and plane state are read-only projections of the
+// C11D API; nothing here grants access on observation, leave or membership, and no credential is
+// rendered (no username/password/passkey fields).
+const memberTypeLabel = type => type==='staff' ? 'کارمند' : type==='representative' ? 'نمایندهٔ مشتری' : type==='customer' ? 'مشتری' : 'نامشخص';
+const memberTypeClass = type => type==='staff' ? 'gold' : type==='representative' ? 'green' : type==='customer' ? 'accent' : '';
+const memberRepresentativeLabel = status => status==='PENDING' ? 'در انتظار دسترسی' : status==='GRANTED' ? 'مجاز' : status==='REVOKED' ? 'لغو شده' : '—';
+const memberPanelSourceLabel = source => source==='legacy-config' ? 'از پیکربندی' : source==='directory' ? 'دایرکتوری' : '—';
+const memberConflictMessage = 'این عضو هم‌زمان در بیش از یک هویت ثبت شده است؛ تا رفع تعارض، دسترسی جدید اعطا نمی‌شود.';
+const memberAccessNote = 'هیچ سطحی از سطح دیگری مجوز نمی‌گیرد.';
+const memberPlaneList = [
+  ['دسترسی گروه تلگرام', 'نقش گروهی و اجازهٔ فرستنده؛ فقط در همان گروه متصل اثر دارد.'],
+  ['دسترسی پنل وب', 'حساب کاربر پنل با کلید دسترسی ۶۴ کاراکتری؛ نقش و دامنهٔ پنل.'],
+  ['دسترسی اپ مشتری', 'حساب شبیه‌سازی‌شدهٔ مشتری؛ جدا از گروه و پنل.']
+];
+const memberPlaneNote = 'عضویت یا مشاهده در گروه هیچ دسترسی ایجاد نمی‌کند؛ هر دسترسی فقط با اقدام صریح مالک و تأیید مستقل در پنل اعطا یا لغو می‌شود.';
+const memberIndicatorsText = member => {
+  const ind = member?.indicators;
+  if (!ind || typeof ind !== 'object') return '';
+  const parts = [];
+  if (ind.staff) {
+    const source = member.panelAccount?.source === 'legacy-config' ? 'پیکربندی' : 'دایرکتوری';
+    parts.push('کارمند ' + (ind.staffActive ? 'فعال' : 'غیرفعال') + ' (' + source + ')');
+    if (member.panelAccount && member.panelAccount.role != null) parts.push('نقش پنل: ' + memberRoleLabel(member.panelAccount.role));
+  }
+  if (ind.representative) parts.push('نماینده: ' + memberRepresentativeLabel(member.representativeStatus));
+  if (ind.customer) parts.push('پروفایل مشتری' + (member.customerCode ? ': ' + member.customerCode : ''));
+  return parts.length ? parts.join(' · ') : 'بدون هویت';
+};
 async function copyTextValue(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch {}
   try {
@@ -267,6 +296,15 @@ function ConnectedGroup({customer, group, headers, canOwn, post, busy, refresh})
   const [repMember,setRepMember]=useState(null);
   const [repName,setRepName]=useState('');
   const [repMobile,setRepMobile]=useState('');
+  const [accessMember,setAccessMember]=useState(null);
+  const [accessData,setAccessData]=useState(null);
+  const [accessLoading,setAccessLoading]=useState(false);
+  const [accessError,setAccessError]=useState('');
+  const [staffMember,setStaffMember]=useState(null);
+  const [staffForm,setStaffForm]=useState({telegramUserId:'', displayName:'', role:'manager', managerCustomers:[], managerGlobalEmergency:false});
+  const [staffCustomers,setStaffCustomers]=useState([]);
+  const [staffCustomersError,setStaffCustomersError]=useState('');
+  const [staffError,setStaffError]=useState('');
   const busyNow = busy || panelBusy;
   const reloadMembers = () => setReloadKey(value => value + 1);
 
@@ -377,9 +415,60 @@ function ConnectedGroup({customer, group, headers, canOwn, post, busy, refresh})
       setRepMember(null); reloadMembers(); void refresh?.();
     } catch (e) { setDialogError(e.message); }
   }
+  const closeAccess = () => { setAccessMember(null); setAccessData(null); setAccessError(''); setAccessLoading(false); };
+  const openAccess = member => {
+    setAccessMember(member); setAccessData(null); setAccessError(''); setAccessLoading(true);
+    fetch('/api/groups/'+encodeURIComponent(chatId)+'/members/'+member.userId+'/access', {headers, cache:'no-store'})
+      .then(async response=>{
+        const value = await response.json().catch(()=>({}));
+        if (!response.ok) throw new Error(value.error || 'خواندن سه سطح دسترسی ممکن نیست.');
+        setAccessData(value);
+      })
+      .catch(error=>setAccessError(error.message))
+      .finally(()=>setAccessLoading(false));
+  };
+  const changeRepresentativeAccess = (member, action, representativeId, expectedVersion) => {
+    void post('groups/'+chatId+'/members/'+member.userId+'/representative-access',
+      {action, representativeId, expectedVersion},
+      action==='grant' ? 'دسترسی نماینده تأیید شد.' : 'دسترسی نماینده لغو شد.', ()=>{ closeAccess(); reloadMembers(); });
+  };
+  const openStaffAccount = member => {
+    setStaffMember(member); setStaffError(''); setStaffCustomers([]); setStaffCustomersError('');
+    setStaffForm({telegramUserId: String(member.userId), displayName: memberDisplayName(member), role:'manager', managerCustomers:[], managerGlobalEmergency:false});
+    fetch('/api/customers?page=1&pageSize=100', {headers, cache:'no-store'})
+      .then(async response=>{
+        const value = await response.json().catch(()=>({}));
+        if (!response.ok) throw new Error(value.error || 'خواندن فهرست مشتریان ممکن نیست.');
+        setStaffCustomers(value.items ?? []);
+      })
+      .catch(error=>{ setStaffCustomers([]); setStaffCustomersError(error.message); });
+  };
+  async function submitStaffAccount() {
+    if (!staffMember || busyNow) return;
+    setStaffError('');
+    const invalid = validateStaffForm(staffForm, 'create');
+    if (invalid) { setStaffError(invalid); return; }
+    setPanelBusy(true); setPanelError(''); setPanelNotice('');
+    try {
+      const body = {
+        telegramUserId: digit(staffForm.telegramUserId).trim(),
+        displayName: staffForm.displayName.trim(),
+        role: staffForm.role,
+        managerCustomers: staffForm.role === 'manager' ? staffForm.managerCustomers : [],
+        managerGlobalEmergency: staffForm.role === 'manager' && !!staffForm.managerGlobalEmergency
+      };
+      const result = await panelRequest('staff', JSON.stringify(body), headers);
+      const value = await result.json().catch(()=>({}));
+      if (!result.ok) throw new Error(staffErrorText(value.error || 'ایجاد کاربر پنل انجام نشد.'));
+      setPanelNotice('حساب پنل ایجاد و به عضو متصل شد. برای صدور کلید دسترسی به «کاربران و دسترسی پنل» بروید.');
+      setStaffMember(null); reloadMembers(); void refresh?.();
+    } catch (failure) { setStaffError(staffErrorText(failure.message)); }
+    finally { setPanelBusy(false); }
+  }
 
   const items = members?.items ?? [];
   const flaggedItems = items.filter(member => member.status==='left' && member.flaggedAt && !member.acknowledgedAt);
+  const conflictItems = items.filter(member => member.conflict);
   const filteredCustomers = (customers ?? []).filter(item=>{
     const term = customerSearch.trim().toLowerCase();
     if (!term) return true;
@@ -399,6 +488,13 @@ function ConnectedGroup({customer, group, headers, canOwn, post, busy, refresh})
           <button type="button" disabled={busyNow} onClick={refreshAdmins}>به‌روزرسانی فهرست مدیران</button>
           <button type="button" className="primary" disabled={busyNow} onClick={createEnrollment}>ساخت کد عضویت (/member)</button>
         </div>}
+      </div>
+      <div className="subpanel member-legend" aria-label="راهنمای سه سطح دسترسی">
+        <h4>سه سطح دسترسی جدا از هم</h4>
+        <div className="form-grid two-col">
+          {memberPlaneList.map(([label, text])=><p key={label}><span className="tag">{label}</span> {text}</p>)}
+          <p className="help">{memberPlaneNote}</p>
+        </div>
       </div>
       <p className="note">{members?.note || 'ربات فقط اعضایی را می‌بیند که پیام فرستاده‌اند یا رویداد عضویت/خروج آن‌ها دریافت شده است؛ فهرست کامل نیست. برای دیدن اعضای خاموش، کد /member را بفرستید تا پس از اجرا برای انتخاب مالک ثبت شوند.'} <strong>مشاهده به‌معنای مجوز نیست.</strong></p>
       {panelError && <p className="error" role="alert">{panelError}</p>}
@@ -425,34 +521,43 @@ function ConnectedGroup({customer, group, headers, canOwn, post, busy, refresh})
             ? <p className="empty-state">عضوی با این فیلتر یافت نشد.</p>
             : <div className="empty-state"><strong>عضوی مشاهده نشده است</strong><p>هنوز پیامی از اعضا دریافت نشده یا رویداد عضویتی نرسیده است. «به‌روزرسانی فهرست مدیران» را بزنید یا کد /member را به اعضا بدهید.</p></div>)
             : <div className="table"><table className="r-table">
-              <thead><tr><th>عضو</th><th>شناسهٔ عددی</th><th>وضعیت</th><th>آخرین مشاهده</th><th>نقش فعلی</th><th>دسترسی فرستنده</th><th>اتصال مشتری</th><th>عملیات</th></tr></thead>
+              <thead><tr><th>عضو</th><th>شناسهٔ عددی</th><th>وضعیت</th><th>نوع عضو</th><th>آخرین مشاهده</th><th>نقش فعلی</th><th>دسترسی فرستنده</th><th>اتصال مشتری</th><th>عملیات</th></tr></thead>
               <tbody>{items.map(member=>{
                 const name = memberDisplayName(member);
                 const flagged = member.status==='left' && member.flaggedAt && !member.acknowledgedAt;
+                const conflict = !!member.conflict;
+                const indicators = memberIndicatorsText(member);
                 const currentRole = member.role ?? null;
                 const rowRole = rowRoles[member.userId] ?? roleOptionValue(currentRole);
                 return <tr key={member.userId} className={flagged ? 'is-warn' : ''}>
                   <td data-l="عضو"><span className="who"><span className="avatar" aria-hidden="true">{name.replace(/^@/,'').slice(0,1)}</span><span className="who-t"><b>{name}</b>{member.username ? <small><bdi dir="ltr">@{member.username}</bdi></small> : <small>بدون نام‌کاربری</small>}</span></span></td>
                   <td data-l="شناسهٔ عددی"><bdi dir="ltr" className="bdi-box">{member.userId}</bdi> <button type="button" className="sm" onClick={()=>copy(String(member.userId))}>کپی</button></td>
                   <td data-l="وضعیت">{flagged ? <span className="tag amber">خارج‌شده · نیازمند بررسی</span> : member.status==='present' ? <span className="tag green">حاضر</span> : member.status==='left' ? <span className="tag amber">خارج‌شده</span> : <span className="tag">نامشخص</span>}<small>منبع: {member.source}</small></td>
+                  <td data-l="نوع عضو"><span className={'tag '+memberTypeClass(member.memberType)}>{memberTypeLabel(member.memberType)}</span>{conflict && <span className="tag amber member-conflict-tag" title={memberConflictMessage}>تعارض هویت</span>}{indicators && <small className="member-indicators">{indicators}</small>}</td>
                   <td data-l="آخرین مشاهده"><bdi>{currentTime(member.lastSeen)}</bdi></td>
                   <td data-l="نقش فعلی">{currentRole!=null ? <span className={'tag '+(currentRole===1||currentRole===2?'green':'')}>{memberRoleLabel(currentRole)}</span> : <span className="muted">بدون نقش</span>}</td>
                   <td data-l="دسترسی فرستنده">{member.senderAccess ? <span className="tag green">مجاز</span> : <span className="muted">غیرمجاز</span>}</td>
-                  <td data-l="اتصال مشتری">{member.customerCode ? <bdi>{member.customerCode}</bdi> : <span className="muted">—</span>}{member.representativeStatus && <small>نماینده: {member.representativeStatus==='PENDING' ? 'در انتظار دسترسی' : member.representativeStatus==='GRANTED' ? 'مجاز' : 'لغو شده'}</small>}</td>
+                  <td data-l="اتصال مشتری">{member.customerCode ? <bdi>{member.customerCode}</bdi> : <span className="muted">—</span>}{member.representativeStatus && <small>نماینده: {memberRepresentativeLabel(member.representativeStatus)}</small>}</td>
                   <td data-l="عملیات"><div className="actions-row">
                     {canOwn && !member.isBot ? <>
-                      <select aria-label={'تعیین نقش '+name} name={'rowRole'+member.userId} value={rowRole} onChange={event=>setRowRoles(previous=>({...previous,[member.userId]:event.target.value}))}>
+                      <select aria-label={'تعیین نقش '+name} name={'rowRole'+member.userId} value={rowRole} disabled={busyNow || conflict} onChange={event=>setRowRoles(previous=>({...previous,[member.userId]:event.target.value}))}>
                         <option value="">بدون نقش</option><option value="1">اپراتور</option><option value="2">حسابدار</option>
                       </select>
-                      <button type="button" className="sm" disabled={busyNow} onClick={()=>assignRole(member)}>ثبت نقش</button>
-                      <button type="button" className="sm" disabled={busyNow} onClick={()=>openCustomerLink(member)}>اتصال به مشتری…</button>
-                      <button type="button" className="sm" disabled={busyNow} onClick={()=>openRepresentative(member)}>ثبت به‌عنوان نماینده</button>
+                      <button type="button" className="sm" disabled={busyNow || conflict} onClick={()=>assignRole(member)}>ثبت نقش</button>
+                      <button type="button" className="sm" disabled={busyNow || conflict} onClick={()=>openCustomerLink(member)}>اتصال به مشتری…</button>
+                      <button type="button" className="sm" disabled={busyNow || conflict} onClick={()=>openRepresentative(member)}>ثبت به‌عنوان نماینده</button>
+                      {member.representativeStatus==='PENDING' && <button type="button" className="sm" disabled={busyNow || conflict} onClick={()=>changeRepresentativeAccess(member,'grant',member.representativeId,member.representativeVersion)}>تأیید دسترسی نماینده</button>}
+                      {member.representativeStatus==='GRANTED' && <button type="button" className="danger sm" disabled={busyNow || conflict} onClick={()=>changeRepresentativeAccess(member,'revoke',member.representativeId,member.representativeVersion)}>لغو دسترسی نماینده</button>}
+                      {member.representativeStatus==='REVOKED' && <button type="button" className="sm" disabled={busyNow || conflict} onClick={()=>openRepresentative(member)}>ثبت مجدد به‌عنوان نماینده</button>}
+                      {member.memberType !== 'staff' && <button type="button" className="sm" disabled={busyNow || conflict} onClick={()=>openStaffAccount(member)}>ایجاد/اتصال حساب پنل</button>}
+                      <button type="button" className="sm" onClick={()=>openAccess(member)}>نمایش سه سطح دسترسی</button>
                     </> : member.isBot ? <span className="muted">ربات · بدون امکان تعیین نقش</span> : <span className="muted">—</span>}
                   </div></td>
                 </tr>;
               })}</tbody>
             </table></div>}
           {flaggedItems.map(member=><p className="note warn" key={member.userId}><span className="note-icon">◈</span>{memberDisplayName(member)} از گروه خارج شده است. خروج فقط علامت‌گذاری و اطلاع‌رسانی می‌شود؛ <strong>دسترسی به‌صورت خودکار لغو نشد</strong>.</p>)}
+          {conflictItems.map(member=><p className="note warn member-conflict-note" key={'conflict-'+member.userId}><span className="note-icon">◈</span>{memberDisplayName(member)} · {memberConflictMessage}</p>)}
         </>}
     </div>
     {canOwn ? <>
@@ -516,6 +621,78 @@ function ConnectedGroup({customer, group, headers, canOwn, post, busy, refresh})
       <div className="form-actions">
         <button type="button" className="primary" disabled={busyNow} onClick={submitRepresentative}>ثبت نماینده</button>
         <button type="button" onClick={()=>setRepMember(null)}>انصراف</button>
+      </div>
+    </section></div>}
+    {accessMember && <div className="modal-backdrop"><section className="panel modal-dialog member-access-dialog" role="dialog" aria-modal="true" aria-label="سه سطح دسترسی عضو">
+      <h3>سه سطح دسترسی عضو</h3>
+      <p className="help">{memberDisplayName(accessMember)} · <bdi dir="ltr">{accessMember.userId}</bdi> · {title}</p>
+      {accessLoading && <p className="empty" role="status" aria-busy="true">در حال خواندن سه سطح دسترسی…</p>}
+      {accessError && <p className="error" role="alert">{accessError} <button type="button" className="sm" onClick={()=>openAccess(accessMember)}>تلاش دوباره</button></p>}
+      {accessData && <div className="member-access-cards">
+        <article className="member-access-card" aria-label="دسترسی گروه تلگرام">
+          <h4><span className="tag">دسترسی گروه تلگرام</span></h4>
+          <dl className="member-access-kv">
+            <dt>نقش گروه</dt><dd>{accessData.planes?.telegramGroup?.role != null ? <span className={'tag '+(accessData.planes.telegramGroup.role===1||accessData.planes.telegramGroup.role===2?'green':'')}>{memberRoleLabel(accessData.planes.telegramGroup.role)}</span> : <span className="muted">بدون نقش</span>}</dd>
+            <dt>دسترسی فرستنده</dt><dd>{accessData.planes?.telegramGroup?.senderAccess ? <span className="tag green">مجاز</span> : <span className="muted">غیرمجاز</span>}</dd>
+            <dt>وضعیت نماینده</dt><dd>{accessData.planes?.telegramGroup?.representativeStatus ? memberRepresentativeLabel(accessData.planes.telegramGroup.representativeStatus) : <span className="muted">نماینده نیست</span>}{accessData.planes?.telegramGroup?.membershipCurrent ? ' · عضویت این گروه جاری است' : ''}</dd>
+            <dt>اتصال مشتری</dt><dd>{accessData.planes?.telegramGroup?.customerCode ? <bdi>{accessData.planes.telegramGroup.customerCode}</bdi> : <span className="muted">—</span>}</dd>
+            <dt>وضعیت عضویت</dt><dd>{accessData.member?.status==='present' ? <span className="tag green">حاضر</span> : accessData.member?.status==='left' ? <span className="tag amber">خارج‌شده</span> : <span className="tag">نامشخص</span>}{accessData.member?.source && <small> · منبع: {accessData.member.source}</small>}</dd>
+          </dl>
+        </article>
+        <article className="member-access-card" aria-label="دسترسی پنل وب">
+          <h4><span className="tag">دسترسی پنل وب</span></h4>
+          {accessData.planes?.webPanel?.linked ? <dl className="member-access-kv">
+            <dt>حساب پنل</dt><dd>{accessData.planes.webPanel.displayName || '—'}</dd>
+            <dt>نقش پنل</dt><dd><span className={'tag '+(accessData.planes.webPanel.role===0?'gold':'')}>{memberRoleLabel(accessData.planes.webPanel.role)}</span></dd>
+            <dt>وضعیت</dt><dd>{accessData.planes.webPanel.active ? <span className="tag green">فعال</span> : <span className="tag amber">غیرفعال</span>}</dd>
+            <dt>منبع</dt><dd>{memberPanelSourceLabel(accessData.planes.webPanel.source)}</dd>
+            {Array.isArray(accessData.planes.webPanel.managerCustomers) && accessData.planes.webPanel.managerCustomers.length > 0 && <><dt>دامنهٔ مدیر</dt><dd>{accessData.planes.webPanel.managerCustomers.join('، ')}</dd></>}
+            {accessData.planes.webPanel.managerGlobalEmergency && <><dt>دامنهٔ مدیر</dt><dd>همهٔ اضطراری</dd></>}
+          </dl> : <p className="muted">حساب پنل متصل نیست</p>}
+        </article>
+        <article className="member-access-card" aria-label="دسترسی اپ مشتری">
+          <h4><span className="tag">دسترسی اپ مشتری</span></h4>
+          {accessData.planes?.customerApp?.simulationEnabled && (accessData.planes?.customerApp?.accounts ?? []).length > 0
+            ? <ul className="member-access-app-list">{accessData.planes.customerApp.accounts.map(account => <li key={account.channelId + ':' + account.version}>
+                <bdi dir="ltr">{account.channelId}</bdi> · {account.active ? <span className="tag green">فعال</span> : <span className="tag amber">غیرفعال</span>}
+              </li>)}</ul>
+            : <p className="muted">اپ مشتری برای این مشتری فعال نیست</p>}
+          {(accessData.planes?.customerApp?.accounts ?? []).length > 0 && <p className="help">این سطح فقط خواندنی است؛ تغییر آن از این صفحه ممکن نیست.</p>}
+        </article>
+      </div>}
+      <p className="note">{memberAccessNote}</p>
+      <div className="form-actions">
+        {canOwn && accessData && !accessData.member?.isBot && <>
+          <button type="button" className="sm" disabled={busyNow || !!accessData.conflict} onClick={()=>{ closeAccess(); openCustomerLink(accessMember); }}>اتصال به مشتری…</button>
+          <button type="button" className="sm" disabled={busyNow || !!accessData.conflict} onClick={()=>{ closeAccess(); openRepresentative(accessMember); }}>ثبت به‌عنوان نماینده</button>
+          {accessData.planes?.telegramGroup?.representativeStatus==='PENDING' && <button type="button" className="sm" disabled={busyNow || !!accessData.conflict} onClick={()=>changeRepresentativeAccess(accessMember,'grant',accessData.planes.telegramGroup.representativeId,accessData.planes.telegramGroup.representativeVersion)}>تأیید دسترسی نماینده</button>}
+          {accessData.planes?.telegramGroup?.representativeStatus==='GRANTED' && <button type="button" className="danger sm" disabled={busyNow || !!accessData.conflict} onClick={()=>changeRepresentativeAccess(accessMember,'revoke',accessData.planes.telegramGroup.representativeId,accessData.planes.telegramGroup.representativeVersion)}>لغو دسترسی نماینده</button>}
+          {accessData.memberType !== 'staff' && <button type="button" className="sm" disabled={busyNow || !!accessData.conflict} onClick={()=>{ closeAccess(); openStaffAccount(accessMember); }}>ایجاد/اتصال حساب پنل</button>}
+        </>}
+        <button type="button" onClick={closeAccess}>بستن</button>
+      </div>
+    </section></div>}
+    {staffMember && <div className="modal-backdrop"><section className="panel modal-dialog staff-dialog member-staff-dialog" role="dialog" aria-modal="true" aria-label="ایجاد/اتصال حساب پنل">
+      <h3>ایجاد/اتصال حساب پنل</h3>
+      <p className="help">{memberDisplayName(staffMember)} · <bdi dir="ltr">{staffMember.userId}</bdi> · حساب پنل با همین شناسهٔ تلگرام ساخته می‌شود؛ ایجاد نیازمند تأیید مستقل تلگرام است.</p>
+      {staffError && <p className="error" role="alert">{staffError}</p>}
+      <label htmlFor="member-staff-create-id">شناسهٔ عددی تلگرام</label>
+      <input id="member-staff-create-id" name="memberStaffTelegramId" dir="ltr" inputMode="numeric" value={staffForm.telegramUserId}
+        onChange={event=>setStaffForm(old=>({...old, telegramUserId:event.target.value}))}/>
+      <label htmlFor="member-staff-create-name">نام نمایشی</label>
+      <input id="member-staff-create-name" name="memberStaffDisplayName" maxLength={100} value={staffForm.displayName}
+        onChange={event=>setStaffForm(old=>({...old, displayName:event.target.value}))}/>
+      <label htmlFor="member-staff-create-role">نقش پنل</label>
+      <select id="member-staff-create-role" name="memberStaffRole" value={staffForm.role}
+        onChange={event=>setStaffForm(old=>({...old, role:event.target.value}))}>
+        {staffRoleOptions.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+      </select>
+      <span className="help">مدیر برای داشبورد تسویه و سیاست‌هاست؛ دامنهٔ مشتریان را تعیین کنید.</span>
+      {staffForm.role === 'manager' && <StaffScopeFields prefix="member-staff-create" form={staffForm} setForm={setStaffForm} customers={staffCustomers} customersError={staffCustomersError}/>}
+      <p className="help">کلید دسترسی در این مرحله صادر نمی‌شود؛ پس از ایجاد، کلید دسترسی از صفحهٔ «کاربران و دسترسی پنل» صادر می‌شود.</p>
+      <div className="form-actions">
+        <button type="button" className="primary" disabled={busyNow} onClick={submitStaffAccount}>ایجاد کاربر</button>
+        <button type="button" disabled={busyNow} onClick={()=>setStaffMember(null)}>انصراف</button>
       </div>
     </section></div>}
   </>;

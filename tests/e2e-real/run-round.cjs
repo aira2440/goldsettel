@@ -53,6 +53,7 @@ const SCRIPT_VARIANTS = {
   '32': 'default',
   '33': 'accountant',
   '34': 'uxc5',
+  '41': 'default',
   '42': 'support_accountant',
   '46': 'support_accountant'
 };
