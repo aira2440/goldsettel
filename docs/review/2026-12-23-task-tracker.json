@@ -4870,7 +4870,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Implementation commit 854378f8ad3572cd2fee246d28c8b194db9a873d (parent 140aba72d32c1f2a2900bd7b4db4ab1c5e5843a6; 6 files, 841 insertions / 3 deletions); done commit (handoffs/C11E.md new + tracker C11E done + G0-G7 + C11U4 ready) and docs-only SHA-record commit pushed to origin/main; remote SHA verified with git ls-remote origin main; handoffs/C11E.md and tracker visible on origin/main; done-commit SHA recorded in following docs-only SHA-record commit."
+          "evidence": "Implementation commit 854378f8ad3572cd2fee246d28c8b194db9a873d (parent 140aba72d32c1f2a2900bd7b4db4ab1c5e5843a6; 6 files, 841 insertions / 3 deletions); done commit f70da06590273c76d0331b572124475d33b4d9f0 (parent 854378f8ad3572cd2fee246d28c8b194db9a873d; handoffs/C11E.md new + tracker C11E done + G0-G7 + C11U4 ready) pushed to origin/main (140aba7..f70da06 main -> main); remote SHA verified with git ls-remote origin main = f70da06590273c76d0331b572124475d33b4d9f0; handoffs/C11E.md and tracker visible on origin/main; done-commit SHA recorded in following docs-only SHA-record commit."
         }
       },
       "implementation": {
