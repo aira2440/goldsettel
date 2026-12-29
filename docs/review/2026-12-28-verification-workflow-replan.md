@@ -250,6 +250,15 @@ Every remaining active card uses this overlay in addition to its own E2E scenari
 | E04 | new L3-real `12-cross-allocation-carry.cjs` | full suite; all L3-real incl. `12` |
 | E05 | new L3-real `13-cross-receipt-collection-surplus-masking.cjs` | full suite; all L3-real incl. `13` |
 | E06 | new L3-real `14-cross-queue-release.cjs` | full suite; all L3-real incl. `14` |
+| V06 | env-gated `RealE2ERoundDatabases` tests (`GOLDSETTLE_TEST_PG`); `run-round.cjs --scripts 01,20 --lanes 2` | full suite; full L3-real round `run-round.cjs --all --lanes 1`; graphify |
+| V07 | L3-real `42-staff-users.cjs` standalone (repeat ≥3) | full suite; full L3-real round; graphify |
+| V08 | `RealE2EFixture` cleanup test; `dotnet build tests/GoldSettle.Tests` | full suite; one L3-real script standalone + full round; graphify |
+| C11F | `FullyQualifiedName~C11M_` + `FullyQualifiedName~GroupSingleActive` | full suite; full L3-real round; graphify |
+| C11G | `FullyQualifiedName~C11M_` + `FullyQualifiedName~GroupSingleActive` | full suite; full L3-real round; graphify |
+| C11H | `FullyQualifiedName~TMEM` + `FullyQualifiedName~GroupMember` | full suite; full L3-real round (`23`); graphify |
+| C11I | `FullyQualifiedName~C11D_` + `C11E_` + `TMEM_` + `C11B_` + `CustomerManagement` + `CustomerApproval` | full suite; full L3-real round (`23`,`41`,`42`,`46`); graphify |
+| C11J | `FullyQualifiedName~C11B_` + `C11D_` + `C11E_` + `ManagerPolicy` | full suite; full L3-real round (`42`,`46`); graphify |
+| V09 | harness `preflight()` valid/invalid env; round CLI guard checks | full suite; full L3-real round; affected L1; graphify |
 
 The same overlay is embedded in each tracker task's `implementation.commands` and in the task-breakdown verification section (`docs/review/2026-12-23-task-breakdown.md`).
 
@@ -315,6 +324,8 @@ The workstream convention is one card per Sonnet session. Assessed against the r
 | V01 | `claude-opus-5-6` (Opus 5.6) | **Not Sonnet-ready as written** (revision 4.6 settles the design: slot lease + lazy schema creation + ownership/isolation verification + recorded fallback). (1) Three tests hold two `StageSandbox` instances at the same time — `C11M_StagingRejectsConflictsAndSchemaUpgradePreservesRows` (staging + database), `C11B_Schema19UpgradeRestartAndStagingPreserveDirectory` (database + staged), `RecoveryTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend` (source + destination) — a single shared task DB would be reset while another instance is alive; a slot/lease design (e.g. `goldsettle_stage_task_<task>_<lane>_<slot>`) or explicit per-test distinct names is required. (2) EF `EnsureCreated` after `DROP SCHEMA IF EXISTS goldsettle CASCADE` and its interaction with `LegacyStage.Import`/`RuntimeStore.UpgradeSchema`/advisory lock 505005 must be verified before relying on it; 29 test files and 90 `StageSandbox` instantiations are affected. |
 
 The owner condition on a dedicated test database per task and lane and a clean baseline before each isolated test is carried into the V01 and V03 contracts (`goldsettle_stage_task_<task>_<lane>`; never `goldsettle_stage_local` or another project's database). If an all-Sonnet run is required, split V03 (C# template/clone fixture mode first, runner second) and V01 (slot-aware `StageSandbox` first, run on Sonnet with a rewritten contract) — otherwise run V03 and V01 on Opus 5.6 as assigned. The tracker cards carry the same value in `implementation.recommendedModel` and `verificationProtocol.modelAssignment`.
+
+**Revision 4.7 (2026-12-30, APPROVED §W):** the nine new cards are all `claude-sonnet-5-6` (Sonnet 5.6), Medium effort — small, disjoint, exact-file contracts (V06/V08/V09 test helpers, V07 one test wait, C11F/C11G one server method each, C11H status mapping, C11I shared conflict helper validating the proposed final identity state, C11J `Active` check + `IsCurrentActor`). If a card proves oversized during execution, stop and split it — never weaken verification or raise the model requirement.
 
 ---
 

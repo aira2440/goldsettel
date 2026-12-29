@@ -1,7 +1,7 @@
 {
   "schema": "goldsettle-tracker-amendment-v1",
   "created": "2026-12-30",
-  "status": "PROPOSED — pending owner approval of revision 4.7. Do NOT apply until (1) C11U4 is committed and pushed as done on origin/main and (2) the owner approves revision 4.7.",
+  "status": "APPLIED 2026-12-30 — revision 4.7 APPROVED (OWNER-DECISIONS §W); nine cards appended as ready; order and E07 dependsOn applied; C11U4 preserved.",
   "baseline": {
     "revision": "4.6",
     "commit": "bff891b4b072669c932ff6a5b64889993a678c21",
@@ -12,7 +12,7 @@
   "newRevision": "4.7",
   "revisionApproval": {
     "revision": "4.7",
-    "approved": false,
+    "approved": true,
     "date": "2026-12-30",
     "requiredFor": [
       "V06",
@@ -26,8 +26,8 @@
       "C11J"
     ],
     "designDoc": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md",
-    "quote": null,
-    "note": "Pending owner approval. On approval: set approved=true, record the approval verbatim in OWNER-DECISIONS.md §W, flip the 9 requiredFor tasks from blocked-owner to ready, and reconcile the planning docs listed in the amendment applyRecipe."
+    "quote": "Revision 4.7 is approved, including the nine proposed task cards, with the following owner decisions: Q-37: Keep the three access planes independent. Deactivating a panel staff account immediately revokes that account's panel access; changing a directory role must immediately enforce the new authorized permissions. Do not silently delete Telegram group roles, customer-sender permissions, or representative assignments. Those assignments must be managed explicitly and independently, with audit history preserved. An old assignment must never bypass a current authorization restriction. Reconcile this decision against the existing role matrix; flag any remaining ambiguity instead of inventing policy. Q-38: Approved. Reject operations that would create a new prohibited identity conflict. Preserve existing explicit resolution paths, validate the proposed final identity state, and do not silently remove or merge identities. Q-39: Approved. Normalize Telegram restricted membership according to is_member, treating false as not currently a member; handle missing or malformed values conservatively without fabricating membership. Approved implementation order: finish C11U4 first, then V06 → V07 → V08 → C11U3 → C11F → C11G → C11H → C11I → C11J → V09 → E07. Immediately afterward, prioritize OCR accuracy evaluation and improvement. D13 automatic receipt acceptance remains deferred. All new implementation cards must be executable by Claude Sonnet 5.6 with Medium effort. Split any oversized card rather than weakening verification or raising model requirements. Preserve all security invariants, acceptance scenarios, G0–G7 gates, and existing evidence. After C11U4 is completed and pushed, safely reconcile the revision 4.7 amendment with the latest tracker and planning documents. Record these owner decisions and approval, confirm the dependency order and task counts, and ensure the selector returns V06. Preserve all existing completed tasks and concurrent changes. Commit and push documentation only, verify the remote SHA, and stop. Do not start implementation in this planning session.",
+    "note": "APPROVED 2026-12-30 (OWNER-DECISIONS §W) and applied to docs/review/2026-12-23-task-tracker.json after C11U4 was completed and pushed."
   },
   "order": {
     "insert": [
@@ -753,26 +753,29 @@
     {
       "id": "Q-37",
       "finding": "A02",
-      "status": "open",
+      "status": "answered-2026-12-30",
       "question": "On deactivation or panel-role change of a staff directory entry, should retained Telegram-plane grants (Group.Roles, sender access, representative status) be revoked automatically, or stay independent until explicitly changed in S-15?",
       "currentFact": "Panel access fails closed immediately (401); Group.Roles/sender/representative are never changed by staff update/deactivate; Manager/Support directory roles cannot exercise group roles; reactivation + new key restores a retained group role. No panel-plane privilege bypass found.",
-      "recommendedDefault": "Leave planes independent (current design: S-16 note). If automatic revocation is desired, open a separate card."
+      "recommendedDefault": "Leave planes independent (current design: S-16 note). If automatic revocation is desired, open a separate card.",
+      "answer": "Three access planes independent; deactivation revokes panel access immediately; directory role change enforced immediately; retained group roles/sender/representative assignments never silently deleted (explicit management, audit preserved); an old assignment never bypasses a current authorization restriction; role-matrix reconciliation and flagged ambiguities in OWNER-DECISIONS §W; no code card beyond C11J."
     },
     {
       "id": "Q-38",
       "finding": "A06",
-      "status": "pending-confirmation",
+      "status": "approved-2026-12-30",
       "question": "Confirm that a transition that would create a new identity conflict must be rejected fail-closed with «تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.» (existing persisted conflicts stay flagged, no auto-resolution)?",
       "currentFact": "Transitions currently create new conflicts silently.",
-      "recommendedDefault": "Yes — reject (aligns with Q-31 “conflict blocks new grants” and the C11E conflict guard)."
+      "recommendedDefault": "Yes — reject (aligns with Q-31 “conflict blocks new grants” and the C11E conflict guard).",
+      "answer": "Approved — reject operations that would create a new prohibited identity conflict; validate the proposed final identity state; preserve existing explicit resolution paths; no silent removal/merge (binding for C11I)."
     },
     {
       "id": "Q-39",
       "finding": "A04",
-      "status": "pending-confirmation",
+      "status": "approved-2026-12-30",
       "question": "Confirm amending the C10A mapping contract so restricted maps to present only when Telegram is_member is true (false -> left; absent -> current present) for chat_member and my_chat_member?",
       "currentFact": "restricted always maps to present / currently member (server/GroupMembers.cs:84-113).",
-      "recommendedDefault": "Yes — Telegram ChatMemberRestricted.is_member semantics; no other mapping change."
+      "recommendedDefault": "Yes — Telegram ChatMemberRestricted.is_member semantics; no other mapping change.",
+      "answer": "Approved — normalize restricted membership by is_member; false = not currently a member; missing/malformed conservative without fabricating membership (binding for C11H; C10A mapping sentence amended)."
     }
   ],
   "corrections": [
@@ -783,11 +786,20 @@
     }
   ],
   "countsAfterApply": {
-    "precondition": "C11U4 committed as done; revision 4.7 amendment applied before approval",
+    "applied": true,
     "total": 99,
     "done": 40,
     "ready": [
+      "V06",
+      "V07",
+      "V08",
       "C11U3",
+      "C11F",
+      "C11G",
+      "C11H",
+      "C11I",
+      "C11J",
+      "V09",
       "D05U",
       "D08A1",
       "D02A",
@@ -797,38 +809,13 @@
       "D07A",
       "D09B"
     ],
-    "blockedOwner": [
-      "V06",
-      "V07",
-      "V08",
-      "V09",
-      "C11F",
-      "C11G",
-      "C11H",
-      "C11I",
-      "C11J"
-    ],
+    "blockedOwner": [],
     "blockedPrereq": 19,
     "blockedExternal": 1,
     "deferred": 21,
-    "afterOwnerApproval": {
-      "total": 99,
-      "done": 40,
-      "ready": 18,
-      "blockedOwner": 0,
-      "blockedPrereq": 19,
-      "blockedExternal": 1,
-      "deferred": 21,
-      "nextEligible": "V06"
-    }
+    "nextEligible": "V06"
   },
   "applyRecipe": [
-    "Wait until the C11U4 session commits and pushes its done commit (tracker C11U4 done, handoff handed off).",
-    "Wait for owner approval of revision 4.7 (record verbatim in docs/review/discovery-v0.9/OWNER-DECISIONS.md §W and docs/review/2026-12-23-decision-list.md).",
-    "Append each tasks[] object to docs/review/2026-12-23-task-tracker.json tasks; insert order ids per order.insert; apply taskUpdates to E07.",
-    "Set tracker revision = \"4.7\", updated = approval date, revisionApproval = { revision:\"4.7\", approved:true, date, requiredFor:[...], designDoc, quote }; flip the 9 blocked-owner cards to status \"ready\" and their G0 ownerGate wording to the recorded approval.",
-    "Append the corrections[] entry; keep all completed tasks, handoffs, Acceptance.csv history and approved decisions intact.",
-    "Update docs/review/2026-12-23-task-breakdown.md (9 new cards + C10A restricted/is_member sentence), docs/review/2026-12-23-kickoff-prompt.md, docs/review/2026-12-23-consolidated-development-replan.md (§2 order, §3.8, §5.4), AGENTS.md review section (order/counts/next eligible; preserve OCR priority note and D13 deferred), tests/README.md if needed.",
-    "Run node scripts/next-review.mjs and confirm: revision 4.7, 99 tasks, done 40, ready 18, blocked-prereq 19, blocked-external 1, deferred 21, Next eligible task: V06."
+    "APPLIED 2026-12-30 after C11U4 completed and pushed and owner approval of revision 4.7 (OWNER-DECISIONS §W). Tracker revision 4.7; selector next eligible V06."
   ]
 }
