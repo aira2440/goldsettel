@@ -35,7 +35,13 @@ const SERVER_PROJECT = path.join(REPO_ROOT, 'server', 'GoldSettle.csproj');
 async function startPolicyHost(env, timeoutMs = 180000) {
   const readyPath = path.join(env.root, 'host-ready.json');
   try { fs.rmSync(readyPath, { force: true }); } catch { /* fresh start */ }
-  const child = spawn('dotnet', ['test', seed.TEST_PROJECT, '--nologo', '--filter', 'FullyQualifiedName~RealE2EPolicyHost'], {
+  const args = ['test', seed.TEST_PROJECT, '--nologo'];
+  // V03: the round runner prebuilds the test project once and sets this flag so
+  // concurrent lanes never contend on MSBuild output locks. Standalone runs keep
+  // the exact previous build-on-demand behaviour.
+  if (process.env.GOLDSETTLE_REAL_E2E_NO_BUILD === '1') args.push('--no-build');
+  args.push('--filter', 'FullyQualifiedName~RealE2EPolicyHost');
+  const child = spawn('dotnet', args, {
     cwd: REPO_ROOT,
     env: { ...process.env, GOLDSETTLE_REAL_E2E_HOST: '1', GOLDSETTLE_REAL_E2E_FIXTURE: env.root },
     stdio: ['ignore', 'pipe', 'pipe'],

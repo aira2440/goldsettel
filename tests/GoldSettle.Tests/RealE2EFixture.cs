@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Npgsql;
 using Xunit;
 
@@ -120,7 +122,7 @@ public sealed class RealE2EFixture
             using var kimia = new FakeKimia(dataPath, "S13", TimeProvider.System);
             kimia.SetCashBalance("12", new DateOnly(2026, 1, 15), 1_000_000_000);
         }
-        var database = "goldsettle_stage_" + Guid.NewGuid().ToString("N");
+        var database = FixtureDatabaseName();
         var admin = new NpgsqlConnectionStringBuilder(pg) { Pooling = false };
         var target = new NpgsqlConnectionStringBuilder(admin.ConnectionString) { Database = database, Pooling = false };
         using (var connection = new NpgsqlConnection(admin.ConnectionString))
@@ -263,6 +265,22 @@ public sealed class RealE2EFixture
         return chosen;
     }
 
+    // V03: an optional deterministic name for a disposable template database generated
+    // by the round runner. Without the env var the original random goldsettle_stage_<hex>
+    // name is used unchanged. Only round-owned names are accepted (never the application DB).
+    private static readonly Regex RoundDatabaseName = new("^goldsettle_stage_v03_[a-z0-9_]+$", RegexOptions.Compiled);
+
+    private static string FixtureDatabaseName()
+    {
+        var configured = Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_DATABASE");
+        if (string.IsNullOrWhiteSpace(configured))
+            return "goldsettle_stage_" + Guid.NewGuid().ToString("N");
+        if (configured.Length > 63 || !RoundDatabaseName.IsMatch(configured) ||
+            configured.Equals("goldsettle_stage_local", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Refusing an invalid or non-round template database name.");
+        return configured;
+    }
+
     // Synthetic legacy-mode snapshot: one group/customer, a live message, a sample
     // entry message, a pending queue row, one order/entry pair and two seeded D11
     // manager daily reports (owner + manager). No real customer identifier or content.
@@ -374,5 +392,183 @@ public sealed class RealE2EFixture
         var payload = new ManagerReportPayload(day, scope, customers, metrics);
         return new(key, day, recipient, role, "sent", 700, [new ReportAttempt(at, "sent")],
             payload, payload.Text(), at);
+    }
+}
+
+// V03 — env-gated PostgreSQL batch operations for the L3-real round runner.
+//
+// The round runner cannot create/drop PostgreSQL databases from Node (no pg client,
+// no psql on PATH), so it hands a small JSON plan to this test-only helper. It is a
+// no-op unless GOLDSETTLE_REAL_E2E_DB_PLAN points at a plan JSON. Every operation is
+// restricted to databases under the round prefix (never goldsettle_stage_local, never
+// V01 task databases, never existing disposable leftovers) and the result JSON records
+// every clone/drop outcome (including failures) for the runner summary.
+public sealed class RealE2ERoundDatabases
+{
+    private static readonly Regex OwnedRoundDatabase = new("^goldsettle_stage_v03_[a-z0-9_]+$", RegexOptions.Compiled);
+    private const string ApplicationDatabase = "goldsettle_stage_local";
+    private const string Prefix = "goldsettle_stage_v03_";
+    private const int DatabaseOperationTimeoutSeconds = 240;
+    private static readonly JsonSerializerOptions ResultJson = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    [Fact]
+    public void RealE2ERoundDatabasesClonesFromTemplateAndDropsOwnedDatabasesOnly()
+    {
+        var planPath = Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_DB_PLAN");
+        if (string.IsNullOrWhiteSpace(planPath)) return;
+        var resultPath = Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_DB_RESULT");
+        var results = new List<Dictionary<string, object?>>();
+        var errors = new List<string>();
+        string? roundPrefix = null;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(resultPath))
+                throw new InvalidOperationException("Set GOLDSETTLE_REAL_E2E_DB_RESULT for the round database plan result.");
+            if (!File.Exists(planPath))
+                throw new InvalidOperationException("Round database plan file does not exist.");
+            var pg = Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_PG");
+            if (string.IsNullOrWhiteSpace(pg))
+                throw new InvalidOperationException("Set GOLDSETTLE_TEST_PG to a disposable PostgreSQL server with CREATE DATABASE access.");
+            var admin = new NpgsqlConnectionStringBuilder(pg) { Pooling = false };
+            if (string.Equals(admin.Database, ApplicationDatabase, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Refusing to run a round database plan against the application database.");
+
+            using var plan = JsonDocument.Parse(File.ReadAllText(planPath));
+            roundPrefix = plan.RootElement.TryGetProperty("roundPrefix", out var prefixValue)
+                ? prefixValue.GetString() : null;
+            ValidateRoundPrefix(roundPrefix);
+
+            using var connection = new NpgsqlConnection(admin.ConnectionString);
+            connection.Open();
+            if (!plan.RootElement.TryGetProperty("operations", out var operations) || operations.ValueKind != JsonValueKind.Array)
+                throw new InvalidOperationException("Round database plan has no operations array.");
+
+            foreach (var operation in operations.EnumerateArray())
+            {
+                var op = operation.TryGetProperty("op", out var opValue) ? opValue.GetString() : null;
+                var entry = new Dictionary<string, object?> { ["op"] = op, ["ok"] = false };
+                results.Add(entry);
+                var started = Stopwatch.StartNew();
+                string? from = null;
+                string? to = null;
+                string? name = null;
+                try
+                {
+                    if (string.Equals(op, "clone", StringComparison.Ordinal))
+                    {
+                        from = operation.TryGetProperty("from", out var fromValue) ? fromValue.GetString() : null;
+                        to = operation.TryGetProperty("to", out var toValue) ? toValue.GetString() : null;
+                        entry["from"] = from;
+                        entry["to"] = to;
+                        ValidateRoundName(roundPrefix!, from);
+                        ValidateRoundName(roundPrefix!, to);
+                        if (string.Equals(from, to, StringComparison.Ordinal))
+                            throw new InvalidOperationException("Clone source and target are identical.");
+                        if (!DatabaseExists(connection, from!))
+                            throw new InvalidOperationException($"Template database {from} does not exist.");
+                        if (DatabaseExists(connection, to!))
+                            throw new InvalidOperationException($"Target database {to} already exists; refusing to overwrite.");
+                        var active = ActiveSessionCount(connection, from!);
+                        entry["activeTemplateSessions"] = active;
+                        if (active != 0)
+                            throw new InvalidOperationException($"Template database {from} has {active} active session(s); refusing to clone.");
+                        using var create = new NpgsqlCommand($"CREATE DATABASE \"{to}\" TEMPLATE \"{from}\"", connection)
+                        {
+                            CommandTimeout = DatabaseOperationTimeoutSeconds
+                        };
+                        create.ExecuteNonQuery();
+                        entry["ok"] = true;
+                    }
+                    else if (string.Equals(op, "drop", StringComparison.Ordinal))
+                    {
+                        name = operation.TryGetProperty("name", out var nameValue) ? nameValue.GetString() : null;
+                        entry["name"] = name;
+                        ValidateRoundName(roundPrefix!, name);
+                        var existed = DatabaseExists(connection, name!);
+                        entry["existed"] = existed;
+                        if (existed)
+                        {
+                            using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", connection)
+                            {
+                                CommandTimeout = DatabaseOperationTimeoutSeconds
+                            };
+                            drop.ExecuteNonQuery();
+                        }
+                        entry["ok"] = true;
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException($"Unsupported round database operation '{op}'.");
+                    }
+                }
+                catch (Exception exception)
+                {
+                    entry["error"] = exception.Message;
+                    var label = name ?? $"{from}->{to}";
+                    errors.Add($"{op} {label}: {exception.Message}");
+                }
+                finally
+                {
+                    entry["durationMs"] = started.ElapsedMilliseconds;
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            errors.Add(exception.Message);
+        }
+        if (!string.IsNullOrWhiteSpace(resultPath))
+        {
+            try
+            {
+                File.WriteAllText(resultPath, JsonSerializer.Serialize(new
+                {
+                    ok = errors.Count == 0,
+                    roundPrefix,
+                    operations = results,
+                    errors
+                }, ResultJson));
+            }
+            catch (Exception exception)
+            {
+                errors.Add("result write failed: " + exception.Message);
+            }
+        }
+        if (errors.Count > 0)
+            throw new InvalidOperationException("Round database plan failed: " + string.Join(" | ", errors));
+    }
+
+    private static void ValidateRoundPrefix(string? roundPrefix)
+    {
+        if (string.IsNullOrWhiteSpace(roundPrefix) ||
+            roundPrefix.Length <= Prefix.Length ||
+            !roundPrefix.StartsWith(Prefix, StringComparison.Ordinal) ||
+            !OwnedRoundDatabase.IsMatch(roundPrefix + "x"))
+            throw new InvalidOperationException("Refusing an invalid round database prefix.");
+    }
+
+    private static void ValidateRoundName(string roundPrefix, string? name)
+    {
+        if (string.IsNullOrEmpty(name) ||
+            name.Length > 63 ||
+            name.Length <= roundPrefix.Length ||
+            !name.StartsWith(roundPrefix, StringComparison.Ordinal) ||
+            !OwnedRoundDatabase.IsMatch(name) ||
+            name.Equals(ApplicationDatabase, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Refusing database name '{name}' outside the current round.");
+    }
+
+    private static bool DatabaseExists(NpgsqlConnection connection, string name)
+    {
+        using var command = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @name", connection);
+        command.Parameters.AddWithValue("name", name);
+        return command.ExecuteScalar() is not null;
+    }
+
+    private static int ActiveSessionCount(NpgsqlConnection connection, string name)
+    {
+        using var command = new NpgsqlCommand("SELECT count(*) FROM pg_stat_activity WHERE datname = @name AND pid <> pg_backend_pid()", connection);
+        command.Parameters.AddWithValue("name", name);
+        return Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture);
     }
 }

@@ -36,6 +36,20 @@ function runDotnet(args, env) {
   return result;
 }
 
+function runDotnetWithEnv(args, env) {
+  const result = spawnSync('dotnet', args, {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env,
+    maxBuffer: 16 * 1024 * 1024
+  });
+  if (result.error) throw new Error(`dotnet ${args[0]} could not start: ${result.error.message}`);
+  if (result.status !== 0) {
+    throw new Error(`dotnet ${args.join(' ')} failed (exit ${result.status}).\n${result.stdout || ''}\n${result.stderr || ''}`);
+  }
+  return result;
+}
+
 function readManifest(root) {
   const file = path.join(root, 'fixture.json');
   if (!fs.existsSync(file)) throw new Error(`fixture.json not found in ${root}; run the RealE2E fixture generator first.`);
@@ -44,26 +58,35 @@ function readManifest(root) {
 
 // Creates the disposable database + synthetic state + panel config in `root`.
 // Requires GOLDSETTLE_TEST_PG (disposable server with CREATE DATABASE access).
-function generateFixture(root, port) {
-  if (!process.env.GOLDSETTLE_TEST_PG) {
+// Optional options (used by the V03 round runner; default callers are unchanged):
+//   env: full environment replacement (so the runner can set exact variant flags)
+//   noBuild: add --no-build (also honoured via GOLDSETTLE_REAL_E2E_NO_BUILD=1)
+function generateFixture(root, port, options = {}) {
+  const baseEnvironment = options.env || process.env;
+  if (!baseEnvironment.GOLDSETTLE_TEST_PG) {
     throw new Error('Set GOLDSETTLE_TEST_PG to a disposable PostgreSQL server with CREATE DATABASE access.');
   }
-  runDotnet(
-    ['test', TEST_PROJECT, '--nologo', '--filter', 'FullyQualifiedName~RealE2E'],
-    {
-      GOLDSETTLE_REAL_E2E_FIXTURE: root,
-      GOLDSETTLE_REAL_E2E_PORT: String(port),
-      GOLDSETTLE_REAL_E2E_CLEANUP: ''
-    }
-  );
+  const args = ['test', TEST_PROJECT, '--nologo'];
+  if (options.noBuild || process.env.GOLDSETTLE_REAL_E2E_NO_BUILD === '1') args.push('--no-build');
+  args.push('--filter', 'FullyQualifiedName~RealE2E');
+  const fixtureEnvironment = {
+    GOLDSETTLE_REAL_E2E_FIXTURE: root,
+    GOLDSETTLE_REAL_E2E_PORT: String(port),
+    GOLDSETTLE_REAL_E2E_CLEANUP: ''
+  };
+  if (options.env) runDotnetWithEnv(args, { ...options.env, ...fixtureEnvironment });
+  else runDotnet(args, fixtureEnvironment);
   return readManifest(root);
 }
 
 // Drops the disposable goldsettle_stage_* database recorded in fixture.json.
 function cleanupFixture(root) {
   try {
+    const args = ['test', TEST_PROJECT, '--nologo'];
+    if (process.env.GOLDSETTLE_REAL_E2E_NO_BUILD === '1') args.push('--no-build');
+    args.push('--filter', 'FullyQualifiedName~RealE2E');
     runDotnet(
-      ['test', TEST_PROJECT, '--nologo', '--filter', 'FullyQualifiedName~RealE2E'],
+      args,
       {
         GOLDSETTLE_REAL_E2E_FIXTURE: root,
         GOLDSETTLE_REAL_E2E_CLEANUP: '1'
@@ -75,6 +98,33 @@ function cleanupFixture(root) {
     return false;
   }
   return true;
+}
+
+// V03 — runs the env-gated tests/GoldSettle.Tests/RealE2EFixture.cs round database
+// plan (clone from a template / drop owned round databases through Npgsql).
+// Returns the raw spawnSync result (test may exit non-zero after writing the result
+// JSON with per-operation errors); throws only when dotnet cannot start.
+function runRoundDatabasePlan(planPath, resultPath, options = {}) {
+  const baseEnvironment = options.env || process.env;
+  if (!baseEnvironment.GOLDSETTLE_TEST_PG) {
+    throw new Error('Set GOLDSETTLE_TEST_PG to a disposable PostgreSQL server with CREATE DATABASE access.');
+  }
+  const args = ['test', TEST_PROJECT, '--nologo'];
+  if (options.noBuild || process.env.GOLDSETTLE_REAL_E2E_NO_BUILD === '1') args.push('--no-build');
+  args.push('--filter', 'FullyQualifiedName~RealE2ERoundDatabases');
+  const overrides = {
+    GOLDSETTLE_REAL_E2E_DB_PLAN: planPath,
+    GOLDSETTLE_REAL_E2E_DB_RESULT: resultPath
+  };
+  const environment = options.env ? { ...options.env, ...overrides } : { ...process.env, ...overrides };
+  const result = spawnSync('dotnet', args, {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: environment,
+    maxBuffer: 16 * 1024 * 1024
+  });
+  if (result.error) throw new Error(`dotnet ${args[0]} could not start: ${result.error.message}`);
+  return result;
 }
 
 // Public panel API call with a synthetic staff token. Only loopback base URLs are
@@ -101,4 +151,4 @@ async function apiRequest(baseUrl, apiPath, options = {}) {
   return { status: response.status, ok: response.ok, json, text };
 }
 
-module.exports = { FIXTURE_TOKENS, apiRequest, generateFixture, cleanupFixture, readManifest, REPO_ROOT, TEST_PROJECT };
+module.exports = { FIXTURE_TOKENS, apiRequest, generateFixture, cleanupFixture, runRoundDatabasePlan, readManifest, REPO_ROOT, TEST_PROJECT };
