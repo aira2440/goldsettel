@@ -4674,8 +4674,8 @@
         "C11C",
         "E01"
       ],
-      "ownerGate": "Q-36 revised APPROVED (one active group per customer; conflict detection + explicit resolution; PostgreSQL UNIQUE preserved); OWNER VISUAL APPROVAL of S-14 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); revision 4.3 (2026-12-26): S-14 uses the existing Telegram-based independent approval prompt for bind/disconnect/conflict resolution (WebAuthn/Passkey deferred with the authentication workstream; visual layout unchanged); owner/UI gate satisfied; status blocked-prereq on C11C and E01.",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-36 revised APPROVED (one active group per customer; conflict detection + explicit resolution; PostgreSQL UNIQUE preserved); OWNER VISUAL APPROVAL of S-14 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); revision 4.3 (2026-12-26): S-14 uses the existing Telegram-based independent approval prompt for bind/disconnect/conflict resolution (WebAuthn/Passkey deferred with the authentication workstream; visual layout unchanged); owner/UI gate satisfied; dependencies C11C and E01 are done — status ready (reconciled 2026-12-30).",
+      "status": "ready",
       "handoff": "handoffs/C11U3.md",
       "commitSha": null,
       "gates": {
@@ -5783,7 +5783,7 @@
       ]
     }
   ],
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "revision": "4.6",
   "clarificationPass": {
     "ref": "B-01..B-19",
@@ -5937,6 +5937,11 @@
       "date": "2026-12-29",
       "ref": "V03 done — L3-real round runner (tests/e2e-real/run-round.cjs), owner approval 2026-12-29 §V Option C / amended E2E-V03-2",
       "summary": "V03 implemented (tests/e2e-real/run-round.cjs new + additive tests/e2e-real/lib/seed.cjs, lib/harness.cjs, tests/GoldSettle.Tests/RealE2EFixture.cs (RealE2ERoundDatabases env-gated Npgsql clone/drop helper + optional round template DB name), tests/README.md V03 paragraph; no server/web/existing-script change) and marked done: commitSha 306aae9836e0b19f1864f96ca572f64e6b6c2a81. Panel published once per round; templates generated lazily one per distinct (lane, fixture variant) actually required (small default round 1/lane; full 1-lane 6; full 2-lane 8 under round-robin; never unused variants; approved E2E-V03-2 amendment §V). Per-script DB clone from matching template in one batch, fixture dir copy with only config.json storeConnection DB/dataPath/panel.port and fixture.json paths/port/DB rewritten (raw JSON preserved for channelId 9223372036854775795), unchanged scripts run real Chromium -> real panel -> real API -> disposable PG, cleanup drops clones+templates+temp dir with --cleanup-round retry, leftovers reported. Evidence on frozen 306aae9: 4 full 13-script rounds 13/13 identical counts, 1-lane 491633/491692 ms (faster by ~49.9 s = 9.2%), 2-lane 317168/321806 ms (faster by ~222 s avg = 41%), vs V04 baseline 541541 ms / V02 564 s / plan 643 s; pre-fix development run 487208 ms recorded but not acceptance evidence (Phase C edit after); development failed round-small-1 (config JSON precision bug, fixed); focused small 3/3, 2-lane 2/2, failure/stop-on-fail, cleanup/idempotent/name-guard, helper negative guards, standalone unchanged; full backend suite 399 = 397 pass / 2 pre-existing tool skips / 0 fail 447283 ms via V04 runner task v03, lane task DBs cleaned; graphify 3322/14711/106/165 SHA256 20edebfc…; 0 V03 DBs/temp dirs remain; goldsettle_stage_local untouched. Counts: 90 tasks — done 36, ready 10 (C11C, C11D, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B), blocked-owner 0, blocked-prereq 22, blocked-external 1 (D10), deferred 21; next eligible C11C. No test/assertion/gate weakened."
+    },
+    {
+      "date": "2026-12-30",
+      "ref": "C11U3 readiness reconciliation — stale blocked-prereq → ready",
+      "summary": "C11U3 (Groups & customer association UI, S-14) reconciled: dependsOn C11C (done, commitSha 9e5dbd4190b6323d6386d699e59b314c30047d7e) and E01 (done, commitSha 8c84709ed87e942b066d69f292f0df04bdf8af78) are both done; owner/UI gate satisfied (Q-36 revised APPROVED 2026-12-26; S-14 OWNER VISUAL APPROVAL 2026-12-26 «new prototypes are approved», OWNER-DECISIONS.md §N, ui-specs.md §18; revision 4.3 existing Telegram-based independent approval; revision 4.6 approved — C11U3 not in requiredFor [V01, V04, V03]; planApproved true). No other blocker: openOwnerGates Q-15/Q-26 apply to D10 only; ownerReviewFlags AUTH-DEP-2 is a recorded review flag also carried by completed C11C/C11E and ready C11U4, not a status blocker; tracker current null (no task in progress); handoff handoffs/C11U3.md not yet created (starts when the task runs); gates G0–G7 remain not-run. Status blocked-prereq → ready; ownerGate wording updated to record satisfied gate + done dependencies. Counts: 90 tasks — done 39, ready 10 (C11U3, C11U4, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B), blocked-owner 0, blocked-prereq 19, blocked-external 1 (D10), deferred 21; next eligible C11U3 (tracker order index 37, before C11U4 and D05U). Documentation-only correction; no application or test code changed; no gate weakened; D10 remains blocked-external (Q-15/Q-26); MVP progress.json untouched."
     }
   ],
   "uiDesignPack": {
