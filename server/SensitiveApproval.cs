@@ -32,10 +32,25 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
         }
         var report = scope?.Action is CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport;
         var split = scope?.Action is CustomerApprovalAction.SplitReport;
+        // C11E — member-scoped representative access reuses the customer-scoped approval scope:
+        // the action comes from the body (like the split route) and the customer id from the chat's
+        // active binding instead of an {id} route value.
+        var memberRepresentative = panel is null &&
+            scope?.Action is CustomerApprovalAction.RepresentativeGrant or CustomerApprovalAction.RepresentativeRevoke &&
+            context.Request.RouteValues.ContainsKey("chatId");
+        long memberChat = 0, memberUser = 0;
         Guid id = Guid.Empty;
         if (panel is null && (scope is null || account.Role != (report ? StaffRole.Operator : StaffRole.Owner) || !telegram.Enabled ||
             context.Request.QueryString.HasValue ||
-            !Guid.TryParse(context.Request.RouteValues[report ? "paymentId" : "id"]?.ToString(), out id))) return false;
+            (memberRepresentative
+                ? !long.TryParse(context.Request.RouteValues["chatId"]?.ToString(), out memberChat) || memberChat >= 0 ||
+                  !long.TryParse(context.Request.RouteValues["userId"]?.ToString(), out memberUser) || memberUser <= 0
+                : !Guid.TryParse(context.Request.RouteValues[report ? "paymentId" : "id"]?.ToString(), out id)))) return false;
+        if (memberRepresentative)
+        {
+            if (pilot.MemberRouteCustomerId(memberChat) is not Guid bound) return false;
+            id = bound;
+        }
         var request = context.Request;
         if (panel is not null && HttpMethods.IsGet(request.Method))
         {
@@ -90,6 +105,17 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
                     if (operation == "approve") scope = new CustomerApprovalScope(CustomerApprovalAction.SplitApprove);
                     else if (operation != "report_non_payment") return false;
                     if (!Guid.TryParse(request.RouteValues["paymentId"]?.ToString(), out id)) return false;
+                }
+                if (memberRepresentative)
+                {
+                    var operation = body.GetProperty("action").GetString();
+                    if (operation == "grant") scope = new CustomerApprovalScope(CustomerApprovalAction.RepresentativeGrant);
+                    else if (operation == "revoke") scope = new CustomerApprovalScope(CustomerApprovalAction.RepresentativeRevoke);
+                    else return false;
+                    if (!body.TryGetProperty("representativeId", out var memberRep) || memberRep.ValueKind != JsonValueKind.String ||
+                        !Guid.TryParse(memberRep.GetString(), out var memberRepId)) return false;
+                    repId = memberRepId;
+                    chatId = memberChat;
                 }
                 if (!body.TryGetProperty("expectedVersion", out var version) || !version.TryGetInt64(out expectedVersion) || expectedVersion <= 0)
                     throw new PilotException("نسخه معتبر رکورد برای تأیید مستقل لازم است.");
@@ -363,6 +389,7 @@ sealed partial class Pilot
     {
         var expected = context.GetEndpoint()?.Metadata.GetMetadata<CustomerApprovalScope>()?.Action ?? CustomerApprovalAction.Panel;
         return receipt.Action == expected ||
-            expected == CustomerApprovalAction.SplitReport && receipt.Action == CustomerApprovalAction.SplitApprove;
+            expected == CustomerApprovalAction.SplitReport && receipt.Action == CustomerApprovalAction.SplitApprove ||
+            expected == CustomerApprovalAction.RepresentativeGrant && receipt.Action == CustomerApprovalAction.RepresentativeRevoke;
     }
 }

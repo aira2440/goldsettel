@@ -446,7 +446,7 @@ app.MapPost("/api/groups/{chatId:long}/members/{userId:long}/role", (long chatId
 app.MapPost("/api/groups/{chatId:long}/members/{userId:long}/sender-access", (long chatId, long userId, MemberSenderInput input,
     HttpContext context, Pilot pilot) =>
 {
-    pilot.WithPanelApproval(context, () => pilot.SetCustomerSender(Actor(context), chatId, userId, input.Enabled));
+    pilot.WithPanelApproval(context, () => pilot.SetMemberSenderAccess(Actor(context), chatId, userId, input.Enabled));
     return Results.Ok();
 }).WithMetadata(ownerSensitive, new PanelOperation("دسترسی فرستنده"));
 app.MapGet("/api/member-events", (string? unacknowledged, HttpContext context, Pilot pilot) =>
@@ -459,6 +459,18 @@ app.MapPost("/api/groups/{chatId:long}/members/{userId:long}/customer-link", (lo
 app.MapPost("/api/groups/{chatId:long}/members/{userId:long}/representative", (long chatId, long userId, RepresentativeDraft input,
     HttpContext context, Pilot pilot) =>
     pilot.RegisterMemberRepresentative(Actor(context), chatId, userId, input)).WithMetadata(owner);
+// C11E — member-scoped representative access grant/revoke through the existing Telegram-based
+// independent approval challenge (grant/revoke scope selected from the body action). Existing
+// representative semantics/audit/history are preserved; conflict members fail closed.
+app.MapPost("/api/groups/{chatId:long}/members/{userId:long}/representative-access",
+    (long chatId, long userId, MemberRepresentativeAccessInput input, HttpContext context, Pilot pilot) =>
+    {
+        var actor = Actor(context);
+        var customerId = pilot.RequireMemberRouteCustomer(actor, chatId);
+        return pilot.WithCustomerApproval(context, customerId,
+            () => pilot.ChangeMemberRepresentativeAccess(actor, chatId, userId, input));
+    })
+    .WithMetadata(ownerSensitive, new CustomerApprovalScope(CustomerApprovalAction.RepresentativeGrant));
 app.MapPost("/api/groups/{chatId:long}/member-enrollment", (long chatId, HttpContext context, Pilot pilot) =>
     pilot.StartMemberEnrollment(Actor(context), chatId)).WithMetadata(owner);
 app.MapPost("/api/intake/manual", (ManualInput input, HttpContext context, Pilot pilot) =>

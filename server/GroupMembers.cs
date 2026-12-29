@@ -484,6 +484,7 @@ sealed partial class Pilot
             if (role is { } value && value is not (StaffRole.Operator or StaffRole.Accountant))
                 throw new PilotException("فقط نقش اپراتور یا حسابدار قابل تخصیص است.");
             if (userId <= 0) throw new PilotException("شناسهٔ عضو معتبر نیست.");
+            GuardMemberIdentityConflict(chatId, userId);
             return Allow(actor, chatId, userId, role);
         }
     }
@@ -494,6 +495,7 @@ sealed partial class Pilot
         {
             RequireMemberGroupOwner(actor, chatId);
             if (userId <= 0) throw new PilotException("شناسهٔ عضو معتبر نیست.");
+            GuardMemberIdentityConflict(chatId, userId);
             var old = Customer(customerId);
             if (expectedVersion != old.Version) throw new CustomerConflict();
             var draft = new CustomerDraft(old.KimiaCode, old.Type, old.FirstName, old.LastName, old.OrganizationName,
@@ -508,11 +510,66 @@ sealed partial class Pilot
         {
             RequireMemberGroupOwner(actor, chatId);
             if (userId <= 0) throw new PilotException("شناسهٔ عضو معتبر نیست.");
+            GuardMemberIdentityConflict(chatId, userId);
             var binding = ActiveBinding(chatId)!;
             var profile = state.CustomerProfiles.Single(x => x.KimiaCode == binding.Customer);
             var groups = input.Groups is { Length: > 0 } chosen ? chosen : [StoreUnits.Id(chatId)];
             var draft = input with { TelegramUserId = StoreUnits.Id(userId), Groups = groups, ExpectedVersion = null };
             return CreateRepresentative(actor, profile.Id, draft);
+        }
+    }
+
+    // C11E — identity conflict guard. Members carrying more than one identity (effective staff,
+    // customer or active representative) are flagged conflict=true by C11D; every member mutation
+    // fails closed until the conflict is resolved explicitly (never auto-resolved, no access change).
+    internal const string MemberIdentityConflictMessage = "تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.";
+
+    private MemberIdentity ClassifyIdentity(long chatId, long userId)
+    {
+        var binding = ActiveBinding(chatId);
+        var boundProfile = binding is null ? null : state.CustomerProfiles.FirstOrDefault(x => x.KimiaCode == binding.Customer);
+        var member = state.GroupMembers.FirstOrDefault(x => x.ChatId == chatId && x.UserId == userId)
+            ?? new GroupMemberObservation(chatId, userId, null, null, null, false, "member", clock.GetUtcNow(), clock.GetUtcNow(),
+                null, null, 0, "present");
+        return ClassifyMember(member, binding, boundProfile);
+    }
+
+    private void GuardMemberIdentityConflict(long chatId, long userId)
+    {
+        if (userId <= 0 || chatId >= 0 || AppAccount.IsChannel(chatId) || ActiveBinding(chatId) is null) return;
+        if (ClassifyIdentity(chatId, userId).Conflict) throw new PilotException(MemberIdentityConflictMessage);
+    }
+
+    // C11E — resolves the bound customer profile of a connected group for the member-scoped
+    // representative approval intent/route; fails closed when the chat is not connected.
+    internal Guid? MemberRouteCustomerId(long chatId)
+    {
+        lock (gate)
+        {
+            if (chatId >= 0 || AppAccount.IsChannel(chatId) || ActiveBinding(chatId) is not { } binding) return null;
+            return state.CustomerProfiles.FirstOrDefault(x => x.KimiaCode == binding.Customer)?.Id;
+        }
+    }
+
+    internal Guid RequireMemberRouteCustomer(StaffAccount actor, long chatId)
+    {
+        lock (gate)
+        {
+            RequireMemberGroupOwner(actor, chatId);
+            var binding = ActiveBinding(chatId)!;
+            return state.CustomerProfiles.Single(x => x.KimiaCode == binding.Customer).Id;
+        }
+    }
+
+    // C11E — member-scoped sender access route: existing SetCustomerSender semantics with the
+    // C11D identity conflict guard; the legacy /api/customer-sender route is unchanged.
+    internal void SetMemberSenderAccess(StaffAccount actor, long chatId, long userId, bool enabled)
+    {
+        lock (gate)
+        {
+            if (!IsOwner(actor.TelegramId) || actor.Role != StaffRole.Owner) throw new ScopeDenied();
+            GuardMemberIdentityConflict(chatId, userId);
+            SetCustomerSender(actor, chatId, userId, enabled);
         }
     }
 

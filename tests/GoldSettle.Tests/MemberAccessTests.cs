@@ -557,4 +557,706 @@ public sealed partial class BaselineTests
         Assert.Equal(before, C11DSnapshot(pilot));
         C11DAssertOnlyDeniedAudit(beforeState, pilot.Snapshot(), (op.TelegramId, 1), (accountant.TelegramId, 3));
     }
+
+    // C11E — member access actions. Synthetic data only; real host/API + disposable PostgreSQL
+    // ([StageFact]) for every contract scenario E2E-C11E-1…4.
+    private const string C11EConflictMessage = "تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.";
+
+    private sealed class C11EApprover(HttpClient client, FakeTelegram telegram, long sequence = 500)
+    {
+        private long update = sequence;
+        public async Task<(Guid Id, string Command, string? Action)> Start(string path, string body, HttpMethod? method = null)
+        {
+            using var response = await CMApprovalRequest(client, path, body, method: method);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(json.TryGetProperty("approvalRequired", out var required) && required.GetBoolean(),
+                $"expected approval challenge for {path}: {json}");
+            var prompt = json.GetProperty("approval");
+            return (prompt.GetProperty("id").GetGuid(), prompt.GetProperty("command").GetString()!,
+                prompt.TryGetProperty("action", out var action) ? action.GetString() : null);
+        }
+        public async Task Confirm((Guid Id, string Command, string? Action) challenge) =>
+            await CMApprovalConfirm(client, telegram, (challenge.Id, challenge.Command), ++update);
+        public async Task<HttpResponseMessage> Send(string path, string body, Guid? approval = null, HttpMethod? method = null) =>
+            await CMApprovalRequest(client, path, body, approval, method);
+        public async Task<(HttpStatusCode Status, string Text)> Status(HttpMethod method, string path, object payload)
+        {
+            var body = StaffBody(payload);
+            var challenge = await Start(path, body, method);
+            await Confirm(challenge);
+            using var response = await Send(path, body, challenge.Id, method);
+            return (response.StatusCode, await response.Content.ReadAsStringAsync());
+        }
+        public async Task<JsonElement> Ok(HttpMethod method, string path, object payload)
+        {
+            var (status, text) = await Status(method, path, payload);
+            Assert.True(status == HttpStatusCode.OK, $"{method} {path} -> {(int)status} {text}");
+            return JsonDocument.Parse(text).RootElement.Clone();
+        }
+    }
+
+    private static string C11EError(string text) => JsonDocument.Parse(text).RootElement.GetProperty("error").GetString()!;
+
+    private static string C11EFinancialSnapshot(Pilot pilot)
+    {
+        var state = pilot.Snapshot();
+        return JsonSerializer.Serialize(new
+        {
+            state.Orders, state.Entries, state.Postings, state.PaymentClaims, state.PaymentShares,
+            state.NonPaymentReports, state.ExtraLedger, state.Trades, state.TradePostings, state.Obligations, state.ReceiveRequests
+        }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    }
+
+    // E2E-C11E-1: representative grant/revoke from the member route through the existing Telegram-based
+    // independent approval channel (scope selected by the body action, bound to the chat's customer);
+    // status/history/list updated; stale version 409; mismatch rejected; operator forbidden.
+    [StageFact]
+    public async Task C11E_MemberRouteRepresentativeAccessUsesTelegramApprovalAndRejectsMismatchAndStale()
+    {
+        var op = Account(102, StaffRole.Operator, new string('b', 64));
+        using var sandbox = new Sandbox(additionalStaff: [op]);
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var path = Path.Combine(sandbox.DataPath, "store.json");
+        var state = JsonSerializer.Deserialize<PilotState>(File.ReadAllText(path), options)!;
+        var profile12 = state.CustomerProfiles.Single(x => x.KimiaCode == "12");
+        var foreignMembershipRepId = Guid.NewGuid();
+        state.Representatives.Add(new CustomerRepresentative(foreignMembershipRepId, profile12.Id, "نمایندهٔ عضویت دیگر", null, 880405,
+            [new RepresentativeMembership(-9999, 1)], "PENDING", C11DNow, Owner));
+        File.WriteAllText(path, JsonSerializer.Serialize(state, options));
+
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var telegram = new FakeTelegram();
+        var clock = new TestClock { Now = C11DNow };
+        using var host = sandbox.Host(telegram, new FakeModel(), approve: false, clock: clock);
+        using var owner = Client(host);
+        using var operatorClient = MemberClient(host, new string('b', 64));
+        var approver = new C11EApprover(owner, telegram);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        var profile12Id = profile12.Id;
+        var financialBefore = C11EFinancialSnapshot(pilot);
+
+        telegram.Enqueue(MemberChatUpdate(101, Group12, 880401, "member"));
+        telegram.Enqueue(MemberChatUpdate(102, Group12, 880402, "member"));
+        telegram.Enqueue(MemberChatUpdate(103, Group12, 880406, "member"));
+        await WaitForMember(() => pilot.TelegramOffset >= 104, "C11E member observations");
+
+        // Existing member representative registration creates PENDING only (no access granted).
+        var rep = await CMRead(await owner.PostAsJsonAsync($"/api/groups/{Group12}/members/880401/representative",
+            new { fullName = "نمایندهٔ آزمایشی", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880401" }));
+        var repId = rep.GetProperty("id").GetGuid();
+        Assert.Equal("PENDING", rep.GetProperty("status").GetString());
+        Assert.Equal(1, rep.GetProperty("version").GetInt64());
+
+        var route = $"/api/groups/{Group12}/members/880401/representative-access";
+        var grant = StaffBody(new { action = "grant", representativeId = repId, expectedVersion = 1L });
+
+        // Only the Owner may use this route (operator 403 before any approval challenge).
+        using (var forbidden = await operatorClient.PostAsJsonAsync(route,
+            new { action = "grant", representativeId = repId, expectedVersion = 1L }))
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+
+        // Missing approval: existing challenge response with the exact grant operation label, no mutation.
+        using (var missing = await CMApprovalRequest(owner, route, grant))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, missing.StatusCode);
+            var json = await missing.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(json.GetProperty("approvalRequired").GetBoolean());
+            Assert.Equal("اعطای دسترسی نماینده", json.GetProperty("approval").GetProperty("action").GetString());
+        }
+        Assert.Equal("PENDING", pilot.Snapshot().Representatives.Single(x => x.Id == repId).Status);
+
+        // Real independent Telegram approval: pending until confirmed, then the exact body applies once.
+        var grantChallenge = await approver.Start(route, grant);
+        Assert.Equal("اعطای دسترسی نماینده", grantChallenge.Action);
+        using (var pending = await approver.Send(route, grant, grantChallenge.Id))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, pending.StatusCode);
+            Assert.Contains("approvalPending", await pending.Content.ReadAsStringAsync());
+        }
+        Assert.Equal("PENDING", pilot.Snapshot().Representatives.Single(x => x.Id == repId).Status);
+        await approver.Confirm(grantChallenge);
+        using (var granted = await approver.Send(route, grant, grantChallenge.Id))
+        {
+            Assert.Equal(HttpStatusCode.OK, granted.StatusCode);
+            var text = await granted.Content.ReadAsStringAsync();
+            C11DAssertNoSecrets(text, OwnerToken);
+            var view = JsonDocument.Parse(text).RootElement;
+            Assert.Equal(repId, view.GetProperty("id").GetGuid());
+            Assert.Equal(profile12Id, view.GetProperty("customerId").GetGuid());
+            Assert.Equal("880401", view.GetProperty("telegramUserId").GetString());
+            Assert.Equal("GRANTED", view.GetProperty("status").GetString());
+            Assert.Equal(2, view.GetProperty("version").GetInt64());
+            Assert.Equal("101", view.GetProperty("grantedBy").GetString());
+            Assert.Equal(new[] { "-1201" }, view.GetProperty("groups").EnumerateArray().Select(x => x.GetString()!).ToArray());
+            Assert.Equal(1, view.GetProperty("memberships")[0].GetProperty("bindingVersion").GetInt32());
+            Assert.True(view.GetProperty("memberships")[0].GetProperty("current").GetBoolean());
+        }
+        Assert.Equal("received", pilot.SenderDisposition(Group12, 880401));
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880401"))
+        {
+            Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880401);
+            Assert.Equal("representative", item.GetProperty("memberType").GetString());
+            C11DAssertIndicators(item, false, false, true, false, false);
+            Assert.False(item.GetProperty("conflict").GetBoolean());
+            Assert.Equal(repId, item.GetProperty("representativeId").GetGuid());
+            Assert.Equal(2, item.GetProperty("representativeVersion").GetInt64());
+            Assert.Equal("GRANTED", item.GetProperty("representativeStatus").GetString());
+            Assert.True(item.GetProperty("senderAccess").GetBoolean());
+        }
+        using (var reps = await owner.GetAsync($"/api/customers/{profile12Id}/representatives"))
+        {
+            Assert.Equal(HttpStatusCode.OK, reps.StatusCode);
+            var listed = (await reps.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray()
+                .Single(x => x.GetProperty("id").GetGuid() == repId);
+            Assert.Equal("GRANTED", listed.GetProperty("status").GetString());
+            Assert.Equal(2, listed.GetProperty("version").GetInt64());
+        }
+        using (var history = await owner.GetAsync($"/api/customers/{profile12Id}/history?kind=representative&pageSize=100"))
+        {
+            Assert.Equal(HttpStatusCode.OK, history.StatusCode);
+            var row = (await history.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray()
+                .Single(x => x.GetProperty("id").GetString() == $"{repId}:2");
+            Assert.Equal("representative", row.GetProperty("kind").GetString());
+            Assert.Equal("grant", row.GetProperty("status").GetString());
+            Assert.Equal("101", row.GetProperty("detail").GetProperty("actor").GetString());
+            Assert.Equal("GRANTED", row.GetProperty("detail").GetProperty("newStatus").GetString());
+        }
+        // Replay of the consumed approval is rejected.
+        using (var replay = await approver.Send(route, grant, grantChallenge.Id))
+            Assert.Equal(HttpStatusCode.Forbidden, replay.StatusCode);
+        Assert.Equal("GRANTED", pilot.Snapshot().Representatives.Single(x => x.Id == repId).Status);
+
+        // The approval is bound to the body action: a grant approval cannot apply a revoke body.
+        var rep2 = await CMRead(await owner.PostAsJsonAsync($"/api/groups/{Group12}/members/880406/representative",
+            new { fullName = "نمایندهٔ دوم", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880406" }));
+        var rep2Id = rep2.GetProperty("id").GetGuid();
+        var route2 = $"/api/groups/{Group12}/members/880406/representative-access";
+        var grant2 = StaffBody(new { action = "grant", representativeId = rep2Id, expectedVersion = 1L });
+        var revoke2 = StaffBody(new { action = "revoke", representativeId = rep2Id, expectedVersion = 1L });
+        var cross = await approver.Start(route2, grant2);
+        await approver.Confirm(cross);
+        using (var wrongAction = await approver.Send(route2, revoke2, cross.Id))
+            Assert.Equal(HttpStatusCode.Forbidden, wrongAction.StatusCode);
+        Assert.Equal("PENDING", pilot.Snapshot().Representatives.Single(x => x.Id == rep2Id).Status);
+        using (var crossOk = await approver.Send(route2, grant2, cross.Id))
+            Assert.Equal(HttpStatusCode.OK, crossOk.StatusCode);
+        Assert.Equal("GRANTED", pilot.Snapshot().Representatives.Single(x => x.Id == rep2Id).Status);
+
+        // Revoke through the same member route and approval channel (distinct revoke scope/label).
+        var revoke = StaffBody(new { action = "revoke", representativeId = repId, expectedVersion = 2L });
+        using (var missingRevoke = await CMApprovalRequest(owner, route, revoke))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, missingRevoke.StatusCode);
+            var json = await missingRevoke.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("لغو دسترسی نماینده", json.GetProperty("approval").GetProperty("action").GetString());
+        }
+        var revokeChallenge = await approver.Start(route, revoke);
+        Assert.Equal("لغو دسترسی نماینده", revokeChallenge.Action);
+        await approver.Confirm(revokeChallenge);
+        using (var revoked = await approver.Send(route, revoke, revokeChallenge.Id))
+        {
+            Assert.Equal(HttpStatusCode.OK, revoked.StatusCode);
+            var view = await revoked.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(repId, view.GetProperty("id").GetGuid());
+            Assert.Equal("REVOKED", view.GetProperty("status").GetString());
+            Assert.Equal(3, view.GetProperty("version").GetInt64());
+            Assert.Equal("101", view.GetProperty("grantedBy").GetString());
+            Assert.Equal("101", view.GetProperty("revokedBy").GetString());
+        }
+        Assert.Equal("quarantined", pilot.SenderDisposition(Group12, 880401));
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880401"))
+        {
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880401);
+            Assert.Equal("unclassified", item.GetProperty("memberType").GetString());
+            C11DAssertIndicators(item, false, false, false, false, false);
+            Assert.Equal("REVOKED", item.GetProperty("representativeStatus").GetString());
+            Assert.Equal(3, item.GetProperty("representativeVersion").GetInt64());
+            Assert.False(item.GetProperty("senderAccess").GetBoolean());
+        }
+        using (var history = await owner.GetAsync($"/api/customers/{profile12Id}/history?kind=representative&pageSize=100"))
+        {
+            var row = (await history.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray()
+                .Single(x => x.GetProperty("id").GetString() == $"{repId}:3");
+            Assert.Equal("revoke", row.GetProperty("status").GetString());
+            Assert.Equal("REVOKED", row.GetProperty("detail").GetProperty("newStatus").GetString());
+        }
+
+        // Stale expectedVersion is rejected with 409 before any challenge is issued.
+        using (var stale = await CMApprovalRequest(owner, route,
+            StaffBody(new { action = "revoke", representativeId = repId, expectedVersion = 2L })))
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+
+        // Member id mismatch: the representative belongs to another Telegram user (approved, then 400).
+        var mismatch = await approver.Status(HttpMethod.Post, $"/api/groups/{Group12}/members/880402/representative-access",
+            new { action = "revoke", representativeId = repId, expectedVersion = 3L });
+        Assert.Equal(HttpStatusCode.BadRequest, mismatch.Status);
+        Assert.Equal("نماینده با این عضو گروه مطابقت ندارد.", C11EError(mismatch.Text));
+        Assert.Equal("REVOKED", pilot.Snapshot().Representatives.Single(x => x.Id == repId).Status);
+
+        // Representative of another customer (Group21 member belongs to customer 21) is not found in the
+        // chat's bound customer 12: fail closed 403 before any challenge.
+        var rep21 = await CMRead(await owner.PostAsJsonAsync($"/api/groups/{Group21}/members/880403/representative",
+            new { fullName = "نمایندهٔ مشتری دیگر", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880403" }));
+        var rep21Id = rep21.GetProperty("id").GetGuid();
+        using (var wrongCustomer = await CMApprovalRequest(owner, route,
+            StaffBody(new { action = "grant", representativeId = rep21Id, expectedVersion = 1L })))
+            Assert.Equal(HttpStatusCode.Forbidden, wrongCustomer.StatusCode);
+        Assert.Equal("PENDING", pilot.Snapshot().Representatives.Single(x => x.Id == rep21Id).Status);
+
+        // Representative without a membership in this chat (seeded foreign membership) is rejected 400.
+        var foreign = await approver.Status(HttpMethod.Post, $"/api/groups/{Group12}/members/880405/representative-access",
+            new { action = "grant", representativeId = foreignMembershipRepId, expectedVersion = 1L });
+        Assert.Equal(HttpStatusCode.BadRequest, foreign.Status);
+        Assert.Equal("نماینده عضویتی در این گروه ندارد.", C11EError(foreign.Text));
+        Assert.Equal("PENDING", pilot.Snapshot().Representatives.Single(x => x.Id == foreignMembershipRepId).Status);
+
+        // No financial side effects from member representative access actions.
+        Assert.Equal(financialBefore, C11EFinancialSnapshot(pilot));
+    }
+
+    // E2E-C11E-2: C11D conflict members fail closed 400 with the exact conflict message for every
+    // member mutation route and panel-account creation; no access, role or representative changes.
+    [StageFact]
+    public async Task C11E_ConflictMembersAreDeniedForAllMemberMutations()
+    {
+        var op = Account(102, StaffRole.Operator, new string('b', 64));
+        var accountant = Account(103, StaffRole.Accountant, new string('c', 64));
+        using var sandbox = new Sandbox(additionalStaff: [op, accountant]);
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var path = Path.Combine(sandbox.DataPath, "store.json");
+        var state = JsonSerializer.Deserialize<PilotState>(File.ReadAllText(path), options)!;
+        var profileIndex = state.CustomerProfiles.FindIndex(x => x.KimiaCode == "12");
+        var profile12 = state.CustomerProfiles[profileIndex];
+        var profile12Version = profile12.Version;
+        // Legacy conflict 1: configured staff Telegram id 102 is also the bound customer's Telegram identity.
+        state.CustomerProfiles[profileIndex] = profile12 with { TelegramUserId = 102 };
+        // Legacy conflict 2: configured staff Telegram id 103 is also a GRANTED representative of customer 12.
+        var conflictRepId = Guid.NewGuid();
+        state.Representatives.Add(new CustomerRepresentative(conflictRepId, profile12.Id, "نمایندهٔ تعارضی", null, 103,
+            [new RepresentativeMembership(Group12, 1)], "GRANTED", C11DNow, Owner, C11DNow, Owner));
+        File.WriteAllText(path, JsonSerializer.Serialize(state, options));
+
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var telegram = new FakeTelegram();
+        var clock = new TestClock { Now = C11DNow };
+        using var host = sandbox.Host(telegram, new FakeModel(), approve: false, clock: clock);
+        using var owner = Client(host);
+        var approver = new C11EApprover(owner, telegram);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        var profile12Id = profile12.Id;
+        var profile21Id = pilot.Snapshot().CustomerProfiles.Single(x => x.KimiaCode == "21").Id;
+        var financialBefore = C11EFinancialSnapshot(pilot);
+
+        // Precondition: C11D flags both legacy conflicts.
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?pageSize=100"))
+        {
+            Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+            var page = await list.Content.ReadFromJsonAsync<JsonElement>();
+            var staffCustomer = C11DItem(page, 102);
+            Assert.True(staffCustomer.GetProperty("conflict").GetBoolean());
+            C11DAssertIndicators(staffCustomer, true, true, false, true, false);
+            var staffRep = C11DItem(page, 103);
+            Assert.True(staffRep.GetProperty("conflict").GetBoolean());
+            C11DAssertIndicators(staffRep, true, true, true, false, false);
+        }
+
+        // Role mutation denied (approved body, conflict guard fails closed 400).
+        var role = await approver.Status(HttpMethod.Post, $"/api/groups/{Group12}/members/102/role", new { role = 1 });
+        Assert.Equal(HttpStatusCode.BadRequest, role.Status);
+        Assert.Equal(C11EConflictMessage, C11EError(role.Text));
+
+        // Sender access denied.
+        var sender = await approver.Status(HttpMethod.Post, $"/api/groups/{Group12}/members/102/sender-access", new { enabled = true });
+        Assert.Equal(HttpStatusCode.BadRequest, sender.Status);
+        Assert.Equal(C11EConflictMessage, C11EError(sender.Text));
+
+        // Customer link denied.
+        using (var link = await owner.PostAsJsonAsync($"/api/groups/{Group12}/members/102/customer-link",
+            new { customerId = profile21Id, expectedVersion = 1L }))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, link.StatusCode);
+            Assert.Equal(C11EConflictMessage, C11EError(await link.Content.ReadAsStringAsync()));
+        }
+
+        // Member representative registration denied.
+        using (var register = await owner.PostAsJsonAsync($"/api/groups/{Group12}/members/102/representative",
+            new { fullName = "نمایندهٔ تعارض", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "102" }))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, register.StatusCode);
+            Assert.Equal(C11EConflictMessage, C11EError(await register.Content.ReadAsStringAsync()));
+        }
+
+        // Member representative access (revoke of the GRANTED conflict rep) denied.
+        var repAccess = await approver.Status(HttpMethod.Post, $"/api/groups/{Group12}/members/103/representative-access",
+            new { action = "revoke", representativeId = conflictRepId, expectedVersion = 1L });
+        Assert.Equal(HttpStatusCode.BadRequest, repAccess.Status);
+        Assert.Equal(C11EConflictMessage, C11EError(repAccess.Text));
+
+        // Panel-account creation from a conflict member denied (staff+customer).
+        var staffCreate = await approver.Status(HttpMethod.Post, "/api/staff",
+            new { telegramUserId = "102", displayName = "کاربر تعارضی", role = "operator" });
+        Assert.Equal(HttpStatusCode.BadRequest, staffCreate.Status);
+        Assert.Equal(C11EConflictMessage, C11EError(staffCreate.Text));
+
+        // Customer+representative conflict: a customer member registered as a pending representative,
+        // then panel-account creation from that member is denied by the same guard.
+        var conflictCustomer = await CMRead(await owner.PostAsJsonAsync("/api/customers",
+            new CustomerDraft("0091", "Individual", "مشتری", "تعارضی", null, null, "۰۹۱۲۳۴۵۶۷۸۹", "880502", null, Key: Guid.NewGuid())));
+        var conflictCustomerId = conflictCustomer.GetProperty("id").GetGuid();
+        Assert.Equal("880502", conflictCustomer.GetProperty("telegramUserId").GetString());
+        var pendingRep = await CMRead(await owner.PostAsJsonAsync($"/api/groups/{Group12}/members/880502/representative",
+            new { fullName = "نمایندهٔ تعارض مشتری", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880502" }));
+        var pendingRepId = pendingRep.GetProperty("id").GetGuid();
+        Assert.Equal("PENDING", pendingRep.GetProperty("status").GetString());
+        var customerRepConflict = await approver.Status(HttpMethod.Post, "/api/staff",
+            new { telegramUserId = "880502", displayName = "کاربر تعارضی دوم", role = "operator" });
+        Assert.Equal(HttpStatusCode.BadRequest, customerRepConflict.Status);
+        Assert.Equal(C11EConflictMessage, C11EError(customerRepConflict.Text));
+
+        // Nothing was granted, resolved or persisted as a new staff/role/representative state.
+        var after = pilot.Snapshot();
+        var group12 = after.Groups.Single(x => x.ChatId == Group12);
+        Assert.DoesNotContain(102, group12.Members);
+        Assert.DoesNotContain(103, group12.Members);
+        Assert.DoesNotContain(880502, group12.Members);
+        Assert.False(group12.Roles?.ContainsKey(102) ?? false);
+        Assert.False(group12.Roles?.ContainsKey(103) ?? false);
+        Assert.False(group12.Roles?.ContainsKey(880502) ?? false);
+        Assert.DoesNotContain(after.StaffDirectory ?? [], x => x.TelegramUserId is 102 or 880502);
+        Assert.Equal("GRANTED", after.Representatives.Single(x => x.Id == conflictRepId).Status);
+        Assert.Equal(1, after.Representatives.Single(x => x.Id == conflictRepId).Version);
+        Assert.Equal("PENDING", after.Representatives.Single(x => x.Id == pendingRepId).Status);
+        Assert.Equal(102L, after.CustomerProfiles.Single(x => x.Id == profile12Id).TelegramUserId);
+        Assert.Equal(profile12Version, after.CustomerProfiles.Single(x => x.Id == profile12Id).Version);
+        Assert.Equal(880502L, after.CustomerProfiles.Single(x => x.Id == conflictCustomerId).TelegramUserId);
+        Assert.Equal(1, after.CustomerProfiles.Single(x => x.Id == conflictCustomerId).Version);
+        Assert.Equal(financialBefore, C11EFinancialSnapshot(pilot));
+    }
+
+    // E2E-C11E-3: panel-account creation from a member reuses POST /api/staff (C11B) with the member's
+    // Telegram id and the existing approval; C11D classifies staff + panelAccount; duplicate and
+    // identity collisions rejected (409) and conflicts fail closed (400); key issued via C11B works.
+    [StageFact]
+    public async Task C11E_PanelAccountCreationFromMemberLinksStaffAndIssuesWorkingKey()
+    {
+        using var sandbox = new Sandbox();
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var telegram = new FakeTelegram();
+        var clock = new TestClock { Now = C11DNow };
+        using var host = sandbox.Host(telegram, new FakeModel(), approve: false, clock: clock);
+        using var owner = Client(host);
+        var approver = new C11EApprover(owner, telegram);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        var financialBefore = C11EFinancialSnapshot(pilot);
+
+        telegram.Enqueue(MemberChatUpdate(101, Group12, 880601, "member"));
+        telegram.Enqueue(MemberChatUpdate(102, Group12, 880602, "member"));
+        await WaitForMember(() => pilot.TelegramOffset >= 103, "C11E member observations");
+
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880601"))
+        {
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880601);
+            Assert.Equal("unclassified", item.GetProperty("memberType").GetString());
+            C11DAssertIndicators(item, false, false, false, false, false);
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("panelAccount").ValueKind);
+        }
+
+        // Create the panel account from the member via the existing C11B route and approval.
+        var createBody = StaffBody(new { telegramUserId = "880601", displayName = "اپراتور از عضو", role = "operator" });
+        using (var missing = await CMApprovalRequest(owner, "/api/staff", createBody))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, missing.StatusCode);
+            var json = await missing.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(json.GetProperty("approvalRequired").GetBoolean());
+            Assert.Equal("ایجاد کاربر پنل", json.GetProperty("approval").GetProperty("action").GetString());
+        }
+        var createChallenge = await approver.Start("/api/staff", createBody);
+        Assert.Equal("ایجاد کاربر پنل", createChallenge.Action);
+        await approver.Confirm(createChallenge);
+        using (var created = await approver.Send("/api/staff", createBody, createChallenge.Id))
+        {
+            Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+            var view = await created.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("880601", view.GetProperty("telegramUserId").GetString());
+            Assert.Equal("اپراتور از عضو", view.GetProperty("displayName").GetString());
+            Assert.Equal((int)StaffRole.Operator, view.GetProperty("role").GetInt32());
+            Assert.Equal("operator", view.GetProperty("roleKey").GetString());
+            Assert.True(view.GetProperty("active").GetBoolean());
+            Assert.Equal("directory", view.GetProperty("source").GetString());
+            Assert.False(view.GetProperty("hasAccessKey").GetBoolean());
+            Assert.Equal(1, view.GetProperty("version").GetInt64());
+        }
+
+        // C11D list + /access show the member as staff with a directory panelAccount (no conflict).
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880601"))
+        {
+            Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+            var text = await list.Content.ReadAsStringAsync();
+            C11DAssertNoSecrets(text, OwnerToken);
+            var item = C11DItem(JsonDocument.Parse(text).RootElement, 880601);
+            Assert.Equal("staff", item.GetProperty("memberType").GetString());
+            C11DAssertIndicators(item, true, true, false, false, true);
+            Assert.False(item.GetProperty("conflict").GetBoolean());
+            C11DAssertPanelAccount(item, "880601", (int)StaffRole.Operator, true, "directory");
+            // Keyless directory staff has no active review account yet (C11D read model unchanged).
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("staffRole").ValueKind);
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("representativeId").ValueKind);
+        }
+        using (var access = await owner.GetAsync($"/api/groups/{Group12}/members/880601/access"))
+        {
+            Assert.Equal(HttpStatusCode.OK, access.StatusCode);
+            var json = await access.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("staff", json.GetProperty("memberType").GetString());
+            Assert.False(json.GetProperty("conflict").GetBoolean());
+            var webPanel = json.GetProperty("planes").GetProperty("webPanel");
+            Assert.True(webPanel.GetProperty("linked").GetBoolean());
+            Assert.Equal("880601", webPanel.GetProperty("telegramUserId").GetString());
+            Assert.Equal("اپراتور از عضو", webPanel.GetProperty("displayName").GetString());
+            Assert.Equal((int)StaffRole.Operator, webPanel.GetProperty("role").GetInt32());
+            Assert.True(webPanel.GetProperty("active").GetBoolean());
+            Assert.Equal("directory", webPanel.GetProperty("source").GetString());
+        }
+
+        // Owner issues the existing-format 64-char key via C11B; only the hash is persisted and the key works.
+        var issued = await approver.Ok(HttpMethod.Post, "/api/staff/880601/access-key/issue", new { expectedVersion = 1 });
+        var accessKey = issued.GetProperty("accessKey").GetString()!;
+        Assert.Matches(HexKey, accessKey);
+        Assert.Equal(1, issued.GetProperty("keyVersion").GetInt32());
+        var hash = Sha(accessKey);
+        var keyed = pilot.Snapshot();
+        Assert.Equal(hash, keyed.StaffDirectory!.Single(x => x.TelegramUserId == 880601).TokenSha256);
+        Assert.DoesNotContain(keyed.Activity, x => x.Outcome.Contains(accessKey, StringComparison.Ordinal));
+        using (var list = await owner.GetAsync("/api/staff"))
+        {
+            var text = await list.Content.ReadAsStringAsync();
+            AssertNoKeyMaterial(text, accessKey, hash, OwnerToken);
+            var row = StaffItem(JsonDocument.Parse(text).RootElement, 880601);
+            Assert.True(row.GetProperty("hasAccessKey").GetBoolean());
+            Assert.Equal(1, row.GetProperty("keyVersion").GetInt32());
+            Assert.Equal("directory", row.GetProperty("source").GetString());
+        }
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880601"))
+        {
+            var text = await list.Content.ReadAsStringAsync();
+            Assert.True(list.StatusCode == HttpStatusCode.OK, $"members list -> {(int)list.StatusCode} {text}");
+            var item = C11DItem(JsonDocument.Parse(text).RootElement, 880601);
+            Assert.Equal("staff", item.GetProperty("memberType").GetString());
+            C11DAssertIndicators(item, true, true, false, false, true);
+            Assert.Equal((int)StaffRole.Operator, item.GetProperty("staffRole").GetInt32());
+        }
+        using (var staffClient = StaffClient(host, accessKey))
+        {
+            using (var queue = await staffClient.GetAsync("/api/review/queue"))
+                Assert.Equal(HttpStatusCode.OK, queue.StatusCode);
+            Assert.Equal("operator", (await staffClient.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("role").GetString());
+        }
+
+        // Duplicate panel account for the same member is rejected 409 (no second directory entry).
+        var duplicate = await approver.Status(HttpMethod.Post, "/api/staff",
+            new { telegramUserId = "880601", displayName = "تکراری", role = "operator" });
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.Status);
+        Assert.Contains("قبلاً به‌عنوان کاربر پنل ثبت شده است", C11EError(duplicate.Text));
+
+        // Representative identity collision (single identity) still rejected 409 by the existing C11B check.
+        var rep = await CMRead(await owner.PostAsJsonAsync($"/api/groups/{Group12}/members/880602/representative",
+            new { fullName = "نمایندهٔ عضو", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880602" }));
+        Assert.Equal("PENDING", rep.GetProperty("status").GetString());
+        var collision = await approver.Status(HttpMethod.Post, "/api/staff",
+            new { telegramUserId = "880602", displayName = "برخورد نماینده", role = "operator" });
+        Assert.Equal(HttpStatusCode.Conflict, collision.Status);
+        Assert.Contains("مشتری یا نماینده", C11EError(collision.Text));
+
+        // A customer profile sharing the representative's Telegram id creates a conflict → 400 exact message.
+        var conflictCustomer = await CMRead(await owner.PostAsJsonAsync("/api/customers",
+            new CustomerDraft("0092", "Individual", "مشتری", "تعارضی", null, null, "۰۹۱۲۳۴۵۶۷۸۹", "880602", null, Key: Guid.NewGuid())));
+        Assert.Equal("880602", conflictCustomer.GetProperty("telegramUserId").GetString());
+        var conflict = await approver.Status(HttpMethod.Post, "/api/staff",
+            new { telegramUserId = "880602", displayName = "تعارض", role = "operator" });
+        Assert.Equal(HttpStatusCode.BadRequest, conflict.Status);
+        Assert.Equal(C11EConflictMessage, C11EError(conflict.Text));
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880602"))
+        {
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880602);
+            Assert.Equal("representative", item.GetProperty("memberType").GetString());
+            C11DAssertIndicators(item, false, false, true, true, false);
+            Assert.True(item.GetProperty("conflict").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("panelAccount").ValueKind);
+        }
+        var final = pilot.Snapshot();
+        Assert.Single(final.StaffDirectory!, x => x.TelegramUserId == 880601);
+        Assert.DoesNotContain(final.StaffDirectory!, x => x.TelegramUserId == 880602);
+        Assert.Equal(financialBefore, C11EFinancialSnapshot(pilot));
+    }
+
+    // E2E-C11E-4: existing role/sender/customer-link mutations and the legacy /api/allow and
+    // /api/customer-sender routes remain unchanged with their audit rows; operator/accountant 403;
+    // permission catalog unchanged; no financial side effects.
+    [StageFact]
+    public async Task C11E_ExistingMemberMutationsRemainUnchangedWithAuditAndNoFinancialEffects()
+    {
+        var op = Account(102, StaffRole.Operator, new string('b', 64));
+        var accountant = Account(103, StaffRole.Accountant, new string('c', 64));
+        using var sandbox = new Sandbox(additionalStaff: [op, accountant]);
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var telegram = new FakeTelegram();
+        var clock = new TestClock { Now = C11DNow };
+        using var host = sandbox.Host(telegram, new FakeModel(), approve: false, clock: clock);
+        using var owner = Client(host);
+        using var operatorClient = MemberClient(host, new string('b', 64));
+        using var accountantClient = MemberClient(host, new string('c', 64));
+        var approver = new C11EApprover(owner, telegram);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        var profile12Id = pilot.Snapshot().CustomerProfiles.Single(x => x.KimiaCode == "12").Id;
+        var financialBefore = C11EFinancialSnapshot(pilot);
+
+        telegram.Enqueue(MemberChatUpdate(101, Group12, 880701, "member"));
+        telegram.Enqueue(MemberChatUpdate(102, Group12, 880702, "member"));
+        telegram.Enqueue(MemberChatUpdate(103, Group12, 880703, "member"));
+        telegram.Enqueue(MemberChatUpdate(104, Group12, 880704, "member"));
+        telegram.Enqueue(MemberChatUpdate(105, Group12, 880705, "member"));
+        await WaitForMember(() => pilot.TelegramOffset >= 106, "C11E existing mutation observations");
+
+        // Role assignment: operator 403; Owner real approval assigns Operator and records membership_change.
+        var roleRoute = $"/api/groups/{Group12}/members/880701/role";
+        using (var forbidden = await operatorClient.PostAsJsonAsync(roleRoute, new { role = 1 }))
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        var roleChallenge = await approver.Start(roleRoute, StaffBody(new { role = 1 }));
+        Assert.Equal("تعیین نقش عضو", roleChallenge.Action);
+        await approver.Confirm(roleChallenge);
+        using (var assigned = await approver.Send(roleRoute, StaffBody(new { role = 1 }), roleChallenge.Id))
+            Assert.Equal(HttpStatusCode.OK, assigned.StatusCode);
+        Assert.Equal(StaffRole.Operator, pilot.Snapshot().Groups.Single(x => x.ChatId == Group12).Roles![880701]);
+        Assert.Contains(pilot.Snapshot().Activity, x => x.Kind == "membership_change" && x.Chat == Group12 &&
+            x.Outcome == $"actor={Owner};member=880701;role=Operator");
+
+        // Sender access: operator 403; enable grants via existing legacy representative rules, disable revokes.
+        var senderRoute = $"/api/groups/{Group12}/members/880702/sender-access";
+        using (var forbidden = await operatorClient.PostAsJsonAsync(senderRoute, new { enabled = true }))
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        var enableBody = StaffBody(new { enabled = true });
+        var enableChallenge = await approver.Start(senderRoute, enableBody);
+        Assert.Equal("دسترسی فرستنده", enableChallenge.Action);
+        await approver.Confirm(enableChallenge);
+        using (var enabled = await approver.Send(senderRoute, enableBody, enableChallenge.Id))
+            Assert.Equal(HttpStatusCode.OK, enabled.StatusCode);
+        Assert.Equal("received", pilot.SenderDisposition(Group12, 880702));
+        Assert.Contains(pilot.Snapshot().Representatives, x => x.TelegramUserId == 880702 && x.CustomerId == profile12Id &&
+            x.Status == "GRANTED" && x.Memberships.Any(m => m.ChatId == Group12 && m.BindingVersion == 1));
+        Assert.Contains(pilot.Snapshot().Activity, x => x.Kind == "customer_sender" && x.Chat == Group12 &&
+            x.Outcome == $"actor={Owner};sender=880702;enabled=True");
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880702"))
+        {
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880702);
+            Assert.Equal("representative", item.GetProperty("memberType").GetString());
+            Assert.Equal("GRANTED", item.GetProperty("representativeStatus").GetString());
+            Assert.True(item.GetProperty("senderAccess").GetBoolean());
+        }
+        var disableBody = StaffBody(new { enabled = false });
+        var disableChallenge = await approver.Start(senderRoute, disableBody);
+        await approver.Confirm(disableChallenge);
+        using (var disabled = await approver.Send(senderRoute, disableBody, disableChallenge.Id))
+            Assert.Equal(HttpStatusCode.OK, disabled.StatusCode);
+        Assert.Equal("quarantined", pilot.SenderDisposition(Group12, 880702));
+        Assert.Contains(pilot.Snapshot().Activity, x => x.Kind == "customer_sender" && x.Chat == Group12 &&
+            x.Outcome == $"actor={Owner};sender=880702;enabled=False");
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880702"))
+        {
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880702);
+            Assert.False(item.GetProperty("senderAccess").GetBoolean());
+            Assert.Equal("unclassified", item.GetProperty("memberType").GetString());
+        }
+
+        // Customer link: operator 403; Owner links through the existing edit/version rules (stale 409).
+        var created = await CMRead(await owner.PostAsJsonAsync("/api/customers",
+            new CustomerDraft("0093", "Individual", "نام آزمایشی", "نمونه", null, null, "۰۹۱۲۳۴۵۶۷۸۹", null, null, Key: Guid.NewGuid())));
+        var customerId = created.GetProperty("id").GetGuid();
+        Assert.Equal(1, created.GetProperty("version").GetInt64());
+        var linkRoute = $"/api/groups/{Group12}/members/880703/customer-link";
+        using (var forbidden = await operatorClient.PostAsJsonAsync(linkRoute, new { customerId, expectedVersion = 1L }))
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        using (var linked = await owner.PostAsJsonAsync(linkRoute, new { customerId, expectedVersion = 1L }))
+        {
+            Assert.Equal(HttpStatusCode.OK, linked.StatusCode);
+            var view = await linked.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(2, view.GetProperty("version").GetInt64());
+            Assert.Equal("880703", view.GetProperty("telegramUserId").GetString());
+        }
+        using (var stale = await owner.PostAsJsonAsync(linkRoute, new { customerId, expectedVersion = 1L }))
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        var linkedSnapshot = pilot.Snapshot();
+        Assert.Equal(880703L, linkedSnapshot.CustomerProfiles.Single(x => x.Id == customerId).TelegramUserId);
+        Assert.Equal(2, linkedSnapshot.CustomerProfiles.Single(x => x.Id == customerId).Version);
+        Assert.Contains(linkedSnapshot.CustomerChanges, x => x.CustomerId == customerId && x.Action == "edit" && x.Actor == Owner);
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880703"))
+        {
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880703);
+            Assert.Equal("customer", item.GetProperty("memberType").GetString());
+            C11DAssertIndicators(item, false, false, false, true, false);
+            Assert.False(item.GetProperty("conflict").GetBoolean());
+            Assert.Equal(customerId, item.GetProperty("customerId").GetGuid());
+            Assert.Equal("0093", item.GetProperty("customerCode").GetString());
+        }
+
+        // Existing /api/customer-sender route is unchanged (same approval label and audit; no conflict guard).
+        var legacySender = StaffBody(new { chatId = Group12, userId = 880704, enabled = true });
+        var legacySenderChallenge = await approver.Start("/api/customer-sender", legacySender);
+        Assert.Equal("دسترسی فرستنده", legacySenderChallenge.Action);
+        await approver.Confirm(legacySenderChallenge);
+        using (var legacyEnabled = await approver.Send("/api/customer-sender", legacySender, legacySenderChallenge.Id))
+            Assert.Equal(HttpStatusCode.OK, legacyEnabled.StatusCode);
+        Assert.Equal("received", pilot.SenderDisposition(Group12, 880704));
+        Assert.Contains(pilot.Snapshot().Activity, x => x.Kind == "customer_sender" && x.Chat == Group12 &&
+            x.Outcome == $"actor={Owner};sender=880704;enabled=True");
+
+        // Existing /api/allow route is unchanged: real approval, role assigned, membership_change audit.
+        var allowBody = StaffBody(new { chatId = Group12, userId = 880705, role = 1 });
+        var allowChallenge = await approver.Start("/api/allow", allowBody);
+        Assert.Equal("عضویت کارکنان", allowChallenge.Action);
+        await approver.Confirm(allowChallenge);
+        using (var allowed = await approver.Send("/api/allow", allowBody, allowChallenge.Id))
+            Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal(StaffRole.Operator, pilot.Snapshot().Groups.Single(x => x.ChatId == Group12).Roles![880705]);
+        Assert.Contains(pilot.Snapshot().Activity, x => x.Kind == "membership_change" && x.Chat == Group12 &&
+            x.Outcome == $"actor={Owner};member=880705;role=Operator");
+
+        // Operator and accountant 403 on all member mutation routes and panel-account creation.
+        foreach (var client in new[] { operatorClient, accountantClient })
+        {
+            using (var denied = await client.PostAsJsonAsync($"/api/groups/{Group12}/members/880701/role", new { role = 1 }))
+                Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+            using (var denied = await client.PostAsJsonAsync($"/api/groups/{Group12}/members/880701/sender-access", new { enabled = true }))
+                Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+            using (var denied = await client.PostAsJsonAsync($"/api/groups/{Group12}/members/880701/customer-link", new { customerId, expectedVersion = 2L }))
+                Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+            using (var denied = await client.PostAsJsonAsync($"/api/groups/{Group12}/members/880701/representative",
+                new { fullName = "نمایندهٔ غیرمجاز", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880701" }))
+                Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+            using (var denied = await client.PostAsJsonAsync($"/api/groups/{Group12}/members/880701/representative-access",
+                new { action = "grant", representativeId = Guid.NewGuid(), expectedVersion = 1L }))
+                Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+            using (var denied = await client.PostAsJsonAsync("/api/staff",
+                new { telegramUserId = "880799", displayName = "غیرمجاز", role = "operator" }))
+                Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        }
+
+        // Permission catalog from C11D (no duplicate route): Owner/Operator exact catalog; accountant 403.
+        foreach (var client in new[] { owner, operatorClient })
+        {
+            using var response = await client.GetAsync("/api/access/roles");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var actual = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+            Assert.Equal(JsonSerializer.Serialize(JsonDocument.Parse(C11DRolesCatalogJson).RootElement), JsonSerializer.Serialize(actual));
+        }
+        using (var denied = await accountantClient.GetAsync("/api/access/roles"))
+            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+
+        // No financial side effects from any member access action.
+        Assert.Equal(financialBefore, C11EFinancialSnapshot(pilot));
+    }
 }

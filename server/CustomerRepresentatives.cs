@@ -6,6 +6,7 @@ internal sealed record RepresentativeChange(Guid CustomerId, Guid Representative
     CustomerRepresentative? Before, CustomerRepresentative After);
 internal sealed record RepresentativeDraft(string? FullName, string? Mobile, string? TelegramUserId, string[]? Groups, long? ExpectedVersion = null);
 internal sealed record RepresentativeCommand(long ExpectedVersion);
+internal sealed record MemberRepresentativeAccessInput(string? Action, Guid RepresentativeId, long ExpectedVersion);
 
 sealed partial class Pilot
 {
@@ -128,6 +129,35 @@ sealed partial class Pilot
                 throw new PilotException("برای تغییر هویت یا گروه‌های نماینده مجاز، ابتدا دسترسی را لغو کنید.");
             SaveSecurity(() => RecordRepresentative(old, updated, "edit", actor.TelegramId));
             return RepresentativeView(updated, profile.KimiaCode);
+        }
+    }
+
+    // C11E — member-scoped representative grant/revoke. Resolves the bound customer of the chat,
+    // verifies the representative belongs to that customer, matches the member and has a current
+    // membership in this chat, then delegates to the existing ChangeRepresentativeAccess inside the
+    // existing customer-scoped independent approval (WithCustomerApproval in Program.cs).
+    internal object ChangeMemberRepresentativeAccess(StaffAccount actor, long chatId, long userId, MemberRepresentativeAccessInput input)
+    {
+        lock (gate)
+        {
+            RequireMemberGroupOwner(actor, chatId);
+            if (userId <= 0) throw new PilotException("شناسهٔ عضو معتبر نیست.");
+            GuardMemberIdentityConflict(chatId, userId);
+            var grant = input.Action switch
+            {
+                "grant" => true,
+                "revoke" => false,
+                _ => throw new PilotException("اقدام دسترسی نماینده معتبر نیست.")
+            };
+            if (input.RepresentativeId == Guid.Empty) throw new PilotException("شناسهٔ نماینده معتبر نیست.");
+            var binding = ActiveBinding(chatId)!;
+            var profile = state.CustomerProfiles.Single(x => x.KimiaCode == binding.Customer);
+            var representative = Representative(profile.Id, input.RepresentativeId);
+            if (representative.TelegramUserId != userId) throw new PilotException("نماینده با این عضو گروه مطابقت ندارد.");
+            if (!representative.Memberships.Any(m => m.ChatId == chatId && m.BindingVersion == binding.Version))
+                throw new PilotException("نماینده عضویتی در این گروه ندارد.");
+            return ChangeRepresentativeAccess(actor, profile.Id, input.RepresentativeId,
+                new RepresentativeCommand(input.ExpectedVersion), grant);
         }
     }
 

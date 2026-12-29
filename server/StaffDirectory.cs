@@ -277,6 +277,15 @@ sealed partial class Pilot
         }
     }
 
+    // C11E — panel-account link from a member: identities that already carry more than one of the
+    // staff / customer / active-representative identities are conflicting members (C11D
+    // conflict=true) and fail closed until the conflict is resolved explicitly; single-identity
+    // collisions keep the existing C11B conflict messages.
+    private bool StaffIdentityConflict(long telegramUserId) =>
+        ((staff.Contains(telegramUserId) ? 1 : 0) +
+         (state.CustomerProfiles.Any(profile => profile.TelegramUserId == telegramUserId) ? 1 : 0) +
+         (state.Representatives.Any(representative => representative.TelegramUserId == telegramUserId && representative.Status != "REVOKED") ? 1 : 0)) > 1;
+
     internal StaffViewItem CreateStaff(StaffAccount actor, StaffCreateInput input)
     {
         lock (gate)
@@ -285,6 +294,7 @@ sealed partial class Pilot
             var telegramUserId = CustomerIdentifiers.UserId(input.TelegramUserId);
             var displayName = CleanStaffDisplayName(input.DisplayName);
             var role = StaffRoleFromKey(input.Role, allowMissing: false, default);
+            if (StaffIdentityConflict(telegramUserId)) throw new PilotException(MemberIdentityConflictMessage);
             if (DirectoryEntry(telegramUserId) is not null || settings.Staff.Any(account => account.TelegramId == telegramUserId))
                 throw new StaffConflict("این شناسهٔ تلگرام قبلاً به‌عنوان کاربر پنل ثبت شده است.");
             if (state.CustomerProfiles.Any(profile => profile.TelegramUserId == telegramUserId) ||
