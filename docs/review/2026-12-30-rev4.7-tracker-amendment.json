@@ -1,0 +1,834 @@
+{
+  "schema": "goldsettle-tracker-amendment-v1",
+  "created": "2026-12-30",
+  "status": "PROPOSED — pending owner approval of revision 4.7. Do NOT apply until (1) C11U4 is committed and pushed as done on origin/main and (2) the owner approves revision 4.7.",
+  "baseline": {
+    "revision": "4.6",
+    "commit": "bff891b4b072669c932ff6a5b64889993a678c21",
+    "tracker": "docs/review/2026-12-23-task-tracker.json",
+    "taskCount": 90
+  },
+  "designDoc": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md",
+  "newRevision": "4.7",
+  "revisionApproval": {
+    "revision": "4.7",
+    "approved": false,
+    "date": "2026-12-30",
+    "requiredFor": [
+      "V06",
+      "V07",
+      "V08",
+      "V09",
+      "C11F",
+      "C11G",
+      "C11H",
+      "C11I",
+      "C11J"
+    ],
+    "designDoc": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md",
+    "quote": null,
+    "note": "Pending owner approval. On approval: set approved=true, record the approval verbatim in OWNER-DECISIONS.md §W, flip the 9 requiredFor tasks from blocked-owner to ready, and reconcile the planning docs listed in the amendment applyRecipe."
+  },
+  "order": {
+    "insert": [
+      {
+        "before": "C11U3",
+        "ids": [
+          "V06",
+          "V07",
+          "V08"
+        ]
+      },
+      {
+        "before": "E07",
+        "ids": [
+          "C11F",
+          "C11G",
+          "C11H",
+          "C11I",
+          "C11J",
+          "V09"
+        ]
+      }
+    ],
+    "resultingOrderFragment": "... C11C, V06, V07, V08, C11U3, C11D, C11E, C11U4, C11F, C11G, C11H, C11I, C11J, V09, E07 ..."
+  },
+  "tasks": [
+    {
+      "id": "V06",
+      "title": "V03 template clone: tolerate transient active template sessions (T01)",
+      "dependsOn": [
+        "V03"
+      ],
+      "ownerGate": "PENDING — owner approval of revision 4.7 (review finding T01 confirmed; test-infrastructure fix only, no new business policy)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/V06.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 V06",
+      "implementation": {
+        "sourceRefs": [
+          "tests/GoldSettle.Tests/RealE2EFixture.cs (RealE2ERoundDatabases clone/drop, ActiveSessionCount, RealE2EFixtureGeneratesSyntheticPanelStateAndDisposableDatabase)",
+          "tests/e2e-real/run-round.cjs (clones summary reads activeTemplateSessions)"
+        ],
+        "files": "tests/GoldSettle.Tests/RealE2EFixture.cs only (test-only helper); additive optional summary read in tests/e2e-real/run-round.cjs if needed; handoffs/V06.md",
+        "contracts": [
+          "Clone op: when ActiveSessionCount(template) > 0, poll every 250 ms up to a bounded 30 s window (injectable delay/clock for tests) until it reaches 0; record additive activeTemplateWaitMs in the result entry; only if still > 0 after the window refuse with the unchanged message \"Template database {from} has {n} active session(s); refusing to clone.\" Never terminate/reset sessions; never touch non-round databases.",
+          "Retry the check+CREATE DATABASE ... TEMPLATE up to 3 attempts within the same bounded window ONLY for PostgreSQL SQLSTATE 55006 (object_in_use / source database is being accessed by other users); other errors fail immediately as today (42P04 target exists, missing template, name guards unchanged).",
+          "ActiveSessionCount keeps counting all sessions for the template database (no filter that could hide a genuine blocker).",
+          "RealE2EFixtureGeneratesSyntheticPanelStateAndDisposableDatabase calls NpgsqlConnection.ClearAllPools() at the end so the generator process leaves no idle pooled connection to the template database."
+        ],
+        "rules": "Never terminate other sessions; never weaken the active-session refusal when a session persists; round prefix/name guards and result JSON schema goldsettle-e2e-real-round-v1 unchanged (additive activeTemplateWaitMs only); no application change.",
+        "states": "loading/error/success as applicable; no UI change unless listed",
+        "boundaries": [
+          "transient session closing within window -> clone waits (activeTemplateWaitMs > 0) and succeeds",
+          "persistent session -> unchanged refusal message, no target DB",
+          "existing V03 checks E2E-V03-1..7 unchanged; additive E2E-V03-8 for wait and persist cases"
+        ],
+        "stopConditions": "any change to the refusal message when sessions persist; any session termination; any clone without prefix/name guard; failure when a template genuinely has an active client; no test run -> no success claim",
+        "commands": "Three-phase verification protocol (rev 4.5/4.6, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging; Phase B final gates on frozen code; Phase C any later edit invalidates evidence and reruns affected focused checks + mandatory final gates before done. No test/assertion/scenario removed, skipped or weakened; G0–G7 and safety invariants unchanged; disposable GOLDSETTLE_TEST_PG only; never goldsettle_stage_local.\nPhase A focused: dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo; env-gated RealE2ERoundDatabases tests with disposable GOLDSETTLE_TEST_PG; node tests/e2e-real/run-round.cjs --scripts 01,20 --lanes 2\nPhase B final: dotnet build server/GoldSettle.csproj --nologo (and tests project build when tests change); focused filter on final code; full backend suite via scripts/run-backend-suite.mjs (GOLDSETTLE_TEST_DB_TASK=<card>, GOLDSETTLE_TEST_DB_RUN=<card>-g4) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set via node tests/e2e-real/run-round.cjs --all --lanes 1; affected tests/ui-*.cjs and tests/e2e/run-all.cjs when web/tests changed; python scripts/code_graph.py then python scripts/code_graph.py --check; record evidence per handoff (V02 recorder scripts/verify.mjs).\nRecommended model: claude-sonnet-5-6; estimate: 1–1.5 h. Rollback: git revert <commit> (docs/test-only or server-only, no schema change; no data migration).",
+        "recommendedModel": "claude-sonnet-5-6",
+        "estimate": "1–1.5 h",
+        "findingRef": "T01"
+      },
+      "e2eScenarios": [
+        "E2E-V03-8a clone waits for a transient template session (opened then closed ~1 s) and succeeds with activeTemplateWaitMs > 0 recorded",
+        "E2E-V03-8b a session held beyond the 30 s window still fails with the unchanged refusal message and no target database",
+        "E2E-V03-1..7 regression unchanged"
+      ]
+    },
+    {
+      "id": "V07",
+      "title": "42-staff-users customer-picker wait (T02)",
+      "dependsOn": [
+        "E01"
+      ],
+      "ownerGate": "PENDING — owner approval of revision 4.7 (review finding T02 confirmed; test-only race fix, no app change)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/V07.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 V07",
+      "implementation": {
+        "sourceRefs": [
+          "tests/e2e-real/42-staff-users.cjs (openCreate :165-171; scope option read :359-361)",
+          "web/src/main.jsx (:1404-1418 Staff /api/customers mount fetch)"
+        ],
+        "files": "tests/e2e-real/42-staff-users.cjs only; handoffs/V07.md",
+        "contracts": [
+          "After openCreate(page), before reading scope options, wait with the existing waitFor helper until the manager-scope select option values include the fixture customers 12 and 21; then keep the existing assertion verbatim.",
+          "Apply the same wait before any other immediate option read of the manager scope select in this script; the edit dialog selectOption already auto-waits and stays unchanged.",
+          "No application code change; no assertion removed or weakened; no global timeout inflation."
+        ],
+        "rules": "Test-only; assertions unchanged; live evidence: C11U4 G3 round 20261229t220321ze4f7 failed only on 42 with \"customer picker lists existing customers ()\" while /api/customers had not completed.",
+        "states": "loading/error/success as applicable; no UI change unless listed",
+        "boundaries": [
+          "standalone 42 passes repeatedly (>=3 runs) with identical counts (11/11)",
+          "full L3-real round passes on frozen code"
+        ],
+        "stopConditions": "any changed assertion; any app change; flake persists (capture /api/customers timing and report, do not mask); no test run -> no success claim",
+        "commands": "Three-phase verification protocol (rev 4.5/4.6, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging; Phase B final gates on frozen code; Phase C any later edit invalidates evidence and reruns affected focused checks + mandatory final gates before done. No test/assertion/scenario removed, skipped or weakened; G0–G7 and safety invariants unchanged; disposable GOLDSETTLE_TEST_PG only; never goldsettle_stage_local.\nPhase A focused: node tests/e2e-real/42-staff-users.cjs (disposable GOLDSETTLE_TEST_PG, NODE_PATH, CHROMIUM_PATH)\nPhase B final: dotnet build server/GoldSettle.csproj --nologo (and tests project build when tests change); focused filter on final code; full backend suite via scripts/run-backend-suite.mjs (GOLDSETTLE_TEST_DB_TASK=<card>, GOLDSETTLE_TEST_DB_RUN=<card>-g4) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set via node tests/e2e-real/run-round.cjs --all --lanes 1; affected tests/ui-*.cjs and tests/e2e/run-all.cjs when web/tests changed; python scripts/code_graph.py then python scripts/code_graph.py --check; record evidence per handoff (V02 recorder scripts/verify.mjs).\nRecommended model: claude-sonnet-5-6; estimate: 0.5–1 h. Rollback: git revert <commit> (docs/test-only or server-only, no schema change; no data migration).",
+        "recommendedModel": "claude-sonnet-5-6",
+        "estimate": "0.5–1 h",
+        "findingRef": "T02"
+      },
+      "e2eScenarios": [
+        "E2E-C11U2-1 (existing 42 scenario) deterministic customer picker wait; all 11/11 steps unchanged"
+      ]
+    },
+    {
+      "id": "V08",
+      "title": "Consistent disposable PostgreSQL cleanup timeouts (T03)",
+      "dependsOn": [
+        "V01",
+        "V03"
+      ],
+      "ownerGate": "PENDING — owner approval of revision 4.7 (review finding T03 confirmed; test-only timeout consistency, no new policy)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/V08.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 V08",
+      "implementation": {
+        "sourceRefs": [
+          "tests/GoldSettle.Tests/RealE2EFixture.cs (:131 CREATE DATABASE, :239 DROP DATABASE in RealE2EFixtureDropsDisposableDatabase, :411/:477/:493 use 240 s)",
+          "tests/GoldSettle.Tests/TaskTestDatabase.cs (:46-48 DropDatabaseTimeoutSeconds = 240)"
+        ],
+        "files": "tests/GoldSettle.Tests/RealE2EFixture.cs; handoffs/V08.md",
+        "contracts": [
+          "One shared 240 s constant; set CommandTimeout = <constant> on RealE2EFixture.cs:131 (CREATE DATABASE) and :239 (DROP DATABASE IF EXISTS ... WITH (FORCE)).",
+          "Grep the test tree for any remaining Npgsql DROP DATABASE / CREATE DATABASE commands without explicit CommandTimeout; set the same constant (SQL strings, name guards, retry semantics unchanged).",
+          "No schema/application change."
+        ],
+        "rules": "Keep DROP ... WITH (FORCE), name guards and cleanup semantics unchanged; consistent 240 s timeout; no data deletion outside disposable goldsettle_stage_* cleanup.",
+        "states": "loading/error/success as applicable; no UI change unless listed",
+        "boundaries": [
+          "GOLDSETTLE_REAL_E2E_CLEANUP=1 cleanup still drops the recorded disposable DB and refuses non-goldsettle_stage_* names",
+          "grep evidence: every test DROP/CREATE DATABASE command has explicit 240 s timeout"
+        ],
+        "stopConditions": "any SQL/guard change; any timeout shorter than 240 s; cleanup of a non-disposable name; no test run -> no success claim",
+        "commands": "Three-phase verification protocol (rev 4.5/4.6, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging; Phase B final gates on frozen code; Phase C any later edit invalidates evidence and reruns affected focused checks + mandatory final gates before done. No test/assertion/scenario removed, skipped or weakened; G0–G7 and safety invariants unchanged; disposable GOLDSETTLE_TEST_PG only; never goldsettle_stage_local.\nPhase A focused: dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo; RealE2EFixture cleanup test with a disposable fixture under GOLDSETTLE_TEST_PG\nPhase B final: dotnet build server/GoldSettle.csproj --nologo (and tests project build when tests change); focused filter on final code; full backend suite via scripts/run-backend-suite.mjs (GOLDSETTLE_TEST_DB_TASK=<card>, GOLDSETTLE_TEST_DB_RUN=<card>-g4) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set via node tests/e2e-real/run-round.cjs --all --lanes 1; affected tests/ui-*.cjs and tests/e2e/run-all.cjs when web/tests changed; python scripts/code_graph.py then python scripts/code_graph.py --check; record evidence per handoff (V02 recorder scripts/verify.mjs).\nRecommended model: claude-sonnet-5-6; estimate: 0.5 h. Rollback: git revert <commit> (docs/test-only or server-only, no schema change; no data migration).",
+        "recommendedModel": "claude-sonnet-5-6",
+        "estimate": "0.5 h",
+        "findingRef": "T03"
+      },
+      "e2eScenarios": [
+        "E2E-V08-1 disposable fixture cleanup drops the recorded database under the 240 s timeout",
+        "existing RealE2EFixture guards unchanged (non-disposable name refused)"
+      ]
+    },
+    {
+      "id": "C11F",
+      "title": "Archive integrity for repeated bind/revoke and conflict resolution (A01)",
+      "dependsOn": [
+        "C11M"
+      ],
+      "ownerGate": "PENDING — owner approval of revision 4.7 (review finding A01 confirmed; honors Q-36 revised \"never silently delete or discard\" and C11M archive contract; no new policy)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11F.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11F",
+      "implementation": {
+        "sourceRefs": [
+          "server/Pilot.cs (Revoke :616-647)",
+          "server/CustomerGroups.cs (CreateBinding :354-368, ResolveGroupConflict :412-427)",
+          "server/RuntimeStore.cs (:212, :294 archive presence guard)",
+          "tests/GoldSettle.Tests/GroupSingleActiveTests.cs"
+        ],
+        "files": "server/Pilot.cs, server/CustomerGroups.cs, tests/GoldSettle.Tests/GroupSingleActiveTests.cs, handoffs/C11F.md; no schema change",
+        "contracts": [
+          "Revoke: whenever a live Group row exists for the bound chat (groupIndex >= 0), always append new ArchivedGroup(Guid.NewGuid(), group, now, actor.TelegramId, \"revoke\") and Log(\"group_archived\", ...); remove the if (!archived) suppression. Idempotency applies only when groupIndex < 0: prior archive exists -> proceed without a new snapshot; no archive -> keep the existing 400 message.",
+          "ResolveGroupConflict: for every live row in toArchive, always append its ArchivedGroup(..., \"conflict_resolution\") after removing the row; remove the skip keyed on chat+customer+title. Keep exact revoke/archive sets, stale conflictVersion 409, overlap rejection, acknowledge, audit group_conflict_resolved/group_archived unchanged.",
+          "ArchivedGroups remains append-only; RuntimeStore Channels-removal guard unchanged; binding history and UnsafeState unchanged."
+        ],
+        "rules": "History is never deleted; one snapshot per removed live Group row; no schema change; no financial/access effect; existing audit kinds/Outcome strings preserved.",
+        "states": "loading/error/success as applicable; no UI change unless listed",
+        "boundaries": [
+          "bind -> revoke -> rebind same chat same customer -> revoke yields two snapshots with their own members/roles/title",
+          "conflict resolution of a live row archives it even when an older snapshot with same chat/customer/title exists"
+        ],
+        "stopConditions": "any removed live row without a snapshot; any change to binding history or \"Historical row removal prohibited.\" guard; schema change required; no test run -> no success claim",
+        "commands": "Three-phase verification protocol (rev 4.5/4.6, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging; Phase B final gates on frozen code; Phase C any later edit invalidates evidence and reruns affected focused checks + mandatory final gates before done. No test/assertion/scenario removed, skipped or weakened; G0–G7 and safety invariants unchanged; disposable GOLDSETTLE_TEST_PG only; never goldsettle_stage_local.\nPhase A focused: FullyQualifiedName~C11M_|FullyQualifiedName~GroupSingleActive\nPhase B final: dotnet build server/GoldSettle.csproj --nologo (and tests project build when tests change); focused filter on final code; full backend suite via scripts/run-backend-suite.mjs (GOLDSETTLE_TEST_DB_TASK=<card>, GOLDSETTLE_TEST_DB_RUN=<card>-g4) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set via node tests/e2e-real/run-round.cjs --all --lanes 1; affected tests/ui-*.cjs and tests/e2e/run-all.cjs when web/tests changed; python scripts/code_graph.py then python scripts/code_graph.py --check; record evidence per handoff (V02 recorder scripts/verify.mjs).\nRecommended model: claude-sonnet-5-6; estimate: 2–3 h. Rollback: git revert <commit> (docs/test-only or server-only, no schema change; no data migration).",
+        "recommendedModel": "claude-sonnet-5-6",
+        "estimate": "2–3 h",
+        "findingRef": "A01"
+      },
+      "e2eScenarios": [
+        "E2E-C11F-1 bind -> revoke -> rebind same chat -> revoke: ArchivedGroups count 2, distinct snapshots, both bindings revoked, two group_archived audits, survives restart (PG)",
+        "E2E-C11F-2 conflict resolution appends a new snapshot when an older chat+customer+title snapshot exists"
+      ]
+    },
+    {
+      "id": "C11G",
+      "title": "Conflict version fingerprint includes exact members and roles (A03)",
+      "dependsOn": [
+        "C11M"
+      ],
+      "ownerGate": "PENDING — owner approval of revision 4.7 (review finding A03 confirmed; completes C11M stale-conflictVersion contract; no new policy)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11G.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11G",
+      "implementation": {
+        "sourceRefs": [
+          "server/CustomerGroups.cs (GroupRules.ConflictVersion :174-186; ResolveGroupConflict stale check :382)",
+          "tests/GoldSettle.Tests/GroupSingleActiveTests.cs"
+        ],
+        "files": "server/CustomerGroups.cs, tests/GoldSettle.Tests/GroupSingleActiveTests.cs, handoffs/C11G.md; no schema change",
+        "contracts": [
+          "ConflictVersion: replace Members.Count and Roles.Count with deterministic exact content: string.Join(\",\", x.Members.Order()) and string.Join(\",\", (x.Roles ?? new()).OrderBy(p => p.Key).Select(p => $\"{p.Key}={(int)p.Value}\")), wrapped with unambiguous separators; keep ChatId, Title ordering/fields, active-binding fields, archive fields and sorted types; keep SHA-256 hex return and signature.",
+          "Identical state -> identical hash; member swap or role value change preserving counts -> different hash -> ResolveGroupConflict returns existing 409 «نسخهٔ تعارض تغییر کرده است؛ فهرست تعارض‌ها را دوباره بخوانید.»"
+        ],
+        "rules": "No weakening of 409; deterministic ordering; no schema change; no new policy.",
+        "states": "loading/error/success as applicable; no UI change unless listed",
+        "boundaries": [
+          "old conflictVersion after same-count member swap -> 409, no state change",
+          "old conflictVersion after same-count role value change -> 409",
+          "unchanged state -> same version, resolve works as before"
+        ],
+        "stopConditions": "any weakening of stale conflictVersion 409; ambiguous hash (delimiter collisions); schema change; no test run -> no success claim",
+        "commands": "Three-phase verification protocol (rev 4.5/4.6, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging; Phase B final gates on frozen code; Phase C any later edit invalidates evidence and reruns affected focused checks + mandatory final gates before done. No test/assertion/scenario removed, skipped or weakened; G0–G7 and safety invariants unchanged; disposable GOLDSETTLE_TEST_PG only; never goldsettle_stage_local.\nPhase A focused: FullyQualifiedName~C11M_|FullyQualifiedName~GroupSingleActive\nPhase B final: dotnet build server/GoldSettle.csproj --nologo (and tests project build when tests change); focused filter on final code; full backend suite via scripts/run-backend-suite.mjs (GOLDSETTLE_TEST_DB_TASK=<card>, GOLDSETTLE_TEST_DB_RUN=<card>-g4) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set via node tests/e2e-real/run-round.cjs --all --lanes 1; affected tests/ui-*.cjs and tests/e2e/run-all.cjs when web/tests changed; python scripts/code_graph.py then python scripts/code_graph.py --check; record evidence per handoff (V02 recorder scripts/verify.mjs).\nRecommended model: claude-sonnet-5-6; estimate: 1–2 h. Rollback: git revert <commit> (docs/test-only or server-only, no schema change; no data migration).",
+        "recommendedModel": "claude-sonnet-5-6",
+        "estimate": "1–2 h",
+        "findingRef": "A03"
+      },
+      "e2eScenarios": [
+        "E2E-C11G-1 member swap with unchanged count invalidates conflictVersion (409 on stale resolve)",
+        "E2E-C11G-2 role value change with unchanged count invalidates conflictVersion",
+        "E2E-C11G-3 unchanged state keeps the same version and resolves"
+      ]
+    },
+    {
+      "id": "C11H",
+      "title": "Restricted Telegram membership respects is_member (A04)",
+      "dependsOn": [
+        "C10A",
+        "C10B"
+      ],
+      "ownerGate": "PENDING — owner approval of revision 4.7 + owner confirmation Q-39 (C10A contract sentence restricted->present amended to honor Telegram is_member; no new business policy)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11H.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11H",
+      "implementation": {
+        "sourceRefs": [
+          "server/GroupMembers.cs (RecordChatMember :74-117, my_chat_member :84-90)",
+          "tests/GoldSettle.Tests/GroupMemberTests.cs",
+          "docs/review/2026-12-23-task-breakdown.md C10A rules line 160"
+        ],
+        "files": "server/GroupMembers.cs, tests/GoldSettle.Tests/GroupMemberTests.cs, handoffs/C11H.md; docs amendment for the C10A mapping sentence in the rev 4.7 reconciliation; no schema change",
+        "contracts": [
+          "RecordChatMember: for status == \"restricted\" read is_member on new_chat_member: true -> mapped \"present\"; false -> mapped \"left\"; absent -> current behaviour (\"present\").",
+          "my_chat_member ObserveChat currentlyMember: \"restricted\" -> is_member != false; other statuses unchanged.",
+          "present -> left keeps existing semantics (Status left, LeftAt, FlaggedAt, clear ack, one left event, Log group_member); left -> present keeps joined semantics; Group.Roles/Members/staff/representatives/customer profiles never touched (observation grants nothing)."
+        ],
+        "rules": "Observation only; no access change; non-restricted status mappings unchanged; absent is_member keeps existing behaviour; no schema change.",
+        "states": "loading/error/success as applicable; no UI change unless listed",
+        "boundaries": [
+          "restricted is_member=false -> left + flag + event",
+          "restricted is_member=true -> present",
+          "restricted without is_member -> present (existing behaviour)",
+          "my_chat_member restricted is_member=false -> CurrentlyMember false"
+        ],
+        "stopConditions": "any change to non-restricted status mappings; any access change; Q-39 not confirmed; no test run -> no success claim",
+        "commands": "Three-phase verification protocol (rev 4.5/4.6, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging; Phase B final gates on frozen code; Phase C any later edit invalidates evidence and reruns affected focused checks + mandatory final gates before done. No test/assertion/scenario removed, skipped or weakened; G0–G7 and safety invariants unchanged; disposable GOLDSETTLE_TEST_PG only; never goldsettle_stage_local.\nPhase A focused: FullyQualifiedName~TMEM|FullyQualifiedName~GroupMember\nPhase B final: dotnet build server/GoldSettle.csproj --nologo (and tests project build when tests change); focused filter on final code; full backend suite via scripts/run-backend-suite.mjs (GOLDSETTLE_TEST_DB_TASK=<card>, GOLDSETTLE_TEST_DB_RUN=<card>-g4) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set via node tests/e2e-real/run-round.cjs --all --lanes 1; affected tests/ui-*.cjs and tests/e2e/run-all.cjs when web/tests changed; python scripts/code_graph.py then python scripts/code_graph.py --check; record evidence per handoff (V02 recorder scripts/verify.mjs).\nRecommended model: claude-sonnet-5-6; estimate: 1–1.5 h. Rollback: git revert <commit> (docs/test-only or server-only, no schema change; no data migration).",
+        "recommendedModel": "claude-sonnet-5-6",
+        "estimate": "1–1.5 h",
+        "findingRef": "A04"
+      },
+      "e2eScenarios": [
+        "E2E-C11H-1 chat_member restricted is_member=false for a present member -> left, FlaggedAt, one left event; is_member=true -> present; absent -> present",
+        "E2E-C11H-2 my_chat_member restricted is_member=false -> ObservedChat.CurrentlyMember false"
+      ]
+    },
+    {
+      "id": "C11I",
+      "title": "Identity-transition conflict guard on non-member routes (A06)",
+      "dependsOn": [
+        "C11D",
+        "C11E"
+      ],
+      "ownerGate": "PENDING — owner approval of revision 4.7 + owner confirmation Q-38 (recommended: reject any transition that would create a new identity conflict; aligns with Q-31 conflict blocks new grants and C11E conflict guard; no new policy invented)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11I.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11I",
+      "implementation": {
+        "sourceRefs": [
+          "server/Customers.cs (ValidProfile :90-110)",
+          "server/CustomerRepresentatives.cs (ValidRepresentative :83-102, ChangeRepresentativeAccess :164-201)",
+          "server/Pilot.cs (RecordLegacyRepresentative :32-51, SetCustomerSender :369-397)",
+          "server/StaffDirectory.cs (StaffIdentityConflict :284-297)",
+          "server/GroupMembers.cs (GuardMemberIdentityConflict :527-541)",
+          "tests/GoldSettle.Tests/MemberAccessTests.cs"
+        ],
+        "files": "server/Customers.cs, server/CustomerRepresentatives.cs, server/Pilot.cs, server/StaffDirectory.cs (shared helper), tests/GoldSettle.Tests/MemberAccessTests.cs (+ regression CustomerManagementTests, CustomerApprovalTests), handoffs/C11I.md; no schema change",
+        "contracts": [
+          "Add one shared helper IdentityConflictFor(long telegramUserId, Guid? excludeProfileId = null, Guid? excludeRepresentativeId = null) counting: effective staff (staff.Contains(user)), CustomerProfile.TelegramUserId == user except excludeProfileId, non-REVOKED CustomerRepresentative.TelegramUserId == user except excludeRepresentativeId; conflict when count > 1.",
+          "Apply before mutation: ValidProfile (exclude basis.Id; covers CreateCustomer, EditCustomer, LinkMemberCustomer), ValidRepresentative (exclude basis.Id; covers create/edit), ChangeRepresentativeAccess grant (exclude old.Id), SetCustomerSender/RecordLegacyRepresentative when enabling. Keep existing pre-state GuardMemberIdentityConflict unchanged.",
+          "Preserve existing specific messages for staff/group-role collisions; for new cross-identity collisions reject with the existing Pilot.MemberIdentityConflictMessage «تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.»",
+          "Existing persisted legacy conflicts stay readable/flagged and unmodified (no auto-resolution); CreateStaff guard unchanged; no new access/grant; no financial effect."
+        ],
+        "rules": "Fail closed on transitions creating a new conflict; preserve existing messages and tests; no auto-resolution; no new permissions; mock-only.",
+        "states": "loading/error/success as applicable; no UI change unless listed",
+        "boundaries": [
+          "member registered as PENDING representative then customer-link -> 400 conflict, profile unchanged",
+          "customer-scoped representative register/edit/grant with a customer-profile Telegram id -> 400 conflict",
+          "legacy /api/customer-sender enable for a customer-profile Telegram id -> 400 conflict",
+          "same-profile edit without crossing identities still succeeds"
+        ],
+        "stopConditions": "Q-38 not confirmed; any existing test message changed; any change to CreateStaff/C11D read model; any auto-resolution of legacy conflicts; no test run -> no success claim",
+        "commands": "Three-phase verification protocol (rev 4.5/4.6, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging; Phase B final gates on frozen code; Phase C any later edit invalidates evidence and reruns affected focused checks + mandatory final gates before done. No test/assertion/scenario removed, skipped or weakened; G0–G7 and safety invariants unchanged; disposable GOLDSETTLE_TEST_PG only; never goldsettle_stage_local.\nPhase A focused: FullyQualifiedName~C11D_|FullyQualifiedName~C11E_|FullyQualifiedName~TMEM_|FullyQualifiedName~C11B_|FullyQualifiedName~CustomerManagement|FullyQualifiedName~CustomerApproval\nPhase B final: dotnet build server/GoldSettle.csproj --nologo (and tests project build when tests change); focused filter on final code; full backend suite via scripts/run-backend-suite.mjs (GOLDSETTLE_TEST_DB_TASK=<card>, GOLDSETTLE_TEST_DB_RUN=<card>-g4) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set via node tests/e2e-real/run-round.cjs --all --lanes 1; affected tests/ui-*.cjs and tests/e2e/run-all.cjs when web/tests changed; python scripts/code_graph.py then python scripts/code_graph.py --check; record evidence per handoff (V02 recorder scripts/verify.mjs).\nRecommended model: claude-sonnet-5-6; estimate: 2–3 h. Rollback: git revert <commit> (docs/test-only or server-only, no schema change; no data migration).",
+        "recommendedModel": "claude-sonnet-5-6",
+        "estimate": "2–3 h",
+        "findingRef": "A06"
+      },
+      "e2eScenarios": [
+        "E2E-C11I-1 new conflict-creating transitions rejected (customer-link on representative, rep register/edit/grant for customer Telegram id, legacy sender) with the conflict message",
+        "E2E-C11I-2 existing C11D/C11E conflict flag/guard and non-conflicting transitions unchanged"
+      ]
+    },
+    {
+      "id": "C11J",
+      "title": "Deactivated staff actor fails closed for Manager scope and in-flight mutations (A05)",
+      "dependsOn": [
+        "C11B",
+        "C11D",
+        "C11E"
+      ],
+      "ownerGate": "PENDING — owner approval of revision 4.7 (review finding A05 confirmed; enforces approved rule deactivated directory entries fail closed immediately; no new policy)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/C11J.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11J",
+      "implementation": {
+        "sourceRefs": [
+          "server/StaffDirectory.cs (ManagerScopeFor :79-87, AuthenticatePanel :60-75, reviewStaff :39-56)",
+          "server/SensitiveApproval.cs (WithPanelApproval/WithCustomerApproval :362-386)",
+          "server/ManagerPolicies.cs (CanManage/RequireManagerCommands)",
+          "tests/GoldSettle.Tests/StaffManagementTests.cs"
+        ],
+        "files": "server/StaffDirectory.cs, server/SensitiveApproval.cs, tests/GoldSettle.Tests/StaffManagementTests.cs (+ ManagerPolicyTests regression), handoffs/C11J.md; no schema change",
+        "contracts": [
+          "ManagerScopeFor(telegramId): when a directory entry exists, return a scope only if entry.Role == Manager && entry.Active; otherwise null (inactive directory entry still supersedes legacy config scope; no fallback to managerSettings.Scopes for ids with a directory entry). Legacy config scope only when no directory entry exists.",
+          "Add Pilot.IsCurrentActor(StaffAccount actor): directory entry exists for actor.TelegramId -> entry.Active && entry.Role == actor.Role && entry.TokenSha256 == actor.TokenSha256; else a legacy config account with same TelegramId/Role/TokenSha256 exists and no directory entry supersedes it.",
+          "In WithPanelApproval/WithCustomerApproval (already under lock(gate)): resolve context.Items[typeof(StaffAccount)] as StaffAccount; if null or !IsCurrentActor(actor) throw ScopeDenied before mutate(). No behaviour change for active actors."
+        ],
+        "rules": "Fail closed for deactivated/role-changed stale actors; active-actor and legacy config behaviour unchanged; no access widening; no schema change.",
+        "states": "loading/error/success as applicable; no UI change unless listed",
+        "boundaries": [
+          "deactivated manager: ManagerScopeFor null, stale actor PreviewPolicy/ConfirmPolicy ScopeDenied, fresh request 401",
+          "active manager positive control still works",
+          "legacy config staff active tokens unchanged"
+        ],
+        "stopConditions": "any change to active-actor behaviour or legacy config acceptance; deactivated manager still getting a scope; no test run -> no success claim",
+        "commands": "Three-phase verification protocol (rev 4.5/4.6, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging; Phase B final gates on frozen code; Phase C any later edit invalidates evidence and reruns affected focused checks + mandatory final gates before done. No test/assertion/scenario removed, skipped or weakened; G0–G7 and safety invariants unchanged; disposable GOLDSETTLE_TEST_PG only; never goldsettle_stage_local.\nPhase A focused: FullyQualifiedName~C11B_|FullyQualifiedName~C11D_|FullyQualifiedName~C11E_|FullyQualifiedName~ManagerPolicy\nPhase B final: dotnet build server/GoldSettle.csproj --nologo (and tests project build when tests change); focused filter on final code; full backend suite via scripts/run-backend-suite.mjs (GOLDSETTLE_TEST_DB_TASK=<card>, GOLDSETTLE_TEST_DB_RUN=<card>-g4) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set via node tests/e2e-real/run-round.cjs --all --lanes 1; affected tests/ui-*.cjs and tests/e2e/run-all.cjs when web/tests changed; python scripts/code_graph.py then python scripts/code_graph.py --check; record evidence per handoff (V02 recorder scripts/verify.mjs).\nRecommended model: claude-sonnet-5-6; estimate: 1.5–2 h. Rollback: git revert <commit> (docs/test-only or server-only, no schema change; no data migration).",
+        "recommendedModel": "claude-sonnet-5-6",
+        "estimate": "1.5–2 h",
+        "findingRef": "A05"
+      },
+      "e2eScenarios": [
+        "E2E-C11J-1 stale manager actor after deactivation fails closed (ManagerScopeFor null, IsCurrentActor false, Preview/Confirm ScopeDenied, fresh request 401)",
+        "E2E-C11J-2 active manager and active operator/accountant flows unchanged"
+      ]
+    },
+    {
+      "id": "V09",
+      "title": "Early environment preflight checks (T04)",
+      "dependsOn": [
+        "V03"
+      ],
+      "ownerGate": "PENDING — owner approval of revision 4.7 (review finding T04 confirmed; test-harness fail-fast only, no app change)",
+      "status": "blocked-owner",
+      "handoff": "handoffs/V09.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 V09",
+      "implementation": {
+        "sourceRefs": [
+          "tests/e2e-real/run-round.cjs (normalizeSelection :142-179; runRound publish/build/templates :560-643)",
+          "tests/e2e-real/lib/harness.cjs (createEnvironment :208-250, publishPanel/ensureDist :101-139, launch :266-273)",
+          "scripts/run-backend-suite.mjs (:356-365 warning only — out of scope)"
+        ],
+        "files": "tests/e2e-real/lib/harness.cjs, tests/e2e-real/run-round.cjs; handoffs/V09.md",
+        "contracts": [
+          "Add exported preflight() in harness.cjs checking: GOLDSETTLE_TEST_PG set and not goldsettle_stage_local; require.resolve(\"playwright\") succeeds; CHROMIUM_PATH (if set) exists as a file; web/dist/index.html exists; dotnet --version exits 0. Throw/return one explicit message listing every missing item; never print GOLDSETTLE_TEST_PG value or secrets.",
+          "run-round.cjs calls preflight() first in runRound before mkdtemp/publish/build/templates and maps failure to CliError exit 2; existing CLI guards unchanged.",
+          "createEnvironment() calls preflight() before generateFixture so a missing NODE_PATH does not leave a fixture DB behind; existing behaviour with a complete environment unchanged.",
+          "Do not change scripts/run-backend-suite.mjs (its GOLDSETTLE_TEST_PG warning stays as V04 delivered)."
+        ],
+        "rules": "Fail fast, never print secrets, no change to round summary schema/test behaviour/script selection; no application change.",
+        "states": "loading/error/success as applicable; no UI change unless listed",
+        "boundaries": [
+          "missing NODE_PATH/web/dist/dotnet/CHROMIUM_PATH/GOLDSETTLE_TEST_PG -> run-round exits 2 before publish/templates",
+          "valid env passes unchanged; standalone 01 passes"
+        ],
+        "stopConditions": "any change to round summary schema/script selection/test behaviour; preflight printing PG connection string; skipping checks by default; no test run -> no success claim",
+        "commands": "Three-phase verification protocol (rev 4.5/4.6, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging; Phase B final gates on frozen code; Phase C any later edit invalidates evidence and reruns affected focused checks + mandatory final gates before done. No test/assertion/scenario removed, skipped or weakened; G0–G7 and safety invariants unchanged; disposable GOLDSETTLE_TEST_PG only; never goldsettle_stage_local.\nPhase A focused: node -e \"require('./tests/e2e-real/lib/harness.cjs').preflight()\" with valid/invalid env; round CLI guard checks (exit 2)\nPhase B final: dotnet build server/GoldSettle.csproj --nologo (and tests project build when tests change); focused filter on final code; full backend suite via scripts/run-backend-suite.mjs (GOLDSETTLE_TEST_DB_TASK=<card>, GOLDSETTLE_TEST_DB_RUN=<card>-g4) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set via node tests/e2e-real/run-round.cjs --all --lanes 1; affected tests/ui-*.cjs and tests/e2e/run-all.cjs when web/tests changed; python scripts/code_graph.py then python scripts/code_graph.py --check; record evidence per handoff (V02 recorder scripts/verify.mjs).\nRecommended model: claude-sonnet-5-6; estimate: 1–1.5 h. Rollback: git revert <commit> (docs/test-only or server-only, no schema change; no data migration).",
+        "recommendedModel": "claude-sonnet-5-6",
+        "estimate": "1–1.5 h",
+        "findingRef": "T04"
+      },
+      "e2eScenarios": [
+        "E2E-V09-1 missing NODE_PATH (or dist) makes run-round exit 2 before dotnet publish/template generation",
+        "E2E-V09-2 valid env passes preflight and existing round CLI guards unchanged"
+      ]
+    }
+  ],
+  "taskUpdates": {
+    "E07": {
+      "dependsOnAdd": [
+        "C11F",
+        "C11G",
+        "C11H",
+        "C11I",
+        "C11J"
+      ],
+      "ownerGateAppend": " Revision 4.7 (pending owner approval): confirmed review defects C11F/C11G/C11H/C11I/C11J must be done before E07; OCR evaluation and accuracy improvement (owner priority, no card yet) follows E07 acceptance; D13 remains deferred."
+    }
+  },
+  "ownerQuestions": [
+    {
+      "id": "Q-37",
+      "finding": "A02",
+      "status": "open",
+      "question": "On deactivation or panel-role change of a staff directory entry, should retained Telegram-plane grants (Group.Roles, sender access, representative status) be revoked automatically, or stay independent until explicitly changed in S-15?",
+      "currentFact": "Panel access fails closed immediately (401); Group.Roles/sender/representative are never changed by staff update/deactivate; Manager/Support directory roles cannot exercise group roles; reactivation + new key restores a retained group role. No panel-plane privilege bypass found.",
+      "recommendedDefault": "Leave planes independent (current design: S-16 note). If automatic revocation is desired, open a separate card."
+    },
+    {
+      "id": "Q-38",
+      "finding": "A06",
+      "status": "pending-confirmation",
+      "question": "Confirm that a transition that would create a new identity conflict must be rejected fail-closed with «تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.» (existing persisted conflicts stay flagged, no auto-resolution)?",
+      "currentFact": "Transitions currently create new conflicts silently.",
+      "recommendedDefault": "Yes — reject (aligns with Q-31 “conflict blocks new grants” and the C11E conflict guard)."
+    },
+    {
+      "id": "Q-39",
+      "finding": "A04",
+      "status": "pending-confirmation",
+      "question": "Confirm amending the C10A mapping contract so restricted maps to present only when Telegram is_member is true (false -> left; absent -> current present) for chat_member and my_chat_member?",
+      "currentFact": "restricted always maps to present / currently member (server/GroupMembers.cs:84-113).",
+      "recommendedDefault": "Yes — Telegram ChatMemberRestricted.is_member semantics; no other mapping change."
+    }
+  ],
+  "corrections": [
+    {
+      "date": "2026-12-30",
+      "ref": "Review findings validation + revision 4.7 amendment (PROPOSED, pending owner approval)",
+      "summary": "Independent validation of review findings A01–A07 and T01–T05 against commit bff891b: confirmed A01, A03, A04, A05, A06, A07, T01, T02, T03, T04, T05 (symptom); A02 requires owner clarification Q-37 (no panel-plane bypass found). Proposed 9 Sonnet 5.6 Medium cards (V06, V07, V08 before C11U3; C11F, C11G, C11H, C11I, C11J, V09 before E07); E07 dependsOn extended; owner questions Q-37/Q-38/Q-39; no changes to completed tasks, handoffs, approvals or tracker history. Amendment held separately until C11U4 is committed and owner approves revision 4.7."
+    }
+  ],
+  "countsAfterApply": {
+    "precondition": "C11U4 committed as done; revision 4.7 amendment applied before approval",
+    "total": 99,
+    "done": 40,
+    "ready": [
+      "C11U3",
+      "D05U",
+      "D08A1",
+      "D02A",
+      "D03A1",
+      "D06A1",
+      "D06B1",
+      "D07A",
+      "D09B"
+    ],
+    "blockedOwner": [
+      "V06",
+      "V07",
+      "V08",
+      "V09",
+      "C11F",
+      "C11G",
+      "C11H",
+      "C11I",
+      "C11J"
+    ],
+    "blockedPrereq": 19,
+    "blockedExternal": 1,
+    "deferred": 21,
+    "afterOwnerApproval": {
+      "total": 99,
+      "done": 40,
+      "ready": 18,
+      "blockedOwner": 0,
+      "blockedPrereq": 19,
+      "blockedExternal": 1,
+      "deferred": 21,
+      "nextEligible": "V06"
+    }
+  },
+  "applyRecipe": [
+    "Wait until the C11U4 session commits and pushes its done commit (tracker C11U4 done, handoff handed off).",
+    "Wait for owner approval of revision 4.7 (record verbatim in docs/review/discovery-v0.9/OWNER-DECISIONS.md §W and docs/review/2026-12-23-decision-list.md).",
+    "Append each tasks[] object to docs/review/2026-12-23-task-tracker.json tasks; insert order ids per order.insert; apply taskUpdates to E07.",
+    "Set tracker revision = \"4.7\", updated = approval date, revisionApproval = { revision:\"4.7\", approved:true, date, requiredFor:[...], designDoc, quote }; flip the 9 blocked-owner cards to status \"ready\" and their G0 ownerGate wording to the recorded approval.",
+    "Append the corrections[] entry; keep all completed tasks, handoffs, Acceptance.csv history and approved decisions intact.",
+    "Update docs/review/2026-12-23-task-breakdown.md (9 new cards + C10A restricted/is_member sentence), docs/review/2026-12-23-kickoff-prompt.md, docs/review/2026-12-23-consolidated-development-replan.md (§2 order, §3.8, §5.4), AGENTS.md review section (order/counts/next eligible; preserve OCR priority note and D13 deferred), tests/README.md if needed.",
+    "Run node scripts/next-review.mjs and confirm: revision 4.7, 99 tasks, done 40, ready 18, blocked-prereq 19, blocked-external 1, deferred 21, Next eligible task: V06."
+  ]
+}
