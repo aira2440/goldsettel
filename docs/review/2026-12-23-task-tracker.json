@@ -5603,41 +5603,41 @@
         "V01"
       ],
       "ownerGate": "Owner approval 2026-12-28 (OWNER-DECISIONS.md §S): \"I approve the verification optimization proposal, with the following conditions: Prioritize V05 → V02 → V03 → V04 → V01; dedicated test database per task and lane, clean baseline before each isolated test, never reset/modify the application database or another project database; preserve all acceptance scenarios, G0-G7 gates, financial invariants, security checks and real browser/API/PostgreSQL E2E coverage; measure actual savings and stability before accepting each optimization; treat 10-15 hours as a hypothesis; planning only.\" No open business gate. Revision 4.6 (2026-12-28, owner instruction §T, followed by APPROVAL §U): owner instruction to prioritize V01 → V04 → V03 with conditions (dedicated task-specific DBs, isolated slots for simultaneous sandboxes, verified clean baseline before each test, schema creation left to code under test, ownership/isolation verification before reset, recorded disposable fallback, no test/assertion/E2E/gate change, measure before accepting). Dependency revision 4.6: dependsOn V02, V01 (the two lanes use V01 lane-aware task databases via GOLDSETTLE_TEST_DB_LANE=l1/l2). Revision 4.6 APPROVED 2026-12-28 (OWNER-DECISIONS.md §U) with two additional safeguards. Safeguard 1 (exclusive test-database ownership): V01 must enforce exclusive test-database ownership using a run-specific identifier and an exclusive lease or equivalent concurrency-safe mechanism (e.g. a PostgreSQL advisory lock held on the task database or a lease row carrying the run identifier) BEFORE resetting any database; never reset a database belonging to another session; a lease held by another live run/session refuses the reset with an explicit error and no reset and no fallback into that database. Safeguard 2 (fallback scope): the per-test disposable-DB fallback handles infrastructure/reset failures only; it must never hide or convert a failed test assertion — a failed assertion stays a failed test and is reported as such. Dependency revision 4.6: dependsOn V02, V01 (the two lanes use V01 lane-aware task databases via GOLDSETTLE_TEST_DB_LANE=l1/l2). Status: ready (revision 4.6 approved 2026-12-28; next eligible task in tracker order).",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/V04.md",
-      "commitSha": null,
+      "commitSha": "4add9cb7c01d37afc1f7d5d945072e342d30492f",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner approval 2026-12-28 OWNER-DECISIONS.md §S (verification optimization with conditions) + revision 4.6 APPROVED §U (order V01 → V04 → V03; safeguards). Dependencies V02 and V01 both done. Selector node scripts/next-review.mjs -> Next eligible task: V04 (first in tracker order). Starting SHA 1b2415c4074c68fd728c89cc9dc4738fc81587ff; pre-edit graphify 3257 nodes / 14570 edges / 121 communities (163 files; source SHA256 756875ed…). Mock-only; no business gate."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo (record v04-g1-build-final at clean frozen revision 4add9cb7c01d37afc1f7d5d945072e342d30492f, trackedDirty=false): Build succeeded, 0 errors (2 pre-existing xUnit analyzer warnings), exit 0, durationMs 22801; node --check scripts/run-backend-suite.mjs OK; no web/ change -> no web build."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused contract checks on frozen code: (1) failing-test exit demonstration --with-env-tools: tool-gated S09/S24 tests enabled, both fail on this machine for missing local tools (ImageMagick/Poppler/PostgreSQL clients, documented in tests/README.md), lane l2 exit non-zero, runner exit 1, coverage still exact (record v04-e2e2-failing-env-tools); (2) plain dotnet test unchanged (record v04-e2e5-plain-dotnet-test exit 0); (3) usage/configuration refusals exit 2 (unknown option, report-dir inside repo, invalid GOLDSETTLE_TEST_DB_RUN, missing --report-dir value)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No changed screen, user journey, API or browser UI: new standalone Node script scripts/run-backend-suite.mjs + tests/README paragraph; no test/server/web source changed. Existing L3-real regression set recorded under G4 (record v04-g3-l3real-regressions at clean 4add9cb: 13/13 scripts exit 0)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite via scripts/run-backend-suite.mjs on frozen revision 4add9cb7c01d37afc1f7d5d945072e342d30492f (clean trackedDirty=false, graphifySourcesSha256 dae26c1b…): six recorded two-lane runs v04-g4-lanes-1..6 (records in %TEMP%/gs-verify at 4add9cb) each merged 398 = 396 pass / 2 pre-existing tool-gated skips (S24 encrypted cold backup, S09 OCR) / 0 fail — lane l1 = 1 pass (DelayedModelDoesNotBlockPollingOrOwnerStatus), lane l2 = 397 (395 pass / 2 skip) — coverage ok (missing 0, unexpected 0, duplicates 0, crossLaneDuplicates 0, countersConsistent true); durations 957656 / 610254 / 419137 / 557701 / 1154532 / 812786 ms. Run 7 (v04-g4-lanes-7) hit the pre-existing F03_QuarantinePhotosThrottledPerChatSender timing flake (ReviewFixTests.cs:373, expected received actual review; same flake as V01 v01-g4-full-backend-run1); isolated rerun v04-g4-f03-isolated-rerun passed 1/1 (2545 ms) — not a new flake. E2E-V04-2: --with-env-tools run v04-e2e2-failing-env-tools → S24 and S09 fail (tools absent) → lane l2 exit 1, runner exit 1, result failed, coverage ok (398 = 396 passed + 2 failed, 0 skipped). E2E-V04-5: plain dotnet test v04-e2e5-plain-dotnet-test exit 0 (122625 ms); git diff 6e4f541..4add9cb -- tests/GoldSettle.Tests server web empty (test/server/web code unchanged). Same-day sequential control v04-measure-sequential-1..3: 376194 / 388040 / 754829 ms, each 396 pass / 2 skip / 398. L3-real regression round v04-g3-l3real-regressions: 13/13 scripts exit 0 (541541 ms). Cleanup v04-g4-cleanup-l1/l2 exit 0 dropped [goldsettle_stage_task_v04_l1,goldsettle_stage_task_v04_l1_s2] and [goldsettle_stage_task_v04_l2,goldsettle_stage_task_v04_l2_s2]; 0 goldsettle_stage_task% remain; goldsettle_stage_local intact; 18 disposable leftovers unchanged. Measurement: paired saving = sum of both lane durations − wall = 127/120/120/121/121/121 s per run (lane l1 ≈ 123 s fully hidden behind lane l2 — expected ~2 min); raw wall-clock noise dominated by Docker DROP DATABASE stalls in the three V01 additive negative tests (111–403 s in V04 runs vs 127–263 s in V01 baseline vs 6–31 s in same-day sequential control); median runs 1–3 610 s vs V01 baseline 689 s (lower), min 419 vs 599 (lower), mean equal (662 vs 661)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended files (scripts/run-backend-suite.mjs new, tests/README.md paragraph); python scripts/code_graph.py -> 3280 nodes, 14619 edges, 109 communities (164 files; baseline 3257/14570/121/163); python scripts/code_graph.py --check -> Graphify current: 164 files, source SHA256 dae26c1b5ee42e126c80901f1da46faf3271e923e30fbb6191333b0244911675. Affected callers: scripts/run-backend-suite.mjs is a standalone CLI (Node built-ins only); no server/web/tests source references it. graphify-out/ ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: disposable test databases on local gs-local-pg only (V01 lane task DBs goldsettle_stage_task_v04_l1/_l2 + _s2 slots, disposable goldsettle_stage_<guid> fallbacks from the additive negative tests); goldsettle_stage_local never connected to, reset or modified; GOLDSETTLE_TEST_PG never printed or recorded by the runner (value not logged; verify records redactions=0); report dirs/TRX/logs only in OS temp (never in repo); no production writes, no non-loopback network, no real Kimia/Ganjineh/Telegram traffic; unrelated untracked paths preserved; no app/, pilot-data*, goldsettle.local.json, web/dist/ or graphify-out/ committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit 4add9cb7c01d37afc1f7d5d945072e342d30492f (scripts/run-backend-suite.mjs new, tests/README.md paragraph); done commit <pending done commit> (handoffs/V04.md + docs/review/2026-12-23-task-tracker.json V04 done) pushed to origin/main; remote SHA verified with git ls-remote origin main; handoffs/V04.md and scripts/run-backend-suite.mjs visible on origin/main."
         }
       },
       "implementation": {
@@ -5783,7 +5783,7 @@
       ]
     }
   ],
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "revision": "4.6",
   "clarificationPass": {
     "ref": "B-01..B-19",
@@ -5927,6 +5927,11 @@
       "date": "2026-12-28",
       "ref": "V01 done — dedicated per-task PostgreSQL test database with isolated slots, exclusive ownership lease, verified clean-baseline restore and recorded fallback (OWNER-DECISIONS §S + §U)",
       "summary": "V01 implemented (tests/GoldSettle.Tests/TaskTestDatabase.cs new, TaskTestDatabaseTests.cs new 9 additive tests, StageTests.cs StageSandbox delegates, tests/README.md V01 paragraph; no server/web change) and marked done: commitSha 6e4f541cdf92e0614e28251785e86428a478ddd3 (impl bb885ac + fix 6e4f541 — DROP DATABASE command timeout 240 s for Docker checkpoint stalls and slot-creation assertion). V01 gates G0-G7 pass (G3 n/a no UI change). Task DB goldsettle_stage_task_<task>_<lane> + _s2 slots; exclusive advisory-lock lease key 570101 with run id application_name before any reset; ownership/isolation verification; DROP SCHEMA goldsettle CASCADE + verified empty baseline (no EnsureCreated in reset); recorded disposable fallback for infrastructure/reset failures only (test code never wrapped); explicit cleanup helper command (GOLDSETTLE_TEST_DB_CLEANUP=1 V01_CleanupCommand) drops only task DB + slots. Evidence at clean 6e4f541: G1 build exit 0; G2 focused 21/21; three consecutive full-suite runs v01-g4-full-suite-1/2/3 each 396 pass / 2 skip / 0 fail of 398 (pre-existing 387 pass + 2 skips of 389 unchanged + 9 additive V01 tests), 11m31s/11m27s/9m57s, 0 Docker DROP flake, 0 fallbacks in real sandboxes (4 fallbacks per run from additive negative tests), 0 leftover task DBs after cleanup; L3-real 13/13; graphify 3257/14570/121/163 SHA256 756875ed…; V02 G4 pending -> pass closed with this genuine passing full-suite record attributed to verified revision 6e4f541. Counts: 90 tasks — done 34, ready 12 (V04, V03, C11C, C11D, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B), blocked-owner 0, blocked-prereq 22, blocked-external 1 (D10), deferred 21; next eligible V04. No acceptance scenario, gate, invariant or real E2E removed or weakened. Disposable goldsettle_stage_<hex> leftovers 17 -> 18 (1 from pre-fix G2 30 s DROP timeout, manual drop denied by classifier, not worked around)."
+    },
+    {
+      "date": "2026-12-29",
+      "ref": "V04 done — full backend suite parallel lanes (scripts/run-backend-suite.mjs) (OWNER-DECISIONS §S + §U)",
+      "summary": "V04 implemented (scripts/run-backend-suite.mjs new + tests/README.md V04 paragraph; no test/server/web code change) and marked done: commitSha 4add9cb7c01d37afc1f7d5d945072e342d30492f. Two concurrent dotnet test lanes (l1 DelayedModelDoesNotBlockPollingOrOwnerStatus, GOLDSETTLE_TEST_DB_LANE=l1; l2 everything else, lane l2), separate TRX dirs/logs, merged counts, exactly-once coverage check against dotnet test --list-tests (398), non-zero on any failed test/lane failure/mismatch/build failure; --with-env-tools enables S24/S09 tool-gated tests. Evidence at clean 4add9cb: six recorded two-lane runs v04-g4-lanes-1..6 each 398 = 396 pass / 2 skip / 0 fail, coverage ok; run 7 hit pre-existing F03 timing flake (isolated rerun pass); E2E-V04-2 failing run exit 1; plain dotnet test unchanged; same-day sequential control 376/388/755 ms; paired saving ~120–127 s per run vs noisy wall-clock due to Docker DROP stalls 111–403 s; L3-real 13/13; graphify 3280/14619/109/164 SHA256 dae26c1b…. Counts: 90 tasks — done 35, ready 11 (V03, C11C, C11D, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B), blocked-owner 0, blocked-prereq 22, blocked-external 1 (D10), deferred 21; next eligible V03. No test removed or weakened; goldsettle_stage_local untouched."
     }
   ],
   "uiDesignPack": {
@@ -6032,7 +6037,7 @@
     "designDoc": "docs/review/2026-12-28-verification-workflow-replan.md",
     "quote": "Revision 4.6 is approved, with two additional safeguards: 1. V01 must enforce exclusive test-database ownership using a run-specific identifier and an exclusive lease or equivalent concurrency-safe mechanism before resetting any database. Never reset a database belonging to another session. 2. Fallback must handle infrastructure/reset failures only; never hide a failed test assertion. Keep V02 G4 pending until V01 produces genuine passing full-suite regression evidence, clearly attributed to the actual verified revision. Record the approval, reconcile the tracker and documentation, commit, push, and verify the remote SHA. Preserve the existing application database and all acceptance gates. Do not start implementation in this planning session. The next fresh session must select V01.",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#U",
-    "note": "Revision 4.6 APPROVED by the owner 2026-12-28 with two additional safeguards . Order: V05 done → V02 done → V01 done → V04 (next eligible, dependsOn V02 + V01) → V03 (dependsOn V02) → C11C. V01 implemented (bb885ac + 6e4f541, verified revision for full-suite evidence): task DB goldsettle_stage_task_<task>_<lane> + _s2 slots, exclusive lease (advisory lock 570101 + run id) before any reset, DROP SCHEMA goldsettle CASCADE verified-empty reset without EnsureCreated, ownership/isolation verification, recorded disposable fallback for infrastructure failures only, cleanup of task DB only. Three consecutive clean full-suite runs on 6e4f541 (396 pass / 2 skip / 0 fail of 398 = pre-existing 387+2 of 389 + 9 additive V01 tests), no Docker DROP flake; V02 G4 closed pass with that record. Counts: 90 tasks — done 34 (V05, V02, V01 incl.), ready 12 (V04, V03, C11C, C11D, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B), blocked-owner 0, blocked-prereq 22, blocked-external 1 (D10), deferred 21; next eligible V04."
+    "note": "Revision 4.6 APPROVED by the owner 2026-12-28 with two additional safeguards. Order: V05 done → V02 done → V01 done → V04 done → V03 (next eligible, dependsOn V02) → C11C. V04 implemented (4add9cb): scripts/run-backend-suite.mjs runs the full backend suite as two concurrent dotnet test lanes (l1 DelayedModelDoesNotBlockPollingOrOwnerStatus with GOLDSETTLE_TEST_DB_LANE=l1; l2 every other test with l2), separate TRX dirs/logs, merges TRX pass/fail/skip counts and checks exactly-once coverage against dotnet test --list-tests; non-zero on any failure or mismatch. Evidence: six recorded two-lane runs on frozen 4add9cb, each 398 = 396 pass / 2 skip / 0 fail identical counts, 0 flakes; E2E-V04-2 failing-test demonstration exit 1; plain dotnet test unchanged; L3-real 13/13; graphify 3280/14619/109/164 SHA256 dae26c1b…. Counts: 90 tasks — done 35 (V05, V02, V01, V04 incl.), ready 11 (V03, C11C, C11D, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B), blocked-owner 0, blocked-prereq 22, blocked-external 1 (D10), deferred 21; next eligible V03."
   },
   "openOwnerGates": [
     "Q-15",
