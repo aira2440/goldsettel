@@ -4914,44 +4914,43 @@
         "E01"
       ],
       "ownerGate": "Q-31/Q-32 APPROVED 2026-12-26; OWNER VISUAL APPROVAL of S-15 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); revision 4.4 (2026-12-26): S-15 uses the existing Telegram-based independent approval flow; web-panel plane shows effective staff (directory entry or legacy config staff — displayName/role/active, no username/passkey fields); the «ایجاد/اتصال حساب پنل» action is ACTIVE again and calls C11B POST /api/staff (prefilled telegramUserId; key issued later from S-16); no username/password/recovery/passkey; layout unchanged; owner/UI gate satisfied; status blocked-prereq on C11E and E01.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11U4.md",
-      "commitSha": null,
+      "commitSha": "28561ba8823f6c9f24ff428d9279898927c37010",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate in card: Q-31/Q-32 APPROVED 2026-12-26; S-15 visual APPROVED 2026-12-26 (OWNER-DECISIONS §N; ui-specs.md §18); revision 4.4 §Q (existing Telegram-based independent approval via panelRequest; web-panel plane shows effective staff directory or legacy-config; «ایجاد/اتصال حساب پنل» active via C11B POST /api/staff prefilled telegramUserId, key issued later in S-16; no username/password/recovery/passkey); revision 4.6 APPROVED 2026-12-28 (§U); dependsOn C11E + E01 done; selector node scripts/next-review.mjs -> Next eligible task: C11U4 (done=39, ready=9); starting SHA 8bd25c253aaa909c86491ed3e922a5849ed97a31; concurrent docs-only f32127d9 (rev 4.7 proposal, pending owner approval) reconciled as parent without touching C11U4 work; pre-edit graphify 3401/15330/102 (168 files; source SHA256 1efc1ddc…). UI + tests only; no server/schema change; mock-only; no new business gate."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "cd web && npm run build -> web/dist rebuilt 2026-12-30 00:57:28 (after sources 00:56:59/00:57:11; bundle contains member-legend; web/dist gitignored). dotnet build server/GoldSettle.csproj --nologo at frozen code: Build succeeded, 0 Warning(s), 0 Error(s); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo: Build succeeded, 0 Warning(s), 0 Error(s). No server change."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused filter on frozen 28561ba8823f6c9f24ff428d9279898927c37010 with disposable GOLDSETTLE_TEST_PG and V01 task DB lane (GOLDSETTLE_TEST_DB_TASK=c11u4 GOLDSETTLE_TEST_DB_LANE=l1 GOLDSETTLE_TEST_DB_RUN=c11u4-g2): FullyQualifiedName~C11D_|FullyQualifiedName~C11E_|FullyQualifiedName~C11B_ -> 15 passed / 0 failed / 0 skipped (27097 ms, exit 0): 8 C11B_ + 3 C11D_ + 4 C11E_; V02 record 20261229T220219624Z-c11u4-g2-focused-0ab39d.json; V01 summary creates=2 drops=0 resets=9 fallbacks=0 leaseRefusals=0 leaseAcquisitions=2 disposableCreates=0 disposableDrops=0."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Real browser -> real compiled panel -> real API -> disposable PostgreSQL E2E on frozen 28561ba: V03 runner node tests/e2e-real/run-round.cjs --all --lanes 1 --report-dir %TEMP%/gs-c11u4/e2e-round-final5 (V02 record 20261229T225044424Z-c11u4-g3-l3real-attempt5-37af4e.json) -> round 20261229t225044zd609 passed 14/14, exit 0, 638611 ms, publish 1, 6 templates, counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 41 10/10 (new E2E-C11U4-1..4: classification/legend/access dialog; role+sender+representative via Telegram approval; panel-account create + 64-hex key login; conflict block + operator read-only; dark/mobile; restart persistence; zero /api/** interception), 42 11/11, 46 9/9; cleanup dropped 20 DBs, leftovers none, temp dir removed. Earlier attempts on same code cleaned up with no leftovers: attempts 1-3 (rounds 20261229t220321ze4f7, 20261229t221646zbd24, 20261229t222811z7a02) 13/14 on pre-existing 42-staff-users Manager-scope picker race; attempt 4 (round 20261229t224018z7eb4) 13/14 on V03 template-clone active-session flake (t_acc_l1); no C11U4 assertion failure."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Backend: full suite on frozen 28561ba via node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-c11u4/backend-g4-final with GOLDSETTLE_TEST_DB_TASK=c11u4 GOLDSETTLE_TEST_DB_RUN=c11u4-g4 (V02 record 20261229T230154495Z-c11u4-g4-full-suite-60fcb8.json): discovered 411; lane l1 1/1 pass 122340 ms; lane l2 410 = 408 pass / 2 pre-existing tool-gated skips (S24, S09) / 0 fail 754957 ms; merged 411 = 409 pass / 2 skip / 0 fail; coverage ok (missing 0, unexpected 0, duplicates 0, crossLaneDuplicates 0, countersConsistent true); exit 0; total 756373 ms; V01 cleanup helper task c11u4 lanes l1/l2 1/1 each -> no goldsettle_stage_task_c11u4_* remains; goldsettle_stage_local intact (active|21). Web L1: tests/ui-group-members.cjs PASS (record 20261229T231701755Z-c11u4-g4-ui-group-members-890f59.json, 3557 ms); tests/e2e/run-all.cjs attempt 2 PASS (record 20261229T232445151Z-c11u4-g4-l1-run-all-attempt2-406712.json): 14 active scripts, ui-control coverage 445/445 (100%) · screens 56, business-scenario 41/42 (97.6%), report %TEMP%/gs-e2e-report-1798586817670.json; attempt 1 failed on pre-existing 06-reviews.cjs select/recheck timing flake (screen untouched)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended code/tests (web/src/main.jsx, web/src/style.css, tests/e2e-real/41-member-access.cjs, tests/e2e-real/23-group-members.cjs, tests/e2e-real/run-round.cjs, tests/ui-group-members.cjs, tests/e2e/manifest.cjs): python scripts/code_graph.py -> 3440 nodes, 15412 edges, 108 communities (169 files; pre-edit 3401/15330/102/168); python scripts/code_graph.py --check -> Graphify current: 169 files, source SHA256 440b1e38a78eb9ac96337517a0d400095324056337dd2eef03de065fc88c28d6. Impact UI only (no server symbol changed): ConnectedGroup adds S-15 classification column/legend/access dialog/staff-create dialog; calls owner GET /api/groups/{chatId}/members/{userId}/access, owner GET /api/customers, POST …/representative-access and POST /api/staff via existing panelRequest Telegram approval; helpers memberTypeLabel/memberTypeClass/memberRepresentativeLabel/memberPanelSourceLabel/memberConflictMessage/memberAccessNote/memberPlaneList/memberPlaneNote/memberIndicatorsText. graphify-out/ ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: synthetic members 777001-777005 and 101-103, synthetic mobiles 0912000000x, real test host with FakeTelegram/FakeModel/TestClock and disposable PostgreSQL (goldsettle_stage_v03_*, goldsettle_stage_task_c11u4_*, V01 additive v01clean_*); goldsettle_stage_local untouched (active|21, /health/ready 204, app PID 25156 on 127.0.0.1:5182 running); no production writes, no real Telegram/Kimia traffic, no non-loopback network (asserted); zero /api/** interception (static scan + runtime track); no new permissions; no auto-grant/classification; conflict rows fail closed (UI disabled + API 400); operator read-only; no username/password/session/recovery/WebAuthn/Passkey fields (asserted); raw 64-hex key returned once at runtime only, never persisted/listed/DOM (asserted); no 64-hex literal or secrets in diff; no server/schema change; no financial effects (orders/entries unchanged asserted); unrelated untracked paths preserved; concurrent f32127d docs preserved as parent."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit 28561ba8823f6c9f24ff428d9279898927c37010 (parent f32127d9ecfef462b5141ea5ed56853ef1ca9357; 7 files, 1512 insertions / 13 deletions); done commit (handoffs/C11U4.md new + tracker C11U4 done + G0-G7 + commitSha) and docs-only SHA-record commit pushed to origin/main; remote SHA verified with git ls-remote origin main; handoffs/C11U4.md and tracker visible on origin/main; done-commit SHA recorded in following docs-only SHA-record commit."
         }
       },
-      "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.2; docs/review/ui-design-2026-12-24/prototype.html?screen=member-access",
       "implementation": {
         "sourceRefs": [
           "web/src/main.jsx (ConnectedGroup, memberDisplayName, memberRoleLabel, panelRequest)",
