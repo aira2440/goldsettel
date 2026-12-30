@@ -6099,41 +6099,41 @@
         "C11M"
       ],
       "ownerGate": "APPROVED 2026-12-30 — revision 4.7 approved (OWNER-DECISIONS §W) (review finding A03 confirmed; completes C11M stale-conflictVersion contract; no new policy)",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11G.md",
-      "commitSha": null,
+      "commitSha": "06045bbadc6188ab7f4cc7dc6347b04f421a5f44",
       "gates": {
         "G0": {
           "status": "pass",
-          "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W; finding A03 confirmed) — completes the C11M stale conflictVersion contract; no new policy. dependsOn C11M — all done at reconciliation. planApproved true; revisionApproval 4.7 approved=true (2026-12-30, OWNER-DECISIONS §W). Sonnet 5.6 Medium compatible (recommendedModel claude-sonnet-5-6). Mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
+          "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W; finding A03 confirmed) — completes the C11M stale conflictVersion contract; no new policy. dependsOn C11M — done; selector node scripts/next-review.mjs at session start → Next eligible task: C11G (rev 4.7, 99 tasks); starting SHA 0d71e18cc07e3fbc957e36732ed162969874f921 (= origin/main); pre-edit graphify 3520/15673/129 (170 files); mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo → Build succeeded, 0 Warning(s), 0 Error(s); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo → Build succeeded, 0 Error(s), 2 pre-existing xUnit warnings (BaselineTests.cs:152, MultiObligationTests.cs:255) on frozen 2fa7850; no web/ change (no web build)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused filter FullyQualifiedName~C11M_|FullyQualifiedName~GroupSingleActive|FullyQualifiedName~C11G_ on frozen 2fa7850 with disposable GOLDSETTLE_TEST_PG (throwaway container gs-c11g-test-pg, 127.0.0.1:25441; shared gs-local-pg untouched) and V01 task DB lane (GOLDSETTLE_TEST_DB_TASK=c11g GOLDSETTLE_TEST_DB_LANE=l1 GOLDSETTLE_TEST_DB_RUN=c11g-g2): 12 passed / 0 failed / 0 skipped (19.5 s; record 19,508 ms; exit 0); V02 record %TEMP%/gs-verify/20261230T153313730Z-c11g-g2-focused-2aa835.json (head 2fa7850d853432d4f8e51081e4f3365380f3e505, trackedDirty false); new C11G_ConflictVersionHashesExactMembersAndRoles and C11G_MemberSwapAndRoleChangeInvalidateConflictVersion (E2E-C11G-1/2/3) passed; red-check on old count-based code failed both C11G tests (Assert.NotEqual Strings are equal)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Real browser → real compiled panel → real API → disposable PostgreSQL on frozen 2fa7850: V03 runner node tests/e2e-real/run-round.cjs --all --lanes 1 --report-dir %TEMP%/gs-c11g/e2e-round-final (V02 record 20261230T153431768Z-c11g-g3-l3real-dcb72d.json) → round 20261230t153431z6962 passed 15/15, exit 0, 898,836 ms, publish 1, 7 templates, 15 clones, counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 40 11/11, 41 10/10, 42 11/11, 46 9/9; cleanup dropped 22 DBs, leftovers none; 0 goldsettle_stage_v03_*/task_c11g* DBs remain; goldsettle_stage_local active|21."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Backend full suite on frozen 2fa7850 via node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-c11g/backend-g4c with GOLDSETTLE_TEST_DB_TASK=c11g GOLDSETTLE_TEST_DB_RUN=c11g-g4c (V02 record 20261230T160916594Z-c11g-g4-full-suite-run3-d19edd.json): discovered 420; lane l1 1/1 pass 122,212 ms; lane l2 419 = 417 pass / 2 pre-existing tool-gated skips (S09, S24) / 0 fail 484,917 ms; merged 420 = 418 pass / 2 skip / 0 fail; coverage ok; exit 0; total 486,328 ms. Earlier attempts on the same frozen revision: run 1 (exit 1) failed only V01 negative tests at missing throwaway-server preconditions (role goldsettle_app, existence-check goldsettle_stage_local; fixed on the throwaway container only); run 2 (exit 1) failed only the pre-existing F03 timing flake (isolated 3/3 pass); run 3 green. V01 cleanup helper task c11g lanes l1/l2 1/1 each → no goldsettle_stage_task_c11g_* remains; goldsettle_stage_local intact. Web unchanged → no L1 UI scripts required."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended code/tests (server/CustomerGroups.cs, tests/GoldSettle.Tests/GroupSingleActiveTests.cs): python scripts/code_graph.py → 3522 nodes, 15711 edges, 123 communities (170 files; pre-edit 3520/15673/129/170); python scripts/code_graph.py --check → Graphify current: 170 files, source SHA256 8dbc4ae92e95518f71025cb75309ade64580338acdf47707738f260735f224bc; graphify-out/ ignored, not committed. Impact: GroupRules.ConflictVersion (callers: GroupRules.Detect server/CustomerGroups.cs:167; read in ResolveGroupConflict :382/:394/:426 and ConflictView) — routes GET /api/groups/conflicts and POST /api/groups/conflicts/{customerCode}/resolve; L3-real 40-group-access reads the token via API only; no UI change. No source edit after final graphify."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: new tests use real test host, FakeTelegram, TestClock, synthetic chat -1202, customer 12, members 101/102/201/203, title «Second Group», disposable PostgreSQL on throwaway container gs-c11g-test-pg (V01 task DBs goldsettle_stage_task_c11g_*, V03 round goldsettle_stage_v03_*, V01 negative-test goldsettle_stage_task_v01clean_*; all dropped; container removed); shared goldsettle_stage_local untouched (active|21); no production writes, no real Telegram/Kimia traffic, no secrets, no financial effects; no schema/permission change; existing 409 message and audit strings preserved; unrelated untracked paths preserved."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit 06045bbadc6188ab7f4cc7dc6347b04f421a5f44 (parent c14989dcfcfff615f065458635b2e22b4bba2181; rebased from pre-rebase 2fa7850d853432d4f8e51081e4f3365380f3e505 over docs-only origin/main commits 13d143e/c14989d; identical code/test blobs, git diff 2fa7850 06045bb -- server tests empty; 2 files, 207 insertions / 1 deletion: server/CustomerGroups.cs, tests/GoldSettle.Tests/GroupSingleActiveTests.cs) and done commit PENDING_DONE_SHA (parent 06045bbadc6188ab7f4cc7dc6347b04f421a5f44; 2 files: handoffs/C11G.md new, docs/review/2026-12-23-task-tracker.json C11G done + G0–G7 + commitSha) pushed to origin/main; remote SHA verified with git ls-remote origin refs/heads/main = done commit; handoffs/C11G.md and tracker visible on origin/main; done-commit SHA recorded in a following docs-only SHA-record commit."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11G",
