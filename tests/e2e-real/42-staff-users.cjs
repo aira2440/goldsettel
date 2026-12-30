@@ -357,6 +357,11 @@ async function apiApprove(baseUrl, method, apiPath, body, token, actorId) {
       await dialog.getByLabel('شناسهٔ عددی تلگرام', { exact: true }).fill(CREATED_ID);
       await dialog.getByLabel('نام نمایشی', { exact: true }).fill('مدیر آزمایشی');
       const scope = dialog.getByLabel('دامنهٔ مدیر', { exact: true });
+      // V07: wait for the asynchronous customer picker (/api/customers on mount) before reading options.
+      await waitFor(async () => {
+        const values = await scope.locator('option').evaluateAll(options => options.map(option => option.value));
+        return values.includes('12') && values.includes('21');
+      }, 'customer picker options loaded');
       const scopeValues = await scope.locator('option').evaluateAll(options => options.map(option => option.value));
       assert.ok(scopeValues.includes('12') && scopeValues.includes('21'), `customer picker lists existing customers (${scopeValues})`);
       await scope.selectOption(['12']);
