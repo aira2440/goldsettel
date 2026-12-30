@@ -822,7 +822,7 @@ public sealed partial class BaselineTests
             Assert.Equal(expected2.Title, snapshots[1].Group.Title);
             Assert.Equal(expected2.Members.OrderBy(x => x), snapshots[1].Group.Members.OrderBy(x => x));
             Assert.Equal(StaffRole.Accountant, snapshots[1].Group.Roles![103]);
-            Assert.Single(snapshots[1].Group.Roles);
+            Assert.Single(snapshots[1].Group.Roles!);
             Assert.NotEqual(snapshots[0].Group.Title, snapshots[1].Group.Title);
             Assert.NotEqual(snapshots[0].Group.Members.OrderBy(x => x), snapshots[1].Group.Members.OrderBy(x => x));
             Assert.NotEqual(snapshots[0].Group.Roles!.Keys.OrderBy(x => x), snapshots[1].Group.Roles!.Keys.OrderBy(x => x));
