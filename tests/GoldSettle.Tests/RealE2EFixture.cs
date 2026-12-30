@@ -215,6 +215,9 @@ public sealed class RealE2EFixture
             appPaymentIds = new[] { AppSuccessfulPaymentId.ToString(), AppCorrectedPaymentId.ToString() },
             stageSourceSha256 = staged.SourceSha256
         }, Json));
+        // V06: leave no idle pooled connection to the generated template database, so a
+        // round template is immediately cloneable by the runner helper process.
+        NpgsqlConnection.ClearAllPools();
     }
 
     [Fact]
@@ -460,23 +463,7 @@ public sealed class RealE2ERoundDatabases
                         to = operation.TryGetProperty("to", out var toValue) ? toValue.GetString() : null;
                         entry["from"] = from;
                         entry["to"] = to;
-                        ValidateRoundName(roundPrefix!, from);
-                        ValidateRoundName(roundPrefix!, to);
-                        if (string.Equals(from, to, StringComparison.Ordinal))
-                            throw new InvalidOperationException("Clone source and target are identical.");
-                        if (!DatabaseExists(connection, from!))
-                            throw new InvalidOperationException($"Template database {from} does not exist.");
-                        if (DatabaseExists(connection, to!))
-                            throw new InvalidOperationException($"Target database {to} already exists; refusing to overwrite.");
-                        var active = ActiveSessionCount(connection, from!);
-                        entry["activeTemplateSessions"] = active;
-                        if (active != 0)
-                            throw new InvalidOperationException($"Template database {from} has {active} active session(s); refusing to clone.");
-                        using var create = new NpgsqlCommand($"CREATE DATABASE \"{to}\" TEMPLATE \"{from}\"", connection)
-                        {
-                            CommandTimeout = DatabaseOperationTimeoutSeconds
-                        };
-                        create.ExecuteNonQuery();
+                        CloneDatabase(connection, roundPrefix!, from, to, entry);
                         entry["ok"] = true;
                     }
                     else if (string.Equals(op, "drop", StringComparison.Ordinal))
@@ -570,5 +557,482 @@ public sealed class RealE2ERoundDatabases
         using var command = new NpgsqlCommand("SELECT count(*) FROM pg_stat_activity WHERE datname = @name AND pid <> pg_backend_pid()", connection);
         command.Parameters.AddWithValue("name", name);
         return Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture);
+    }
+
+    // V06 (review finding T01): a template database can briefly have a transient client session
+    // (e.g. a just-closed fixture generator or a previous clone/cleanup connection still draining).
+    // Clone now polls every 250 ms for up to a bounded 30 s window before refusing, and retries the
+    // check+CREATE DATABASE ... TEMPLATE up to 3 attempts within the same window only for PostgreSQL
+    // SQLSTATE 55006 (object_in_use). It never terminates/resets sessions, and a session that persists
+    // beyond the window still gets the unchanged refusal message below.
+    internal const int TemplateSessionPollIntervalMs = 250;
+    internal const int TemplateSessionWaitWindowMs = 30_000;
+    internal const int TemplateCloneMaxAttempts = 3;
+    private const string ObjectInUseSqlState = "55006";
+
+    internal sealed class TemplateCloneOptions
+    {
+        public int PollIntervalMs { get; init; } = TemplateSessionPollIntervalMs;
+        public int WaitWindowMs { get; init; } = TemplateSessionWaitWindowMs;
+        public int MaxAttempts { get; init; } = TemplateCloneMaxAttempts;
+        public Func<long> ElapsedMs { get; init; } = static () => (long)(Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency);
+        public Action<int> SleepMs { get; init; } = static ms => Thread.Sleep(ms);
+        public static TemplateCloneOptions Default { get; } = new();
+    }
+
+    internal readonly record struct TemplateCloneOutcome(long WaitedMs, int ActiveSessions, int CreateAttempts);
+
+    internal static void CloneDatabase(NpgsqlConnection connection, string roundPrefix, string? from, string? to,
+        Dictionary<string, object?> entry, TemplateCloneOptions? options = null)
+    {
+        ValidateRoundPrefix(roundPrefix);
+        ValidateRoundName(roundPrefix, from);
+        ValidateRoundName(roundPrefix, to);
+        if (string.Equals(from, to, StringComparison.Ordinal))
+            throw new InvalidOperationException("Clone source and target are identical.");
+        if (!DatabaseExists(connection, from!))
+            throw new InvalidOperationException($"Template database {from} does not exist.");
+        if (DatabaseExists(connection, to!))
+            throw new InvalidOperationException($"Target database {to} already exists; refusing to overwrite.");
+        CloneFromTemplate(
+            () => ActiveSessionCount(connection, from!),
+            () =>
+            {
+                using var create = new NpgsqlCommand($"CREATE DATABASE \"{to}\" TEMPLATE \"{from}\"", connection)
+                {
+                    CommandTimeout = DatabaseOperationTimeoutSeconds
+                };
+                create.ExecuteNonQuery();
+            },
+            options ?? TemplateCloneOptions.Default,
+            from!,
+            active => entry["activeTemplateSessions"] = active,
+            waited => entry["activeTemplateWaitMs"] = waited);
+    }
+
+    // Waits (bounded) for transient template sessions to drain, then runs the check+CREATE loop,
+    // retrying only PostgreSQL SQLSTATE 55006 up to MaxAttempts total attempts inside the same
+    // bounded window. Other errors fail immediately. Injectable clock/sleep for deterministic tests.
+    internal static TemplateCloneOutcome CloneFromTemplate(
+        Func<int> activeSessionCount,
+        Action createDatabase,
+        TemplateCloneOptions options,
+        string from,
+        Action<int>? onActiveSessions = null,
+        Action<long>? onWaitedMs = null)
+    {
+        if (options.PollIntervalMs <= 0 || options.WaitWindowMs <= 0 || options.MaxAttempts < 1)
+            throw new ArgumentOutOfRangeException(nameof(options));
+        var started = options.ElapsedMs();
+        long waited = 0;
+        onWaitedMs?.Invoke(waited);
+        var active = activeSessionCount();
+        onActiveSessions?.Invoke(active);
+        active = WaitForTemplateIdle(activeSessionCount, active, started, options, ref waited, onActiveSessions, onWaitedMs);
+        if (active != 0)
+            throw TemplateBusy(from, active);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                createDatabase();
+                return new TemplateCloneOutcome(waited, active, attempt);
+            }
+            catch (PostgresException exception) when (exception.SqlState == ObjectInUseSqlState && attempt < options.MaxAttempts)
+            {
+                var remaining = options.WaitWindowMs - (options.ElapsedMs() - started);
+                if (remaining <= 0) throw;
+                var backoff = (int)Math.Min((long)options.PollIntervalMs, remaining);
+                if (backoff > 0)
+                {
+                    options.SleepMs(backoff);
+                    waited = Math.Min(options.WaitWindowMs, options.ElapsedMs() - started);
+                    onWaitedMs?.Invoke(waited);
+                }
+                active = activeSessionCount();
+                onActiveSessions?.Invoke(active);
+                active = WaitForTemplateIdle(activeSessionCount, active, started, options, ref waited, onActiveSessions, onWaitedMs);
+                if (active != 0)
+                    throw TemplateBusy(from, active);
+            }
+        }
+    }
+
+    private static int WaitForTemplateIdle(Func<int> activeSessionCount, int active, long started,
+        TemplateCloneOptions options, ref long waited, Action<int>? onActiveSessions, Action<long>? onWaitedMs)
+    {
+        while (active > 0)
+        {
+            var remaining = options.WaitWindowMs - (options.ElapsedMs() - started);
+            if (remaining <= 0) break;
+            var sleep = (int)Math.Min((long)options.PollIntervalMs, remaining);
+            if (sleep > 0) options.SleepMs(sleep);
+            waited = Math.Min(options.WaitWindowMs, Math.Max(0, options.ElapsedMs() - started));
+            onWaitedMs?.Invoke(waited);
+            active = activeSessionCount();
+            onActiveSessions?.Invoke(active);
+        }
+        return active;
+    }
+
+    private static InvalidOperationException TemplateBusy(string from, int active) =>
+        new($"Template database {from} has {active} active session(s); refusing to clone.");
+}
+
+// V06 — additive E2E-V03-8 reproduction tests (review finding T01): transient template sessions are
+// waited out inside a bounded window and reported via activeTemplateWaitMs; a persistent session
+// still gets the unchanged refusal message with no target database; existing name/target/source
+// guards are unchanged; only SQLSTATE 55006 is retried, up to 3 attempts inside the same window.
+// Disposable PostgreSQL only (GOLDSETTLE_TEST_PG); every database name is under the round prefix
+// goldsettle_stage_v03_ and dropped with WITH (FORCE) in finally.
+public sealed class RealE2ERoundDatabaseCloneWaitTests
+{
+    private const int DropTimeoutSeconds = 240;
+
+    private static NpgsqlConnectionStringBuilder AdminBuilder()
+    {
+        var raw = Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_PG");
+        if (string.IsNullOrEmpty(raw)) throw new InvalidOperationException("GOLDSETTLE_TEST_PG is required.");
+        return new NpgsqlConnectionStringBuilder(raw) { Pooling = false };
+    }
+
+    private static string DatabaseConnection(string database)
+    {
+        var builder = AdminBuilder();
+        builder.Database = database;
+        builder.ApplicationName = "gs-v06-clone-wait-test";
+        return builder.ConnectionString;
+    }
+
+    private static string NewRoundPrefix() => "goldsettle_stage_v03_v06_" + Guid.NewGuid().ToString("N")[..12];
+
+    private static void ExecAdmin(string sql)
+    {
+        using var connection = new NpgsqlConnection(AdminBuilder().ConnectionString);
+        connection.Open();
+        using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = DropTimeoutSeconds };
+        command.ExecuteNonQuery();
+    }
+
+    private static void DropIfExists(string name)
+    {
+        using var connection = new NpgsqlConnection(AdminBuilder().ConnectionString);
+        connection.Open();
+        using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", connection)
+        {
+            CommandTimeout = DropTimeoutSeconds
+        };
+        drop.ExecuteNonQuery();
+    }
+
+    private static bool DatabaseExists(string name)
+    {
+        using var connection = new NpgsqlConnection(AdminBuilder().ConnectionString);
+        connection.Open();
+        using var command = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @name", connection);
+        command.Parameters.AddWithValue("name", name);
+        return command.ExecuteScalar() is not null;
+    }
+
+    private static int ActiveSessions(string name)
+    {
+        using var connection = new NpgsqlConnection(AdminBuilder().ConnectionString);
+        connection.Open();
+        using var command = new NpgsqlCommand(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = @name AND pid <> pg_backend_pid()", connection);
+        command.Parameters.AddWithValue("name", name);
+        return Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture);
+    }
+
+    private static void WaitUntil(Func<bool> condition, int timeoutMs, string description)
+    {
+        var watch = Stopwatch.StartNew();
+        while (!condition())
+        {
+            if (watch.ElapsedMilliseconds > timeoutMs)
+                throw new InvalidOperationException($"Timed out waiting for {description}.");
+            Thread.Sleep(50);
+        }
+    }
+
+    [StageFact]
+    public void V06_CloneWaitsForTransientTemplateSessionAndReportsWait()
+    {
+        // E2E-V03-8a: a round-owned template with a second session that closes after ~1 s is
+        // waited on (activeTemplateWaitMs > 0) and cloned successfully once the session drains.
+        var prefix = NewRoundPrefix();
+        var template = prefix + "_tpl";
+        var target = prefix + "_clone";
+        try
+        {
+            ExecAdmin($"CREATE DATABASE \"{template}\"");
+            var entry = new Dictionary<string, object?>();
+            using (var session = new NpgsqlConnection(DatabaseConnection(template)))
+            {
+                session.Open();
+                using (var ping = new NpgsqlCommand("SELECT 1", session)) ping.ExecuteScalar();
+                WaitUntil(() => ActiveSessions(template) >= 1, 5_000, "the transient template session to appear in pg_stat_activity");
+                var closer = Task.Run(async () =>
+                {
+                    await Task.Delay(1_000);
+                    session.Close();
+                });
+                using (var admin = new NpgsqlConnection(AdminBuilder().ConnectionString))
+                {
+                    admin.Open();
+                    RealE2ERoundDatabases.CloneDatabase(admin, prefix, template, target, entry);
+                }
+                closer.GetAwaiter().GetResult();
+            }
+            Assert.True(DatabaseExists(target), "the cloned database should exist after the transient session drained");
+            var waited = Convert.ToInt64(entry["activeTemplateWaitMs"], CultureInfo.InvariantCulture);
+            Assert.True(waited > 0, $"expected a positive activeTemplateWaitMs, got {waited}");
+            Assert.Equal(0, Convert.ToInt32(entry["activeTemplateSessions"], CultureInfo.InvariantCulture));
+        }
+        finally
+        {
+            DropIfExists(target);
+            DropIfExists(template);
+        }
+    }
+
+    [StageFact]
+    public void V06_HeldTemplateSessionStillRefusedWithUnchangedMessage()
+    {
+        // E2E-V03-8b: a session held beyond the (injected, shortened) window still fails with the
+        // unchanged refusal message, creates no target database and is never terminated.
+        var prefix = NewRoundPrefix();
+        var template = prefix + "_tpl";
+        var target = prefix + "_clone";
+        var options = new RealE2ERoundDatabases.TemplateCloneOptions { PollIntervalMs = 100, WaitWindowMs = 600, MaxAttempts = 3 };
+        try
+        {
+            ExecAdmin($"CREATE DATABASE \"{template}\"");
+            var entry = new Dictionary<string, object?>();
+            using (var session = new NpgsqlConnection(DatabaseConnection(template)))
+            {
+                session.Open();
+                using (var ping = new NpgsqlCommand("SELECT 1", session)) ping.ExecuteScalar();
+                WaitUntil(() => ActiveSessions(template) >= 1, 5_000, "the held template session to appear in pg_stat_activity");
+                using (var admin = new NpgsqlConnection(AdminBuilder().ConnectionString))
+                {
+                    admin.Open();
+                    var error = Assert.Throws<InvalidOperationException>(() =>
+                        RealE2ERoundDatabases.CloneDatabase(admin, prefix, template, target, entry, options));
+                    Assert.Equal($"Template database {template} has 1 active session(s); refusing to clone.", error.Message);
+                }
+                Assert.False(DatabaseExists(target), "no target database may be created while the template session persists");
+                Assert.Equal(1, Convert.ToInt32(entry["activeTemplateSessions"], CultureInfo.InvariantCulture));
+                var waited = Convert.ToInt64(entry["activeTemplateWaitMs"], CultureInfo.InvariantCulture);
+                Assert.True(waited >= 400, $"expected the wait window to be exhausted before refusal, got activeTemplateWaitMs={waited}");
+                // The held session was never terminated or reset.
+                using var stillOpen = new NpgsqlCommand("SELECT 1", session);
+                Assert.Equal(1, Convert.ToInt32(stillOpen.ExecuteScalar(), CultureInfo.InvariantCulture));
+            }
+        }
+        finally
+        {
+            DropIfExists(target);
+            DropIfExists(template);
+        }
+    }
+
+    [StageFact]
+    public void V06_CloneGuardsAndExistingErrorsUnchanged()
+    {
+        // E2E-V03-8c: existing name guards and "target exists / source missing / identical" errors
+        // are unchanged; failures leave no target database behind.
+        var prefix = NewRoundPrefix();
+        var template = prefix + "_tpl";
+        var target = prefix + "_clone";
+        try
+        {
+            ExecAdmin($"CREATE DATABASE \"{template}\"");
+            using var admin = new NpgsqlConnection(AdminBuilder().ConnectionString);
+            admin.Open();
+            var entry = new Dictionary<string, object?>();
+
+            var badPrefix = Assert.Throws<InvalidOperationException>(() =>
+                RealE2ERoundDatabases.CloneDatabase(admin, "goldsettle_stage_local", template, target, entry));
+            Assert.Equal("Refusing an invalid round database prefix.", badPrefix.Message);
+
+            foreach (var rejected in new[]
+            {
+                "goldsettle_stage_local",
+                "goldsettle_stage_v03_v06_other_tpl",
+                "goldsettle_stage_task_v06_l1",
+                "goldsettle_stage_" + new string('a', 32),
+                prefix + "_Upper",
+                ""
+            })
+            {
+                var guard = Assert.Throws<InvalidOperationException>(() =>
+                    RealE2ERoundDatabases.CloneDatabase(admin, prefix, rejected, target, entry));
+                Assert.Equal($"Refusing database name '{rejected}' outside the current round.", guard.Message);
+            }
+
+            var identical = Assert.Throws<InvalidOperationException>(() =>
+                RealE2ERoundDatabases.CloneDatabase(admin, prefix, template, template, entry));
+            Assert.Equal("Clone source and target are identical.", identical.Message);
+
+            var missing = Assert.Throws<InvalidOperationException>(() =>
+                RealE2ERoundDatabases.CloneDatabase(admin, prefix, prefix + "_missing", target, entry));
+            Assert.Equal($"Template database {prefix}_missing does not exist.", missing.Message);
+
+            ExecAdmin($"CREATE DATABASE \"{target}\"");
+            var exists = Assert.Throws<InvalidOperationException>(() =>
+                RealE2ERoundDatabases.CloneDatabase(admin, prefix, template, target, entry));
+            Assert.Equal($"Target database {target} already exists; refusing to overwrite.", exists.Message);
+            Assert.True(DatabaseExists(target), "the pre-existing target database must be left untouched");
+
+            // Dropping the template makes the source-missing guard fire again even with a target name present.
+            ExecAdmin($"DROP DATABASE \"{target}\" WITH (FORCE)");
+            Assert.True(DatabaseExists(template));
+        }
+        finally
+        {
+            DropIfExists(target);
+            DropIfExists(template);
+        }
+    }
+
+    private sealed class FakeClock
+    {
+        private long elapsed;
+        public long Slept { get; private set; }
+        public long Now() => elapsed;
+        public void Sleep(int amount)
+        {
+            if (amount <= 0) return;
+            elapsed += amount;
+            Slept += amount;
+        }
+    }
+
+    private static PostgresException PgError(string sqlState) =>
+        new("synthetic error", "ERROR", "ERROR", sqlState);
+
+    [Fact]
+    public void V06_TemplateCloneRetriesOnlyObjectInUseWithinBoundedWindow()
+    {
+        // E2E-V03-8d: bounded poll window (250 ms / 30 s defaults), transient wait, only 55006 is
+        // retried (max 3 attempts inside the same window), other errors fail immediately.
+        var defaults = RealE2ERoundDatabases.TemplateCloneOptions.Default;
+        Assert.Equal(250, defaults.PollIntervalMs);
+        Assert.Equal(30_000, defaults.WaitWindowMs);
+        Assert.Equal(3, defaults.MaxAttempts);
+
+        // 55006 twice, then success → 3 attempts with poll-interval backoff, waited > 0.
+        {
+            var clock = new FakeClock();
+            var options = new RealE2ERoundDatabases.TemplateCloneOptions
+            {
+                ElapsedMs = clock.Now, SleepMs = clock.Sleep
+            };
+            var attempts = 0;
+            var outcome = RealE2ERoundDatabases.CloneFromTemplate(() => 0, () =>
+            {
+                attempts++;
+                if (attempts < 3) throw PgError("55006");
+            }, options, "goldsettle_stage_v03_t_tpl");
+            Assert.Equal(3, attempts);
+            Assert.Equal(3, outcome.CreateAttempts);
+            Assert.Equal(500, clock.Slept);
+            Assert.Equal(500, outcome.WaitedMs);
+            Assert.Equal(0, outcome.ActiveSessions);
+        }
+
+        // Persistent 55006 → no 4th attempt; the PostgreSQL error still fails the clone.
+        {
+            var clock = new FakeClock();
+            var options = new RealE2ERoundDatabases.TemplateCloneOptions
+            {
+                ElapsedMs = clock.Now, SleepMs = clock.Sleep
+            };
+            var attempts = 0;
+            var error = Assert.Throws<PostgresException>(() =>
+                RealE2ERoundDatabases.CloneFromTemplate(() => 0, () =>
+                {
+                    attempts++;
+                    throw PgError("55006");
+                }, options, "goldsettle_stage_v03_t_tpl"));
+            Assert.Equal("55006", error.SqlState);
+            Assert.Equal(3, attempts);
+            Assert.Equal(500, clock.Slept);
+        }
+
+        // Other SQLSTATEs (e.g. 42P04 duplicate_database, 42501 insufficient_privilege) fail immediately.
+        foreach (var sqlState in new[] { "42P04", "42501", "57P03" })
+        {
+            var clock = new FakeClock();
+            var options = new RealE2ERoundDatabases.TemplateCloneOptions
+            {
+                ElapsedMs = clock.Now, SleepMs = clock.Sleep
+            };
+            var attempts = 0;
+            var error = Assert.Throws<PostgresException>(() =>
+                RealE2ERoundDatabases.CloneFromTemplate(() => 0, () =>
+                {
+                    attempts++;
+                    throw PgError(sqlState);
+                }, options, "goldsettle_stage_v03_t_tpl"));
+            Assert.Equal(sqlState, error.SqlState);
+            Assert.Equal(1, attempts);
+            Assert.Equal(0, clock.Slept);
+        }
+
+        // Transient session (present for two polls, then gone) → wait then single CREATE.
+        {
+            var clock = new FakeClock();
+            var options = new RealE2ERoundDatabases.TemplateCloneOptions
+            {
+                ElapsedMs = clock.Now, SleepMs = clock.Sleep
+            };
+            var counts = new Queue<int>([1, 1, 0]);
+            var creates = 0;
+            var outcome = RealE2ERoundDatabases.CloneFromTemplate(() => counts.Dequeue(), () => creates++, options,
+                "goldsettle_stage_v03_t_tpl");
+            Assert.Equal(1, creates);
+            Assert.Equal(1, outcome.CreateAttempts);
+            Assert.Equal(500, outcome.WaitedMs);
+            Assert.Equal(0, outcome.ActiveSessions);
+            Assert.Equal(500, clock.Slept);
+        }
+
+        // Persistent session → refused with the unchanged message after exactly the bounded window.
+        {
+            var clock = new FakeClock();
+            var options = new RealE2ERoundDatabases.TemplateCloneOptions
+            {
+                PollIntervalMs = 250, WaitWindowMs = 1_000, MaxAttempts = 3,
+                ElapsedMs = clock.Now, SleepMs = clock.Sleep
+            };
+            var creates = 0;
+            var error = Assert.Throws<InvalidOperationException>(() =>
+                RealE2ERoundDatabases.CloneFromTemplate(() => 1, () => creates++, options, "goldsettle_stage_v03_t_tpl"));
+            Assert.Equal("Template database goldsettle_stage_v03_t_tpl has 1 active session(s); refusing to clone.", error.Message);
+            Assert.Equal(0, creates);
+            Assert.Equal(1_000, clock.Slept);
+        }
+
+        // A 55006 retry that lands after the window is exhausted is not retried again.
+        {
+            var clock = new FakeClock();
+            var options = new RealE2ERoundDatabases.TemplateCloneOptions
+            {
+                PollIntervalMs = 250, WaitWindowMs = 300, MaxAttempts = 3,
+                ElapsedMs = clock.Now, SleepMs = clock.Sleep
+            };
+            var attempts = 0;
+            var error = Assert.Throws<PostgresException>(() =>
+                RealE2ERoundDatabases.CloneFromTemplate(() => 0, () =>
+                {
+                    attempts++;
+                    clock.Sleep(300); // the CREATE call itself consumed the remaining window
+                    throw PgError("55006");
+                }, options, "goldsettle_stage_v03_t_tpl"));
+            Assert.Equal("55006", error.SqlState);
+            Assert.Equal(1, attempts);
+        }
     }
 }

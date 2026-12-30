@@ -679,6 +679,9 @@ async function runRound(args) {
       ok: Boolean(script.clone && script.clone.ok),
       activeTemplateSessions: script.clone && typeof script.clone.activeTemplateSessions === 'number'
         ? script.clone.activeTemplateSessions : null,
+      // V06: additive wait time (ms) the clone spent draining transient template sessions.
+      activeTemplateWaitMs: script.clone && typeof script.clone.activeTemplateWaitMs === 'number'
+        ? script.clone.activeTemplateWaitMs : null,
       durationMs: script.clone && typeof script.clone.durationMs === 'number' ? script.clone.durationMs : null,
       error: script.clone && script.clone.error ? redact(script.clone.error) : null
     }));
