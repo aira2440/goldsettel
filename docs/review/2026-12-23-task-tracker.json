@@ -5878,41 +5878,41 @@
         "E01"
       ],
       "ownerGate": "APPROVED 2026-12-30 — revision 4.7 approved (OWNER-DECISIONS §W) (review finding T02 confirmed; test-only race fix, no app change)",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/V07.md",
-      "commitSha": null,
+      "commitSha": "0359fc660ef302c1b9b46de751bb537034dfc9e8",
       "gates": {
         "G0": {
           "status": "pass",
           "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W; finding T02 confirmed) — test-only race fix, no app change. dependsOn E01 — all done at reconciliation. planApproved true; revisionApproval 4.7 approved=true (2026-12-30, OWNER-DECISIONS §W). Sonnet 5.6 Medium compatible (recommendedModel claude-sonnet-5-6). Mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Frozen 0359fc660ef302c1b9b46de751bb537034dfc9e8: dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s) (3088 ms); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded, 2 pre-existing xUnit analyzer warnings (BaselineTests.cs xUnit2031, MultiObligationTests.cs xUnit2013), 0 Error(s) (4167 ms); node --check tests/e2e-real/42-staff-users.cjs OK (67 ms). No web change -> no web build."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused L3-real on frozen 0359fc66 with disposable GOLDSETTLE_TEST_PG (NODE_PATH=%TEMP%/gs-e2e-deps/node_modules, CHROMIUM_PATH=C:/Program Files/Google/Chrome/Application/chrome.exe): node tests/e2e-real/42-staff-users.cjs x3 standalone -> 11/11 steps passed each, exit 0, 116922 / 216636 / 182986 ms (v07-g2-standalone-1/2/3, trackedDirty=false, graph ac17db589d27); new bounded waitFor (existing 30 s cap) waits for manager-scope options 12 and 21 before reading scopeValues; original assertion verbatim; each run drops its disposable fixture DB (20 pre-existing goldsettle_stage_<32hex> leftovers unchanged)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Real browser -> real compiled panel -> real API -> disposable PostgreSQL E2E on frozen 0359fc66: node tests/e2e-real/run-round.cjs --all --lanes 1 --report-dir %TEMP%/gs-v07/l3real-full -> round 20261230t012728z4b16 passed 14/14, exit 0, 1056100 ms, publish 1, 6 templates, 14/14 clones ok activeTemplateSessions=0 activeTemplateWaitMs=0, counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 41 10/10, 42 11/11, 46 9/9; cleanup dropped 20 DBs (6 templates + 14 clones), failed none, leftovers none, temp dir removed; 0 goldsettle_stage_v03_* DBs remain; goldsettle_stage_local present. Summary %TEMP%/gs-v07/l3real-full/round-20261230t012728z4b16.json (schema goldsettle-e2e-real-round-v1)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Backend: full suite on frozen 0359fc66 via node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-v07/backend-g4 with GOLDSETTLE_TEST_DB_TASK=v07 GOLDSETTLE_TEST_DB_RUN=v07-g4: discovered 415; lane l1 1/1 pass 122258 ms; lane l2 414 = 412 pass / 2 pre-existing tool-gated skips (BaselineTests.S09RealPdfAndLocalOcrSmoke, BaselineTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend) / 0 fail 653820 ms; merged 415 = 413 passed / 2 skipped / 0 failed; coverage ok (missing 0, unexpected 0, duplicates 0, crossLaneDuplicates 0, countersConsistent true); exit 0; 655248 ms (record v07-g4-backend-suite). V01 helper summary l2 creates=2 drops=2 resets=110 fallbacks=4 leaseRefusals=1 leaseAcquisitions=6 disposableCreates=4 disposableDrops=4 (negative-test fallbacks/refusals). V01 cleanup helper task v07 lanes l1/l2 passed 1/1 each -> no goldsettle_stage_task_v07* and no goldsettle_stage_v03_* DB remains; goldsettle_stage_local intact. L1: node tests/ui-group-members.cjs PASS (3450 ms, v07-g4-l1-ui-group-members); node tests/e2e/run-all.cjs PASS (130825 ms, v07-g4-l1-run-all): 13 scripts pass + 14-real-panel env-gated skip, 15-staff-users 3/3, ui-control coverage 445/445 (100%) screens 56, business-scenario coverage 41/42 (97.6%, pre-existing env-gated BS-42)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended change at 0359fc66: python scripts/code_graph.py -> 3472 nodes, 15510 edges, 113 communities (169 files); python scripts/code_graph.py --check -> Graphify current: 169 files, source SHA256 ac17db589d27b9b94dc8b573cd1c2b849d88f795d49bf3494c55bc14703a5e00. Affected callers: tests/e2e-real/42-staff-users.cjs only (run-round.cjs script '42': 'support_accountant'); web/src/main.jsx Staff/StaffScopeFields untouched; no server/web/test-helper symbol changed; graphify-out/ ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Test-only, synthetic/mock only: only tests/e2e-real/42-staff-users.cjs changed (+5 lines, bounded waitFor using the script's existing 30 s helper; original assertion verbatim; no assertion removed/weakened; no global timeout inflation); no application code/schema/financial/authorization change (CurrentSchemaVersion stays 21); all databases disposable (goldsettle_stage_<32hex> fixture, goldsettle_stage_v03_<round>_*, goldsettle_stage_task_v07_*) and cleaned up; goldsettle_stage_local never connected to/reset/modified; no secrets/64-hex in diff; no production writes; no real Kimia/Ganjineh/Telegram traffic; graphify-out/ not committed; unrelated untracked paths preserved."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit 0359fc660ef302c1b9b46de751bb537034dfc9e8 (parent 318a3a4b12276ba9bc422f6575ed87424c285865; 1 file: tests/e2e-real/42-staff-users.cjs); done commit (handoffs/V07.md + tracker V07 done + G0-G7 + commitSha) pushed to origin/main; remote SHA verified with git ls-remote origin main; done-commit SHA recorded in following docs-only SHA-record commit."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 V07",
