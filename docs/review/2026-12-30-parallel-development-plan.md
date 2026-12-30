@@ -1,8 +1,8 @@
-# GoldSettle — Revised Parallel Execution Plan (proposal, 2026-12-30)
+# GoldSettle — Revised Parallel Execution Plan (revision 4.8, APPROVED WITH CONDITIONS 2026-12-30 — applied)
 
-**Status:** PROPOSAL for final owner review — supersedes the OCR rev-2 amendment (`docs/review/2026-12-30-ocr-rev2-tracker-amendment.json`, marked SUPERSEDED). Planning/docs only: no implementation, no tracker mutation, no activation, no private receipt transfer, no paid model call.
-**Model constraint (owner 2026-12-30, third instruction):** every development card is designed for **Claude Sonnet 5.6 (`claude-sonnet-5-6`), effort `medium`** in one focused session; **no card exceeds 1.5 person-days** — the eight 2.0-day cards were split (D02B1→A/B; D13→A/B; OCR-06, OCR-07, OCR-09, OCR-10, OCR-13, OCR-16→A/B); every card has a self-contained kickoff prompt in `docs/review/2026-12-30-rev4.8-kickoff-prompts.md`; no Opus-assigned development cards. **Base:** verified docs-only commit `13d143e2ae759d16ff084a8c448222be7a20551b` (OCR plan revision 2 + OWNER-DECISIONS §X); tracker still revision 4.7 (99 tasks; 45 done, 13 ready, 19 blocked-prereq, 1 blocked-external, 21 deferred).
-**Companion docs:** `docs/review/2026-12-30-ocr-receipt-reading-service-plan.md` (OCR requirements/contract/benchmark), `docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json` (exact proposed amendment), `OWNER-DECISIONS.md` §X (OQ-1…OQ-9) and §Y (2026-12-30 approvals recorded with this revision).
+**Status:** **APPROVED WITH PROPOSED CONDITIONS and APPLIED 2026-12-30** — owner Alireza, 2026-12-30 21:53 Tehran, reply «تأیید با شروط پیشنهادی» (OWNER-DECISIONS §AA). The tracker amendment (`docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json`) is APPLIED as tracker **revision 4.8** (125 tasks; next eligible **V10**); the old OCR rev-2 amendment remains SUPERSEDED (never applied separately). **Documentation/planning only:** the approval is to reconcile, apply and publish the planning amendment — no implementation, no activation, no private receipt transfer, no paid model call. **Approved conditions (binding):** max 3 development sessions; every development card Claude Sonnet 5.6 Medium, Opus only as planner; **V10 concurrency checker is first and until V10 is merged no parallel development is permitted**; after V10, 2 heavy lanes + an optional third light/OCR lane only when dependencies, exclusive resource locks, isolated worktrees, ports, per-task DBs/evidence and workstation capacity are verified; no unsafe concurrent launch and no weakening of G0–G7; Telegram chain kept through V09/E07 then OCR priority; independent OCR preparatory work only under the approved guards; 26–30 working days is an estimate requiring actual measurement, not guaranteed; **Q-A and P-1..P-8 are evaluation/benchmark targets only** (not authorization for real auto-payment, not replacement of binding acceptance requirements); original S25 capacity waiver for load acceptance kept; no new binding accuracy/latency/coverage/cold-start/resource/queue/calibration threshold inferred; zero critical errors; zero false auto-approvals; 3,000 unique payment locked validation; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until a separate acceptance/activation decision; derived-only 30-day retention; no paid provider or external receipt transfer unless separately approved; D13 implemented once (D13A/D13B), OCR-12 integration-only.
+**Model constraint (owner 2026-12-30, third instruction):** every development card is designed for **Claude Sonnet 5.6 (`claude-sonnet-5-6`), effort `medium`** in one focused session; **no card exceeds 1.5 person-days** — the eight 2.0-day cards were split (D02B1→A/B; D13→A/B; OCR-06, OCR-07, OCR-09, OCR-10, OCR-13, OCR-16→A/B); every card has a self-contained kickoff prompt in `docs/review/2026-12-30-rev4.8-kickoff-prompts.md`; no Opus-assigned development cards (Opus is planner only). **Base at application:** verified commit `ef4a29daa7df777755776eecabc77504d124ca17` (tracker rev 4.7 with C11G done: 46 done, 12 ready, 19 blocked-prereq, 1 blocked-external, 21 deferred). Revision 4.8 applied: **125 tasks — done 46, ready 16 (V10, C11H, C11I, C11J, V09, OCR-01, OCR-02, OCR-03, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B), blocked-prereq 42 (OCR-04 reconciled on OCR-01), blocked-external 1 (D10), deferred 20; next eligible V10**.
+**Companion docs:** `docs/review/2026-12-30-ocr-receipt-reading-service-plan.md` (OCR requirements/contract/benchmark), `docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json` (APPLIED amendment record), `OWNER-DECISIONS.md` §X (OQ-1…OQ-9), §Y (2026-12-30 approvals), §Z (model/sizing instruction) and **§AA (this approval with conditions)**.
 
 ---
 
@@ -33,10 +33,10 @@
 ### 1.2 OCR-12 / D13 responsibility split (single implementation)
 | Card | Responsibility | Depends on | Files owned |
 |---|---|---|---|
-| **D13** (was deferred; now `blocked-prereq`) | **Implementation**: auto-approval policy + decision engine (threshold application, min aggregation, strict `>`, hard blockers, system-actor transition through existing `ReviewQueue`/`PaymentMatching` claim path, audit with actor/policy/reading versions, feature flag default off). No OCR-service internals. | `D05A2`, `D02B2`, `OCR-06`, `OCR-11` | `server/ReviewQueue.cs`, `server/PaymentMatching.cs`, `server/ManagerPolicies.cs`, `server/Program.cs`, `server/Authorization.cs` (+ store projections), `tests/GoldSettle.Tests/AutoApprovalTests.cs` |
-| **OCR-12** | **Integration/wiring**: OCR-service client → GoldSettle reading ingestion → policy evaluation call → manual fallback; configuration/feature flag plumbing; integration tests with fake OCR service. **No decision logic** (calls D13). | `D13`, `OCR-06`, `OCR-11` | `server/OcrClient.cs` (new), `server/Program.cs` wiring diff (coordination), `tests/GoldSettle.Tests/OcrIntegrationTests.cs`, `tests/e2e-real/` seed additive |
-| **OCR-13** | **Acceptance**: safety matrix + L3-real E2E with synthetic/mock financial flows (hard blockers, equality-at-threshold, min aggregation, threshold change mid-flight, duplicates, pending PAYA/SATNA semantics, read-back/reconciliation, no proof-of-collection claim, flag off = manual only). | `OCR-12` | `tests/e2e-real/46-auto-approval-safety.cjs` (new), `tests/GoldSettle.Tests/AutoApprovalSafetyTests.cs` (acceptance-only; no production code) |
-| **OCR-17** | **Final integrated acceptance** + 3,000-unique-payment evaluation readiness + collection-gap report + D13 activation checklist (owner gate). | OCR-08…OCR-16, OCR-13 | `tests/e2e-real/47-ocr-integrated.cjs`, report (local/aggregate) |
+| **D13A + D13B** (D13 replaced; both `blocked-prereq`; implementation once) | **Implementation**: auto-approval policy + decision engine (threshold application, min aggregation, strict `>`, hard blockers, system-actor transition through existing `ReviewQueue`/`PaymentMatching` claim path, audit with actor/policy/reading versions, feature flag default off). No OCR-service internals. | D13A: `D05A2`, `D02B2`, `OCR-06B`, `OCR-11`; D13B: `D13A` | `server/ReviewQueue.cs`, `server/PaymentMatching.cs`, `server/ManagerPolicies.cs`, `server/Program.cs`, `server/Authorization.cs` (+ store projections), `tests/GoldSettle.Tests/AutoApprovalTests.cs` |
+| **OCR-12** | **Integration/wiring**: OCR-service client → GoldSettle reading ingestion → policy evaluation call → manual fallback; configuration/feature flag plumbing; integration tests with fake OCR service. **No decision logic** (calls D13B). | `D13B`, `OCR-06B`, `OCR-11` | `server/OcrClient.cs` (new), `server/Program.cs` wiring diff (coordination), `tests/GoldSettle.Tests/OcrIntegrationTests.cs`, `tests/e2e-real/` seed additive |
+| **OCR-13A + OCR-13B** | **Acceptance**: safety matrix + L3-real E2E with synthetic/mock financial flows (hard blockers, equality-at-threshold, min aggregation, threshold change mid-flight, duplicates, pending PAYA/SATNA semantics, read-back/reconciliation, no proof-of-collection claim, flag off = manual only). | OCR-13A: `OCR-12`; OCR-13B: `OCR-13A` | `tests/e2e-real/46-auto-approval-safety.cjs` (new), `tests/GoldSettle.Tests/AutoApprovalSafetyTests.cs` (acceptance-only; no production code) |
+| **OCR-17** | **Final integrated acceptance** + 3,000-unique-payment evaluation readiness + collection-gap report + D13 activation checklist (owner gate). | `OCR-08`, `OCR-09B`, `OCR-10B`, `OCR-11`, `OCR-12`, `OCR-13B`, `OCR-14`, `OCR-15`, `OCR-16B` | `tests/e2e-real/47-ocr-integrated.cjs`, report (local/aggregate) |
 
 ---
 
@@ -61,15 +61,15 @@ Documented targets retained with their existing status: zero critical errors (bi
 
 ## 3. Full-project dependency DAG (active remaining work)
 
-Scope: **59 active cards** = 31 existing active GoldSettle cards unchanged + `D02B1A`/`D02B1B` (replacing D02B1) + `D13A`/`D13B` (replacing D13) + 23 OCR cards (OCR-01…17 with six 2.0-day cards split A/B: OCR-06, 07, 09, 10, 13, 16) + new **V10** concurrency gate. Total person-days 62.5 (unchanged by splits). Excluded: 20 remaining deferred cards (incl. retired D04A/B/U, D09A, auth redesign, PA1–3, S26B, D14, D12 …) and 1 blocked-external `D10` (unchanged). Completed MVP cards S09/S11/S17/S25 remain frozen.
+Scope at approval (2026-12-30, after C11G done): **59 active cards** = 31 existing active GoldSettle cards unchanged + `D02B1A`/`D02B1B` (replacing D02B1) + `D13A`/`D13B` (replacing D13) + 23 OCR cards (OCR-01…17 with six 2.0-day cards split A/B: OCR-06, 07, 09, 10, 13, 16) + new **V10** concurrency gate. Total person-days 62.5 (unchanged by splits) — estimates requiring actual measurement. Excluded: 20 remaining deferred cards (incl. retired D04A/B/U, D09A, auth redesign, PA1–3, S26B, D14, D12 …) and 1 blocked-external `D10` (unchanged). Completed MVP cards S09/S11/S17/S25 remain frozen. **Owner condition (2026-12-30 §AA): V10 is first; until V10 is merged no parallel development (single sequential session only).**
 
 ### 3.1 Dependency edges (technical/business/data only)
 - **Telegram/access:** `C11G`, `C11H`, `C11I`, `C11J`, `V09` → `E07` (existing deps C11U3, C11U4, E01, C11F done).
 - **Credit:** `D08A1` → `D08A2` → {`D08AU`, `E02`, `E03`}; `D08A1` → `D08B1` → `D08BU`; `D08AU` → `E02`.
 - **Allocation/carry-over:** `D02A` → `D02B1A` → `D02B1B` → `D02B2` → {`D02BU`, `D03A2`}; `D03A1` → `D03A2` (needs `D02B1B`) → `D03U`; `D02B2`+`D03A2`+`D02BU`+`D03U` → `E04`.
 - **Collection/summary/queue:** `D06A1` → `D06AU`; `D06B1` → `D06BU`; `D07A` → `D07U`; `D09B` → `D09U`; `D05U` (no deps); {`D05U`,`D06AU`,`D06BU`,`D07U`} → `E05`; {`D09B`,`D09U`} → `E06`.
-- **OCR prep:** `OCR-01` → `OCR-04`; `OCR-03` (independent); `OCR-02` (independent); `OCR-01/02/03` → `OCR-16`; `OCR-03`+`OCR-04` → `OCR-05`/`OCR-09`.
-- **OCR service:** `E07`+`OCR-03`+`OCR-04` → `OCR-05`; `OCR-05` → `OCR-06A`, `OCR-08`, `OCR-09A`; `OCR-06A`→`OCR-06B`→{`OCR-07A`,`OCR-15`}; `OCR-07A`→`OCR-07B`→`OCR-14`; `OCR-09A`→`OCR-09B`→`OCR-10A`→`OCR-10B`; `OCR-10B`+`OCR-02` → `OCR-11`; `OCR-16A` after `E07`+prep → `OCR-16B`.
+- **OCR prep:** `OCR-01` → `OCR-04` (OCR-04 blocked-prereq on OCR-01); `OCR-03` (independent); `OCR-02` (independent); `OCR-01/02/03` → `OCR-16A`; `OCR-03`+`OCR-04` → `OCR-05`/`OCR-09A`.
+- **OCR service:** `E07`+`OCR-03`+`OCR-04` → `OCR-05`; `OCR-05` → `OCR-06A`, `OCR-08`, `OCR-09A`; `OCR-06A`→`OCR-06B`→{`OCR-07A`,`OCR-08`,`OCR-09A`,`OCR-15`}; `OCR-07A`→`OCR-07B`→{`OCR-14`,`OCR-15`}; `OCR-09A`→`OCR-09B`→`OCR-10A`→`OCR-10B`; `OCR-10B`+`OCR-02` → `OCR-11`; `OCR-16A` after `E07`+prep → `OCR-16B`.
 - **Auto-approval:** `D13A` ← {`D05A2` done, `D02B2`, `OCR-06B`, `OCR-11`}; `D13B` ← `D13A`; `OCR-12` ← {`D13B`, `OCR-06B`, `OCR-11`}; `OCR-13A` ← `OCR-12`; `OCR-13B` ← `OCR-13A`; `OCR-17` ← {`OCR-08`,`OCR-09B`,`OCR-10B`,`OCR-11`,`OCR-12`,`OCR-13B`,`OCR-14`,`OCR-15`,`OCR-16B`}.
 - **Concurrency gate:** `V10` (prep; no product deps) → required before any parallel start of any card (runtime gate, not a code dependency).
 
@@ -84,28 +84,28 @@ flowchart LR
     D09B --> D09U
     D08A1 --> D08A2; D08A2 --> D08AU; D08A2 --> E02; D08A2 --> E03
     D08A1 --> D08B1 --> D08BU
-    D02A --> D02B1 --> D02B2; D02B2 --> D02BU; D02B2 --> D03A2; D02B2 --> D13
+    D02A --> D02B1A --> D02B1B --> D02B2; D02B2 --> D02BU; D02B2 --> D03A2; D02B2 --> D13A
     D03A1 --> D03A2 --> D03U
     D06A1 --> D06AU; D06B1 --> D06BU
     D08AU --> E02; D05U --> E05; D06AU --> E05; D06BU --> E05; D07U --> E05
     D09U --> E06
     D02B2 --> E04; D03A2 --> E04; D02BU --> E04; D03U --> E04
   end
-  subgraph PREP[Prep — parallel now]
-    OCR-01 --> OCR-04; OCR-01 --> OCR-16; OCR-02 --> OCR-16; OCR-03 --> OCR-16; OCR-01 --> OCR-02
+  subgraph PREP[V10 first, then prep under guards]
     V10
+    OCR-01 --> OCR-04; OCR-01 --> OCR-16A; OCR-02 --> OCR-16A; OCR-03 --> OCR-16A; OCR-01 --> OCR-02
   end
   subgraph OCR[OCR service — after E07]
     E07 --> OCR-05; OCR-03 --> OCR-05; OCR-04 --> OCR-05
-    OCR-05 --> OCR-06 --> OCR-07 --> OCR-14
-    OCR-06 --> OCR-15; OCR-05 --> OCR-08
-    OCR-05 --> OCR-09 --> OCR-10 --> OCR-11
+    OCR-05 --> OCR-06A --> OCR-06B --> OCR-07A --> OCR-07B --> OCR-14
+    OCR-06B --> OCR-15; OCR-07B --> OCR-15; OCR-05 --> OCR-08
+    OCR-05 --> OCR-09A --> OCR-09B --> OCR-10A --> OCR-10B --> OCR-11
     OCR-02 --> OCR-11
-    D02B2 --> D13; OCR-06 --> D13; OCR-11 --> D13
-    D13 --> OCR-12 --> OCR-13
-    OCR-06 --> OCR-12; OCR-11 --> OCR-12
-    OCR-08 --> OCR-17; OCR-09 --> OCR-17; OCR-10 --> OCR-17; OCR-11 --> OCR-17
-    OCR-13 --> OCR-17; OCR-14 --> OCR-17; OCR-15 --> OCR-17; OCR-16 --> OCR-17
+    D02B2 --> D13A; OCR-06B --> D13A; OCR-11 --> D13A; D13A --> D13B
+    D13B --> OCR-12; OCR-06B --> OCR-12; OCR-11 --> OCR-12
+    OCR-12 --> OCR-13A --> OCR-13B
+    OCR-08 --> OCR-17; OCR-09B --> OCR-17; OCR-10B --> OCR-17; OCR-11 --> OCR-17
+    OCR-13B --> OCR-17; OCR-14 --> OCR-17; OCR-15 --> OCR-17; OCR-16B --> OCR-17
   end
 ```
 
@@ -118,7 +118,7 @@ Before starting any task, the executing model **MUST** verify whether concurrent
 
 ### 4.2 Runtime enforcement (not just a DAG)
 - **Card V10 (new, prep):** build `scripts/concurrency-check.mjs` + lock registry + tests. The checker reads the tracker (`status`, `dependsOn`, `gates` evidence), an active-lease directory outside the repo (`%TEMP%/gs-lane-locks/<resource>.json` or `git rev-parse --git-common-dir`-relative path), and the task's declared resources/files; it exits `ALLOW` only if: all deps `done` with evidence; required integration checkpoint reached; no lease held on any exclusive resource (core-schema, ui, fixture, ocr-project, gpu-model, tracker, tracker-merge); no other session/branch editing same files; no schema migration in flight. Otherwise it prints `REFUSE` + specific blocker(s) and exit code ≠ 0. A task is not allowed to start in a lane unless the checker passed and the lane acquired its leases (lease has task id, lane, branch, PID, expiry, heartbeat; released at merge/completion; stale lease requires explicit owner/integration-lane recovery).
-- The model must run the checker **before** any edit and record the output in the handoff's "concurrency preflight" section; if the checker is missing (pre-V10), the same checks are performed manually and recorded; default = sequential.
+- The model must run the checker **before** any edit and record the output in the handoff's "concurrency preflight" section; if the checker is missing (pre-V10), the same checks are performed manually and recorded; **default = sequential**. **Until V10 is merged and verified no parallel development is permitted at all (owner condition 2026-12-30 §AA; the selector prioritizes V10); after V10, 2 heavy lanes and an optional third light/OCR lane only when dependencies, exclusive resource locks, isolated worktrees, ports, per-task DBs/evidence and workstation capacity are verified.**
 - Tracker field per task: `parallelClass: PARALLEL-SAFE | SEQUENTIAL | EXCLUSIVE`, `resources: [...]`, `ownedFiles: [...]`, `wave`, `lane`; checker enforces these.
 
 ### 4.3 Resource locks (global, one holder at a time)
@@ -146,14 +146,14 @@ Before starting any task, the executing model **MUST** verify whether concurrent
 | WS | Cards | Lane type |
 |---|---|---|
 | WS1 Dataset & annotation (prep) | OCR-01 → OCR-04; OCR-02 | prep lane, parallel now |
-| WS2 OCR/vision benchmarking | OCR-03 (toolchain prep) → OCR-16 | benchmark lane (GPU lock), after E07 |
-| WS3 Independent service infrastructure | OCR-05 → OCR-06 → OCR-07 → OCR-14, OCR-15 | ocr-service lane |
-| WS4 Preprocessing & bank-specific extraction | OCR-08, OCR-09 → OCR-10 | ocr-service lane (disjoint folders; sequential inside) |
+| WS2 OCR/vision benchmarking | OCR-03 (toolchain prep) → OCR-16A → OCR-16B | benchmark lane (GPU lock), after E07 |
+| WS3 Independent service infrastructure | OCR-05 → OCR-06A → OCR-06B → OCR-07A → OCR-07B → OCR-14, OCR-15 | ocr-service lane |
+| WS4 Preprocessing & bank-specific extraction | OCR-08, OCR-09A → OCR-09B → OCR-10A → OCR-10B | ocr-service lane (disjoint folders; sequential inside) |
 | WS5 Validation & confidence | OCR-11 (+OCR-02) | ocr-service lane |
 | WS6 Retention | OCR-14 | ocr-service lane |
-| WS7 GoldSettle integration & auto approval | D13 → OCR-12 → OCR-13 → OCR-17 | core-schema lane then fixture lane |
+| WS7 GoldSettle integration & auto approval | D13A → D13B → OCR-12 → OCR-13A → OCR-13B → OCR-17 | core-schema lane then fixture lane |
 | WS8 Telegram chain (preserved) | C11G, C11H ‖ C11I → C11J; V09 → E07 | telegram-owners / fixture |
-| WS9 GoldSettle core backend | D07A; D09B; D08A1→D08A2→D08B1; D02A→D02B1→D02B2; D03A1→D03A2; D06A1; D06B1 | core-schema lane (serial) |
+| WS9 GoldSettle core backend | D07A; D09B; D08A1→D08A2→D08B1; D02A→D02B1A→D02B1B→D02B2; D03A1→D03A2; D06A1; D06B1 | core-schema lane (serial) |
 | WS10 UI lane | D05U, D07U, D09U, D08AU, D08BU, D02BU, D03U, D06AU, D06BU | ui lane (serial) |
 | WS11 E2E integration lane | E02–E06, E07 | fixture lane (serial) |
 | WS12 Concurrency gate | V10 (new) | prep lane |
@@ -161,7 +161,7 @@ Before starting any task, the executing model **MUST** verify whether concurrent
 ### 5.2 Execution waves (what can run concurrently vs must serialize)
 | Wave | Concurrent-safe cards (different locks/files) | Serialized / prerequisites | Merge checkpoint |
 |---|---|---|---|
-| **W0 (now, parallel with chain)** | Prep lane: OCR-01 ‖ OCR-02 ‖ OCR-03 ‖ V10; then OCR-04 (after OCR-01). No product-code files. | None in chain; does not displace C11G…E07 selector (prep cards placed after E07 in `order`, flagged `preparatory:true`). | CP0: prep merged after approval; tracker update serialized by steward. |
+| **W0 (first: V10 only; then prep under guards)** | **V10 first and alone** (selector next eligible); **no parallel development until V10 is merged and verified.** Then prep lane `OCR-01 ‖ OCR-02 ‖ OCR-03` and `OCR-04` (after OCR-01; status blocked-prereq) — no product-code files, approved guards only. | None in chain; prep cards placed after E07 in `order`, flagged `preparatory:true`; V10 placed first before C11H. | CP0: V10 merged first, then prep merged; tracker update serialized by steward. |
 | **W1 (Telegram chain)** | Lane T1: C11G → C11H (disjoint files); Lane T2: C11I → C11J (serial on StaffDirectory.cs); fixture lane V09 (after harness lease free); core schema lane may start D09B/D08A1 if a lane is free (3-lane scenario only). | E07 strictly after C11G,C11H,C11I,C11J,V09 all done + evidence verified; no other card edits `tests/e2e-real/` while E07 runs (`fixture` lock). | CP1: W1 tasks + E07 merged; G2/G3 evidence per card. |
 | **W2 (core backend, serialized)** | core-schema queue: `D07A` (outside lock, PARALLEL-SAFE) ‖ `D09B → D08A1 → D08A2 → D08B1 → D02A → D02B1A → D02B1B → D02B2 → D03A1 → D03A2 → D06A1 → D06B1` (one at a time). Only one schema version bump in flight; each branch rebased before merge. | Every card depends on predecessor in queue for merge order only (dependency graph allowed other orders; queue order chosen to unblock UI/E2E earliest). | CP2a after D08A1, CP2b after D02B2, CP2c after D06B1; steward merges core queue one-by-one. |
 | **W2 (UI lane, parallel with core)** | `D05U` (ready) → `D07U` (after D07A) → `D09U` (after D09B) → `D08AU` (after D08A2) → `D08BU` (after D08B1) → `D02BU` (after D02B2) → `D03U` (after D03A2) → `D06AU` (after D06A1) → `D06BU` (after D06B1). One UI card at a time (`ui` lock). | Each UI card starts only after its backend is merged on `main` (not merely merged on another branch) and evidence verified. | CP2 includes UI queue merges. |
@@ -177,7 +177,7 @@ Wave concurrency rules: within a wave, two cards may run concurrently only if th
 
 > Rows for split parents (D02B1, D13, OCR-06, OCR-07, OCR-09, OCR-10, OCR-13, OCR-16) are superseded by the split pairs in §6.3 and the kickoff prompts doc; total person-days are unchanged.
 
-Estimates are person-days including Phase A–C gates for a Sonnet 5.6 Medium session, pending owner confirmation. "Verify" = minimum required (all cards also require G1–G7 per tracker; full commands in tracker `implementation.commands` where present; L3-real E2E mandatory for changed screens/e2e cards).
+Estimates are person-days including Phase A–C gates for a Sonnet 5.6 Medium session; approved as estimates requiring actual measurement (owner condition §AA; 26–30 working days not guaranteed). "Verify" = minimum required (all cards also require G1–G7 per tracker; full commands in tracker `implementation.commands` where present; L3-real E2E mandatory for changed screens/e2e cards).
 
 ### 6.1 Existing active GoldSettle cards (33)
 | ID | Est (d) | Deps | Class / resource | Owned files (from tracker `implementation.files`) | Verification / evidence |
@@ -194,10 +194,9 @@ Estimates are person-days including Phase A–C gates for a Sonnet 5.6 Medium se
 | D08A2 | 1.5 | D08A1 | SEQUENTIAL (core-schema) | `server/Credit.cs`, `server/Allocations.cs`, `server/Trades.cs` hooks, `PaymentPosting.cs` hooks; `CreditTests.cs` | focused CreditTests; full suite; graphify |
 | D08B1 | 1.5 | D08A1 | EXCLUSIVE (core-schema) | new `server/Netting.cs`; schema trailing list; `server/Program.cs`; `NettingTests.cs` | focused NettingTests; full suite; graphify |
 | D02A | 1.5 | D01C✓ | EXCLUSIVE (core-schema) | new `server/AllocationSettings.cs`; `server/Allocations.cs`; `Program.cs`; schema; `AllocationCriteriaTests.cs` | focused AllocationCriteria; full suite; graphify |
-| D02B1 | 2.0 | D02A | SEQUENTIAL (core-schema) | `server/Allocations.cs`, new `server/AllocationPlanner.cs`; tests | focused planner tests; full suite; graphify |
-| D02B2 | 1.5 | D02B1 | EXCLUSIVE (core-schema) | `server/Allocations.cs`, `Program.cs`; tests | focused planner/edit tests; full suite; graphify |
+| D02B2 | 1.5 | D02B1B | EXCLUSIVE (core-schema) | `server/Allocations.cs`, `Program.cs`; tests | focused planner/edit tests; full suite; graphify |
 | D03A1 | 1.0 | D01C✓ | EXCLUSIVE (core-schema) | new `server/CarryOver.cs`; schema trailing lists; `Program.cs`; `CarryOverTests.cs` | focused CarryOver tests; full suite; graphify |
-| D03A2 | 1.5 | D03A1, D02B1 | SEQUENTIAL (core-schema) | `server/CarryOver.cs`/`Allocations.cs`, `Program.cs`; tests | focused carry-over tests; full suite; graphify |
+| D03A2 | 1.5 | D03A1, D02B1B | SEQUENTIAL (core-schema) | `server/CarryOver.cs`/`Allocations.cs`, `Program.cs`; tests | focused carry-over tests; full suite; graphify |
 | D06A1 | 1.5 | D01C✓ D05A2✓ | EXCLUSIVE (core-schema) | `server/PaymentPosting.cs`, `server/Program.cs`, `server/Authorization.cs` if needed; `CollectionTests.cs` | focused Collection tests; full suite; graphify |
 | D06B1 | 1.5 | D01C✓ D05A2✓ | EXCLUSIVE (core-schema) | `server/PaymentSplits.cs`, new `server/CreditorBalance.cs`; schema; `Program.cs`; `CreditorBalanceTests.cs` | focused CreditorBalance; full suite; graphify |
 | D05U | 1.0 | D05A2✓ E01✓ | EXCLUSIVE (ui) | `web/src/main.jsx` (shares screen components), `web/src/style.css`; `tests/e2e-real/04-multi-obligation.cjs`; UI tests | L3-real 04; full L3 round; full suite; graphify |
@@ -214,7 +213,7 @@ Estimates are person-days including Phase A–C gates for a Sonnet 5.6 Medium se
 | E04 | 1.0 | D02B2, D03A2, D02BU, D03U | EXCLUSIVE (fixture) | `tests/e2e-real/12-cross-allocation-carry.cjs` | L3-real 12; full suite; graphify |
 | E05 | 1.0 | D05U, D06AU, D06BU, D07U | EXCLUSIVE (fixture) | `tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs` | L3-real 13; full suite; graphify |
 | E06 | 0.5 | D09B, D09U | EXCLUSIVE (fixture) | `tests/e2e-real/14-cross-queue-release.cjs` | L3-real 14; full suite; graphify |
-| **D13** → D13A/D13B (§6.3) | 2.0 | D05A2✓ D02B2, OCR-06B, OCR-11 | EXCLUSIVE (core-schema); status blocked-prereq | auto-approval implementation files (§1.2) | focused AutoApprovalTests; full suite; graphify; mock-only |
+| **D13A** + **D13B** (split of D13, §6.3) | 1.0 + 1.0 | D13A: D05A2✓ D02B2, OCR-06B, OCR-11; D13B: D13A | EXCLUSIVE (core-schema); status blocked-prereq | auto-approval implementation files (§1.2) | focused AutoApprovalTests; full suite; graphify; mock-only |
 | **V10** (new, prep) | 1.0 | — | PARALLEL-SAFE (prep; scripts/tests only) | `scripts/concurrency-check.mjs` (new), `tests/test_concurrency_check.mjs` (or existing node test convention), docs | synthetic tests: ALLOW/REFUSE matrix, stale lease, tracker lease; no product code; graphify not needed if docs/script only? run graphify for script; evidence JSON |
 
 ### 6.2 OCR cards (17) — detailed ownership, inputs/outputs, verification
@@ -230,13 +229,13 @@ Estimates are person-days including Phase A–C gates for a Sonnet 5.6 Medium se
 | OCR-08 | 1.5 | OCR-05 | EXCLUSIVE (ocr-service; disjoint folder `Segmentation/**`) | `ocr-service/src/Segmentation/**`, tests | contract; multi-slip fixtures | detection/segmentation, parent→child provenance, per-slip identity, ambiguous→review | L2 multi-slip synthetic; S09 tests green; graphify |
 | OCR-09A/B (§6.3) | 2.0 | OCR-05, OCR-03, OCR-04 | EXCLUSIVE (ocr-service) | `ocr-service/src/Extraction/**`, `Templates/**`, tests | inventory, approved rules, toolchain | preprocessing variants, template classification, tracking-rule integration (SMS in, FX out) | L2 synthetic image fixtures; tune delta; graphify |
 | OCR-10A/B (§6.3) | 2.0 | OCR-09B | SEQUENTIAL (ocr-service) | `ocr-service/src/Parsing/**`, tests | extraction outputs | field parsing/validation, fail-closed states, hard-blocker flags, S09 semantics | L2 unit tests incl. S09 cases; graphify |
-| OCR-11 | 1.5 | OCR-10, OCR-02 | SEQUENTIAL after OCR-10 (ocr-service) | `ocr-service/src/Confidence/**`, policy snapshot store; tests | evaluator v2, tune calibration split | calibration pipeline (ECE/Brier), per-field calibrated confidence, min aggregation, strict `>` equality, manager-configurable policy (no default), versioned audit | L2 policy tests; calibration report; graphify |
-| OCR-12 | 1.0 | D13, OCR-06, OCR-11 | EXCLUSIVE (core-schema; integration only) | `server/OcrClient.cs` (new), `server/Program.cs` wiring, `tests/GoldSettle.Tests/OcrIntegrationTests.cs` | D13 engine, OCR-06 API, OCR-11 policy | wiring: reading ingestion → policy call → D13 decision → manual fallback; flag/config plumbing; fake-OCR integration tests | L2 with fake OCR service; no duplicate decision logic; full suite; graphify |
+| OCR-11 | 1.5 | OCR-10B, OCR-02 | SEQUENTIAL after OCR-10B (ocr-service) | `ocr-service/src/Confidence/**`, policy snapshot store; tests | evaluator v2, tune calibration split | calibration pipeline (ECE/Brier), per-field calibrated confidence, min aggregation, strict `>` equality, manager-configurable policy (no default), versioned audit | L2 policy tests; calibration report; graphify |
+| OCR-12 | 1.0 | D13B, OCR-06B, OCR-11 | EXCLUSIVE (core-schema; integration only) | `server/OcrClient.cs` (new), `server/Program.cs` wiring, `tests/GoldSettle.Tests/OcrIntegrationTests.cs` | D13 engine, OCR-06 API, OCR-11 policy | wiring: reading ingestion → policy call → D13 decision → manual fallback; flag/config plumbing; fake-OCR integration tests | L2 with fake OCR service; no duplicate decision logic; full suite; graphify |
 | OCR-13A/B (§6.3) | 2.0 | OCR-12 | EXCLUSIVE (fixture; acceptance only) | `tests/e2e-real/46-auto-approval-safety.cjs` (new), `tests/GoldSettle.Tests/AutoApprovalSafetyTests.cs` | merged D13/OCR-12 | acceptance matrix: hard blockers, equality, min aggregation, threshold change, duplicates, collection-proof negative, flag-off manual | L3-real E2E synthetic/mock; full suite; graphify |
-| OCR-14 | 1.5 | OCR-07 | SEQUENTIAL after OCR-07 (ocr-service) | `ocr-service/src/Retention/**`, cleanup job + ledger; tests | OQ-7/OQ-7a scope | 30-day lifecycle (start/expiry), cleanup, ledger, backup note, access control, sizing, conflict guard | fake-clock deletion tests before/at/after expiry; idempotent reruns; graphify |
-| OCR-15 | 1.5 | OCR-06, OCR-07 | SEQUENTIAL after OCR-07 (ocr-service) | `ocr-service/src/Observability/**`, resilience tests | contract, jobs | PII-free metrics/logs, readiness, isolation, outage/restart, cold/warm, concurrency harness | L2 resilience tests; burst report; graphify |
+| OCR-14 | 1.5 | OCR-07B | SEQUENTIAL after OCR-07B (ocr-service) | `ocr-service/src/Retention/**`, cleanup job + ledger; tests | OQ-7/OQ-7a scope | 30-day lifecycle (start/expiry), cleanup, ledger, backup note, access control, sizing, conflict guard | fake-clock deletion tests before/at/after expiry; idempotent reruns; graphify |
+| OCR-15 | 1.5 | OCR-06B, OCR-07B | SEQUENTIAL after OCR-07B (ocr-service) | `ocr-service/src/Observability/**`, resilience tests | contract, jobs | PII-free metrics/logs, readiness, isolation, outage/restart, cold/warm, concurrency harness | L2 resilience tests; burst report; graphify |
 | OCR-16A/B (§6.3) | 2.0 | OCR-01, OCR-02, OCR-03, E07 | EXCLUSIVE (gpu-model) benchmark | `scripts/ocr-bench/**` (new), local report dir (gitignored) | locked labeled split, manifest, tools | benchmark harness + actual candidate evaluation (local OCR, templates, local vision, training/fine-tuning experiments, cascades, approved external only) with manifest; selection gate | reproducible manifest; aggregate report (no private values); leakage checks; G0 owner selection |
-| OCR-17 | 1.5 | OCR-08…OCR-16, OCR-13 | EXCLUSIVE (fixture) final gate | `tests/e2e-real/47-ocr-integrated.cjs`; acceptance report (aggregate) | all merged OCR/D13 cards | integrated E2E acceptance, 3,000-payment readiness/gap report, D13 activation checklist (owner gate) | final integrated E2E; full regression; graphify; owner sign-off |
+| OCR-17 | 1.5 | OCR-08, OCR-09B, OCR-10B, OCR-11, OCR-12, OCR-13B, OCR-14, OCR-15, OCR-16B | EXCLUSIVE (fixture) final gate | `tests/e2e-real/47-ocr-integrated.cjs`; acceptance report (aggregate) | all merged OCR/D13 cards | integrated E2E acceptance, 3,000-payment readiness/gap report, D13 activation checklist (owner gate) | final integrated E2E; full regression; graphify; owner sign-off |
 
 ### 6.3 Split cards (Sonnet 5.6 Medium cap: no card > 1.5 person-days)
 | Parent (est) | Split cards (1.0 d each) | Dependency change |
@@ -273,8 +272,8 @@ Full per-card kickoff prompts (common preamble + per-card scope/files/contracts/
    - CP1: C11G/H/I/J, V09, E07 merged; full L3-real round + backend suite on integration HEAD.
    - CP2a/b/c/d: core-schema milestone merges (after D08A1; after D02B2; after D06B1); UI queue merges; E2E queue merges; run backend suite + affected UI + full L3 round at CP2 final.
    - CP3: OCR-05 contract freeze merged.
-   - CP4: OCR service cards + D13 + OCR-12 merged.
-   - CP5: OCR-13 + OCR-17 merged (D13 activation checklist complete but flag off until owner activation).
+   - CP4: OCR service cards + D13A/D13B + OCR-12 merged.
+   - CP5: OCR-13A/13B + OCR-17 merged (D13 activation checklist complete but flag off until owner activation).
    - CP6: **final integrated E2E regression gate** on merged `main`: full backend suite (all pass, expected skip count unchanged), full L3-real round, UI run-all, graphify fresh + `--check`, retention/deletion tests, no private data tracked; record verified remote SHA.
 4. **Conflict policy:** two branches touching the same lock never merge blindly — rebase the later branch on merged main, re-run its focused tests + G2/G3; Phase C invalidation applies. Schema conflicts: only the later core-schema branch bumps `CurrentSchemaVersion` after rebase; tests/SQL assertions updated in the same branch.
 5. **Final gate evidence:** `docs/review`/handoff records commit SHAs, counts, run IDs; no test weakened/removed.
@@ -295,7 +294,7 @@ Full per-card kickoff prompts (common preamble + per-card scope/files/contracts/
 | 3 lanes | **27.5 working days** ≈ 5.5 weeks (+~10 % → ~30 wd) | **23.5 working days** ≈ 4.7 weeks (+~10 % → ~26 wd) |
 (Person-day totals include prep 4 d + V10 1 d; 1-lane equals sum by definition; 2/3-lane values are from the simulator with the actual lock set and split cards: core-schema cap 1, ui cap 1, fixture cap 1, telegram-owners cap 1, ocr lanes as stated, prep pool from day 0.)
 
-**Recommendation based on workstation/test evidence — 2 heavy lanes + at most 1 light/OCR lane (effective 3 lanes only after E07):**
+**Recommendation based on workstation/test evidence — owner-approved conditions (2026-12-30 §AA): V10 first (no parallel development until merged); then 2 heavy lanes + at most 1 light/OCR lane, the third lane only when dependencies, exclusive resource locks, isolated worktrees, ports, per-task DBs/evidence and workstation capacity are verified.** **Estimates (26–30 working days for the 3-lane Model B path with overhead; 2-lane ≈ 6.5–8 weeks) are estimates requiring actual measurement, not guaranteed.**
 - Bottlenecks are file ownership, not agent capacity: core-schema queue is ~19.5 d serial, UI queue 8.5 d serial, fixture/E2E queue ~7 d serial; a third heavy lane before E07 mostly idles or contends.
 - Measured evidence: V03/V04 two-lane test rounds cut L3-real round from ≈491 s (1-lane) to ≈317 s (2-lane, ~1.55× not 2×); backend suite lanes saved 120–127 s/run; Docker `DROP/CREATE DATABASE` flakiness under contention required V06/V08 timeouts; the workstation has one 4 GB GPU (one model at a time) and runs a single Docker PostgreSQL instance — 3 simultaneous Phase-B full suites/rounds would contend and risk timing flakes in an evidence-critical process.
 - Therefore: **default 2 lanes** (Lane 1 = Telegram/core-schema queue; Lane 2 = UI/fixture/E2E or OCR extraction as phases allow); **add Lane 3 only after E07** when the OCR service exists as a separate project with disjoint folders (Model B), with `gpu-model`, `ocr-service` locks and the runtime checker enforced; never 3 lanes on overlapping locks. Prep tasks (OCR-01..04, V10) may run in a light lane at any time (no product files).
@@ -303,15 +302,15 @@ Full per-card kickoff prompts (common preamble + per-card scope/files/contracts/
 
 ---
 
-## 10. Proposed tracker amendment (rev 4.8 — parallel; pending owner approval)
+## 10. Applied tracker amendment (rev 4.8 — parallel; APPROVED with conditions and APPLIED 2026-12-30)
 
-Exact JSON: `docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json` (status PROPOSED, not applied). Summary of every change:
-1. **New tasks (28):** `OCR-01`…`OCR-17` with six splits (23 OCR cards: OCR-01..04 prep `ready`; OCR-05, 06A/B, 07A/B, 08, 09A/B, 10A/B, 11, 12, 13A/B, 14, 15, 16A/B, 17 `blocked-prereq` with `E07` in `dependsOn`) + `V10` (`ready`, prep) + `D02B1A`, `D02B1B`, `D13A`, `D13B` (splits of existing D02B1 / D13). `order`: replace D02B1 in place by `D02B1A, D02B1B`; remove `D13` from the tail; insert after `E07`: `OCR-01, OCR-02, OCR-03, OCR-04, V10, OCR-05, OCR-06A, OCR-06B, OCR-07A, OCR-07B, OCR-08, OCR-09A, OCR-09B, OCR-10A, OCR-10B, OCR-11, D13A, D13B, OCR-12, OCR-13A, OCR-13B, OCR-14, OCR-15, OCR-16A, OCR-16B, OCR-17`; selector next eligible remains `C11G` until applied/recomputed.
-2. **D13 update:** `deferred` → `blocked-prereq`; `dependsOn = [D05A2, D02B2, OCR-06, OCR-11]` (no cycle; implementation once); title "Automatic payment approval policy and implementation (D13 replanned)"; ownerGate records OQ-5 + approved min/strict-`>` rule + OQ-7a + no live activation; `OCR-12` = integration (depends D13), `OCR-13` = acceptance (depends OCR-12), `OCR-17` final integrated acceptance.
-3. **OCR-12 re-scoped** from "Auto-approval integration (D13 core)" to **integration-only wiring** (no decision logic) — removes duplicated implementation; **OCR-13** acceptance tests; **OCR-17** final acceptance.
+Exact JSON: `docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json` (status **APPLIED**; tracker revision **4.8**). The amendment was applied on top of the current tracker (revision 4.7 with C11G done, 46 done). Summary of every change as applied — with two apply-time reconciliations (V10 placed first; OCR-04 set blocked-prereq on OCR-01):
+1. **New tasks (28):** `OCR-01`…`OCR-17` with six splits (23 OCR cards: OCR-01..03 prep `ready`; OCR-04 `blocked-prereq` on OCR-01; OCR-05, 06A/B, 07A/B, 08, 09A/B, 10A/B, 11, 12, 13A/B, 14, 15, 16A/B, 17 `blocked-prereq` with `E07` in `dependsOn`) + `V10` (`ready`, prep, **first in order**) + `D02B1A`, `D02B1B`, `D13A`, `D13B` (splits of existing D02B1 / D13). `order`: replace D02B1 in place by `D02B1A, D02B1B`; remove `D13`; insert `V10` immediately after done `C11G` (before `C11H`) so the selector prioritizes V10 before any parallel work; insert after `E07`: `OCR-01, OCR-02, OCR-03, OCR-04, OCR-05, OCR-06A, OCR-06B, OCR-07A, OCR-07B, OCR-08, OCR-09A, OCR-09B, OCR-10A, OCR-10B, OCR-11, D13A, D13B, OCR-12, OCR-13A, OCR-13B, OCR-14, OCR-15, OCR-16A, OCR-16B, OCR-17`; selector next eligible = **`V10`**.
+2. **D13 update:** `deferred` → replaced by `D13A` + `D13B` (both `blocked-prereq`; `D13A` dependsOn `[D05A2, D02B2, OCR-06B, OCR-11]`, `D13B` dependsOn `[D13A]`; no cycle; implementation once); `D13A` title "Automatic payment approval policy & threshold evaluation (D13 split part 1/2 — implementation)"; ownerGate records OQ-5 + approved min/strict-`>` rule + OQ-7a + no live activation; `OCR-12` = integration only (depends `D13B`, `OCR-06B`, `OCR-11`), `OCR-13A/13B` = acceptance (depends OCR-12), `OCR-17` final integrated acceptance.
+3. **OCR-12 re-scoped** from "Auto-approval integration (D13 core)" to **integration-only wiring** (no decision logic) — removes duplicated implementation; **OCR-13A/13B** acceptance tests; **OCR-17** final acceptance.
 4. **Per-existing-task metadata** (`taskParallelization` map): for all 31 unchanged active remaining GoldSettle tasks (+ split cards in `tasks`): `wave`, `lane`, `parallelClass`, `resources`, `ownedFiles`, `estimatedDays`, `verification` — reflected in §6.1. Also for OCR tasks and V10.
-5. **Top-level `concurrencySafetyRule`** (verbatim owner rule), `parallelPlan` metadata (docs path, lane table, port ranges, evidence dir convention, merge checkpoints, final gate), `ownerDecisionsRecorded: OWNER-DECISIONS §Y`, `revisionApproval`: rev 4.8 `approved:false` pending owner final review of this parallel plan.
-6. **Counts after apply (relative to rev 4.7):** total **125** tasks = done 45, ready 18 (existing 13 + OCR-01..04 + V10), blocked-prereq 41 (18 existing after removing D02B1 + 2 D02B1A/B + 23−4=19 OCR blocked + 2 D13A/B), blocked-external 1 (D10), deferred 20 (D13 removed from deferred). Next eligible unchanged at base (`C11G`), recomputed at apply time.
+5. **Top-level `concurrencySafetyRule`** (verbatim owner rule), `concurrencyEnforcement`, `parallelPlan` metadata (docs path, lane table, port ranges, evidence dir convention, merge checkpoints, final gate, owner conditions), `ownerDecisionsRecorded: OWNER-DECISIONS §Y`, `revisionApproval`: rev 4.8 **`approved: true`** (date 2026-12-30 21:53 Tehran, owner quote with conditions; rev 4.7 approval preserved in `revisionApprovalHistory`).
+6. **Counts after apply (relative to current rev 4.7 with C11G done, 46 done):** total **125** tasks = done **46**, ready **16** (existing 12 + OCR-01, OCR-02, OCR-03 + V10; OCR-04 reconciled to blocked-prereq on OCR-01), blocked-prereq **42** (18 existing after removing D02B1 + 2 D02B1A/B + 20 OCR blocked incl. OCR-04 + 2 D13A/B), blocked-external **1** (D10), deferred **20** (D13 removed from deferred). Next eligible **`V10`**.
 7. **No changes** to completed tasks, MVP scope, deferred/retired scope, D10, existing dependency edges, gates G0–G7, three-phase protocol or verification invariants.
 8. **Supersedes** `docs/review/2026-12-30-ocr-rev2-tracker-amendment.json` (rev 4.8 OCR-only — retained as history, marked SUPERSEDED).
 
@@ -331,7 +330,7 @@ Exact JSON: `docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json` (sta
 | V10 checker missing/bypassed before implementation | Medium | High | Until V10 merged: manual check recorded in handoff; AGENTS rule mandatory default sequential; V10 first in W0 |
 | Stale lease blocks progress after crash | Low | Medium | Lease expiry + heartbeat; steward recovery with audit |
 | Concurrent sessions on same task | Low | High | Branch/task lease keyed by task ID; checker refuses duplicate |
-| Scope creep/duplicate implementation (D13/OCR-12) | Medium | Medium | Single implementation in D13; OCR-12 integration-only; acceptance OCR-13/17 |
+| Scope creep/duplicate implementation (D13/OCR-12) | Medium | Medium | Single implementation in D13A/D13B; OCR-12 integration-only; acceptance OCR-13A/13B/17 |
 | Retention conflict deleting evidence | Low | High | OQ-7a scope: derived OCR artifacts only; OCR-14 conflict guard + tests |
 | External provider/paid usage without gate | Low | High | OQ-6 governance gate; default local; no transfer in planning |
 | Workstation resource exhaustion (RAM/CPU during 3 Phase-B runs) | Medium | High | Recommend 2 heavy lanes; third lane only OCR service/light; measure before enabling |
@@ -340,24 +339,31 @@ Other existing risks: see OCR plan §13 (toolchain missing, corpus bias, halluci
 
 ---
 
-## 12. Remaining owner approvals (separate from decisions already given)
+## 12. Owner approvals — status after 2026-12-30 §AA
 
-| Ref | Item | Proposal |
+**Q-G (parallel plan rev 4.8) — APPROVED WITH PROPOSED CONDITIONS 2026-12-30 21:53 Tehran (§AA) and amendment APPLIED.** **Q-A and P-1…P-8 (Q-B…Q-F):** recorded by the owner as **evaluation/benchmark targets only** — not authorization for real auto-payment and not replacement of binding acceptance requirements (binding requirements unchanged: zero critical errors, zero false auto-approvals, 3,000 unique payment locked validation, strict min-calibrated confidence > manager threshold, all hard blockers, feature flag OFF until a separate acceptance/activation decision, derived-only 30-day retention, S25 capacity waiver for load acceptance kept, no paid provider/external receipt transfer unless separately approved). No new binding numeric threshold is inferred.
+
+| Ref | Item | Disposition after §AA |
 |---|---|---|
-| Q-A | Reactivate deferred C-11 capacity/latency targets (1,000 groups, 5,000 receipts/day, ≥20 parallel, p95 10 s/60 s, ≥80 % auto-post) for OCR/D14 measurement? | Recommend: reactivate as measurement targets only (S25 waiver stays for load acceptance) — owner decision needed |
-| Q-B | P-1 exact accuracy numeric (99.5 % / CI 99.0 %) | Unsupported extra; approve or drop |
-| Q-C | P-2 mapping (fast-path p95 ≤10 s; end-to-end p95 ≤60 s) | approve/changes |
-| Q-D | P-3 usable coverage ≥80 % (clear digital) | approve/changes |
-| Q-E | P-4 cold start ≤60 s; P-5 resource bounds; P-7 queue numbers; P-8 ECE tolerance | approve/changes |
-| Q-F | P-6 external/paid provider budget cap + governance gate record | approve when provider proposed |
-| Q-G | Final approval of this parallel plan (revision 4.8 parallel amendment) incl. V10 card, OCR-12/D13 split, wave/lane assignments, 2-lane default / 3-lane OCR-phase recommendation | apply amendment after approval |
+| Q-A | Reactivate deferred C-11 capacity/latency targets for OCR/D14 measurement | Recorded as **evaluation/benchmark targets only**; S25 load-acceptance waiver stays; not binding acceptance |
+| Q-B | P-1 exact accuracy numeric (99.5 % / CI 99.0 %) | Recorded as evaluation/benchmark target only; zero false auto-approvals and zero critical errors remain the binding requirements |
+| Q-C | P-2 mapping (fast-path p95 ≤10 s; end-to-end p95 ≤60 s) | Recorded as evaluation/benchmark target only; deferred/unverified for load acceptance |
+| Q-D | P-3 usable coverage ≥80 % (clear digital) | Recorded as evaluation/benchmark target only; not binding |
+| Q-E | P-4 cold start ≤60 s; P-5 resource bounds; P-7 queue numbers; P-8 ECE tolerance | Recorded as evaluation/benchmark targets only; not binding |
+| Q-F | P-6 external/paid provider budget cap + governance gate record | No paid provider or external receipt transfer unless separately approved; numeric cap is benchmark-target only |
+| Q-G | Final approval of this parallel plan (revision 4.8) incl. V10 card, OCR-12/D13 split, wave/lane assignments, 2-lane default / 3-lane OCR phase | **APPROVED WITH CONDITIONS (§AA); APPLIED.** Conditions: V10 first/no parallel until merged; max 3 sessions; Sonnet 5.6 Medium cards, Opus planner only; 2 heavy + optional 3rd light/OCR lane only when verified; Telegram chain through V09/E07 then OCR; 26–30 working days estimate requiring measurement |
+
+Pre-existing owner gates remain **Q-15** and **Q-26** (external `D10`); real Kimia P01 remains blocked. No open planning question remains from the parallel plan review.
 
 ---
 
-## 13. Files updated in this planning turn
-- `docs/review/2026-12-30-parallel-development-plan.md` (this document)
-- `docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json` (proposed; not applied)
-- `docs/review/2026-12-30-ocr-rev2-tracker-amendment.json` → marked SUPERSEDED
-- `docs/review/2026-12-30-ocr-receipt-reading-service-plan.md` → Revision 3 delta header (D13/OCR-12 split, approved OQ-7a/confidence rule, parallel execution pointer)
-- `docs/review/discovery-v0.9/OWNER-DECISIONS.md` §Y (2026-12-30 approvals/instructions recorded)
-- `AGENTS.md` concurrency safety rule + `docs/review/2026-12-23-kickoff-prompt.md` concurrency rule.
+## 13. Files updated in this planning turn (2026-12-30 approval reconciliation — documentation only)
+- `docs/review/2026-12-23-task-tracker.json` (revision 4.8 applied: 125 tasks; done 46, ready 16, blocked-prereq 42, blocked-external 1, deferred 20; next eligible V10)
+- `docs/review/2026-12-30-parallel-development-plan.md` (this document — approval with conditions recorded)
+- `docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json` (status APPLIED; revisionApproval approved true; counts/order corrected)
+- `docs/review/2026-12-30-ocr-rev2-tracker-amendment.json` (SUPERSEDED by the applied parallel amendment)
+- `docs/review/2026-12-30-rev4.8-kickoff-prompts.md` (status APPROVED; statuses/deps corrected)
+- `docs/review/2026-12-30-ocr-receipt-reading-service-plan.md` (approved status/targets recorded as evaluation/benchmark only)
+- `docs/review/discovery-v0.9/OWNER-DECISIONS.md` §AA (exact approval 2026-12-30 21:53 Tehran «تأیید با شروط پیشنهادی» + binding conditions)
+- `AGENTS.md` (review section + concurrency rule updated to rev 4.8 applied), `docs/review/2026-12-23-kickoff-prompt.md`, `docs/review/2026-12-23-decision-list.md`, `docs/review/2026-12-23-consolidated-development-replan.md`, `docs/review/2026-12-23-task-breakdown.md` (rev 4.8 notes)
+- No application/test source, no DB change, no paid call, no private sample committed, no real transaction activated.

@@ -1,7 +1,7 @@
 {
   "schema": "goldsettle-tracker-amendment-v1",
   "created": "2026-12-30",
-  "status": "SUPERSEDED by docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json (parallel revision 4.8, PROPOSED; not applied). Retained as history.",
+  "status": "SUPERSEDED (history only) by docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json — which was APPROVED with conditions by owner Alireza on 2026-12-30 21:53 Tehran (OWNER-DECISIONS §AA) and APPLIED to tracker revision 4.8 (125 tasks, next eligible V10). This OCR-only rev 4.8 amendment was never applied separately; its OCR cards are included (split A/B) in the applied parallel amendment.",
   "designDoc": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md",
   "revision": "4.8",
   "baseline": {
@@ -100,7 +100,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-01",
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "acceptance": "Local gitignored manifest (SHA-256, exact-dup groups, perceptual clusters, chat-link map with timestamps/captions/provenance/confidence), double-label JSONL + adjudication CLI, guard test that no private path/value is tracked; synthetic unit tests; aggregate counts reproduce proposal §1.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",
@@ -160,7 +160,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-02",
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "acceptance": "Additive to scripts/receipt_eval.py; existing JSON contract and BLOCKED rule preserved; new unit tests; synthetic CLI smoke.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",
@@ -220,7 +220,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-03",
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "acceptance": "Tool versions and traineddata SHA-256 recorded; GOLDSETTLE_TEST_RECEIPT_TOOLS=1 S09 real-tool test result; no secrets.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",
@@ -282,7 +282,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-04",
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "acceptance": "Inventory doc with counts (no private values), SMS family included, foreign-currency excluded, schema-valid rule fixtures, gaps listed.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",
@@ -409,7 +409,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-06",
-      "estimatedDays": 2.0,
+      "estimatedDays": 2,
       "acceptance": "L2 auth/health/limits tests; service starts/stops independently; GoldSettle unaffected when service down; idempotent schema upgrade in service DB; G1/G4/G5.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",
@@ -472,7 +472,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-07",
-      "estimatedDays": 2.0,
+      "estimatedDays": 2,
       "acceptance": "L2 job tests with fake clock/crash/restart, duplicate enqueue, backpressure, cancellation.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",
@@ -600,7 +600,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-09",
-      "estimatedDays": 2.0,
+      "estimatedDays": 2,
       "acceptance": "L2 synthetic image fixtures; tune-split delta report; S09 tests green.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",
@@ -664,7 +664,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-10",
-      "estimatedDays": 2.0,
+      "estimatedDays": 2,
       "acceptance": "L2 unit tests incl. all S09 cases; full suite; graphify.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",
@@ -792,7 +792,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-12",
-      "estimatedDays": 2.0,
+      "estimatedDays": 2,
       "acceptance": "L2 mock-flow tests: eligible auto-approval; each hard blocker prevents; idempotent/concurrent; audit; flag off = manual only.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",
@@ -855,7 +855,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-13",
-      "estimatedDays": 2.0,
+      "estimatedDays": 2,
       "acceptance": "L3-real browser→API→PostgreSQL E2E with synthetic fixtures; hard-blocker matrix; equality/threshold change/duplicate/reconciliation; no proof-of-collection claim; full suite.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",
@@ -1047,7 +1047,7 @@
         }
       },
       "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-16",
-      "estimatedDays": 2.0,
+      "estimatedDays": 2,
       "acceptance": "Reproducible manifest; aggregate report without private values; leakage checks; owner engine-selection gate G0.",
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6 (Medium)",

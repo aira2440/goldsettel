@@ -1,7 +1,7 @@
 {
   "schema": "goldsettle-tracker-amendment-v1",
   "created": "2026-12-30",
-  "status": "PROPOSED (parallel revision 4.8 + Sonnet-5.6 Medium model constraint) — pending owner final review; NOT applied. Supersedes docs/review/2026-12-30-ocr-rev2-tracker-amendment.json.",
+  "status": "APPLIED 2026-12-30 — parallel revision 4.8 APPROVED with proposed conditions by owner Alireza on 2026-12-30 21:53 Tehran («تأیید با شروط پیشنهادی»; OWNER-DECISIONS §AA); applied to tracker on top of current rev 4.7 (C11G done, 46 done before amendment). Documentation-only; no implementation activated.",
   "designDocs": [
     "docs/review/2026-12-30-parallel-development-plan.md",
     "docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
@@ -18,7 +18,8 @@
       "blockedPrereq": 19,
       "blockedExternal": 1,
       "deferred": 21
-    }
+    },
+    "note": "Baseline at application time: current tracker revision 4.7 with C11G done 2026-12-30 (commit ef4a29d; implementation 06045bb). Review revision 4.7 had 99 tasks: done 46, ready 12, blocked-prereq 19, blocked-external 1, deferred 21. Recomputed at apply time."
   },
   "newRevision": "4.8",
   "modelConstraint": {
@@ -153,7 +154,6 @@
       "OCR-02",
       "OCR-03",
       "OCR-04",
-      "V10",
       "OCR-05",
       "OCR-06A",
       "OCR-06B",
@@ -177,7 +177,9 @@
       "OCR-17"
     ],
     "resultingFragment": "... C11G ... V09, E07, OCR-01, OCR-02, OCR-03, OCR-04, V10, OCR-05, OCR-06A, OCR-06B, OCR-07A, OCR-07B, OCR-08, OCR-09A, OCR-09B, OCR-10A, OCR-10B, OCR-11, D13A, D13B, OCR-12, OCR-13A, OCR-13B, OCR-14, OCR-15, OCR-16A, OCR-16B, OCR-17, ...",
-    "preservedPrefix": "Existing chain C11G→C11H→C11I→C11J→V09→E07 unchanged; OCR-01..04 + V10 preparatory (ready; may run in parallel after approval)."
+    "preservedPrefix": "Existing chain C11G→C11H→C11I→C11J→V09→E07 unchanged; OCR-01..04 + V10 preparatory (ready; may run in parallel after approval).",
+    "appliedFragment": "C11G (done) → V10 → C11H → C11I → C11J → V09 → E07 → OCR-01 → OCR-02 → OCR-03 → OCR-04 → OCR-05 → OCR-06A → OCR-06B → OCR-07A → OCR-07B → OCR-08 → OCR-09A → OCR-09B → OCR-10A → OCR-10B → OCR-11 → D13A → D13B → OCR-12 → OCR-13A → OCR-13B → OCR-14 → OCR-15 → OCR-16A → OCR-16B → OCR-17; D02B1 replaced in place by D02B1A, D02B1B; D13 removed.",
+    "correction": "V10 moved to first position after C11G (before C11H) per owner condition \"V10 concurrency checker is first; until merged no parallel development\" so the selector prioritizes V10; the OCR prep block stays after E07 and may run only under the approved guards after V10."
   },
   "tasks": [
     {
@@ -198,7 +200,7 @@
         "new server/AllocationPlanner.cs (pure algorithm, no I/O)",
         "new tests/GoldSettle.Tests/AllocationPlannerTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/D02B1A.md",
@@ -297,7 +299,7 @@
         "server/Program.cs (proposal path wiring)",
         "tests/GoldSettle.Tests/AllocationPlannerTests.cs (integration cases)"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/D02B1B.md",
@@ -398,7 +400,7 @@
         "server/AutoApprovalPolicy.cs (new: policy record, validation, versioning, evaluation) or ManagerPolicies extension",
         "new tests/GoldSettle.Tests/AutoApprovalPolicyTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/D13A.md",
@@ -497,7 +499,7 @@
         "server/Authorization.cs (+audit) if needed",
         "tests/GoldSettle.Tests/AutoApprovalTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/D13B.md",
@@ -595,7 +597,7 @@
         "tests/test_ocr_manifest.py (new)",
         "gitignored sample/derived/**"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-01.md",
@@ -691,7 +693,7 @@
         "scripts/receipt_eval.py (additive only)",
         "tests/test_receipt_eval.py"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-02.md",
@@ -784,7 +786,7 @@
         "scripts/ocr-toolchain/** (new)",
         "docs only notes"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-03.md",
@@ -879,7 +881,7 @@
         "docs/review/ocr-bank-inventory.md (aggregate counts only)",
         "scripts/ocr-corpus/rules-proposal.json"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-04.md",
@@ -971,7 +973,7 @@
         "tests/test_concurrency_check.mjs (new)",
         "docs notes"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/V10.md",
@@ -1167,7 +1169,7 @@
         "ocr-service/src/Auth/**",
         "tests/ocr/OcrHostTests.cs (new)"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-06A.md",
@@ -1264,7 +1266,7 @@
         "ocr-service/migrations/001_init.sql (ocr schema: Jobs, Readings, Artifacts, Annotations, Reports, CleanupRuns, PolicySnapshots)",
         "tests/ocr/OcrStoreTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-06B.md",
@@ -1360,7 +1362,7 @@
         "ocr-service/src/Jobs/JobStore.cs",
         "tests/ocr/JobStoreTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-07A.md",
@@ -1454,7 +1456,7 @@
         "ocr-service/src/Jobs/RetryPolicy.cs",
         "tests/ocr/WorkerTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-07B.md",
@@ -1645,7 +1647,7 @@
         "ocr-service/src/Extraction/Preprocess.cs",
         "tests/ocr/PreprocessTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-09A.md",
@@ -1739,7 +1741,7 @@
         "ocr-service/src/Extraction/TrackingRules.cs",
         "tests/ocr/TemplateTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-09B.md",
@@ -1834,7 +1836,7 @@
         "ocr-service/src/Parsing/Fields.cs",
         "tests/ocr/FieldParsingTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-10A.md",
@@ -1927,7 +1929,7 @@
         "ocr-service/src/Parsing/Validators.cs",
         "tests/ocr/ValidatorTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-10B.md",
@@ -2121,7 +2123,7 @@
         "server/Program.cs wiring (coordinate via core-schema lock)",
         "tests/GoldSettle.Tests/OcrIntegrationTests.cs"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-12.md",
@@ -2216,7 +2218,7 @@
       "ownedFiles": [
         "tests/GoldSettle.Tests/AutoApprovalSafetyTests.cs (new, acceptance-only)"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-13A.md",
@@ -2307,7 +2309,7 @@
         "tests/e2e-real/46-auto-approval-safety.cjs (new)",
         "test-only additive fixture seed in RealE2EFixture.cs (fixture lock)"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-13B.md",
@@ -2594,7 +2596,7 @@
         "scripts/ocr-bench/** (new harness)",
         "gitignored local report dir"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-16A.md",
@@ -2685,7 +2687,7 @@
       "ownedFiles": [
         "gitignored local report dir; docs/review/ocr-benchmark-summary (aggregate only, no private values)"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-16B.md",
@@ -2905,7 +2907,7 @@
       "resources": [
         "core-schema"
       ],
-      "estimatedDays": 2.0,
+      "estimatedDays": 2,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium"
     },
@@ -2999,7 +3001,7 @@
       "recommendedEffort": "medium"
     },
     "C11I": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W1",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3195,7 +3197,7 @@
       "recommendedEffort": "medium"
     },
     "D09B": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3415,7 +3417,7 @@
       "recommendedEffort": "medium"
     },
     "D03A1": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3562,7 +3564,7 @@
       "recommendedEffort": "medium"
     },
     "D05U": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3622,7 +3624,7 @@
       "recommendedEffort": "medium"
     },
     "D08AU": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3642,7 +3644,7 @@
       "recommendedEffort": "medium"
     },
     "D08BU": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3682,7 +3684,7 @@
       "recommendedEffort": "medium"
     },
     "D03U": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3702,7 +3704,7 @@
       "recommendedEffort": "medium"
     },
     "D06AU": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3722,7 +3724,7 @@
       "recommendedEffort": "medium"
     },
     "D06BU": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3762,7 +3764,7 @@
       "recommendedEffort": "medium"
     },
     "E02": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3802,7 +3804,7 @@
       "recommendedEffort": "medium"
     },
     "E04": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3822,7 +3824,7 @@
       "recommendedEffort": "medium"
     },
     "E05": {
-      "estimatedDays": 1.0,
+      "estimatedDays": 1,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
@@ -3844,8 +3846,8 @@
   },
   "revisionApproval": {
     "revision": "4.8",
-    "approved": false,
-    "date": null,
+    "approved": true,
+    "date": "2026-12-30",
     "requiredFor": [
       "D02B1A",
       "D02B1B",
@@ -3877,30 +3879,51 @@
       "OCR-17"
     ],
     "designDoc": "docs/review/2026-12-30-parallel-development-plan.md",
-    "quote": null,
-    "note": "Pending owner approval of parallel plan, model constraint application and this amendment; rev 4.7 approval preserved in revisionApprovalHistory."
+    "quote": "Owner Alireza approved the revision 4.8 parallel plan with the proposed conditions on 2026-12-30 at 21:53 Tehran (owner reply: «تأیید با شروط پیشنهادی»). Conditions: maximum 3 development sessions; every development card is Claude Sonnet 5.6 Medium, Opus only as planner; V10 concurrency checker is first and until V10 is merged no parallel development is permitted; after V10, 2 heavy lanes and an optional third light/OCR lane only when dependencies, exclusive resource locks, isolated worktrees, ports, per-task DBs/evidence and workstation capacity are verified; no unsafe concurrent launch and no weakening of G0–G7; keep the Telegram chain through V09/E07, then OCR priority; independent OCR preparatory work only under the approved guards; 26–30 working days is an estimate requiring actual measurement, not guaranteed; Q-A and P-1..P-8 numeric targets are recorded as evaluation/benchmark targets only, not authorization for real auto-payment or replacement of binding acceptance requirements; the original S25 capacity waiver for load acceptance is kept and no new binding accuracy, latency, coverage, cold-start, resource, queue or calibration threshold is inferred beyond existing documented requirements; retain zero critical errors, zero false auto-approvals, 3,000 unique payment locked validation, strict min-calibrated confidence > manager threshold, all hard blockers, feature flag OFF until a separate acceptance/activation decision, derived-only 30-day retention; no paid provider or external receipt transfer unless separately approved. Approval is to reconcile, apply and publish the planning amendment only — not to implement product code or activate real transactions.",
+    "note": "APPROVED with conditions (§AA) and applied. Previous rev 4.7 approval preserved in the tracker revisionApprovalHistory. Documentation-only reconciliation; no implementation started.",
+    "approvedAt": "2026-12-30 21:53 Asia/Tehran"
   },
   "supersedes": "docs/review/2026-12-30-ocr-rev2-tracker-amendment.json",
   "countsAfterApply": {
-    "relativeTo": "revision 4.7 (2026-12-30, HEAD 13d143e)",
+    "relativeTo": "current tracker revision 4.7 with C11G done (46 done)",
     "total": 125,
-    "done": 45,
-    "ready": 18,
+    "done": 46,
+    "ready": 16,
     "readyAdded": [
+      "V10",
+      "OCR-01",
+      "OCR-02",
+      "OCR-03"
+    ],
+    "readyList": [
+      "C11H",
+      "C11I",
+      "C11J",
+      "V09",
+      "D05U",
+      "D08A1",
+      "D02A",
+      "D03A1",
+      "D06A1",
+      "D06B1",
+      "D07A",
+      "D09B",
       "OCR-01",
       "OCR-02",
       "OCR-03",
-      "OCR-04",
       "V10"
     ],
-    "blockedPrereq": 41,
+    "blockedPrereq": 42,
     "blockedExternal": 1,
     "deferred": 20,
     "removedOrReplaced": [
       "D02B1→D02B1A+D02B1B",
       "D13→D13A+D13B"
     ],
-    "nextEligible": "unchanged at apply time (C11G at base commit; recompute via node scripts/next-review.mjs)"
+    "nextEligible": "V10",
+    "corrections": [
+      "OCR-04 status ready→blocked-prereq (owner amendment listed it ready, but its dependsOn OCR-01 is not done; readiness rule requires all deps done) — ready count 16, not 17."
+    ]
   },
   "estimates": {
     "activeRemainingCards": 59,
@@ -3921,7 +3944,7 @@
       "OCR-13B",
       "OCR-17"
     ],
-    "criticalPathDays": 16.0,
+    "criticalPathDays": 16,
     "elapsedWorkingDays": {
       "modelA_conservative": {
         "lanes1": 62.5,
@@ -3934,7 +3957,8 @@
         "lanes3": 23.5
       }
     },
-    "overheadNote": "add ~10–15% for merge checkpoints, rebases, steward tracker updates and Phase B reruns; estimates based on Sonnet 5.6 Medium performance and pending owner confirmation"
+    "overheadNote": "add ~10–15% for merge checkpoints, rebases, steward tracker updates and Phase B reruns; estimates based on Sonnet 5.6 Medium performance and pending owner confirmation",
+    "ownerNote": "26–30 working days (3-lane Model B ≈ 23.5 d + 10–15 % overhead) is an estimate requiring actual measurement, not guaranteed."
   },
   "concurrencyClassSummary": {
     "PARALLEL-SAFE": [
@@ -3957,13 +3981,23 @@
     "Q-F P-6 external provider budget cap + governance gate record",
     "Q-G final approval of parallel plan revision 4.8 (incl. Sonnet 5.6 Medium model constraint, 8 split cards, V10 card, D13/OCR-12 split, 2-lane default / 3-lane OCR phase) and application of this amendment"
   ],
-  "corrections": [],
+  "corrections": [
+    {
+      "date": "2026-12-30",
+      "ref": "apply-time reconciliation",
+      "summary": "V10 placed first (selector prioritizes V10); OCR-04 set blocked-prereq on OCR-01; counts recomputed from current tracker with C11G done (done 46, ready 16, blocked-prereq 42, blocked-external 1, deferred 20 of 125); split IDs and dependencies reconciled (D02B2/D03A2 → D02B1B; D13 removed → D13A/D13B; OCR-12 depends D13B, integration only); amendment file status set APPLIED; prior completed evidence preserved."
+    }
+  ],
   "applyRecipe": [
-    "NOT APPLIED. After owner approval of the parallel plan + model constraint: record approval quote in OWNER-DECISIONS §Z/§Y (REV-4.8-APPROVED).",
-    "Replace D02B1 by D02B1A,D02B1B in place in tracker order; remove D13; insert V10 + OCR-01..17 (split IDs) after E07.",
-    "Add parallelization metadata (wave/lane/parallelClass/resources/ownedFiles/estimatedDays/recommendedModel/recommendedEffort) to all active remaining tasks; set recommendedModel=claude-sonnet-5-6, effort=medium on every development card; add concurrencySafetyRule top-level.",
-    "Update dependsOn: D02B2 and D03A2 → D02B1B; OCR-12 → D13B; D13A/D13B deps per taskUpdates.",
-    "Set tracker revision 4.8; revisionApproval approved true with requiredFor; revisionApprovalHistory entry; update counts (125); run node scripts/next-review.mjs; commit/push docs only; verify remote SHA.",
-    "Do not start implementation before approval; preparatory cards only after amendment applied and concurrency preflight ALLOW."
-  ]
+    "APPLIED 2026-12-30 (docs-only). Do not implement product code from this planning session. Preparatory OCR cards may run only after V10 is merged and verified and the runtime concurrency preflight returns ALLOW; until V10 is merged, single sequential session only."
+  ],
+  "applied": {
+    "date": "2026-12-30",
+    "approvedBy": "owner Alireza",
+    "approvedAt": "2026-12-30 21:53 Asia/Tehran",
+    "ownerDecisionsSection": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §AA",
+    "trackerRevision": "4.8",
+    "nextEligible": "V10",
+    "documentationOnly": true
+  }
 }
