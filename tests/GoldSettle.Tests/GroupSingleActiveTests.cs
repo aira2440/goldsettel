@@ -1101,4 +1101,199 @@ public sealed partial class BaselineTests
             Assert.Empty(db.Entries);
         }
     }
+
+    // C11G (A03, pure): ConflictVersion hashes exact sorted member ids and sorted (user=role) pairs inside
+    // unambiguous [ ] lists with a length-prefixed title, so a same-count member swap or role value change
+    // changes the version, identical content is stable regardless of list order, and delimiters inside a
+    // title cannot imitate another row / field (delimiter collision).
+    [Fact]
+    public void C11G_ConflictVersionHashesExactMembersAndRoles()
+    {
+        var types = new[] { "multi_active_bindings", "multiple_group_rows" };
+        static PilotState With(params Group[] rows) => new() { Groups = rows.ToList() };
+        static Group Row(string title, long[] members, Dictionary<long, StaffRole>? roles = null) =>
+            new("12", -1202, title, members.ToList(), roles);
+
+        var baseline = With(Row("Second Group", [101, 201, 102], new Dictionary<long, StaffRole> { [102] = StaffRole.Operator }));
+        var v = GroupRules.ConflictVersion(baseline, "12", types);
+        Assert.Matches("^[0-9A-F]{64}$", v);
+
+        // Deterministic: a fresh identical state with the same members in another list order has the same hash.
+        var same = With(new Group("12", -1202, "Second Group", [102, 101, 201],
+            new Dictionary<long, StaffRole> { [102] = StaffRole.Operator }));
+        Assert.Equal(v, GroupRules.ConflictVersion(same, "12", types));
+
+        // Same member count (3) and role count (1): a swapped member id changes the version.
+        var swapped = With(Row("Second Group", [101, 203, 102], new Dictionary<long, StaffRole> { [102] = StaffRole.Operator }));
+        Assert.Equal(baseline.Groups[0].Members.Count, swapped.Groups[0].Members.Count);
+        Assert.Equal(baseline.Groups[0].Roles!.Count, swapped.Groups[0].Roles!.Count);
+        Assert.NotEqual(v, GroupRules.ConflictVersion(swapped, "12", types));
+
+        // Same member and role counts: role value Operator -> Accountant changes the version.
+        var roleChanged = With(Row("Second Group", [101, 201, 102], new Dictionary<long, StaffRole> { [102] = StaffRole.Accountant }));
+        Assert.Equal(baseline.Groups[0].Members.Count, roleChanged.Groups[0].Members.Count);
+        Assert.Equal(baseline.Groups[0].Roles!.Count, roleChanged.Groups[0].Roles!.Count);
+        Assert.NotEqual(v, GroupRules.ConflictVersion(roleChanged, "12", types));
+
+        // Same member list and role count: the role holder moved to another member id changes the version.
+        var roleHolderChanged = With(Row("Second Group", [101, 201, 102], new Dictionary<long, StaffRole> { [103] = StaffRole.Operator }));
+        Assert.NotEqual(v, GroupRules.ConflictVersion(roleHolderChanged, "12", types));
+
+        // Delimiter collision closed: without the title length prefix, the single row
+        // title "T:[101]:[]|-1202:U" + members [102] renders the same text as the two rows
+        // ("T", members [101]) + ("U", members [102]); the length-prefixed hash must differ.
+        var oneRow = With(new Group("12", -1202, "T:[101]:[]|-1202:U", [102], null));
+        var twoRows = With(new Group("12", -1202, "T", [101], null), new Group("12", -1202, "U", [102], null));
+        Assert.NotEqual(GroupRules.ConflictVersion(oneRow, "12", types), GroupRules.ConflictVersion(twoRows, "12", types));
+
+        // A title change alone changes the version.
+        var retitled = With(Row("Renamed Group", [101, 201, 102], new Dictionary<long, StaffRole> { [102] = StaffRole.Operator }));
+        Assert.NotEqual(v, GroupRules.ConflictVersion(retitled, "12", types));
+    }
+
+    // E2E-C11G-1/2/3 (L2 real host/API + disposable PostgreSQL, A03): conflictVersion is a stale-state token
+    // over the exact conflicting state. With a customer-12 conflict, a member swap that keeps counts equal
+    // and a role value change that keeps counts equal each change the version; resolving with the old
+    // version returns the existing 409 and changes nothing; unchanged state keeps the same version and
+    // resolves as before.
+    [StageFact]
+    public async Task C11G_MemberSwapAndRoleChangeInvalidateConflictVersion()
+    {
+        using var sandbox = new Sandbox(additionalStaff: [Account(102, StaffRole.Operator, new string('b', 64))]);
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        using (var store = new RuntimeStore(database.Connection, sandbox.DataPath, activate: true, configuredOwner: Owner)) { }
+        using (var db = new StoreDb(database.Connection))
+        {
+            var checkpoint = db.Checkpoints.Single();
+            var projection = JsonSerializer.Deserialize<SecurityProjection>(checkpoint.SecurityProjection!, GsaJson)!;
+            var state = new PilotState { Bindings = projection.Bindings, Groups = projection.Groups, ArchivedGroups = projection.ArchivedGroups ?? [] };
+            // Customer 12: second active binding + second live group row (member 102 holds an Operator role).
+            state.Bindings.Add(new BindingVersion(-1202, "12", 2, Owner, GsaNow.AddMinutes(1)));
+            state.Groups.Add(new Group("12", -1202, "Second Group", [Owner, CustomerSender, 102],
+                new Dictionary<long, StaffRole> { [102] = StaffRole.Operator }));
+            checkpoint.SecurityProjection = JsonSerializer.Serialize(projection with
+            {
+                Bindings = state.Bindings, Groups = state.Groups, ArchivedGroups = state.ArchivedGroups
+            }, GsaJson);
+            db.SaveChanges();
+        }
+
+        var clock = new TestClock { Now = GsaNow };
+        var fake = new FakeTelegram();
+        using (var host = sandbox.Host(fake, new FakeModel(), approve: false, clock: clock))
+        {
+            using var owner = Client(host);
+            var approver = new StaffApprover(owner, fake);
+            var pilot = host.Services.GetRequiredService<Pilot>();
+            var path = "/api/groups/conflicts/12/resolve";
+
+            async Task<string> ConflictVersion12()
+            {
+                var report = await owner.GetFromJsonAsync<JsonElement>("/api/groups/conflicts");
+                var entries = report.GetProperty("conflicts").EnumerateArray()
+                    .Where(x => x.GetProperty("customerCode").GetString() == "12").Select(x => x.Clone()).ToArray();
+                Assert.NotEmpty(entries);
+                var versions = entries.Select(x => x.GetProperty("conflictVersion").GetString()!).Distinct().ToArray();
+                var version = Assert.Single(versions);
+                Assert.Matches("^[0-9A-F]{64}$", version);
+                return version;
+            }
+
+            var v0 = await ConflictVersion12();
+            Assert.Equal(v0, await ConflictVersion12());
+            Assert.Empty(pilot.Snapshot().ArchivedGroups);
+            var beforeMembers = pilot.Snapshot().Groups.Single(g => g.ChatId == -1202 && g.Customer == "12");
+            Assert.Equal(new long[] { 101, 102, 201 }, beforeMembers.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(StaffRole.Operator, Assert.Single(beforeMembers.Roles!.Values));
+            Assert.Single(beforeMembers.Roles!);
+
+            // E2E-C11G-1: member swap with the same counts (201 removed, 203 added; still 3 members, 1 role).
+            pilot.SetCustomerSender(OwnerAccount, -1202, CustomerSender, false);
+            pilot.SetCustomerSender(OwnerAccount, -1202, 203, true);
+            var afterSwap = pilot.Snapshot().Groups.Single(g => g.ChatId == -1202 && g.Customer == "12");
+            Assert.Equal(new long[] { 101, 102, 203 }, afterSwap.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(beforeMembers.Members.Count, afterSwap.Members.Count);
+            Assert.Equal(beforeMembers.Roles!.Count, afterSwap.Roles!.Count);
+            var v1 = await ConflictVersion12();
+            Assert.NotEqual(v0, v1);
+
+            var snapshotAfterSwap = pilot.Snapshot();
+            var staleSwap = await approver.Status(HttpMethod.Post, path, new
+            {
+                conflictVersion = v0, keepChatId = "-1201", revokeChatIds = new[] { "-1202" },
+                archiveChatIds = new[] { "-1202" }, acknowledge = true
+            });
+            Assert.Equal(HttpStatusCode.Conflict, staleSwap.Status);
+            Assert.Contains("نسخهٔ تعارض تغییر کرده است؛ فهرست تعارض‌ها را دوباره بخوانید.", staleSwap.Text);
+            using (var staleJson = JsonDocument.Parse(staleSwap.Text))
+                Assert.Equal(v1, staleJson.RootElement.GetProperty("conflict").GetProperty("conflictVersion").GetString());
+            GsaAssertGroupsEqual(snapshotAfterSwap.Groups, pilot.Snapshot().Groups);
+            Assert.Equal(snapshotAfterSwap.Bindings, pilot.Snapshot().Bindings);
+            Assert.Empty(pilot.Snapshot().ArchivedGroups);
+            Assert.DoesNotContain(pilot.Snapshot().Activity, a => a.Kind is "group_archived" or "group_conflict_resolved");
+
+            // E2E-C11G-2: role value change with the same counts (member 102 Operator -> Accountant; still 3 members, 1 role).
+            pilot.Allow(OwnerAccount, -1202, 102, StaffRole.Accountant);
+            var afterRole = pilot.Snapshot().Groups.Single(g => g.ChatId == -1202 && g.Customer == "12");
+            Assert.Equal(new long[] { 101, 102, 203 }, afterRole.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(StaffRole.Accountant, afterRole.Roles![102]);
+            Assert.Single(afterRole.Roles);
+            Assert.Equal(afterSwap.Members.Count, afterRole.Members.Count);
+            Assert.Equal(afterSwap.Roles!.Count, afterRole.Roles.Count);
+            var v2 = await ConflictVersion12();
+            Assert.NotEqual(v1, v2);
+            Assert.NotEqual(v0, v2);
+
+            var snapshotAfterRole = pilot.Snapshot();
+            var staleRole = await approver.Status(HttpMethod.Post, path, new
+            {
+                conflictVersion = v1, keepChatId = "-1201", revokeChatIds = new[] { "-1202" },
+                archiveChatIds = new[] { "-1202" }, acknowledge = true
+            });
+            Assert.Equal(HttpStatusCode.Conflict, staleRole.Status);
+            Assert.Contains("نسخهٔ تعارض تغییر کرده است؛ فهرست تعارض‌ها را دوباره بخوانید.", staleRole.Text);
+            using (var staleJson = JsonDocument.Parse(staleRole.Text))
+                Assert.Equal(v2, staleJson.RootElement.GetProperty("conflict").GetProperty("conflictVersion").GetString());
+            GsaAssertGroupsEqual(snapshotAfterRole.Groups, pilot.Snapshot().Groups);
+            Assert.Equal(snapshotAfterRole.Bindings, pilot.Snapshot().Bindings);
+            Assert.Empty(pilot.Snapshot().ArchivedGroups);
+
+            // E2E-C11G-3: unchanged state keeps the same version and resolves as before.
+            Assert.Equal(v2, await ConflictVersion12());
+            var resolved = await approver.Ok(HttpMethod.Post, path, new
+            {
+                conflictVersion = v2, keepChatId = "-1201", revokeChatIds = new[] { "-1202" },
+                archiveChatIds = new[] { "-1202" }, acknowledge = true
+            });
+            Assert.True(resolved.GetProperty("resolved").GetBoolean());
+            Assert.Equal("-1201", resolved.GetProperty("keepChatId").GetString());
+            Assert.Equal(new[] { "-1202" }, resolved.GetProperty("revokedChatIds").EnumerateArray().Select(x => x.GetString()).ToArray());
+            Assert.Equal(new[] { "-1202" }, resolved.GetProperty("archivedChatIds").EnumerateArray().Select(x => x.GetString()).ToArray());
+            Assert.Empty(resolved.GetProperty("conflicts").EnumerateArray());
+            var after = pilot.Snapshot();
+            var archived = Assert.Single(after.ArchivedGroups);
+            Assert.Equal("conflict_resolution", archived.Reason);
+            Assert.Equal(Owner, archived.ArchivedBy);
+            Assert.Equal(-1202, archived.Group.ChatId);
+            Assert.Equal("12", archived.Group.Customer);
+            Assert.Equal("Second Group", archived.Group.Title);
+            Assert.Equal(new long[] { 101, 102, 203 }, archived.Group.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(StaffRole.Accountant, archived.Group.Roles![102]);
+            Assert.Single(archived.Group.Roles);
+            Assert.Equal(-1201, after.Groups.Single(g => g.Customer == "12").ChatId);
+            Assert.Contains(after.Bindings, b => b.ChatId == -1202 && b.Customer == "12" && b.Version == 2 && b.RevokedAt is not null);
+            Assert.Contains(after.Activity, a => a.Kind == "group_conflict_resolved" &&
+                a.Outcome == $"actor=101;customer=12;keep=-1201;revoked=-1202;archived=-1202;conflictVersion={v2}");
+            Assert.Contains(after.Activity, a => a.Kind == "group_archived" && a.Chat == -1202 &&
+                a.Outcome == $"actor=101;customer=12;reason=conflict_resolution;archive={archived.Id:D}");
+            Assert.Empty((await owner.GetFromJsonAsync<JsonElement>("/api/groups/conflicts")).GetProperty("conflicts").EnumerateArray());
+            using var finalDb = new StoreDb(database.Connection);
+            Assert.Equal(21, finalDb.Checkpoints.AsNoTracking().Single().SchemaVersion);
+            Assert.Equal(new[] { "-1201", "-2101" }, finalDb.Channels.AsNoTracking().Select(c => c.Id).OrderBy(x => x).ToArray());
+            var finalProjection = JsonSerializer.Deserialize<SecurityProjection>(finalDb.Checkpoints.AsNoTracking().Single().SecurityProjection!, GsaJson)!;
+            Assert.Contains(finalProjection.ArchivedGroups!, a => a.Id == archived.Id && a.Reason == "conflict_resolution" &&
+                a.Group.ChatId == -1202 && a.Group.Roles![102] == StaffRole.Accountant);
+        }
+    }
 }

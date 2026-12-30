@@ -171,6 +171,11 @@ internal static class GroupRules
         return conflicts;
     }
 
+    // C11G (A03): the stale-state token hashes exact group content, not counts. Members are sorted ids
+    // inside a [ ] list; roles are sorted (user=role) pairs inside a [ ] list; the free-text title is
+    // length-prefixed so a title containing ':' or '|' cannot imitate another field or row. Any member
+    // swap or role value change that keeps counts equal therefore changes the version, and identical
+    // state always yields the same hash.
     internal static string ConflictVersion(PilotState state, string code, IEnumerable<string> types)
     {
         var active = state.Bindings.Where(x => x.Customer == code && IsActive(x))
@@ -178,7 +183,13 @@ internal static class GroupRules
             .Select(x => $"{x.ChatId}:{x.Version}:{x.Actor}:{x.ValidFrom?.UtcTicks}");
         var rows = state.Groups.Where(x => x.Customer == code)
             .OrderBy(x => x.ChatId).ThenBy(x => x.Title, StringComparer.Ordinal).ThenBy(x => x.Members.Count)
-            .Select(x => $"{x.ChatId}:{x.Title}:{x.Members.Count}:{x.Roles?.Count ?? 0}");
+            .Select(x =>
+            {
+                var title = x.Title ?? string.Empty;
+                var members = "[" + string.Join(",", x.Members.Order()) + "]";
+                var roles = "[" + string.Join(",", (x.Roles ?? new()).OrderBy(p => p.Key).Select(p => $"{p.Key}={(int)p.Value}")) + "]";
+                return $"{x.ChatId}:{title.Length}:{title}:{members}:{roles}";
+            });
         var archives = state.ArchivedGroups.Where(x => x.Group.Customer == code).OrderBy(x => x.Id)
             .Select(x => $"{x.Id:D}:{x.Group.ChatId}:{x.Reason}");
         var text = $"customer={code};types={string.Join(",", types.Order(StringComparer.Ordinal))};active={string.Join("|", active)};groups={string.Join("|", rows)};archived={string.Join("|", archives)}";
