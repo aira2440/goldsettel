@@ -757,11 +757,13 @@ test('active unmerged branch changes overlapping files REFUSE; schema migration 
 
 // ---------- real tracker fixture state (read-only) ----------
 
-test('real approved tracker: C11G is REFUSE (done + V10-MERGED checkpoint not reached)', (t) => {
+test('real approved tracker: C11G is REFUSE (already done; independent of V10-MERGED state)', (t) => {
   const env = setup(mkTemp(t));
   const res = runJson(['--task', 'C11G', '--leases-dir', env.locks, '--repo', env.repo, '--now', NOW]);
   assert.equal(res.status, 2);
   assert.equal(res.json.decision, 'REFUSE');
   assert.match(blockerText(res), /task C11G is not ready for start: already done \(completed\)/);
-  assert.match(blockerText(res), /required checkpoint V10-MERGED not reached/);
+  // V10-MERGED checkpoint state depends on the live tracker closure of V10; it is covered by the
+  // synthetic checkpoint tests above and must not be asserted against the live tracker state here.
+  assert.ok(Array.isArray(res.json.checkpoints) && res.json.checkpoints.some((c) => c.id === 'V10-MERGED'));
 });
