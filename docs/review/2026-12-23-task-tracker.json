@@ -5912,7 +5912,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Implementation commit 0359fc660ef302c1b9b46de751bb537034dfc9e8 (parent 318a3a4b12276ba9bc422f6575ed87424c285865; 1 file: tests/e2e-real/42-staff-users.cjs); done commit (handoffs/V07.md + tracker V07 done + G0-G7 + commitSha) pushed to origin/main; remote SHA verified with git ls-remote origin main; done-commit SHA recorded in following docs-only SHA-record commit."
+          "evidence": "Implementation commit 0359fc660ef302c1b9b46de751bb537034dfc9e8 (parent 318a3a4b12276ba9bc422f6575ed87424c285865; 1 file: tests/e2e-real/42-staff-users.cjs); done commit 713b31eef3cbf3f6ba04c0d1d4827d74c1ee65d3 (parent 0359fc660ef302c1b9b46de751bb537034dfc9e8; 2 files: handoffs/V07.md new, docs/review/2026-12-23-task-tracker.json) pushed to origin/main (318a3a4..713b31e main -> main); remote SHA verified with git ls-remote origin main = 713b31eef3cbf3f6ba04c0d1d4827d74c1ee65d3; handoffs/V07.md and tracker visible on origin/main; done-commit SHA recorded in following docs-only SHA-record commit."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 V07",
