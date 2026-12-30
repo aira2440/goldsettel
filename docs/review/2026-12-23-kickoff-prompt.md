@@ -89,3 +89,16 @@ Verification and finish (one task = one session):
 - **Readiness (rev 3.9):** 68 tasks — done 22, ready 3 (`D01C`, `D07A`, `D09B`), blocked-owner 0, blocked-prereq 28, blocked-external 1 (`D10`), deferred 14 (`D01DU`, `D04A`, `D04B`, `D04U`, `D09A` retired/retained). Next eligible: **D01C**.
 - **Authoritative files:** plan rev 3.9, task breakdown rev 3.9, decision list rev 3.9, traceability register rev 3.9, tracker JSON rev 3.9 (68 tasks), OWNER-DECISIONS §E–§J, Q-17 design pack `docs/review/ui-design-2026-12-24/` + `docs/review/2026-12-23-ui-specs.md` (approved 2026-12-24; amendments 2026-12-25a Q-23 and 2026-12-25b Q-03/Q-07/Q-08/Q-09/Q-10/Q-11/Q-12/Q-14/Q-22/Q-24/Q-25) + `docs/review/2026-12-24-q17-ui-implementation-plan.md`, this prompt; AGENTS.md points to them. Historical MVP/discovery/mockup trackers are preserved and not used for selection.
 - **Evidence reminder:** real browser→API→PostgreSQL E2E is mandatory for critical journeys/changed screens (`tests/e2e-real/`); fixture UI tests are supplementary; real Kimia is P01 blocked; 18:00 Tehran cutoff unchanged; Q-23 due rule must be asserted in D01C L2 tests and later D01U L3-real `E2E-D01U-4`.
+
+
+---
+
+## Mandatory concurrency safety gate (owner instruction 2026-12-30 — runtime-enforced for every session)
+
+Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates.
+
+- Run the runtime check (`node scripts/concurrency-check.mjs --task <ID>` once card V10 is merged; until then perform and record the identical checks manually in the handoff `concurrencyPreflight` section).
+- If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified.
+- Tasks marked **SEQUENTIAL** or **EXCLUSIVE** in the approved parallel plan/tracker must not run concurrently with any task holding the same lock/resource.
+- This check is enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.
+- Parallel execution proposal (planning only, not yet applied): `docs/review/2026-12-30-parallel-development-plan.md`; proposed tracker amendment: `docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json`. The existing chain C11G→…→E07 and the single-task selector remain in force until the owner approves revision 4.8.

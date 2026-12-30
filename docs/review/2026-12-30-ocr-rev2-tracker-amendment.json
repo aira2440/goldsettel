@@ -1,7 +1,7 @@
 {
   "schema": "goldsettle-tracker-amendment-v1",
   "created": "2026-12-30",
-  "status": "PROPOSED — pending owner approval of OCR plan revision 2 / tracker revision 4.8; NOT applied (tracker remains revision 4.7; no code implemented)",
+  "status": "SUPERSEDED by docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json (parallel revision 4.8, PROPOSED; not applied). Retained as history.",
   "designDoc": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md",
   "revision": "4.8",
   "baseline": {
