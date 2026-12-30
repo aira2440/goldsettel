@@ -5802,41 +5802,41 @@
         "V03"
       ],
       "ownerGate": "APPROVED 2026-12-30 — revision 4.7 approved (OWNER-DECISIONS §W) (review finding T01 confirmed; test-infrastructure fix only, no new business policy)",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/V06.md",
-      "commitSha": null,
+      "commitSha": "c590c789219fc5337443dbb622909f68d753c6c5",
       "gates": {
         "G0": {
           "status": "pass",
           "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W; finding T01 confirmed) — test-infrastructure fix only, no new business policy. dependsOn V03 — all done at reconciliation. planApproved true; revisionApproval 4.7 approved=true (2026-12-30, OWNER-DECISIONS §W). Sonnet 5.6 Medium compatible (recommendedModel claude-sonnet-5-6). Mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Frozen c590c789219fc5337443dbb622909f68d753c6c5: dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s) (2.83 s); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded, 2 pre-existing xUnit analyzer warnings (BaselineTests.cs xUnit2031, MultiObligationTests.cs xUnit2013), 0 Error(s) (4.12 s); node --check tests/e2e-real/run-round.cjs OK. No web change -> no web build."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused filter on frozen c590c789 with disposable GOLDSETTLE_TEST_PG: dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --no-build --filter \"FullyQualifiedName~V06_|FullyQualifiedName~RealE2ERoundDatabases\" -> 5 passed / 0 failed / 0 skipped (34582 ms, exit 0): V06_CloneWaitsForTransientTemplateSessionAndReportsWait (E2E-V03-8a), V06_HeldTemplateSessionStillRefusedWithUnchangedMessage (E2E-V03-8b), V06_CloneGuardsAndExistingErrorsUnchanged (E2E-V03-8c), V06_TemplateCloneRetriesOnlyObjectInUseWithinBoundedWindow (E2E-V03-8d deterministic FakeClock), plus the existing env-gated helper test (no-op without plan). Log %TEMP%/gs-v06/g2-focused.log."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Real browser -> real compiled panel -> real API -> disposable PostgreSQL E2E on frozen c590c789: node tests/e2e-real/run-round.cjs --all --lanes 1 --report-dir %TEMP%/gs-v06/l3real-full -> round 20261230t002746zc4d4 passed 14/14, exit 0, 1039036 ms, publish 1, 6 templates, 14/14 clones ok with activeTemplateSessions=0 and additive activeTemplateWaitMs=0 recorded, counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 41 10/10, 42 11/11, 46 9/9; cleanup dropped 20 DBs (6 templates + 14 clones), failed none, leftovers none; 0 goldsettle_stage_v03_* DBs remain; goldsettle_stage_local present. Summary %TEMP%/gs-v06/l3real-full/round-20261230t002746zc4d4.json (schema goldsettle-e2e-real-round-v1)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Backend: full suite on frozen c590c789 via node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-v06/backend-g4-run2 with GOLDSETTLE_TEST_DB_TASK=v06 GOLDSETTLE_TEST_DB_RUN=v06-g4-run2: discovered 415; lane l1 1/1 pass 122310 ms; lane l2 414 = 412 pass / 2 pre-existing tool-gated skips (BaselineTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend, BaselineTests.S09RealPdfAndLocalOcrSmoke) / 0 fail 658310 ms; merged 415 = 413 passed / 2 skipped / 0 failed; coverage ok (missing 0, unexpected 0, duplicates 0, crossLaneDuplicates 0, countersConsistent true); exit 0; total 659666 ms. Run 1 (%TEMP%/gs-v06/backend-g4, run v06-g4): 415 = 412 pass / 1 fail / 2 skip, 532432 ms — failed on the known pre-existing timing flake BaselineTests.F03_QuarantinePhotosThrottledPerChatSender (isolated rerun on the same frozen build 3x, runs v06-iso-1..3, 1/1 each 839/831/848 ms); run 2 is the acceptance evidence. V01 cleanup helper task v06 lanes l1/l2 passed 1/1 each after both runs -> no goldsettle_stage_task_v06* and no goldsettle_stage_v03_* database remains; goldsettle_stage_local intact. No web change and no L1/UI-manifest change -> no tests/ui-*.cjs / tests/e2e/run-all.cjs run required."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended code/tests at c590c789: python scripts/code_graph.py -> 3472 nodes, 15510 edges, 113 communities (169 files; pre-edit 3440/15412/108/169); python scripts/code_graph.py --check -> Graphify current: 169 files, source SHA256 74727953dca3bd8e3001ef2e236fa2e120c48ba0627bb7c4632df2330f93cf17. Affected callers: RealE2ERoundDatabases.RealE2ERoundDatabasesClonesFromTemplateAndDropsOwnedDatabasesOnly -> CloneDatabase -> CloneFromTemplate/TemplateCloneOptions; new RealE2ERoundDatabaseCloneWaitTests; tests/e2e-real/run-round.cjs consumes additive activeTemplateWaitMs; tests/e2e-real/lib/seed.cjs unchanged filter; RealE2EFixtureGeneratesSyntheticPanelStateAndDisposableDatabase additive ClearAllPools(); no server/web symbol changed; graphify-out/ ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Test-only, synthetic/mock only: all databases disposable and round-prefixed (goldsettle_stage_v03_v06_<hex>_tpl/_clone, round runner DBs), dropped WITH (FORCE) in finally; goldsettle_stage_local never connected to/reset/modified (presence check only); V01 task DBs cleaned via cleanup helper; no session termination/reset (held-session test asserts the session remains open); refusal message unchanged for persistent sessions; prefix/name guards unchanged; no secrets/64-hex in diff; no production writes; no real Kimia/Ganjineh/Telegram traffic; no application/schema change (CurrentSchemaVersion stays 21); graphify-out/ not committed; unrelated untracked paths preserved."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit c590c789219fc5337443dbb622909f68d753c6c5 (parent 989856c89da4586a347571ed6481874e2642d958; 2 files: tests/GoldSettle.Tests/RealE2EFixture.cs, tests/e2e-real/run-round.cjs); done commit (handoffs/V06.md + tracker V06 done + G0-G7 + commitSha) pushed to origin/main; remote SHA verified with git ls-remote origin main; done-commit SHA recorded in following docs-only SHA-record commit."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 V06",
