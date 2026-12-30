@@ -4684,41 +4684,41 @@
         "E01"
       ],
       "ownerGate": "Q-36 revised APPROVED (one active group per customer; conflict detection + explicit resolution; PostgreSQL UNIQUE preserved); OWNER VISUAL APPROVAL of S-14 APPROVED 2026-12-26 («new prototypes are approved»; OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); revision 4.3 (2026-12-26): S-14 uses the existing Telegram-based independent approval prompt for bind/disconnect/conflict resolution (WebAuthn/Passkey deferred with the authentication workstream; visual layout unchanged); owner/UI gate satisfied; dependencies C11C and E01 are done — status ready (reconciled 2026-12-30).",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11U3.md",
-      "commitSha": null,
+      "commitSha": "77a7c19ab2c6a0f35ac538065f06262dde6a9cb4",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-36 revised APPROVED (one active group per customer; conflict detection + explicit resolution); OWNER VISUAL APPROVAL of S-14 APPROVED 2026-12-26 (OWNER-DECISIONS.md §N; docs/review/2026-12-23-ui-specs.md §18); revision 4.3 (existing Telegram-based independent approval prompt for bind/disconnect/resolve; WebAuthn/Passkey deferred); revision 4.7 APPROVED 2026-12-30 (§W); dependsOn C11C + E01 done; V08/C11U4 done; selector node scripts/next-review.mjs at session start → Next eligible task: C11U3 (rev 4.7, 99 tasks); starting SHA 2bf928dbc792acd60b4130b44bb0a76ce818b669 (= origin/main); pre-edit graphify 3478 nodes / 15528 edges / 111 communities (169 files, source SHA256 bc649dfc0622331573c217de28e76b5655b7319d32a3163165b31e217ceee8d3); mock-only; no new business gate."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Web changed → cd web && npm run build ✓ built in 1.19 s (web/dist/assets/index-c0lJHbjS.js 505,175 B, index-BNAlTGmI.css 40,159 B; web/dist gitignored) after the last web/src edit. dotnet build server/GoldSettle.csproj --nologo: Build succeeded, 0 Warning(s), 0 Error(s); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo: Build succeeded, 0 Warning(s), 0 Error(s). No server change."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused filter on frozen 77a7c19 with disposable GOLDSETTLE_TEST_PG and V01 task DB lane (GOLDSETTLE_TEST_DB_TASK=c11u3 GOLDSETTLE_TEST_DB_LANE=l1 GOLDSETTLE_TEST_DB_RUN=c11u3-g2): FullyQualifiedName~C11M_|FullyQualifiedName~C11C_|FullyQualifiedName~TMEM_ → 27 passed / 0 failed / 0 skipped (24 s; 25,433 ms; exit 0); V02 record 20261230T082944852Z-c11u3-g2-focused-437d89.json."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Real browser → real compiled panel → real API → disposable PostgreSQL on frozen 77a7c19: V03 runner node tests/e2e-real/run-round.cjs --all --lanes 1 --report-dir %TEMP%/gs-c11u3/e2e-round-final (V02 record 20261230T083104212Z-c11u3-g3-l3real-786a10.json) → round 20261230t083104ze3f9 passed 15/15, exit 0, 940,052 ms, publish 1, 7 templates, counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 40 11/11 (new E2E-C11U3-1..6), 41 10/10, 42 11/11, 46 9/9; cleanup dropped 22 DBs, leftovers none, temp dir removed; 0 goldsettle_stage_v03_*/task_c11u3* DBs remain; goldsettle_stage_local active|21."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Backend: full suite on frozen 77a7c19 via node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-c11u3/backend-g4 with GOLDSETTLE_TEST_DB_TASK=c11u3 GOLDSETTLE_TEST_DB_RUN=c11u3-g4 (V02 record 20261230T084900744Z-c11u3-g4-full-suite-3aebe5.json): discovered 416; lane l1 1/1 pass 122,300 ms; lane l2 415 = 413 pass / 2 pre-existing tool-gated skips (S09, S24) / 0 fail 379,389 ms; merged 416 = 414 pass / 2 skip / 0 fail; coverage ok; exit 0; total 380,826 ms; V01 lane l2 summary creates=2 drops=2 resets=110 fallbacks=4 leaseRefusals=1 leaseAcquisitions=6 disposableCreates=4 disposableDrops=4; V01 cleanup helper task c11u3 lanes l1/l2 1/1 each (records 20261230T090050842Z-c11u3-g4-cleanup-l1-1ec3a6.json, 20261230T090054595Z-c11u3-g4-cleanup-l2-3b8022.json) → no goldsettle_stage_task_c11u3_* remains; goldsettle_stage_local intact. Web (affected L1): tests/ui-group-members.cjs PASS (record 20261230T090111632Z-c11u3-g4-ui-group-members-b84c2c.json, 3,692 ms); tests/e2e/run-all.cjs PASS (record 20261230T090130044Z-c11u3-g4-l1-run-all-36e023.json, 132,509 ms): 14 active scripts, 62 tests, ui-control coverage 454/454 (100%) · screens: 56, business-scenario coverage 41/42 (97.6%), report %TEMP%/gs-e2e-report-1798621422549.json."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended code/tests (web/src/main.jsx, web/src/style.css, tests/e2e-real/40-group-access.cjs, tests/e2e-real/run-round.cjs, tests/GoldSettle.Tests/RealE2EFixture.cs, tests/GoldSettle.Tests/RealE2EPolicyHost.cs, tests/e2e/08-groups.cjs, tests/e2e/lib/fixtures.cjs, tests/e2e/manifest.cjs): python scripts/code_graph.py → 3518 nodes, 15615 edges, 108 communities (170 files; pre-edit 3478/15528/111/169); python scripts/code_graph.py --check → Graphify current: 170 files, source SHA256 e174a1e149193f9ff7d30791572707baa1eb394544a9d9e803ef3cfade2a18b6; graphify-out/ ignored, not committed. Impact: UI-only — new GroupAccess component calling existing owner endpoints GET /api/groups/inventory, GET /api/customers?page=1&pageSize=100, POST /api/groups/{chatId}/binding, POST /api/binding/revoke, POST /api/groups/conflicts/{code}/resolve (via existing panelRequest Telegram approval), POST /api/customers/{id}/groups/discovery/{id}/confirm (owner, no approval) + unchanged legacy POST /api/link; no server symbol changed; test-only fixture/host additions env-gated off by default; round runner SCRIPT_VARIANTS['40']='c11u3'; manifest +9 controls; L1 08-groups + fixtures. No source edit after final graphify."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: synthetic customers 31/32, chat ids -1401..-1407, real test host with FakeTelegramTransport and disposable PostgreSQL databases (V01 goldsettle_stage_task_c11u3_*, V03 goldsettle_stage_v03_*, standalone fixture DB; all dropped); goldsettle_stage_local untouched (active|21); no production writes, no real Telegram/Kimia/Ganjineh traffic, no non-loopback network (asserted); zero /api/** interception (static scan + runtime); no customer data deleted or migrated (legacy cards preserved and labelled; conflicting seeded state visible, never auto-repaired); no server/schema/permission change; no new native prompt (existing panelRequest Telegram approval prompt only); operator 403/no-nav asserted; no secrets in DOM (no 64-hex/credential words; conflict version never rendered); no 64-hex literal in the diff; no financial effects (orders/entries unchanged asserted); unrelated untracked paths preserved (.claude/, GoldSettle-Latest/, docs/review.rar, docs/review/2026-12-23-independent-review-requirements-validation.md, server/Properties/, web/.claude/)."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit 77a7c19ab2c6a0f35ac538065f06262dde6a9cb4 (parent 2bf928dbc792acd60b4130b44bb0a76ce818b669; 9 files, 1874 insertions / 26 deletions) pushed to origin/main (2bf928d..77a7c19 main -> main); done commit (handoff + tracker C11U3 done/G0–G7/commitSha) pushed to origin/main; docs-only SHA-record commit follows; remote SHA verified with git ls-remote origin refs/heads/main."
         }
       },
       "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.1; docs/review/ui-design-2026-12-24/prototype.html?screen=group-access",
