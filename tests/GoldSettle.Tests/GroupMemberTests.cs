@@ -43,6 +43,36 @@ public sealed partial class BaselineTests
             }
         };
 
+    // C11H (Q-39): Telegram restricted payloads with explicit, omitted or malformed is_member values.
+    private static Dictionary<string, object?> MemberRestrictedPayload(long chat, long userId, bool includeIsMember, object? isMember,
+        bool isBot = false, bool fromBot = false)
+    {
+        var member = new Dictionary<string, object?>
+        {
+            ["user"] = new { id = userId, is_bot = isBot, first_name = "Synthetic", last_name = "Member", username = "synthetic_member" },
+            ["status"] = "restricted"
+        };
+        if (includeIsMember) member["is_member"] = isMember;
+        return new Dictionary<string, object?>
+        {
+            ["chat"] = new { id = chat, type = "supergroup", title = "Synthetic" },
+            ["from"] = new { id = fromBot ? 999 : userId, is_bot = fromBot, first_name = "Synthetic", last_name = "Actor", username = "synthetic_actor" },
+            ["date"] = Sent,
+            ["old_chat_member"] = new
+            {
+                user = new { id = userId, is_bot = isBot, first_name = "Synthetic", last_name = "Member", username = "synthetic_member" },
+                status = "member"
+            },
+            ["new_chat_member"] = member
+        };
+    }
+
+    private static object MemberRestrictedChatUpdate(long update, long chat, long userId, bool includeIsMember = true, object? isMember = null) =>
+        new Dictionary<string, object?> { ["update_id"] = update, ["chat_member"] = MemberRestrictedPayload(chat, userId, includeIsMember, isMember) };
+
+    private static object MemberRestrictedMyChatUpdate(long update, long chat, long userId, bool includeIsMember = true, object? isMember = null) =>
+        new Dictionary<string, object?> { ["update_id"] = update, ["my_chat_member"] = MemberRestrictedPayload(chat, userId, includeIsMember, isMember) };
+
     private static Dictionary<string, object?> MemberPrivateUpdate(long update, long user, string text,
         bool forwarded = false, bool viaBot = false, bool edited = false)
     {
@@ -964,6 +994,219 @@ public sealed partial class BaselineTests
             var observation = Assert.Single(state.GroupMembers);
             Assert.Equal(firstSeen, observation.FirstSeen);
             Assert.Empty(state.GroupMemberEvents);
+        }
+    }
+
+    // E2E-C11H-1 + E2E-C11H-2 (JSON host + real Telegram provider path): restricted membership follows
+    // Telegram is_member. Boolean true -> present / CurrentlyMember; false -> left + flag + one left
+    // event / not currently member; missing or malformed -> conservative left (never present, Q-39).
+    // Non-restricted status mappings and roles/members/staff/representatives/profiles are unchanged.
+    [Fact]
+    public async Task TMEM_RestrictedChatMemberRespectsIsMember()
+    {
+        var op = Account(102, StaffRole.Operator, new string('b', 64));
+        using var sandbox = new Sandbox([op]);
+        var telegram = new FakeTelegram();
+        using (var host = sandbox.Host(telegram, new FakeModel()))
+        {
+            var service = host.Services.GetRequiredService<Pilot>();
+            service.Allow(OwnerAccount, Group21, op.TelegramId, StaffRole.Operator);
+            var baseline = service.Snapshot();
+            var rolesBefore = baseline.Groups.Single(x => x.ChatId == Group21).Roles!.OrderBy(x => x.Key).ToArray();
+            var membersBefore = baseline.Groups.Single(x => x.ChatId == Group21).Members.ToArray();
+            var repsBefore = baseline.Representatives.Select(x => (x.Id, x.Status, x.TelegramUserId)).ToArray();
+            var profilesBefore = baseline.CustomerProfiles.Select(x => (x.Id, x.TelegramUserId, x.Version)).ToArray();
+
+            // restricted + is_member=false for a present member -> left + flag + one left event.
+            telegram.Enqueue(MemberChatUpdate(1, Group21, 777001, "member"));
+            telegram.Enqueue(MemberRestrictedChatUpdate(2, Group21, 777001, isMember: false));
+            await WaitForMember(() => service.TelegramOffset >= 3, "restricted leave");
+            var left = service.Snapshot();
+            var leftMember = Assert.Single(left.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777001);
+            Assert.Equal("left", leftMember.Status);
+            Assert.Equal("chat_member", leftMember.Source);
+            Assert.NotNull(leftMember.LeftAt);
+            Assert.NotNull(leftMember.FlaggedAt);
+            Assert.Null(leftMember.AcknowledgedAt);
+            Assert.Single(left.GroupMemberEvents, x => x.ChatId == Group21 && x.UserId == 777001 && x.Kind == "left");
+            Assert.Single(left.GroupMemberEvents, x => x.ChatId == Group21 && x.UserId == 777001 && x.Kind == "joined");
+            Assert.Contains(left.Activity, x => x.Kind == "group_member" && x.Chat == Group21 && x.Outcome == "user=777001;kind=left");
+            Assert.Equal("quarantined", service.SenderDisposition(Group21, 777001));
+
+            // restricted + is_member=true -> present (joined semantics from left).
+            telegram.Enqueue(MemberRestrictedChatUpdate(3, Group21, 777001, isMember: true));
+            await WaitForMember(() => service.TelegramOffset >= 4, "restricted rejoin");
+            var rejoined = Assert.Single(service.Snapshot().GroupMembers, x => x.ChatId == Group21 && x.UserId == 777001);
+            Assert.Equal("present", rejoined.Status);
+            Assert.Null(rejoined.LeftAt);
+            Assert.Null(rejoined.FlaggedAt);
+            Assert.Equal(2, service.Snapshot().GroupMemberEvents.Count(x => x.ChatId == Group21 && x.UserId == 777001 && x.Kind == "joined"));
+            Assert.Single(service.Snapshot().GroupMemberEvents, x => x.ChatId == Group21 && x.UserId == 777001 && x.Kind == "left");
+
+            // restricted + is_member=true for a new member -> present.
+            telegram.Enqueue(MemberRestrictedChatUpdate(4, Group21, 777007, isMember: true));
+            // restricted missing or malformed is_member for present members -> conservative left.
+            telegram.Enqueue(MemberChatUpdate(5, Group21, 777002, "member"));
+            telegram.Enqueue(MemberRestrictedChatUpdate(6, Group21, 777002, includeIsMember: false));
+            telegram.Enqueue(MemberChatUpdate(7, Group21, 777003, "member"));
+            telegram.Enqueue(MemberRestrictedChatUpdate(8, Group21, 777003, isMember: "true"));
+            telegram.Enqueue(MemberChatUpdate(9, Group21, 777004, "member"));
+            telegram.Enqueue(MemberRestrictedChatUpdate(10, Group21, 777004, isMember: 1));
+            telegram.Enqueue(MemberChatUpdate(11, Group21, 777005, "member"));
+            telegram.Enqueue(MemberRestrictedChatUpdate(12, Group21, 777005, isMember: null));
+            telegram.Enqueue(MemberChatUpdate(13, Group21, 777006, "member"));
+            telegram.Enqueue(MemberRestrictedChatUpdate(14, Group21, 777006, isMember: new[] { true }));
+            // restricted with missing is_member as the very first observation -> left, never present.
+            telegram.Enqueue(MemberRestrictedChatUpdate(15, Group21, 777008, includeIsMember: false));
+            // Other statuses keep their existing mappings.
+            telegram.Enqueue(MemberChatUpdate(16, Group21, 777009, "administrator"));
+            telegram.Enqueue(MemberChatUpdate(17, Group21, 777010, "creator"));
+            telegram.Enqueue(MemberChatUpdate(18, Group21, 777011, "kicked"));
+            telegram.Enqueue(MemberChatUpdate(19, Group21, 777012, "left"));
+            await WaitForMember(() => service.TelegramOffset >= 20, "restricted conservative cases");
+            var state = service.Snapshot();
+            Assert.Equal("present", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777007).Status);
+            Assert.Single(state.GroupMemberEvents, x => x.ChatId == Group21 && x.UserId == 777007 && x.Kind == "joined");
+            foreach (var member in new long[] { 777002, 777003, 777004, 777005, 777006 })
+            {
+                var observed = Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == member);
+                Assert.Equal("left", observed.Status);
+                Assert.NotNull(observed.LeftAt);
+                Assert.NotNull(observed.FlaggedAt);
+                Assert.Single(state.GroupMemberEvents, x => x.ChatId == Group21 && x.UserId == member && x.Kind == "left");
+                Assert.Single(state.GroupMemberEvents, x => x.ChatId == Group21 && x.UserId == member && x.Kind == "joined");
+                Assert.Contains(state.Activity, x => x.Kind == "group_member" && x.Chat == Group21 && x.Outcome == $"user={member};kind=left");
+            }
+            var freshLeft = Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777008);
+            Assert.Equal("left", freshLeft.Status);
+            Assert.NotNull(freshLeft.LeftAt);
+            Assert.NotNull(freshLeft.FlaggedAt);
+            Assert.Single(state.GroupMemberEvents, x => x.ChatId == Group21 && x.UserId == 777008 && x.Kind == "left");
+            Assert.DoesNotContain(state.GroupMemberEvents, x => x.ChatId == Group21 && x.UserId == 777008 && x.Kind == "joined");
+            foreach (var present in new long[] { 777009, 777010 })
+                Assert.Equal("present", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == present).Status);
+            foreach (var leftId in new long[] { 777011, 777012 })
+                Assert.Equal("left", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == leftId).Status);
+
+            // restricted leave of a role holder flags only the observation; it never revokes access.
+            telegram.Enqueue(MemberRestrictedChatUpdate(20, Group21, op.TelegramId, isMember: false));
+            await WaitForMember(() => service.TelegramOffset >= 21, "restricted role holder leave");
+            var afterOp = service.Snapshot();
+            Assert.Equal("left", Assert.Single(afterOp.GroupMembers, x => x.ChatId == Group21 && x.UserId == op.TelegramId).Status);
+            Assert.Equal(StaffRole.Operator, afterOp.Groups.Single(x => x.ChatId == Group21).Roles![op.TelegramId]);
+            Assert.Contains(op.TelegramId, afterOp.Groups.Single(x => x.ChatId == Group21).Members);
+            Assert.Equal("staff", service.SenderDisposition(Group21, op.TelegramId));
+            Assert.Equal(rolesBefore, afterOp.Groups.Single(x => x.ChatId == Group21).Roles!.OrderBy(x => x.Key).ToArray());
+            Assert.Equal(membersBefore, afterOp.Groups.Single(x => x.ChatId == Group21).Members.ToArray());
+            Assert.Equal(repsBefore, afterOp.Representatives.Select(x => (x.Id, x.Status, x.TelegramUserId)).ToArray());
+            Assert.Equal(profilesBefore, afterOp.CustomerProfiles.Select(x => (x.Id, x.TelegramUserId, x.Version)).ToArray());
+
+            // E2E-C11H-2: my_chat_member restricted CurrentlyMember is true only for boolean true is_member.
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(21, -5110, 999, isMember: true));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(22, -5110, 999, isMember: false));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(23, -5111, 999, isMember: false));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(24, -5111, 999, isMember: true));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(25, -5112, 999, includeIsMember: false));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(26, -5113, 999, isMember: "true"));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(27, -5114, 999, isMember: 1));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(28, -5115, 999, isMember: null));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(29, -5116, 999, isMember: new[] { true }));
+            telegram.Enqueue(MemberMyChatUpdate(30, -5117, 999, "administrator"));
+            telegram.Enqueue(MemberMyChatUpdate(31, -5118, 999, "kicked"));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(32, -5119, 999, includeIsMember: false));
+            await WaitForMember(() => service.TelegramOffset >= 33, "my_chat_member restricted observations");
+            var chats = service.Snapshot();
+            Assert.False(Assert.Single(chats.ObservedChats, x => x.ChatId == -5110).CurrentlyMember);
+            Assert.True(Assert.Single(chats.ObservedChats, x => x.ChatId == -5111).CurrentlyMember);
+            foreach (var chat in new long[] { -5112, -5113, -5114, -5115, -5116, -5119 })
+                Assert.False(Assert.Single(chats.ObservedChats, x => x.ChatId == chat).CurrentlyMember);
+            Assert.True(Assert.Single(chats.ObservedChats, x => x.ChatId == -5117).CurrentlyMember);
+            Assert.False(Assert.Single(chats.ObservedChats, x => x.ChatId == -5118).CurrentlyMember);
+            Assert.Contains(chats.Activity, x => x.Kind == "chat_observed" && x.Chat == -5110 && x.Outcome == "source=my_chat_member;member=true");
+            Assert.Contains(chats.Activity, x => x.Kind == "chat_observed" && x.Chat == -5119 && x.Outcome == "source=my_chat_member;member=false");
+            Assert.DoesNotContain(chats.GroupMembers, x => x.ChatId is <= -5110 and >= -5119);
+        }
+
+        // Restart keeps restricted leave flags, events and observed-chat membership.
+        using (var restarted = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel()))
+        {
+            var service = restarted.Services.GetRequiredService<Pilot>();
+            var state = service.Snapshot();
+            Assert.Equal("present", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777001).Status);
+            Assert.Equal("left", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777002).Status);
+            Assert.NotNull(Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777002).FlaggedAt);
+            Assert.Equal("left", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777008).Status);
+            Assert.False(Assert.Single(state.ObservedChats, x => x.ChatId == -5110).CurrentlyMember);
+            Assert.True(Assert.Single(state.ObservedChats, x => x.ChatId == -5111).CurrentlyMember);
+            Assert.False(Assert.Single(state.ObservedChats, x => x.ChatId == -5119).CurrentlyMember);
+            Assert.Equal(StaffRole.Operator, state.Groups.Single(x => x.ChatId == Group21).Roles![op.TelegramId]);
+        }
+    }
+
+    // E2E-C11H-1 + E2E-C11H-2 (real host/API + disposable PostgreSQL): restricted is_member semantics
+    // hold through the real Telegram provider path, are visible through the members API and survive restart.
+    [StageFact]
+    public async Task TMEM_RestrictedMembershipThroughHostAndPostgres()
+    {
+        var op = Account(102, StaffRole.Operator, new string('b', 64));
+        using var sandbox = new Sandbox(additionalStaff: [op]);
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var telegram = new FakeTelegram();
+        var clock = new TestClock { Now = DateTimeOffset.FromUnixTimeSeconds(Sent) };
+        using (var host = sandbox.Host(telegram, new FakeModel(), approve: false, clock: clock))
+        {
+            using var owner = Client(host);
+            var pilot = host.Services.GetRequiredService<Pilot>();
+            pilot.Allow(OwnerAccount, Group21, op.TelegramId, StaffRole.Operator);
+            telegram.Enqueue(MemberChatUpdate(1, Group21, 777101, "member"));
+            telegram.Enqueue(MemberRestrictedChatUpdate(2, Group21, 777101, isMember: false));
+            telegram.Enqueue(MemberRestrictedChatUpdate(3, Group21, 777101, isMember: true));
+            telegram.Enqueue(MemberChatUpdate(4, Group21, 777102, "member"));
+            telegram.Enqueue(MemberRestrictedChatUpdate(5, Group21, 777102, includeIsMember: false));
+            telegram.Enqueue(MemberRestrictedChatUpdate(6, Group21, 777103, isMember: true));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(7, -5120, 999, isMember: false));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(8, -5121, 999, isMember: true));
+            telegram.Enqueue(MemberRestrictedMyChatUpdate(9, -5122, 999, includeIsMember: false));
+            await WaitForMember(() => pilot.TelegramOffset >= 10, "restricted PostgreSQL updates");
+            var state = pilot.Snapshot();
+            Assert.Equal("present", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777101).Status);
+            var flagged = Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777102);
+            Assert.Equal("left", flagged.Status);
+            Assert.NotNull(flagged.LeftAt);
+            Assert.NotNull(flagged.FlaggedAt);
+            Assert.Equal("present", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777103).Status);
+            Assert.Single(state.GroupMemberEvents, x => x.ChatId == Group21 && x.UserId == 777102 && x.Kind == "left");
+            Assert.False(Assert.Single(state.ObservedChats, x => x.ChatId == -5120).CurrentlyMember);
+            Assert.True(Assert.Single(state.ObservedChats, x => x.ChatId == -5121).CurrentlyMember);
+            Assert.False(Assert.Single(state.ObservedChats, x => x.ChatId == -5122).CurrentlyMember);
+            Assert.Equal(StaffRole.Operator, state.Groups.Single(x => x.ChatId == Group21).Roles![op.TelegramId]);
+            Assert.Contains(op.TelegramId, state.Groups.Single(x => x.ChatId == Group21).Members);
+
+            var page = await owner.GetFromJsonAsync<JsonElement>($"/api/groups/{Group21}/members?search=777102");
+            var item = Assert.Single(page.GetProperty("items").EnumerateArray());
+            Assert.Equal("left", item.GetProperty("status").GetString());
+            Assert.NotEqual(JsonValueKind.Null, item.GetProperty("flaggedAt").ValueKind);
+            Assert.NotEqual(JsonValueKind.Null, item.GetProperty("leftAt").ValueKind);
+            var presentPage = await owner.GetFromJsonAsync<JsonElement>($"/api/groups/{Group21}/members?search=777103");
+            Assert.Equal("present", Assert.Single(presentPage.GetProperty("items").EnumerateArray()).GetProperty("status").GetString());
+        }
+
+        using (var restarted = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: false))
+        {
+            var pilot = restarted.Services.GetRequiredService<Pilot>();
+            var state = pilot.Snapshot();
+            Assert.Equal("present", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777101).Status);
+            Assert.Equal("left", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777102).Status);
+            Assert.NotNull(Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777102).FlaggedAt);
+            Assert.Single(state.GroupMemberEvents, x => x.ChatId == Group21 && x.UserId == 777102 && x.Kind == "left");
+            Assert.Equal("present", Assert.Single(state.GroupMembers, x => x.ChatId == Group21 && x.UserId == 777103).Status);
+            Assert.False(Assert.Single(state.ObservedChats, x => x.ChatId == -5120).CurrentlyMember);
+            Assert.True(Assert.Single(state.ObservedChats, x => x.ChatId == -5121).CurrentlyMember);
+            Assert.False(Assert.Single(state.ObservedChats, x => x.ChatId == -5122).CurrentlyMember);
+            using var schema = new StoreDb(database.Connection);
+            Assert.Equal(RuntimeStore.CurrentSchemaVersion, schema.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(21, RuntimeStore.CurrentSchemaVersion);
         }
     }
 

@@ -29,6 +29,13 @@ sealed partial class Pilot
     private static string? MemberName(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    // C11H (Q-39): Telegram ChatMemberRestricted carries is_member; only JSON boolean true means the
+    // user is currently a member. false, missing or malformed values are conservatively treated as
+    // not currently a member (never fabricating membership).
+    private static bool RestrictedIsMember(JsonElement member) =>
+        member.ValueKind == JsonValueKind.Object &&
+        member.TryGetProperty("is_member", out var isMember) && isMember.ValueKind == JsonValueKind.True;
+
     // Existing access data is only materialized as observations; no authorization is derived from it.
     private void BootstrapMemberObservations()
     {
@@ -84,7 +91,8 @@ sealed partial class Pilot
             if (source == "my_chat_member")
                 ObserveChat(chatId, MemberText(chat, "title"), MemberText(chat, "type"), "my_chat_member", status switch
                 {
-                    "member" or "administrator" or "creator" or "restricted" => true,
+                    "member" or "administrator" or "creator" => true,
+                    "restricted" => RestrictedIsMember(member),
                     "left" or "kicked" => false,
                     _ => null
                 });
@@ -106,7 +114,8 @@ sealed partial class Pilot
             }
             var mapped = status switch
             {
-                "member" or "administrator" or "creator" or "restricted" => "present",
+                "member" or "administrator" or "creator" => "present",
+                "restricted" => RestrictedIsMember(member) ? "present" : "left",
                 "left" or "kicked" => "left",
                 _ => null
             };
