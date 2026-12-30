@@ -3217,41 +3217,41 @@
         "C10B"
       ],
       "ownerGate": "Q-39 APPROVED 2026-12-30 (OWNER-DECISIONS §W): normalize Telegram restricted membership according to is_member, treating false as not currently a member; handle missing or malformed values conservatively without fabricating membership. Revision 4.7 approved 2026-12-30 (OWNER-DECISIONS §W; finding A04 confirmed; no new business policy beyond Telegram semantics). dependsOn C10A + C10B done; status ready.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11H.md",
-      "commitSha": null,
+      "commitSha": "6f97d99187e5a676091d9e4d6bc7e92b4722f8bc",
       "gates": {
         "G0": {
           "status": "pass",
           "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W) + Q-39 APPROVED (normalize restricted membership by is_member; false = not currently a member; missing/malformed handled conservatively without fabricating membership) — finding A04 confirmed. dependsOn C10A, C10B — all done at reconciliation. planApproved true; revisionApproval 4.7 approved=true (2026-12-30, OWNER-DECISIONS §W). Sonnet 5.6 Medium compatible (recommendedModel claude-sonnet-5-6). Mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Verified implementation revision 6f97d99187e5a676091d9e4d6bc7e92b4722f8bc (rebased onto main b7097936c312dd79eca8f7e4e1dc2e87e6bafceb from lane implementation a40f38223486b19042161db1269f812e8550f8c8; byte-identical owned blobs) with handoff 27d83570c54575b298135ecc4161e60601942961 (docs-only). Steward Phase C rerun after rebase: dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s), exit 0, 4,321 ms (c11h-steward-g1-build-server); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded, 0 Error(s), 2 pre-existing xUnit warnings (BaselineTests.cs:152, MultiObligationTests.cs:255), exit 0, 6,098 ms (c11h-steward-g1-build-tests). No web/ source change (web/dist built locally only as gitignored E2E harness input). Lane Phase B builds at a40f382 also green."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Verified source revision 6f97d99187e5a676091d9e4d6bc7e92b4722f8bc (steward Phase C reruns executed at HEAD 27d83570c54575b298135ecc4161e60601942961 = implementation + docs-only handoff; git diff 6f97d991 27d83570 -- server tests empty). Focused filter FullyQualifiedName~TMEM|FullyQualifiedName~GroupMember on real host/API + disposable PostgreSQL (throwaway container gs-c11h-steward-pg on 25442, V01 task DB goldsettle_stage_task_c11h_l1, run c11h-steward-g2): 19 passed / 0 failed / 0 skipped, exit 0, 58,892 ms (record 20261230T221800786Z-c11h-steward-g2-focused-86d8b6.json, fingerprint head 27d83570, trackedDirty false, graphify source SHA 4644429b). Coverage: restricted is_member false/true/missing/malformed for chat_member (left+flag+one left event / present / conservative left never present), my_chat_member CurrentlyMember false/true/false, non-restricted mappings unchanged, role holder leave grants/revokes nothing, restart persistence; real host/API + PG members API status/flaggedAt/leftAt; schema stays 21. Lane Phase B at a40f382: 19/19 passed; red-check on old semantics failed both new tests (Expected left, Actual present)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Steward Phase C rerun of the full L3-real regression set on the rebased tree (source 6f97d991, HEAD 27d83570): V03 runner node tests/e2e-real/run-round.cjs --all --lanes 1 -> round 20261230t221926z48fd passed 15/15, exit 0, 1,445,105 ms (record 1,445,195 ms), publish count 1, 7 templates, 15 clones, cleanup dropped 22 DBs, failed 0, leftovers 0 (record 20261230T221926213Z-c11h-steward-g3-l3real-9242e6.json, fingerprint head 27d83570, trackedDirty false, graphify source SHA 4644429b); scripts 01,15,20,21,22,23,30,31,32,33,34,40,41,42,46 all passed; 0 goldsettle_stage_v03_* DBs remain; shared goldsettle_stage_local intact (active|21). Lane Phase B round 20261230t204735zc384 also 15/15 passed at a40f382. Real Chromium -> real compiled panel -> real API -> disposable PostgreSQL, zero /api/** interception."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Steward Phase C rerun of the full backend suite on the rebased tree (source 6f97d991, HEAD 27d83570): node scripts/run-backend-suite.mjs --no-build with GOLDSETTLE_TEST_DB_TASK=c11h GOLDSETTLE_TEST_DB_RUN=c11h-steward-g4 -> discovered 422; lane l1 1/1 passed 122,585 ms; lane l2 421 = 419 passed / 2 skipped / 0 failed 971,667 ms; merged 422 = 420 passed / 2 pre-existing tool-gated skips (BaselineTests.S09RealPdfAndLocalOcrSmoke, BaselineTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend) / 0 failed; coverage ok (missing 0, unexpected 0, duplicates 0, crossLaneDuplicates 0, countersConsistent true); exit 0; total 973,483 ms (record 20261230T224407154Z-c11h-steward-g4-full-suite-0cb8b8.json, fingerprint head 27d83570, trackedDirty false, graphify source SHA 4644429b). V01 lane l2 summary creates=2 drops=2 resets=114 fallbacks=4 leaseRefusals=1 leaseAcquisitions=6 disposableCreates=4 disposableDrops=4 (V01 negative tests own synthetic DBs, baseline pattern). V01 cleanup helper lanes l1/l2 passed 1/1 each (records 20261230T230049220Z-c11h-steward-g4-cleanup-l1-cb032b.json, 20261230T230052463Z-c11h-steward-g4-cleanup-l2-f6db02.json); no goldsettle_stage_task_c11h* or v03 DBs remain; throwaway container removed; shared goldsettle_stage_local intact (active|21). No web/ source change -> no L1 UI scripts required. Lane Phase B at a40f382 also 420 pass / 2 skip / 0 fail."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After rebase and final source/test state: python scripts/code_graph.py -> 3712 nodes, 16170 edges, 117 communities (175 files; includes OCR-01 main additions; lane base 6ed238c was 3598/15878/111/172; OCR-01 pre-C11H state 3706/16120/120/175); python scripts/code_graph.py --check -> Graphify current: 175 files, source SHA256 4644429bb2d2388657581cbe315e6ce58f464183c52932f1f6adada7b4357f63, exit 0, 1,960 ms (record 20261230T221747809Z-c11h-steward-g5-graphify-check-613067.json, head 27d83570, trackedDirty false). graphify-out/ ignored, not committed. Impact: Pilot.RecordChatMember (server/Telegram.cs Handle/CaptureTelegram callers), new Pilot.RestrictedIsMember (called only from the two status mappings), ObserveChat currentlyMember for my_chat_member restricted only; no UI consumer change; new tests TMEM_Restricted* in GroupMemberTests.cs. No source edit after final graphify."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: tests use FakeTelegram, FakeModel, TestClock, synthetic chats (Group21, -5110..-5119, -5120..-5122), synthetic users (777001-777012, 777101-777103, 999) and disposable PostgreSQL only on throwaway container gs-c11h-steward-pg (V01 goldsettle_stage_task_c11h_*; V03 goldsettle_stage_v03_*; V01 negative-test goldsettle_stage_task_v01clean_*; all dropped; container removed). Shared goldsettle_stage_local on gs-local-pg untouched (active|21 read-only check); no production writes, no real Telegram/Kimia traffic, no secrets/keys in code/diff/handoff (throwaway PG password random, never printed), no schema/permission/access change; unrelated untracked .claude/ never staged; 18:00 Tehran cutoff unchanged; mock-only scope preserved."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Steward integration (owner-assigned single integration steward for C11H only): branch plan/rev4.8/C11H = implementation 6f97d99187e5a676091d9e4d6bc7e92b4722f8bc (parent b7097936c312dd79eca8f7e4e1dc2e87e6bafceb; rebased from lane implementation a40f38223486b19042161db1269f812e8550f8c8 with byte-identical owned blobs) + handoff 27d83570c54575b298135ecc4161e60601942961 (parent 6f97d991; docs-only) + integration commit (this tracker/handoff docs commit). Exact owned-file diff vs main: server/GroupMembers.cs (+13/-2), tests/GoldSettle.Tests/GroupMemberTests.cs (+243), handoffs/C11H.md (+84), tracker C11H entry only; disjoint from OCR-01 publication (scripts/ocr-corpus/*, tests/test_ocr_manifest.py, handoffs/OCR-01.md, tracker); E07 stays blocked-prereq (awaits C11I/C11J). Actual V10 checker has no generic tracker/integration lease acquire (acquire only task requiredLocks or task:<ID>; no task owns tracker file) so no lease was faked and strictly serialized steward fallback was used: previous steward 52ba8262 session log idle >=150 s with flat CPU/no children, OCR-02 prep quiet 35+ min (independent ocr-prep-eval lease, disjoint files), no dotnet/testhost/GoldSettle/E2E processes, remote main unchanged b709793. Rebase clean (no conflicts). Phase C rerun on rebased tree: G1 builds ok, G2 19/19, G3 15/15, G4 420 pass/2 pre-existing skips/0 fail, G5 graphify 175 files sha 4644429b current (records c11h-steward-* at HEAD 27d83570, trackedDirty false). Integration commit pushed fast-forward to origin/main; published commit SHA and verified ls-remote SHA recorded in the following docs-only SHA-record commit; lease telegram-owners released only after verified publication; OCR-02 lease untouched. No next card started; OCR-02 not merged."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11H",
