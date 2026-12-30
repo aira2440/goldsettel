@@ -53,6 +53,13 @@ public sealed class RealE2EFixture
     private static readonly Guid AppSuccessfulPaymentId = Guid.Parse("20260115-0000-0000-0000-000000000101");
     private static readonly Guid AppCorrectedPaymentId = Guid.Parse("20260115-0000-0000-0000-000000000102");
 
+    // V08 (review finding T03): CREATE/DROP DATABASE on the shared Docker Desktop instance can
+    // wait for a long checkpoint sync (observed 30-38 s), so the Npgsql default 30 s command
+    // timeout can cancel the command mid-checkpoint. This is the single shared 240 s timeout for
+    // every test-scoped PostgreSQL CREATE/DROP DATABASE command (fixture generation, fixture
+    // cleanup, round clone/drop and the V01 task test database helper).
+    internal const int DatabaseOperationTimeoutSeconds = 240;
+
     internal static string TokenSha256(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
@@ -128,7 +135,10 @@ public sealed class RealE2EFixture
         using (var connection = new NpgsqlConnection(admin.ConnectionString))
         {
             connection.Open();
-            using var create = new NpgsqlCommand($"CREATE DATABASE {database}", connection);
+            using var create = new NpgsqlCommand($"CREATE DATABASE {database}", connection)
+            {
+                CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds
+            };
             create.ExecuteNonQuery();
         }
 
@@ -239,7 +249,10 @@ public sealed class RealE2EFixture
         var admin = new NpgsqlConnectionStringBuilder(pg) { Pooling = false };
         using var connection = new NpgsqlConnection(admin.ConnectionString);
         connection.Open();
-        using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", connection);
+        using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", connection)
+        {
+            CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds
+        };
         drop.ExecuteNonQuery();
     }
 
@@ -411,7 +424,6 @@ public sealed class RealE2ERoundDatabases
     private static readonly Regex OwnedRoundDatabase = new("^goldsettle_stage_v03_[a-z0-9_]+$", RegexOptions.Compiled);
     private const string ApplicationDatabase = "goldsettle_stage_local";
     private const string Prefix = "goldsettle_stage_v03_";
-    private const int DatabaseOperationTimeoutSeconds = 240;
     private static readonly JsonSerializerOptions ResultJson = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     [Fact]
@@ -477,7 +489,7 @@ public sealed class RealE2ERoundDatabases
                         {
                             using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", connection)
                             {
-                                CommandTimeout = DatabaseOperationTimeoutSeconds
+                                CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds
                             };
                             drop.ExecuteNonQuery();
                         }
@@ -600,7 +612,7 @@ public sealed class RealE2ERoundDatabases
             {
                 using var create = new NpgsqlCommand($"CREATE DATABASE \"{to}\" TEMPLATE \"{from}\"", connection)
                 {
-                    CommandTimeout = DatabaseOperationTimeoutSeconds
+                    CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds
                 };
                 create.ExecuteNonQuery();
             },
@@ -687,8 +699,6 @@ public sealed class RealE2ERoundDatabases
 // goldsettle_stage_v03_ and dropped with WITH (FORCE) in finally.
 public sealed class RealE2ERoundDatabaseCloneWaitTests
 {
-    private const int DropTimeoutSeconds = 240;
-
     private static NpgsqlConnectionStringBuilder AdminBuilder()
     {
         var raw = Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_PG");
@@ -710,7 +720,7 @@ public sealed class RealE2ERoundDatabaseCloneWaitTests
     {
         using var connection = new NpgsqlConnection(AdminBuilder().ConnectionString);
         connection.Open();
-        using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = DropTimeoutSeconds };
+        using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds };
         command.ExecuteNonQuery();
     }
 
@@ -720,7 +730,7 @@ public sealed class RealE2ERoundDatabaseCloneWaitTests
         connection.Open();
         using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", connection)
         {
-            CommandTimeout = DropTimeoutSeconds
+            CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds
         };
         drop.ExecuteNonQuery();
     }
@@ -1033,6 +1043,93 @@ public sealed class RealE2ERoundDatabaseCloneWaitTests
                 }, options, "goldsettle_stage_v03_t_tpl"));
             Assert.Equal("55006", error.SqlState);
             Assert.Equal(1, attempts);
+        }
+    }
+}
+
+// V08 — additive E2E-V08-1 contract test (review finding T03): the standalone fixture cleanup
+// path (RealE2EFixtureDropsDisposableDatabase) drops the recorded disposable database under the
+// single shared 240 s CREATE/DROP DATABASE timeout, and the existing non-disposable-name refusal
+// is unchanged. Disposable PostgreSQL only (GOLDSETTLE_TEST_PG); never connects to or drops
+// goldsettle_stage_local.
+public sealed class RealE2EFixtureCleanupTimeoutTests
+{
+    private static NpgsqlConnectionStringBuilder AdminBuilder()
+    {
+        var raw = Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_PG");
+        if (string.IsNullOrEmpty(raw)) throw new InvalidOperationException("GOLDSETTLE_TEST_PG is required.");
+        return new NpgsqlConnectionStringBuilder(raw) { Pooling = false };
+    }
+
+    private static void ExecAdmin(string sql)
+    {
+        using var connection = new NpgsqlConnection(AdminBuilder().ConnectionString);
+        connection.Open();
+        using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds };
+        command.ExecuteNonQuery();
+    }
+
+    private static bool DatabaseExists(string name)
+    {
+        using var connection = new NpgsqlConnection(AdminBuilder().ConnectionString);
+        connection.Open();
+        using var command = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @name", connection);
+        command.Parameters.AddWithValue("name", name);
+        return command.ExecuteScalar() is not null;
+    }
+
+    private static void WithEnvironment(Dictionary<string, string?> values, Action body)
+    {
+        var previous = values.Keys.ToDictionary(key => key, key => Environment.GetEnvironmentVariable(key));
+        try
+        {
+            foreach (var (key, value) in values) Environment.SetEnvironmentVariable(key, value);
+            body();
+        }
+        finally
+        {
+            foreach (var (key, value) in previous) Environment.SetEnvironmentVariable(key, value);
+        }
+    }
+
+    [StageFact]
+    public void V08_FixtureCleanupDropsRecordedDisposableDatabaseAndRefusesNonDisposableNames()
+    {
+        // E2E-V08-1: one shared 240 s timeout constant; cleanup drops the recorded goldsettle_stage_*
+        // database; a non-disposable name is still refused before any drop and stays untouched.
+        Assert.Equal(240, RealE2EFixture.DatabaseOperationTimeoutSeconds);
+        var database = "goldsettle_stage_" + Guid.NewGuid().ToString("N");
+        var directory = Path.Combine(Path.GetTempPath(), "gs-v08-cleanup-" + Guid.NewGuid().ToString("N")[..12]);
+        Directory.CreateDirectory(directory);
+        try
+        {
+            ExecAdmin($"CREATE DATABASE \"{database}\"");
+            Assert.True(DatabaseExists(database));
+            File.WriteAllText(Path.Combine(directory, "fixture.json"), JsonSerializer.Serialize(new { database }));
+
+            WithEnvironment(new Dictionary<string, string?>
+            {
+                ["GOLDSETTLE_REAL_E2E_CLEANUP"] = "1",
+                ["GOLDSETTLE_REAL_E2E_FIXTURE"] = directory,
+                ["GOLDSETTLE_TEST_PG"] = Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_PG")
+            }, () => new RealE2EFixture().RealE2EFixtureDropsDisposableDatabase());
+            Assert.False(DatabaseExists(database), "the recorded disposable database should be dropped by the cleanup path");
+
+            File.WriteAllText(Path.Combine(directory, "fixture.json"), JsonSerializer.Serialize(new { database = "postgres" }));
+            var error = Assert.Throws<InvalidOperationException>(() =>
+                WithEnvironment(new Dictionary<string, string?>
+                {
+                    ["GOLDSETTLE_REAL_E2E_CLEANUP"] = "1",
+                    ["GOLDSETTLE_REAL_E2E_FIXTURE"] = directory,
+                    ["GOLDSETTLE_TEST_PG"] = Environment.GetEnvironmentVariable("GOLDSETTLE_TEST_PG")
+                }, () => new RealE2EFixture().RealE2EFixtureDropsDisposableDatabase()));
+            Assert.Equal("Refusing to drop a non-disposable database name.", error.Message);
+            Assert.True(DatabaseExists("postgres"), "the refused non-disposable database must be left untouched");
+        }
+        finally
+        {
+            if (DatabaseExists(database)) ExecAdmin($"DROP DATABASE IF EXISTS \"{database}\" WITH (FORCE)");
+            try { Directory.Delete(directory, recursive: true); } catch { /* temp cleanup only */ }
         }
     }
 }

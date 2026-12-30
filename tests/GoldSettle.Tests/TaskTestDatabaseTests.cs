@@ -33,7 +33,7 @@ public sealed class TaskTestDatabaseTests
     {
         using var connection = new NpgsqlConnection(connectionString);
         connection.Open();
-        using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = TaskTestDatabase.DropDatabaseTimeoutSeconds };
+        using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds };
         command.ExecuteNonQuery();
     }
 

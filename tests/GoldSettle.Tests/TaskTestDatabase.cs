@@ -43,9 +43,9 @@ internal static class TaskTestDatabase
     // RuntimeStore's writer lock uses 505005 and is intentionally different.
     internal const long LeaseLockKey = 570101;
     internal const int MaxIdentifierLength = 63;
-    // DROP DATABASE on the shared Docker Desktop instance can wait for a long checkpoint sync
-    // (observed 30-38 s). The Npgsql default 30 s command timeout cancels the DROP mid-checkpoint.
-    internal const int DropDatabaseTimeoutSeconds = 240;
+    // V08 (review finding T03): CREATE/DROP DATABASE uses the one shared 240 s timeout
+    // (RealE2EFixture.DatabaseOperationTimeoutSeconds) because a Docker Desktop checkpoint sync
+    // can take 30-38 s, longer than the Npgsql default 30 s command timeout.
 
     private static readonly Regex SafePart = new("^[a-z0-9_]+$", RegexOptions.Compiled);
     private static readonly Regex TaskName = new(@"^goldsettle_stage_task_[a-z0-9_]+$", RegexOptions.Compiled);
@@ -310,7 +310,7 @@ internal static class TaskTestDatabase
         }
         try
         {
-            using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", conn);
+            using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", conn) { CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds };
             create.ExecuteNonQuery();
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.DuplicateDatabase)
@@ -495,7 +495,7 @@ internal static class TaskTestDatabase
         {
             using var conn = new NpgsqlConnection(adminCs);
             conn.Open();
-            using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", conn);
+            using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", conn) { CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds };
             create.ExecuteNonQuery();
         }
         catch (Exception ex)
@@ -640,7 +640,7 @@ internal static class TaskTestDatabase
             ValidateName(name);
             using var conn = new NpgsqlConnection(adminCs);
             conn.Open();
-            using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\"{(withForce ? " WITH (FORCE)" : "")}", conn) { CommandTimeout = DropDatabaseTimeoutSeconds };
+            using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\"{(withForce ? " WITH (FORCE)" : "")}", conn) { CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds };
             drop.ExecuteNonQuery();
         }
         catch (Exception ex)
@@ -713,7 +713,7 @@ internal static class TaskTestDatabase
                     // Existing per-test disposable path: fresh goldsettle_stage_<guid> dropped WITH (FORCE).
                     using var conn = new NpgsqlConnection(admin);
                     conn.Open();
-                    using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{DatabaseName}\" WITH (FORCE)", conn) { CommandTimeout = DropDatabaseTimeoutSeconds };
+                    using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{DatabaseName}\" WITH (FORCE)", conn) { CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds };
                     drop.ExecuteNonQuery();
                     Interlocked.Increment(ref disposableDrops);
                     Log($"[V01] fallback-drop db={DatabaseName}");
