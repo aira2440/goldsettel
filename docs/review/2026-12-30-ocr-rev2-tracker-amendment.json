@@ -1,0 +1,1351 @@
+{
+  "schema": "goldsettle-tracker-amendment-v1",
+  "created": "2026-12-30",
+  "status": "PROPOSED — pending owner approval of OCR plan revision 2 / tracker revision 4.8; NOT applied (tracker remains revision 4.7; no code implemented)",
+  "designDoc": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md",
+  "revision": "4.8",
+  "baseline": {
+    "revision": "4.7",
+    "commit": "0d71e18cc07e3fbc957e36732ed162969874f921",
+    "tracker": "docs/review/2026-12-23-task-tracker.json",
+    "taskCount": 99,
+    "counts": {
+      "done": 45,
+      "ready": 13,
+      "blockedPrereq": 19,
+      "blockedExternal": 1,
+      "deferred": 21
+    },
+    "note": "Recount at apply time; read-only snapshot on 2026-12-30 at HEAD 0d71e18 (C11F done; next eligible C11G)."
+  },
+  "ownerDecisions": {
+    "recorded": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §X (2026-12-30)",
+    "OQ-1": "Planner owns collection/dedup/labeling/verification; keep 3,000 unique payments final target; existing corpus for early evaluation; no fabricated samples; duplicates not unique; independently verified truth; report real-data gap.",
+    "OQ-2": "Support every Iranian bank/receipt format in the corpus; complete bank × form × version inventory; explicit tracking rules per family.",
+    "OQ-3": "OCR as independently deployable service: versioned APIs, async, durable jobs, auth, retries, idempotency, health, observability, failure isolation; financial/settlement authority stays in GoldSettle engine.",
+    "OQ-4": "Derive accuracy/coverage/latency/throughput/concurrency/resource targets from product requirements with citations; no invented numbers; unspecified metrics proposed separately for approval.",
+    "OQ-5": "Manager-configured confidence thresholds (80% example only, no fixed default); below → review; above + all mandatory validations → automatic PAYMENT approval; calibrated confidence ≠ measured accuracy; equality-at-threshold and aggregation defined; hard review blockers regardless of confidence; preserve approval authority/audit/read-back/idempotency/reconciliation; OCR confidence never proof of bank collection; synthetic/mock tests only; no live activation. D13 replanned.",
+    "OQ-6": "All suitable methods permitted for evaluation incl. local training/fine-tuning, preprocessing, templates, local vision models, hybrid cascades, paid online AI; accuracy first then coverage, speed, cost, reliability, privacy on identical locked data; document provider retention/training/data-sharing/redaction/residency/cost/approval before transfer or paid usage; no leakage; select by measurement.",
+    "OQ-7": "Store processed images, annotations, reports in DB with 30-day retention; start, expiry, cleanup, backups, auditability, access control, sizing; reconcile with financial records/original evidence/audit retention; flag conflicts.",
+    "OQ-8": "Include Iranian bank SMS receipts; exclude foreign-currency remittances.",
+    "OQ-9": "Multi-receipt images: auto detect/segment/process each receipt separately; parent provenance, per-receipt identity, duplicate prevention, per-receipt validation; ambiguous segmentation fails to review."
+  },
+  "newRevision": "4.8",
+  "order": {
+    "insertAfter": "E07",
+    "ids": [
+      "OCR-01",
+      "OCR-02",
+      "OCR-03",
+      "OCR-04",
+      "OCR-05",
+      "OCR-06",
+      "OCR-07",
+      "OCR-08",
+      "OCR-09",
+      "OCR-10",
+      "OCR-11",
+      "OCR-12",
+      "OCR-13",
+      "OCR-14",
+      "OCR-15",
+      "OCR-16",
+      "OCR-17"
+    ],
+    "resultingOrderFragment": "... C11G ... C11J, V09, E07, OCR-01, OCR-02, OCR-03, OCR-04, OCR-05, OCR-06, OCR-07, OCR-08, OCR-09, OCR-10, OCR-11, OCR-12, OCR-13, OCR-14, OCR-15, OCR-16, OCR-17, D05U ...",
+    "preservedPrefix": "Existing development chain V06→V07→V08→C11U3→C11F→C11G→C11H→C11I→C11J→V09→E07 unchanged; OCR cards follow E07 only."
+  },
+  "tasks": [
+    {
+      "id": "OCR-01",
+      "title": "Private corpus registry, dedupe verification and double-label annotation tooling (prep)",
+      "dependsOn": [],
+      "ownerGate": "Preparatory card (owner OQ-1/OQ-2/OQ-4, 2026-12-30): local/private tooling or analysis only; may run in parallel with the active chain (V06→…→E07) without touching product code, tracker or application DB; no private data committed.",
+      "status": "ready",
+      "preparatory": true,
+      "handoff": "handoffs/OCR-01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-01",
+      "estimatedDays": 1.0,
+      "acceptance": "Local gitignored manifest (SHA-256, exact-dup groups, perceptual clusters, chat-link map with timestamps/captions/provenance/confidence), double-label JSONL + adjudication CLI, guard test that no private path/value is tracked; synthetic unit tests; aggregate counts reproduce proposal §1.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-01"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-02",
+      "title": "S11 evaluator v2 extension (per-field exact, precision, coverage, calibration, strata, latency) (prep)",
+      "dependsOn": [],
+      "ownerGate": "Preparatory card (owner OQ-1/OQ-2/OQ-4, 2026-12-30): local/private tooling or analysis only; may run in parallel with the active chain (V06→…→E07) without touching product code, tracker or application DB; no private data committed.",
+      "status": "ready",
+      "preparatory": true,
+      "handoff": "handoffs/OCR-02.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-02",
+      "estimatedDays": 1.0,
+      "acceptance": "Additive to scripts/receipt_eval.py; existing JSON contract and BLOCKED rule preserved; new unit tests; synthetic CLI smoke.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-02"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-03",
+      "title": "Windows OCR toolchain preflight and reproducible local setup (Tesseract fas+eng, ImageMagick, Poppler, zbar) (prep)",
+      "dependsOn": [],
+      "ownerGate": "Preparatory card (owner OQ-1/OQ-2/OQ-4, 2026-12-30): local/private tooling or analysis only; may run in parallel with the active chain (V06→…→E07) without touching product code, tracker or application DB; no private data committed.",
+      "status": "ready",
+      "preparatory": true,
+      "handoff": "handoffs/OCR-03.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-03",
+      "estimatedDays": 1.0,
+      "acceptance": "Tool versions and traineddata SHA-256 recorded; GOLDSETTLE_TEST_RECEIPT_TOOLS=1 S09 real-tool test result; no secrets.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-03"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-04",
+      "title": "Complete bank × form × version inventory and per-family tracking-number rules proposal (prep)",
+      "dependsOn": [
+        "OCR-01"
+      ],
+      "ownerGate": "Preparatory card (owner OQ-1/OQ-2/OQ-4, 2026-12-30): local/private tooling or analysis only; may run in parallel with the active chain (V06→…→E07) without touching product code, tracker or application DB; no private data committed. G0: owner approval of the bank/template registry and TrackingRule records before any auto-pass rule is enabled.",
+      "status": "ready",
+      "preparatory": true,
+      "handoff": "handoffs/OCR-04.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-04",
+      "estimatedDays": 1.0,
+      "acceptance": "Inventory doc with counts (no private values), SMS family included, foreign-currency excluded, schema-valid rule fixtures, gaps listed.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-04"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-05",
+      "title": "OCR service contract v2: versioned OpenAPI/JSON schema, auth, idempotency, error/failure classes",
+      "dependsOn": [
+        "E07",
+        "OCR-03",
+        "OCR-04"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-05.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-05",
+      "estimatedDays": 1.5,
+      "acceptance": "L2 contract tests; schema validation of synthetic fixtures; versioning and auth documented.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-05"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-06",
+      "title": "Independently deployable OCR service skeleton: host, /health/live+ready, /metrics, service-key auth, config, ocr DB schema, GoldSettle client flag off",
+      "dependsOn": [
+        "E07",
+        "OCR-05"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-06.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-06",
+      "estimatedDays": 2.0,
+      "acceptance": "L2 auth/health/limits tests; service starts/stops independently; GoldSettle unaffected when service down; idempotent schema upgrade in service DB; G1/G4/G5.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-06"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-07",
+      "title": "Durable job store and async worker: states, lease/heartbeat, retries, idempotency, restart recovery, backpressure, timeout/cancel/kill",
+      "dependsOn": [
+        "E07",
+        "OCR-06"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-07.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-07",
+      "estimatedDays": 2.0,
+      "acceptance": "L2 job tests with fake clock/crash/restart, duplicate enqueue, backpressure, cancellation.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-07"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-08",
+      "title": "Multi-receipt auto segmentation with parent provenance, per-receipt identity and ambiguous→review",
+      "dependsOn": [
+        "E07",
+        "OCR-05"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-08.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-08",
+      "estimatedDays": 1.5,
+      "acceptance": "L2 synthetic multi-slip fixtures (2 slips, overlapping, ambiguous); S09 tests green.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-08"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-09",
+      "title": "Preprocessing, template classification and approved tracking-rule integration (incl. SMS receipts; exclude foreign-currency)",
+      "dependsOn": [
+        "E07",
+        "OCR-05",
+        "OCR-04",
+        "OCR-03"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-09.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-09",
+      "estimatedDays": 2.0,
+      "acceptance": "L2 synthetic image fixtures; tune-split delta report; S09 tests green.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-09"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-10",
+      "title": "Field parsing and validation with fail-closed conflict/uncertain states and hard-blocker flags",
+      "dependsOn": [
+        "E07",
+        "OCR-05",
+        "OCR-09"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-10.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-10",
+      "estimatedDays": 2.0,
+      "acceptance": "L2 unit tests incl. all S09 cases; full suite; graphify.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-10"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-11",
+      "title": "Confidence calibration and manager-configured threshold policy engine (no default, strict > equality, min aggregation)",
+      "dependsOn": [
+        "E07",
+        "OCR-10",
+        "OCR-02"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-11.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-11",
+      "estimatedDays": 1.5,
+      "acceptance": "L2 policy tests (no default, equality, aggregation, mid-flight change); calibration report on tune split.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-11"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-12",
+      "title": "Automatic payment approval integration (D13 core) in GoldSettle engine with hard blockers, audit and feature flag off",
+      "dependsOn": [
+        "E07",
+        "OCR-06",
+        "OCR-11"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-12.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-12",
+      "estimatedDays": 2.0,
+      "acceptance": "L2 mock-flow tests: eligible auto-approval; each hard blocker prevents; idempotent/concurrent; audit; flag off = manual only.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-12"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-13",
+      "title": "Automatic approval safety tests and L3-real E2E (synthetic/mock flows only; no real posting)",
+      "dependsOn": [
+        "E07",
+        "OCR-12"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-13.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-13",
+      "estimatedDays": 2.0,
+      "acceptance": "L3-real browser→API→PostgreSQL E2E with synthetic fixtures; hard-blocker matrix; equality/threshold change/duplicate/reconciliation; no proof-of-collection claim; full suite.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-13"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-14",
+      "title": "30-day retention lifecycle in OCR service DB: start/expiry, cleanup job, deletion ledger, backup note, access control, sizing, conflict guard",
+      "dependsOn": [
+        "E07",
+        "OCR-07"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval. OQ-7 approved 2026-12-30; OQ-7a scope confirmation pending (never delete GoldSettle originals/financial records/audit).",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-14.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-14",
+      "estimatedDays": 1.5,
+      "acceptance": "L2 fake-clock tests before/at/after expiry, idempotent cleanup, deletion audit, backup/rotation note; conflict guard tests.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-14"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-15",
+      "title": "Observability and resilience: PII-free metrics/logs, readiness, failure isolation, outage, restart, cold/warm and concurrency measurement harness",
+      "dependsOn": [
+        "E07",
+        "OCR-06",
+        "OCR-07"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-15.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-15",
+      "estimatedDays": 1.5,
+      "acceptance": "L2 resilience tests; metrics assertions; concurrency burst report.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-15"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-16",
+      "title": "Benchmark harness and actual candidate evaluation: local OCR, templates, local vision models, training/fine-tuning experiments, hybrid cascades; external providers only after approved governance gate",
+      "dependsOn": [
+        "E07",
+        "OCR-01",
+        "OCR-02",
+        "OCR-03"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval. OQ-6 approved 2026-12-30: accuracy first then coverage, speed, cost, reliability, privacy; identical locked data; no external transfer/paid usage before documented provider terms and owner approval.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-16.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-16",
+      "estimatedDays": 2.0,
+      "acceptance": "Reproducible manifest; aggregate report without private values; leakage checks; owner engine-selection gate G0.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-16"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    },
+    {
+      "id": "OCR-17",
+      "title": "Integrated E2E acceptance and 3,000-unique-payment evaluation readiness with collection-gap report and D13 activation checklist",
+      "dependsOn": [
+        "E07",
+        "OCR-08",
+        "OCR-09",
+        "OCR-10",
+        "OCR-11",
+        "OCR-12",
+        "OCR-13",
+        "OCR-14",
+        "OCR-15",
+        "OCR-16"
+      ],
+      "ownerGate": "Blocked until E07 acceptance (OCR is the next implementation priority after E07; owner decision 2026-12-30). Owner decisions OQ-1…OQ-9 approved 2026-12-30; plan revision 4.8 pending owner approval. G0: owner approval of acceptance numbers and D13 activation required after gates pass; no live activation in verification.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "handoff": "handoffs/OCR-17.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md §10 OCR-17",
+      "estimatedDays": 1.5,
+      "acceptance": "L3-real E2E; full regression; final report against §6 targets; collection-gap report; D13 activation checklist completed only with evidence.",
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6 (Medium)",
+        "recommendedEffort": "medium",
+        "verification": [
+          "OCR-17"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values in repo"
+        ]
+      }
+    }
+  ],
+  "taskUpdates": {
+    "D13": {
+      "statusBefore": "deferred",
+      "statusAfter": "blocked-prereq",
+      "dependsOnBefore": [
+        "D05A2",
+        "D02B2"
+      ],
+      "dependsOnAfter": [
+        "D05A2",
+        "D02B2",
+        "OCR-12",
+        "OCR-13",
+        "OCR-14",
+        "OCR-17"
+      ],
+      "title": "Automatic payment approval policy and activation (D13 replanned; formerly Auto-accept receipt policy)",
+      "ownerGateAfter": "Owner decision OQ-5 (2026-12-30) APPROVES automatic PAYMENT approval above manager-configured calibrated confidence thresholds, subject to all mandatory business/safety validations and hard review blockers (unreadable mandatory fields, conflicts, duplicates, unsupported/invalid receipts, failed financial validations), strict > equality rule and min aggregation across critical fields; OCR confidence is never proof of bank collection; preserve approval authority, audit, read-back, idempotency, reconciliation; verification with synthetic/mock financial flows only; feature flag off by default; D13 stays blocked-prereq until D05A2, D02B2 and OCR-12/13/14/17 are done and all G0–G7 gates + owner activation are satisfied. No live activation.",
+      "note": "No change to D02B2 or other planner cards; OCR cards do not modify planner scope."
+    }
+  },
+  "revisionApproval": {
+    "revision": "4.8",
+    "approved": false,
+    "date": null,
+    "requiredFor": [
+      "OCR-01",
+      "OCR-02",
+      "OCR-03",
+      "OCR-04",
+      "OCR-05",
+      "OCR-06",
+      "OCR-07",
+      "OCR-08",
+      "OCR-09",
+      "OCR-10",
+      "OCR-11",
+      "OCR-12",
+      "OCR-13",
+      "OCR-14",
+      "OCR-15",
+      "OCR-16",
+      "OCR-17",
+      "D13"
+    ],
+    "designDoc": "docs/review/2026-12-30-ocr-receipt-reading-service-plan.md",
+    "quote": null,
+    "note": "Pending owner approval of OCR plan revision 2 and of this amendment; previous revision 4.7 approval preserved in revisionApprovalHistory."
+  },
+  "countsAfterApply": {
+    "relativeTo": "revision 4.7 (2026-12-30, HEAD 0d71e18)",
+    "total": 116,
+    "done": 45,
+    "ready": [
+      "existing 13 ready tasks unchanged",
+      "OCR-01",
+      "OCR-02",
+      "OCR-03",
+      "OCR-04"
+    ],
+    "readyCount": 17,
+    "blockedPrereqCount": 33,
+    "blockedExternal": 1,
+    "deferredCount": 20,
+    "nextEligible": "unchanged by this amendment (C11G at base commit; recompute at apply time)",
+    "note": "done 45 + ready 17 + blocked-prereq 33 + blocked-external 1 + deferred 20 = 116."
+  },
+  "criticalPath": {
+    "prepWorkDays": 4,
+    "phase1SerialWorkDays": 23,
+    "criticalPathAfterE07": [
+      "OCR-05",
+      "OCR-09",
+      "OCR-10",
+      "OCR-11",
+      "OCR-12",
+      "OCR-13",
+      "OCR-17"
+    ],
+    "criticalPathWorkDays": 12.5,
+    "parallelLanes": [
+      [
+        "OCR-06",
+        "OCR-07",
+        "OCR-14"
+      ],
+      [
+        "OCR-08"
+      ],
+      [
+        "OCR-15"
+      ],
+      [
+        "OCR-16"
+      ]
+    ],
+    "estimatedElapsed": "≈ 2.5–3 weeks after E07 with parallel lanes; estimates pending owner confirmation"
+  },
+  "duplicateScopeReconciliation": {
+    "idCollisions": "None: no existing tracker task uses the OCR- prefix.",
+    "rev1ProposalMapping": {
+      "OCR-01..OCR-03 (prep)": "unchanged in scope; OCR-02 extended per OQ-4 metrics",
+      "OCR-04 (contract v2)": "now OCR-05",
+      "OCR-05 (queue/worker)": "now OCR-07 (inside independent service OCR-06)",
+      "OCR-06 (benchmark harness)": "now OCR-16",
+      "OCR-07 (baseline measurement)": "merged into OCR-16 (actual candidate evaluation + owner selection gate)",
+      "OCR-08 (preprocessing/templates)": "now OCR-09 (+ bank inventory OCR-04)",
+      "OCR-09 (field parser)": "now OCR-10",
+      "OCR-10 (second-pass cascade)": "inside OCR-11/OCR-12 decision flow",
+      "OCR-11 (local vision adapter)": "inside OCR-16 benchmark candidates",
+      "OCR-12 (ops hardening)": "split into OCR-14 (retention), OCR-15 (observability/resilience)",
+      "OCR-13 (image↔message association)": "retained requirement OCR-MUST-18; implementation folded into OCR-01 tooling + OCR-08/OCR-09 association inputs",
+      "OCR-14 (final evaluation)": "now OCR-17"
+    },
+    "mvpScope": "S09/S11/S17/S25 are frozen MVP cards (done) and are not edited; OCR cards build on their contracts.",
+    "d13": "Single D13 entry; deferred → blocked-prereq; not duplicated."
+  },
+  "acceptanceTargets": {
+    "documented": [
+      {
+        "metric": "critical financial errors",
+        "target": "zero critical errors / any critical financial error blocks release",
+        "source": "OWNER-DECISIONS C-11 (Ch 17 proposed targets); tasks/S25.md §5.6",
+        "status": "hard gate"
+      },
+      {
+        "metric": "volume/throughput",
+        "target": "5,000 receipts/day; 1,000 groups; baseline 100+ groups / 500+ daily",
+        "source": "OWNER-DECISIONS C-11; tasks/S25.md §5.5",
+        "status": "documented but deferred/unverified under S25 waiver (C-11, D14); OCR designs and measures against it"
+      },
+      {
+        "metric": "concurrency",
+        "target": "≥20 parallel; peak 20 parallel; pre-close burst",
+        "source": "OWNER-DECISIONS C-11; tasks/S25.md §5.5",
+        "status": "documented, deferred/unverified; included in benchmark"
+      },
+      {
+        "metric": "latency",
+        "target": "p95 10 s / 60 s (<10 s/<60 s)",
+        "source": "tasks/S25.md §5.5; OWNER-DECISIONS C-11",
+        "status": "documented, deferred/unverified; mapping ambiguous → proposal P-2"
+      },
+      {
+        "metric": "auto-post/coverage",
+        "target": "≥80% auto-post",
+        "source": "OWNER-DECISIONS C-11 (Ch 17 proposed)",
+        "status": "deferred; reactivation proposal P-3"
+      },
+      {
+        "metric": "final acceptance sample",
+        "target": "≥3,000 unique payments",
+        "source": "owner OQ-1 2026-12-30; tasks/S11.md §5.3 ('several thousand')",
+        "status": "binding owner target"
+      },
+      {
+        "metric": "retention",
+        "target": "30-day retention for processed images, annotations, reports in DB",
+        "source": "owner OQ-7 2026-12-30; B-15/OI-24 controls",
+        "status": "binding owner decision within OCR service scope; conflict OQ-7a flagged"
+      },
+      {
+        "metric": "cutoff",
+        "target": "18:00 Tehran cutoff unchanged; never guess times",
+        "source": "C-03; AGENTS; tasks/S09.md §8",
+        "status": "binding"
+      }
+    ],
+    "proposedUnspecified": {
+      "status": "PROPOSED for separate owner approval — NOT binding",
+      "P-1": "critical-field exact accuracy ≥99.5% (95% CI lower ≥99.0%) on final ≥3,000-unique-payment test set; 0 false auto-approvals of wrong critical field",
+      "P-2": "latency mapping: fast-path read p95 ≤10 s per slip; end-to-end p95 (queue + read + ≤1 second pass) ≤60 s",
+      "P-3": "usable coverage ≥80% on clear digital receipts; auto-approval rate ≥80% only above manager threshold with zero blockers",
+      "P-4": "cold start ≤60 s after service/model restart",
+      "P-5": "peak RSS ≤1 GB per worker; VRAM within available 4 GB",
+      "P-6": "external/paid provider per-receipt budget cap requires owner approval",
+      "P-7": "bounded queue (example 500 jobs), one in-flight job per attachment, second-pass budget 1",
+      "P-8": "calibration ECE ≤5% per confidence bin with n≥50 (reported, not a safety gate)"
+    },
+    "confidenceRules": {
+      "thresholdConfig": "manager-configurable; 80% is an example only; no fixed default; explicit saved versioned policy required; absent/disabled → manual review",
+      "equality": "strict greater-than for auto-approval; equal to threshold → manual review (fail-closed; proposed — confirm)",
+      "aggregation": "receipt critical confidence = minimum of calibrated critical-field confidences (weakest link; proposed — confirm)",
+      "hardBlockers": [
+        "unreadable mandatory field",
+        "conflict/uncertain state",
+        "duplicate payment",
+        "unsupported/invalid receipt or unlisted bank/form/template",
+        "unmapped form without approved substitute",
+        "missing depositor",
+        "failed financial validation (amount/capacity/timing/cutoff/eligibility/release/quarantine/evidence)",
+        "missing rule/policy",
+        "OCR service unavailable/timeout",
+        "ambiguous multi-receipt segmentation"
+      ]
+    }
+  },
+  "ownerQuestions": [
+    "Approve OCR plan revision 2 and this tracker amendment (revision 4.8) with revisionApproval.requiredFor as listed?",
+    "Approve or change proposals P-1…P-8 (owner OQ-4).",
+    "Confirm OQ-7a: 30-day retention limited to OCR-service derived artifacts (originals/consumed evidence/financial records/audit keep existing rules).",
+    "Confirm strict > equality rule and min aggregation, and manager authority for threshold policy changes.",
+    "Approve OCR-04 bank × form × version inventory and per-family TrackingRule records when delivered.",
+    "Approve any named external provider (terms/retention/training/residency/cost) before any transfer or paid usage."
+  ],
+  "corrections": [],
+  "applyRecipe": [
+    "NOT APPLIED. After owner approval of OCR plan revision 2: record approval quote in OWNER-DECISIONS §X (REV-4.8-APPROVED) and revisionApproval in tracker.",
+    "Insert the 17 OCR tasks after E07 in tracker order; status OCR-01..04 = ready (preparatory:true), OCR-05..17 = blocked-prereq with dependsOn including E07.",
+    "Update D13: status blocked-prereq; dependsOn adds OCR-12, OCR-13, OCR-14, OCR-17; ownerGate per OQ-5.",
+    "Set tracker revision 4.8; update revisionApproval (approved:true, requiredFor list) and revisionApprovalHistory; update counts; run node scripts/next-review.mjs; commit and push documentation only.",
+    "Do not start any OCR implementation before approval; OCR-01..04 may run in parallel only after approval as preparatory tasks."
+  ]
+}

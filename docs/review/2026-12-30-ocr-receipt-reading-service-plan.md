@@ -1,449 +1,352 @@
-# GoldSettle — OCR / Receipt Reading Service Plan (proposal for owner review)
+# GoldSettle — OCR / Receipt Reading Service Plan — Revision 2 (2026-12-30)
 
-**Status:** PROPOSAL ONLY — 2026-12-30 — **not approved, tracker NOT updated, no product code changed.** This planning document is committed docs-only for review; the approved tracker (`2026-12-23-task-tracker.json`), `AGENTS.md` and all code remain unchanged until the owner approves the proposal and answers OQ-1…OQ-9.
-**Inputs:** owner request (two messages, 2026-12-30) + private local sample corpus `D:\Project\goldsettel\sample` (locally excluded via `.git/info/exclude`, 0 tracked files) + current code (`server/ReceiptReader.cs`, `ReceiptTools.cs`, `ReceiptRaster.cs`, `PaymentMatching.cs`, `ReviewQueue.cs`, `MessageProposal.cs`, `Telegram.cs`) + `scripts/receipt_eval.py` / `tests/test_receipt_eval.py` + `tasks/S09.md`, `S10.md`, `S11.md`, `S17.md`, `S25.md` + rev 4.7 plan (`OWNER-DECISIONS.md` §W: OCR evaluation immediately after E07; D13 auto-acceptance deferred).
-**Priority order (owner):** correctness & safety → usable coverage → latency → resource/cost efficiency. No engine or architecture is selected without benchmark evidence.
-**Privacy:** this document contains only aggregated counts and structural facts. It contains no amounts, names, card/IBAN/account numbers, tracking codes, phone numbers, message text, chat title, image content, hashes or per-file identifiers. All analysis artifacts (manifest, thumbnails, contact sheets) live only under `%TEMP%\gs-ocr-plan\` (local, ephemeral) and the corpus stays untouched.
-
----
-
-## 0. Executive summary
-
-1. The corpus is **401 files but 342 unique images** (50 exact-duplicate groups covering 109 files; 43 perceptual-similarity clusters covering 121 unique images — heuristic, to be verified by labeling). At least 307 of 342 unique images (≈90 %) are bank-receipt-like: **202 digital** (162 app/web/printed screenshots, 31 photos of screens, 9 SMS-text receipts) and **105 paper slips/forms**; 2 foreign remittance receipts; 5 non-receipt bank documents; 24 unrelated; 4 unclear. One photo shows a stack of multiple paper slips → **401 images are not 401 payments**.
-2. The chat export links **all 325 WhatsApp-exported images** through 333 attachment messages (330 unique file refs; 2 images repeated), but **only 12 of 333 have caption text**; 302 of 333 attachments share one date/hour (a batch import). Adjacent messages are useful context but never ground truth; association must be recorded explicitly with provenance and uncertainty flags.
-3. Existing reader is `receipt-v1` (`ReceiptReader` + `LocalReceiptTools`): Tesseract CLI with the misnamed `-l fas+eng`, ImageMagick, Poppler, zbar. **On this machine Tesseract 5.4.0 has only `eng` + `osd` (no `fas`), and `magick`, `zbarimg`, `pdftoppm`, `pdfinfo` are not installed** → the current reader returns `unavailable` for the missing tools. S09's real-tool test is skip-gated by `GOLDSETTLE_TEST_RECEIPT_TOOLS=1`.
-4. S11 already has an offline evaluator (`scripts/receipt_eval.py`, anonymized JSON rows, payment-group split, tuned/held-out, BLOCKED on false accept). It covers only `tracking/amount/unit` and "auto" decisions; it needs additive extensions for receipt-reading field-level quality (confidence bins, abstention, coverage, receipt-level correctness, p50/p95, per-bank/form/quality, latency, resources).
-5. Proposal: keep OCR as **evidence only** inside the .NET 10 process behind a **versioned async `ReceiptReadingService`** (bounded queue + out-of-process tool/model adapters), separate from caption interpretation (existing `MessageProposal`), duplicate detection, payment matching (`PaymentMatching`) and settlement verification (P01, blocked). Fast path → bounded second pass → human review. **No automatic acceptance or posting (D13 stays deferred).**
-6. Benchmark design: locked tune/test split grouped by deduplicated payment, independent double labeling + tie-break, identical input/truth across candidates (Tesseract, local Ollama vision models, template/layout + cascade), metrics on the actual target hardware (RTX 3050 Laptop 4 GB VRAM). Thresholds are **proposals pending owner approval**.
-7. Delivery: 14 small cards (`OCR-01`…`OCR-14`, Sonnet 5.6 Medium). Three cards (`OCR-01`–`OCR-03`) are preparatory and do not touch product code or the active V06→E07 chain; the rest are prioritised immediately after E07 acceptance.
+**Status:** REVISED PROPOSAL for owner review — supersedes Rev 1 (`0d71e18…`). Incorporates owner decisions OQ-1…OQ-9 (2026-12-30). **Planning/documentation only:** no application code, no tracker change, no paid model call, no external transfer, no auto-approval activation.
+**Tracker amendment (separate, pending approval):** `docs/review/2026-12-30-ocr-rev2-tracker-amendment.json`.
+**Sources read (authoritative order):** owner message OQ-1…OQ-9 (2026-12-30, supersedes earlier decisions only inside OCR scope) > `docs/review/discovery-v0.9/OWNER-DECISIONS.md` (§A–§W, C-11, B-15, OI-24, OI-26) > `tasks/S09.md`, `tasks/S10.md`, `tasks/S11.md`, `tasks/S17.md`, `tasks/S25.md` > `docs/review/2026-12-23-*` (replan, decision-list, traceability, task-breakdown) > tracker rev 4.7 (`2026-12-23-task-tracker.json`).
+**Privacy:** aggregated counts and synthetic examples only, as in Rev 1; no private values.
 
 ---
 
-## 1. Observed facts (measured locally, 2026-12-30)
+## 0. Owner decisions incorporated (OQ-1…OQ-9)
 
-### 1.1 Corpus structure (measured)
-
-| Fact | Value |
-|---|---|
-| Image files | 401 (76 in `sample\`, 325 in `sample\whatsapp-export-20261230\`); all JPEG |
-| Chat-history files | 1 TXT (800 lines, UTF-8 no BOM); 5 PDF references in the chat have no local file |
-| Unique SHA-256 | 342 |
-| Exact-duplicate groups | 50 groups / 109 files (largest group 4 copies) |
-| Root files that are byte-identical to a WhatsApp-export image | 57 of 76 (re-saved copies) |
-| Root-only unique images | 17 (the earlier sample set) |
-| Perceptual near-duplicate clusters (64-bit dHash Hamming ≤ 6) | 43 clusters / 121 unique images (heuristic, includes same-template false positives) |
-| Chat attachment messages | 333 (1 ref each) → 330 unique refs; 2 images referenced twice; 325/325 export images referenced |
-| Attachment messages with caption text | 12; file-only 321 |
-| Attachment dates | 302 of 333 on 2026-12-30 (hour 13) — batch import; 31 spread over 20 dates from 2025-04 to 2026-12 |
-| Dimensions | 360×224 minimum, 1920×2560 maximum; portrait 333, landscape 67, square 1 |
-| File size | 12 KB – 1.13 MB |
-| EXIF | 10 files carry EXIF; 2 have orientation=8; 0 GPS/Make/Model |
-
-### 1.2 Visual triage (single reviewer, thumbnails; ± a few; to be confirmed by full-resolution double labeling)
-
-| Category | Unique images |
-|---|---|
-| Digital receipt — native screenshot / web print / scan (app & internet-bank receipts, cheque-transfer receipts, bill-payment receipts) | 162 |
-| Digital receipt — photograph of a screen (glare, reflections, moiré, perspective) | 31 |
-| Digital receipt — SMS-text receipt screenshot | 9 |
-| Paper slip/form — photograph or scan (stamps, handwriting, folds, perspective, low light) | 105 |
-| Foreign remittance confirmation (English, non-IRR) | 2 |
-| Bank document that is not a payment receipt (letters, cheque/statement) | 5 |
-| Unrelated (ID card, banknote photos, IT/design screenshots, letter, art, blank) | 24 |
-| Unclear at thumbnail size | 4 |
-| **Total** | **342** |
-
-Further observations:
-- **Banks/brands (visible from headers/logos, non-exhaustive):** Bank Mellat mobile app is the largest single digital family (roughly 50 receipts + photos of screens); Saman-branded family (`b`/`btransfer`/SMS) roughly 30+; `bam.ir` orange “instant transfer” receipts roughly 15–20; Refah Kargaran; Bank Maskan (green); an “H”-logo bank app/slips; paper slips from several banks (Refah Kargaran, Keshavarzi, Mellat-family, Sepah-type forms and others). **Exact per-bank counts require the labeling pass (OCR-01/02).**
-- **Payment methods seen in text:** PAYA (پایا), SATNA (ساتنا), card-to-card, instant/temporary transfer, internal transfer, voucher/remittance, bill payment, transfer request, ID-tagged deposit.
-- **Labels seen:** amount (ریال; some toman), fee, tracking number (شماره پیگیری), reference (شماره مرجع), transaction/request identifiers, date, time, source/destination account (masked card or IBAN-like strings), depositor/recipient name, status (“successful / pending / request registered”).
-- **Digit scripts:** Persian digits with `٬`/`,` separators dominate; Latin digits appear in identifiers; two English receipts.
-- **Multiple receipts per image:** at least one photo of a stack of paper slips, and occasional two-document photos; exact count undetermined at thumbnail size.
-- **Adversarial/quality issues present in the sample:** hand-drawn annotations and watermarks drawn over screenshots, red/green status stamps, torn paper, phone photos of screens, glare, rotation, heavy skew, old yellowed forms with handwriting.
-
-### 1.3 Environment facts (this workstation)
-
-| Item | State |
-|---|---|
-| Tesseract | 5.4.0 installed; languages **eng, osd only** → existing `-l fas+eng` call cannot succeed |
-| ImageMagick (`magick`), `zbarimg`, `pdftoppm`, `pdfinfo` | **not installed / not on PATH** |
-| Ollama | installed; local models include `qwen3.5:4b`, `glm-ocr:latest`, `qwen3:14b`, `qwen2.5:7b`, `qwen2.5:3b`, `nomic-embed-text`; several cloud-tagged models (must **not** be used for customer data) |
-| GPU | NVIDIA GeForce RTX 3050 Laptop, 4 GB VRAM |
-| Python | 3.14.6 with Pillow 12.1.1, numpy 2.4.6 (no OpenCV) |
-| Node / .NET | Node 24.18; .NET 10 SDK present |
-| Existing code | `ReceiptReader` (`receipt-v1`), `LocalReceiptTools`, `ReceiptRaster` (286 lines), `ReceiptTests.cs` (S09 tests incl. skip-gated real-tool test), `scripts/receipt_eval.py` + `tests/test_receipt_eval.py` (S11 evaluator + 9 unit tests), `tests/ui-receipts.cjs` |
+| OQ | Decision (owner, 2026-12-30) | Effect on this plan |
+|---|---|---|
+| OQ-1 | Planner owns collection, dedup, labeling, verification of evaluation data; keep **3,000 unique payments** final target; use existing corpus for early evaluation; no fabricated samples; duplicates ≠ unique; independently verified truth; report collection gaps. | §6.2, OCR-01/02/04/16/17 |
+| OQ-2 | Support every Iranian bank/receipt format in the corpus; produce **complete bank × form × version inventory**; explicit tracking rules per family. | §2 (OCR-MUST-30), OCR-04/09 |
+| OQ-3 | Architecture = **independently deployable service** (not in-process): versioned APIs, async, durable jobs, auth, retries, idempotency, health, observability, failure isolation; financial/settlement authority stays in GoldSettle engine. | §3, §4, OCR-05/06/07/15 |
+| OQ-4 | Derive accuracy/coverage/latency/throughput/concurrency/resource targets from product requirements, with citations; no invented numbers; unspecified metrics proposed separately. | §6 |
+| OQ-5 | Manager-configured confidence thresholds (80 % only an example, **no fixed default**); below → manual review; above + all mandatory validations → **automatic PAYMENT approval**; calibrated field confidence ≠ measured accuracy; equality-at-threshold defined; aggregation defined; hard review blockers regardless of confidence; preserve approval authority/audit/read-back/idempotency/reconciliation; OCR confidence ≠ proof of bank collection; test with synthetic/mock only; no live activation. **D13 replanned.** | §7, §10 (OCR-11/12/13), D13 amendment |
+| OQ-6 | All suitable methods allowed for evaluation (local training/fine-tuning, preprocessing, templates, local vision models, hybrid cascades, paid online AI); compare accuracy first then coverage, speed, cost, reliability, privacy on identical locked data; document provider retention/training/sharing/redaction/residency/cost/approval before any transfer or paid usage; no leakage; select by measurement. | §5, OCR-16 |
+| OQ-7 | Store processed images, annotations, reports in DB with **30-day retention**; specify start, expiry, cleanup, backups, auditability, access control, sizing; reconcile with financial records/original evidence/audit retention; **flag conflicts**. | §8, OCR-14 |
+| OQ-8 | Include Iranian bank SMS receipts; **exclude foreign-currency remittances**. | §2, OCR-09 |
+| OQ-9 | Auto-detect, segment, process each receipt in multi-receipt images separately; preserve parent provenance, per-receipt identity, duplicate prevention, per-receipt validation; ambiguous segmentation → review. | §2, OCR-08 |
 
 ---
 
-## 2. Requirement catalogue (MUST / MUST NOT / SHOULD)
+## 1. Observed facts (measured locally 2026-12-30; unchanged from Rev 1)
 
-Traceability keys: `S09`/`S10`/`S11`/`S17`/`S25` = original cards; `AGENTS` = project rules; `REV4.7` = OWNER-DECISIONS §W; `OBS` = observed corpus/environment fact in §1; `PROP` = proposed by this plan (needs owner approval where marked †).
+Corpus `D:\Project\goldsettel\sample` (locally excluded; 0 tracked files): 401 JPEG files (76 root + 325 export) → **342 unique SHA**; 50 exact-duplicate groups / 109 files; 43 perceptual-similarity clusters / 121 unique (heuristic). Chat TXT: 492 messages, 333 attachment messages / 330 unique refs (2 repeated), 12 captions, 5 PDF refs missing; 302/333 attachments on one date/hour (batch import). Visual triage (single reviewer, thumbnails ±): ≈202 digital receipts (162 native screenshot/web print, 31 photo-of-screen, 9 SMS), 105 paper slips; 2 foreign remittance (now **excluded** per OQ-8); 5 non-receipt bank docs; 24 unrelated; 4 unclear. At least one multi-slip stack photo (OQ-9 scope). Banks/brands seen: Bank Mellat mobile app (largest), Saman family (`b`/`btransfer`/SMS), `bam.ir` orange, Refah Kargaran, Bank Maskan, “H”-logo bank, several paper-slip banks — **complete inventory is card OCR-04**.
 
-### 2.1 Service boundary & inputs (OCR-MUST-01…)
+Environment: Tesseract 5.4.0 (eng+osd only, no `fas`), ImageMagick/Poppler/zbar absent, Ollama with local models incl. `qwen3.5:4b`, `glm-ocr`, `qwen3:14b` (cloud-tagged models excluded by default), RTX 3050 Laptop 4 GB VRAM, Python 3.14 + Pillow/numpy. Existing: `ReceiptReader` (`receipt-v1`), `LocalReceiptTools`, `ReceiptRaster`, `ReceiptTests.cs`, `scripts/receipt_eval.py` + `tests/test_receipt_eval.py`, `ReviewQueue` (`recheck`, `save_field`, `confirm_depositor`, `approve_substitute`), `PaymentMatching` (`PaymentClaim`, `TrackingRule`, `PaymentMatchingSettings`), `PaymentPosting` (mock posting), `MessageProposal`.
+
+---
+
+## 2. Requirement catalogue (revision 2)
+
+IDs retained from Rev 1; new/changed rows marked **NEW/OQ**.
+
+### 2.1 MUST
 
 | ID | Requirement | Source |
 |---|---|---|
-| OCR-MUST-01 | OCR supplies **evidence only**; it never authorizes, selects a recipient, fabricates digits or causes financial side effects. Reading, caption interpretation, duplicate detection, matching and posting are separate stages. | S09, S17, AGENTS |
-| OCR-MUST-02 | Accept bounded input: JPEG/PNG/WebP/PDF (PDF ≤ 8 pages, raster ≤ 2400×2400 per current limits), declared MIME must match sniffed bytes, unknown/unsupported formats → outcome `unsupported` and stay in manual queue with original preserved. | S09, existing `ReceiptReader` |
-| OCR-MUST-03 | Original bytes are immutable; every crop/region/page traces to `(attachmentId, originalDigest, sourceRevision, page, region, originalCorners)`. Reprocessing **appends** a new reading version and can never overwrite a manual decision. | S09, S07 |
-| OCR-MUST-04 | One image/PDF page may contain several slips: each slip gets its own region ID; never index a whole photo as one payment when two or more regions exist. | S09 |
-| OCR-MUST-05 | Output is a **versioned** result (`schemaVersion`, `readerVersion`, `engineVersions`, `templateVersion`, `policyVersion`) with stable serialization; consumers pin a minimum schema version. | S09, PROP |
-| OCR-MUST-06 | Every extracted field carries: canonical label, raw text, optional normalized value, bounding box, source (printed / handwriting-candidate / QR / template), method, calibrated confidence, uncertainty flags, and version. | S09 |
-| OCR-MUST-07 | Fields are returned separately: amount, fee, unit, bank, status, date, time, tracking, reference, transaction ID, form/request IDs, depositor, account owner, clerk, destination, template. Depositor is never merged with message sender, account owner or clerk by name. | S09 |
-| OCR-MUST-08 | Money normalization is integer IRR: `toman → IRR ×10`, `ریال/IRR → ×1`; ambiguous or missing unit → no normalized amount, field uncertain. Fee is separate and never added to principal. | S09, AGENTS |
-| OCR-MUST-09 | Identifiers (tracking/reference/transaction/form/request) are strings and **retain leading zeros**; any `?`, `؟`, `�`, `*`, `_`, `…`, `...` or control char → not a normalized identifier. | S09, S17 |
-| OCR-MUST-10 | Explicit state per field: `value` | `unknown` | `conflict` | `uncertain` (obscured/stamp/handwriting overlap). Unknown is never coerced to zero/empty string. | S09, S10 |
-| OCR-MUST-11 | Conflicting evidence (printed vs printed variants, digits vs amount-in-words, handwriting vs printed, QR vs printed) → field forced to **conflict/uncertain**, value withheld (fail-closed). Non-printed evidence may dispute but never fill a missing printed field. | S09 |
-| OCR-MUST-12 | QR content is treated as opaque data, never opened, never executed; embedded links are never followed. | S09 |
-| OCR-MUST-13 | Bank-specific field labels and tracking patterns come from approved bank/method/form/version rules (`TrackingRule` in `PaymentMatching`); an unmapped form cannot auto-pass — only a full bank reference or transaction ID via explicit per-slip human approval (S10/S17). OCR must not invent labels, guess digits or apply generic length rules. | S09, S17 |
-| OCR-MUST-14 | A stamp/colored ink overlapping a digit makes that field uncertain even if OCR read a digit confidently. | S09 |
-| OCR-MUST-15 | Missing depositor name stays null and requires manual completion with evidence **and** explicit human confirmation before acceptance; editing a confirmed name invalidates confirmation. | S09, S10 |
-| OCR-MUST-16 | All uncertain/conflicting/unreadable/unsupported/timeouts result in **manual review** (status remains review; no automatic acceptance). | S09, S10, REV4.7 |
-| OCR-MUST-17 | Results carry calibrated confidence per field and engine metadata; an abstention (`unknown`/`uncertain`) is allowed and recorded; no threshold may be deployed automatically — only through owner-approved config. | S11, PROP† |
-| OCR-MUST-18 | Image↔message association records filename/attachment, message timestamp, export provenance, link confidence; caption text is **context evidence only**, never silent ground truth; conflicting amounts between caption and receipt image are flagged, never reconciled by inference. | PROP (owner request §2)† |
-| OCR-MUST-19 | The service is idempotent on `(attachmentId, originalDigest, sourceRevision, readerVersion, configVersion)`; duplicate delivery/restart yields one reading; retry of a transient failure is bounded with cap and records failure class. | S07, S09, PROP |
-| OCR-MUST-20 | Bounded resources: per-file/per-job timeout, max pages, max pixels/bytes, max concurrent jobs, bounded queue with backpressure; cancellation propagates and kills child tool processes. | S09, existing `LocalReceiptTools`, PROP |
-| OCR-MUST-21 | Restart recovery: queued/unfinished jobs survive restart and resume without duplicate results; a crash mid-job leaves no partial version. | S07, PROP |
-| OCR-MUST-22 | Every receipt reading is append-only audited (actor, outcome, reader version, timings, failure class); logs hold no raw sensitive values (no amounts, names, identifiers, QR payloads, image bytes). | AGENTS, PROP |
-| OCR-MUST-23 | Processing is local by default; **no receipt/chat data leaves the machine** — no cloud-tagged Ollama models, no external APIs, no telemetry upload. | owner request, AGENTS |
-| OCR-MUST-24 | Fail-closed on tool/model unavailability: outcome `unavailable` with the missing tool name; original preserved; never a silent pass. | S09, existing code |
-| OCR-MUST-25 | Reading time and age are recorded separately for queue/read; SLA metrics use denominators (`p95_n`). | S11 |
-| OCR-MUST-26 | The S11 held-out sets are split by underlying payment (including re-photographed variants); duplicate group can never appear in both tune and test; a wrong digit in `001234` counts as a failure; synthetic accuracy never reported as field performance; no valid samples → N/A; low-quality strata reported separately. | S11 |
-| OCR-MUST-27 | Final field acceptance requires **≥ 3,000 unique payments** (owner direction) collected with permission over several days; this exploration corpus is for design and validation only, not proof of operational accuracy. *(Note: the current `tasks/S11.md` text says “several thousand permissioned samples”; the exact 3,000 figure is not in the repo text and is recorded here as an owner-stated target to confirm — OQ-1.)* | owner request, S11 |
-| OCR-MUST-28 | Automated browser→API→PostgreSQL E2E is mandatory for any changed screen/journey; fixture-intercepted UI tests are supplementary only. | AGENTS |
+| OCR-MUST-01 | OCR supplies evidence only; no authorization, recipient selection, digit fabrication or financial side effects. Reading, caption interpretation, duplicate detection, matching, verification, posting are separate stages. | S09 §3/§8, S17, AGENTS |
+| OCR-MUST-02 | Bounded inputs: JPEG/PNG/WebP/PDF (PDF ≤ 8 pages, raster ≤ 2400×2400); declared MIME = sniffed bytes; unsupported → `unsupported` + manual review, original preserved. | S09 §5, existing `ReceiptReader` |
+| OCR-MUST-03 | Originals immutable; crops traceable to `(attachmentId, originalDigest, sourceRevision, page, region, corners)`. Reprocessing appends a version; never overwrites a manual decision. | S09 §4, S07 |
+| OCR-MUST-04 | Multi-slip images: each slip gets its own region ID; never treat a whole photo as one payment when ≥2 regions exist. | S09 §4/§5 |
+| OCR-MUST-05 | Versioned result (`schemaVersion`, `readerVersion`, `engineVersions`, `templateVersion`, `policyVersion`); consumers pin minimum versions. | S09, OQ-3 |
+| OCR-MUST-06 | Per-field evidence: label, raw, normalized, bbox, source (printed/handwriting-candidate/QR), method, calibrated confidence, uncertainty flags, version. | S09 §3 |
+| OCR-MUST-07 | Separate fields: amount, fee, unit, bank, status, date, time, tracking, reference, transaction, form/request IDs, depositor, account owner, clerk, destination, template. Depositor ≠ sender ≠ account owner ≠ clerk. | S09 §3 |
+| OCR-MUST-08 | Integer IRR: toman→IRR ×10, rial×1; missing/ambiguous unit → no normalized amount; fee separate, never added to principal. | S09 §3/§8, AGENTS |
+| OCR-MUST-09 | Identifiers are strings retaining leading zeros; `?`, `؟`, `�`, `*`, `_`, `…`, `...`, control chars → not normalized. | S09 §8, S17 §3 |
+| OCR-MUST-10 | Field state: `value` / `unknown` / `conflict` / `uncertain`; unknown never coerced to zero/empty. | S09, S10 |
+| OCR-MUST-11 | Conflicts (printed vs printed, digits vs words, handwriting vs printed, QR vs printed) → `conflict`/`uncertain`, value withheld (fail-closed); non-printed evidence never fills missing printed fields. | S09 §5 |
+| OCR-MUST-12 | QR treated as opaque data; never opened/executed/followed. | S09 §5 |
+| OCR-MUST-13 | Bank-specific labels and tracking patterns come only from approved bank/method/form/version rules (`TrackingRule`); unmapped form cannot auto-pass → full reference/transaction ID only via explicit per-slip human approval. | S09 §8, S17 §3/§5 |
+| OCR-MUST-14 | Stamp/colored ink overlapping a digit → field uncertain even if OCR read it. | S09 §5 |
+| OCR-MUST-15 | Missing depositor stays null; requires manual entry with evidence **and** explicit human confirmation before acceptance; editing invalidates confirmation (human-only; never automated). | S09 §8, S10 §5 (AC14) |
+| OCR-MUST-16 | Uncertain/conflicting/unreadable/unsupported/timeout → manual review. | S09, S10 |
+| OCR-MUST-17 | Calibrated per-field confidence and engine metadata; abstention allowed and recorded; thresholds only via owner-approved configuration. | S11, OQ-5 |
+| OCR-MUST-18 | Image↔message association records filename/attachment, message timestamp, export provenance, link confidence; caption is context evidence only; amount conflicts flagged, never reconciled by inference. | owner request (Rev 1) |
+| OCR-MUST-19 | Idempotency on `(attachmentId, originalDigest, sourceRevision, readerVersion, configVersion)`; bounded retry with recorded failure class. | S07, S09, OQ-3 |
+| OCR-MUST-20 | Bounded resources: per-job timeout, max pages, max pixels/bytes, max concurrency, bounded queue + backpressure; cancellation kills child tool/model processes. | S09, OQ-3 |
+| OCR-MUST-21 | Restart recovery: queued/running jobs survive restart; crash mid-job leaves no partial result. | S07, OQ-3 |
+| OCR-MUST-22 | Append-only audit of reading (actor, outcome, versions, timings, failure class); logs carry no raw sensitive values. | AGENTS, OQ-3 |
+| OCR-MUST-23 | Local processing by default. External/paid AI only through the approved provider-governance gate (OCR-MUST-33). No telemetry upload. | OQ-3/6, B-15/OI-24 |
+| OCR-MUST-24 | Fail-closed `unavailable` outcome naming the missing tool; original preserved; no silent pass. | S09, existing |
+| OCR-MUST-25 | Queue wait and read time recorded separately; p95 with denominator (`p95_n`) and cost/staff-time fields. | S11 §3 |
+| OCR-MUST-26 | S11 split by underlying payment incl. re-photographed variants; no duplicate across tune/test; one wrong digit in `001234` is a failure; synthetic ≠ field performance; no valid samples → N/A; low-quality strata separate; independent double review + accountant tie-break; no training on operational evidence (except approved evaluation training under OCR-MUST-33). | S11 §3/§4/§5 |
+| OCR-MUST-27 | Final field acceptance requires **≥ 3,000 unique payments** (owner OQ-1, 2026-12-30; S11 §5 “several thousand”); corpus is early evaluation only; planner organizes collection/dedup/labeling/verification; no fabricated samples; duplicates not counted; real-data gap reported. | OQ-1, S11 |
+| **OCR-MUST-29 (NEW)** | OCR runs as an **independently deployable service**: separate process/artifact, versioned HTTP API (`/v1`), async job model, durable job store, service authentication, retries, idempotency, health checks (live/ready), observability, failure isolation. Financial/settlement authority remains in GoldSettle central engine. | OQ-3 |
+| **OCR-MUST-30 (NEW)** | Support every Iranian bank/receipt format represented in the corpus (incl. SMS receipts, OQ-8; excluding foreign-currency remittances); produce a **complete bank × form × version inventory**; explicit approved tracking-number rule per supported family; unlisted family → review/unsupported. | OQ-2, OQ-8 |
+| **OCR-MUST-31 (NEW)** | Manager-configurable confidence threshold(s) (percentage, 80 % is only an example; no fixed default; explicit config required, versioned and audited). Below threshold → manual review. Define equality-at-threshold (see §7.3) and aggregation across critical fields (§7.4). Calibrated confidence is distinct from measured accuracy. | OQ-5 |
+| **OCR-MUST-32 (NEW)** | Above threshold **and** after every mandatory business/safety validation passes, **automatic payment approval** (D13) is permitted under the manager policy; any hard blocker (§7.5) forces manual review regardless of confidence; OCR confidence never proves bank collection; existing approval authority, audit, read-back, idempotency, reconciliation preserved; auto-approval not activated until D13 gates pass. | OQ-5, S17, S10 |
+| **OCR-MUST-33 (NEW)** | Evaluation may use any suitable method (local training/fine-tuning, preprocessing, templates, local vision models, hybrid cascades, paid online AI) — identical locked data; accuracy first, then coverage, speed, cost, reliability, privacy; for any external provider: documented retention, training/data-sharing terms, redaction, data residency, cost and explicit owner approval **before** transfer or paid usage. | OQ-6 |
+| **OCR-MUST-34 (NEW)** | Processed images, annotations, reports stored in the database with a **30-day retention policy**; specify start, expiry, cleanup, backups, auditability, access control, sizing; never delete financial records/original evidence/audit history; conflicts flagged (§8). | OQ-7, B-15 |
+| **OCR-MUST-35 (NEW)** | Iranian bank SMS-text receipts are in scope (digital receipt family). Foreign-currency remittance receipts are out of scope. | OQ-8 |
+| **OCR-MUST-36 (NEW)** | Multi-receipt images: automatic detection, segmentation, and per-receipt processing; preserve parent-image provenance, per-receipt identity, per-receipt validation and duplicate prevention; ambiguous segmentation fails to review. | OQ-9, S09 |
+| OCR-MUST-28 | Automated browser→API→PostgreSQL E2E mandatory for changed screens/journeys; fixture UI tests supplementary only. | AGENTS |
 
 ### 2.2 MUST NOT
 
 | ID | Prohibition |
 |---|---|
-| OCR-NO-01 | No automatic receipt acceptance, no auto-posting, no automatic threshold deployment (D13 deferred). |
-| OCR-NO-02 | No training on operational evidence; no fine-tuning a model on the private corpus without explicit owner decision (OQ-6). |
-| OCR-NO-03 | No external model/API calls, no cloud-tagged model selection, no uploads of private images/chat/text. |
-| OCR-NO-04 | No committing/uploading images, chat, extracted private values, identifying metadata, contact sheets, manifests or evaluation labels to git/remote. |
-| OCR-NO-05 | No opening/executing QR or embedded links; no fetching media URLs inside receipts. |
-| OCR-NO-06 | No guessing missing digits/units/names/times; no filling missing printed fields from handwriting/QR/captions. |
-| OCR-NO-07 | No changing/overwriting S07 originals, no editing a confirmed manual decision from an OCR rerun. |
-| OCR-NO-08 | No weakening or removing existing tests/assertions/E2E/gates to save time; no skipping a failing test or broadening it. |
-| OCR-NO-09 | No writes to `goldsettle_stage_local` or other projects’ databases during evaluation; disposable DBs only. |
-| OCR-NO-10 | No treating synthetic fixtures or this private corpus as proof of operational accuracy; no reporting accuracy without denominator and reviewer/checker provenance. |
-| OCR-NO-11 | No inference of bank identity from a logo alone when the template is not in the approved registry (brand text vs approved template version). |
-| OCR-NO-12 | No logging of raw field values, filenames with customer data, or image content in audit/log rows beyond opaque ids and outcomes. |
+| OCR-NO-01 | No automatic receipt acceptance/posting outside the OQ-5 policy path; D13 inactive until its gates pass. |
+| OCR-NO-02 | No training on operational evidence except approved evaluation training/experiments under OCR-MUST-33; no deployment of a trained model without owner approval. |
+| OCR-NO-03 | No external/paid AI or model call with private data before the governance gate is approved (OQ-6); cloud-tagged models excluded by default. |
+| OCR-NO-04 | No committing/uploading images, chat, labels, manifests, reports or identifying metadata to git/remote. |
+| OCR-NO-05 | No opening/executing QR/links. |
+| OCR-NO-06 | No guessing missing digits/units/names/times; no filling printed fields from handwriting/QR/captions. |
+| OCR-NO-07 | No modifying originals; no OCR rerun overwriting manual decisions. |
+| OCR-NO-08 | No weakening/removing tests, assertions, E2E, gates. |
+| OCR-NO-09 | No writes to `goldsettle_stage_local` or other projects' DBs during testing/evaluation. |
+| OCR-NO-10 | No synthetic data or the private corpus reported as proof of operational accuracy. |
+| OCR-NO-11 | No bank inference from logo alone when template not in the approved registry. |
+| OCR-NO-12 | No raw sensitive values in logs/audit. |
+| **OCR-NO-13 (NEW)** | No auto-approval when any hard blocker exists; no confidence-as-collection-proof; no bypass of financial validations; no live activation or real financial posting during planning/development verification (mock/synthetic only). |
+| **OCR-NO-14 (NEW)** | 30-day cleanup must never delete financial records, originals, audit history, or evidence tied to an open/disputed financial record; no silent conflict resolution. |
 
-### 2.3 SHOULD
-
-| ID | Requirement |
-|---|---|
-| OCR-SH-01 | Cheap fast path for clean digital receipts; uncertain/conflicting results trigger one bounded second pass (different preprocessing or a second engine), then review. |
-| OCR-SH-02 | Preprocessing variants: deskew/rotate 90°/180°/270°, perspective rectification, contrast/threshold variants, colored-ink isolation; score by label count as the current reader does, but with a template-aware stop criterion. |
-| OCR-SH-03 | Template/layout-aware classification (bank, form, version) to choose the field map and label rules and to preselect the fast path. |
-| OCR-SH-04 | Field-specific validators (amount/words agreement, date/time format, tracking pattern per approved rule, digit-script normalization, check for obscured regions). |
-| OCR-SH-05 | Dedupe group: exact hash + perceptual similarity + composite identity (bank, identifier, amount, date) to link re-photographed or re-sent receipts without merging distinct payments. |
-| OCR-SH-06 | Monitoring: queue depth, job age, p50/p95 read time, timeout/unavailable/failure counts, abstention rate, second-pass rate, review rate, resource peaks (RAM/VRAM), all without PII. |
-| OCR-SH-07 | Cold vs warm model timing; behavior under concurrent arrival near the 18:00 Tehran cutoff (no special financial effect — only throughput measurement). |
-| OCR-SH-08 | Reproducible benchmark: pinned tool/model versions and hashes, fixed seeds, immutable run manifest (no private values in report). |
-| OCR-SH-09 | Failure isolation: one bad image cannot block the queue or the next message. |
-| OCR-SH-10 | Deterministic per-image result given identical config/versions (or recorded stochasticity). |
-| OCR-SH-11 | Operator-triggered manual re-read from the panel (existing `POST /api/message/{id}/analyse-receipt`) remains available and audited. |
+### 2.3 SHOULD (unchanged IDs) 
+OCR-SH-01 fast path → bounded second pass → review; OCR-SH-02 preprocessing variants; OCR-SH-03 template/layout classification; OCR-SH-04 field validators; OCR-SH-05 dedupe grouping; OCR-SH-06 monitoring; OCR-SH-07 cold/warm + 18:00 burst measurement; OCR-SH-08 reproducible benchmark manifest; OCR-SH-09 failure isolation; OCR-SH-10 determinism or recorded stochasticity; OCR-SH-11 manual re-read audited.
 
 ---
 
-## 3. Service boundary and input/output contract
+## 3. Service boundary, API and data architecture (OQ-3)
 
-### 3.1 Boundaries (who owns what)
+### 3.1 Components
+- **GoldSettle central engine (unchanged authority):** originals (S07), inbox, review queue, caption interpretation (`MessageProposal`), association records, duplicate detection (`PaymentMatching`), payment approval (manual or the OQ-5 automatic path), posting (mock Kimia), reconciliation, audit, summaries. It calls the OCR service as a client and stores the reading versions it consumes as evidence/financial-adjacent records under existing retention/audit rules.
+- **OCR Receipt Reading Service (new, independently deployable .NET 10 project):** own process, own configuration, own database schema/store (`ocr` schema in the existing local PostgreSQL instance for development; separate database/instance permitted in deployment), versioned API, job queue/worker, engines (tools/models), retention cleanup, metrics/health. It never touches GoldSettle tables; it receives only a stored-input reference/tuple or uploaded bytes from the engine.
+- **Deployment model:** the service may run on the same host as GoldSettle but is deployable/restartable independently; a failure of the OCR service degrades only reading (outcome `unavailable`; originals stay in review), never matching/posting.
 
-| Stage | Owner | Output | Never does |
-|---|---|---|---|
-| Intake & original storage | S07 / existing `Originals` | immutable bytes, digest, MIME, revision | no interpretation |
-| **Receipt Reading Service (this plan)** | OCR workstream | versioned reading: slips, regions, fields, evidence, confidence, states | no captions, no dup detection, no matching, no posting |
-| Caption/message interpretation | existing `MessageProposal` + `MessageReader` (local Ollama qwen3.5:4b, untrusted text) | intent + quoted evidence | no field fill from captions into receipt fields |
-| Association (image↔message) | OCR-13 (new, evidence layer) | link record with provenance + confidence | does not assert truth |
-| Duplicate detection | S17 `PaymentMatching` (`PaymentEvidence`, `RegionDigest`, `Similarity`) | dedupe claim | no merging of identities |
-| Matching & verification | S17 / S16A / review queue (S10) | `MatchResult`, review items | no bank confirmation claim beyond evidence |
-| Settlement verification & posting | P01 (blocked) / mock Kimia D05A2 | postings | untouched by OCR |
+### 3.2 API (versioned, `/v1`; synthetic examples)
+- `POST /v1/jobs` — idempotent create: `{ "attachmentId": 9001, "originalDigest": "sha256:…", "sourceRevision": 3, "mime": "image/jpeg", "byteLength": 81234, "associationId": "assoc:9001", "configVersion": "ocr-config-v1", "callbackUrl": null }` → `202 { "jobId": "job:…", "state": "queued", "idempotencyKey": "…" }`. Idempotency-Key header or body key; duplicate → `200` with existing job.
+- `GET /v1/jobs/{jobId}` — state `queued|running|succeeded|failed`, attempts, failureClass, timings.
+- `GET /v1/readings/{readingId}` — `ReceiptReadingV2` (§3.3). `GET /v1/readings?attachmentId=&originalDigest=` — versions list.
+- `DELETE /v1/readings/{readingId}` — not allowed for accepted evidence; retention cleanup only (internal job).
+- `GET /health/live`, `GET /health/ready` — readiness fails when required tool/model missing or store unavailable.
+- `GET /metrics` — Prometheus-style counters/histograms (no PII) or authenticated JSON.
+- **Authentication:** service-to-service credential (64-hex key hash persisted, existing access-key conventions; `Authorization: Bearer`), scoped per caller (`goldsettle-engine`); panel users never call the OCR service directly; all panel access stays behind GoldSettle auth. Optional mTLS in deployment. Unauthenticated → 401; wrong scope → 403.
+- **Versioning:** `apiVersion` path (`/v1`), `schemaVersion` in payload; additive changes only within a major; deprecation window; engine/config versions recorded per reading.
 
-### 3.2 Input contract (illustrative, synthetic)
-
-Request (`POST /api/receipt-reading/jobs` — proposed; existing routes stay):
+### 3.3 `ReceiptReadingV2` (synthetic example; unchanged core from Rev 1 + `segmentation` and `confidence` blocks)
 ```json
 {
-  "attachmentId": 9001,
-  "originalDigest": "sha256:<64 hex — opaque>",
-  "sourceRevision": 3,
-  "mime": "image/jpeg",
-  "byteLength": 81234,
-  "associationId": "assoc:9001",
-  "requestedBy": "system:telegram-intake",
-  "configVersion": "ocr-config-v1"
-}
-```
-The service reads bytes only from the immutable original store (never from the request body). MIME must equal sniffed bytes; otherwise `unsupported`.
-
-### 3.3 Output contract (synthetic example, `ReceiptReadingV2`, proposed)
-
-```json
-{
-  "schemaVersion": 2,
-  "readingId": "rr:9001:v4",
-  "attachmentId": 9001,
-  "originalDigest": "sha256:…",
-  "sourceRevision": 3,
-  "readingVersion": 4,
-  "readerVersion": "receipt-v2",
+  "schemaVersion": 2, "readingId": "rr:9001:v4", "jobId": "job:…",
+  "attachmentId": 9001, "originalDigest": "sha256:…", "sourceRevision": 3, "readingVersion": 4,
+  "readerVersion": "receipt-v2", "apiVersion": "v1", "configVersion": "ocr-config-v1",
   "engineVersions": { "raster": "magick-x.y", "ocr": "tesseract-5.4.0-fas+eng-v1", "vision": null, "qr": "zbar-x.y" },
-  "configVersion": "ocr-config-v1",
-  "outcome": "review",
-  "failureClass": null,
+  "outcome": "review", "failureClass": null,
   "timings": { "queuedMs": 12, "readMs": 1830, "passes": 2 },
-  "pages": [{
-    "number": 1, "width": 1080, "height": 2400,
-    "slips": [{
-      "slipId": "9001:p1:r10,20,1000,600",
-      "region": { "x": 10, "y": 20, "w": 1000, "h": 600 },
-      "originalCorners": [{ "x": 10, "y": 20 }, { "x": 1009, "y": 20 }, { "x": 1009, "y": 619 }, { "x": 10, "y": 619 }],
-      "rotation": 0,
-      "template": { "bank": "BANK_A", "form": "PAYA_RECEIPT", "version": "v3", "source": "approved-registry" },
-      "fields": {
-        "amount":  { "state": "value",   "value": "800000000", "unit": "IRR" },
-        "fee":     { "state": "value",   "value": "0", "unit": "IRR" },
-        "tracking":{ "state": "conflict","value": null, "reason": "printed-vs-second-pass-mismatch" },
-        "reference":{ "state": "unknown","value": null },
-        "date":    { "state": "value",   "value": "1404-10-10", "calendar": "jalali" },
-        "time":    { "state": "value",   "value": "13:41" },
-        "depositor":{ "state": "unknown","value": null },
-        "bank":    { "state": "value",   "value": "BANK_A" },
-        "status":  { "state": "value",   "value": "registered" },
-        "method":  { "state": "value",   "value": "PAYA" }
-      },
-      "evidence": [{
-        "label": "amount", "raw": "۸۰۰٬۰۰۰٬۰۰۰ ریال", "normalized": "800000000",
-        "bounds": { "x": 300, "y": 240, "w": 320, "h": 34 },
-        "source": "printed", "method": "tesseract-psm6-original", "confidence": 0.82,
-        "confidenceBin": "0.8-0.9", "version": 1
-      }],
-      "uncertain": ["tracking"],
-      "regionDigest": "sha256:…",
-      "secondPass": { "used": true, "reason": "tracking-mismatch", "engine": "local-vision-b" }
-    }]
-  }],
-  "unavailable": [],
-  "reviewRequired": true,
-  "autoAccept": false
+  "segmentation": { "parentImageId": 9001, "method": "detected", "slips": 2, "ambiguous": false },
+  "pages": [{ "number": 1, "width": 1080, "height": 2400, "slips": [{
+    "slipId": "9001:p1:r10,20,1000,600", "parentProvenance": "9001:p1",
+    "region": { "x": 10, "y": 20, "w": 1000, "h": 600 }, "rotation": 0,
+    "template": { "bank": "BANK_A", "form": "PAYA_RECEIPT", "version": "v3", "source": "approved-registry" },
+    "fields": {
+      "amount":  { "state": "value", "value": "800000000", "unit": "IRR", "confidence": 0.93, "calibrated": true },
+      "fee":     { "state": "value", "value": "0", "unit": "IRR", "confidence": 0.90, "calibrated": true },
+      "tracking":{ "state": "conflict", "value": null, "confidence": 0.55, "reason": "printed-vs-second-pass-mismatch" },
+      "depositor":{ "state": "unknown", "value": null, "confidence": 0.0 }
+    },
+    "criticalConfidence": 0.55, "aggregation": "min",
+    "evidence": [{ "label": "amount", "raw": "۸۰۰٬۰۰۰٬۰۰۰ ریال", "normalized": "800000000",
+      "bounds": { "x": 300, "y": 240, "w": 320, "h": 34 }, "source": "printed",
+      "method": "tesseract-psm6-original", "confidence": 0.82, "confidenceBin": "0.8-0.9", "version": 1 }],
+    "uncertain": ["tracking"], "regionDigest": "sha256:…",
+    "secondPass": { "used": true, "reason": "tracking-mismatch", "engine": "local-vision-b" }
+  }] }],
+  "unavailable": [], "reviewRequired": true, "autoApprovalEligible": false
 }
 ```
-Rules: `autoAccept` is always `false` in this workstream (D13); `outcome ∈ {review, unavailable, unsupported, timeout, unreadable, disabled}`; `failureClass ∈ {tool-missing, tool-timeout, tool-crash, decode-failed, limits-exceeded, model-unavailable, model-timeout, internal}`. Field `state ∈ {value, unknown, conflict, uncertain}`.
+Outcome enum: `review`, `unavailable`, `unsupported`, `timeout`, `unreadable`, `disabled`. Failure classes: `tool-missing, tool-timeout, tool-crash, decode-failed, limits-exceeded, model-unavailable, model-timeout, internal`.
 
-### 3.4 API surface (proposed additions only)
-- `POST /api/receipt-reading/jobs` — enqueue (idempotent); returns job id.
-- `GET /api/receipt-reading/jobs/{id}` — status/outcome/version.
-- `GET /api/receipt-reading/readings?attachmentId=` — versions (existing `receiptReadings` array stays).
-- `POST /api/message/{id}/analyse-receipt` — existing manual re-read, now enqueues and is audited.
-- Existing `/api/review/queue/{id}/crop` unchanged.
-
----
-
-## 4. Candidate processing architectures (decision matrix — NOT yet chosen)
-
-| Option | How | Strengths | Weaknesses / risks | Evidence needed before selection |
-|---|---|---|---|---|
-| A. Tesseract-only (current `receipt-v1` + `fas+eng`) | raster → crop/rectify → tesseract psm6 + psm11 contrast + colored ink + zbar QR | already integrated; offline; deterministic; low RAM; cheap | Persian digit/label accuracy unknown on this corpus; angular/skewed paper slips fail; screen photos fail; no semantic layout | baseline accuracy per stratum |
-| B. Template/layout-aware OCR | detect bank/form template (header/logo/anchor text/QR), crop fields by template geometry, then OCR per field | high precision on known templates; cheap; explainable | template explosion (dozens of layouts); paper slips with handwriting vary; missing template coverage | template coverage % on corpus |
-| C. Local vision LLM (Ollama) | e.g. `qwen3.5:4b`, `glm-ocr`, `qwen3:14b` with strict JSON schema, temperature 0, untrusted-image prompt | handles skewed/photographed/paper slips; semantic labels | hallucination risk on digits; 4 GB VRAM limits 14b; variable latency; non-determinism; confidence unreliable | exact-field accuracy incl. digit errors; latency/VRAM |
-| D. Hybrid cascade (recommended to evaluate) | fast path A/B → verify (words vs digits, template sanity) → bounded second pass C or alternative preprocessing → review | best coverage/precision trade-off; abstention-aware | complexity; orchestration; cost of second pass; needs calibration | ablation on locked test set |
-| E. Independently hosted service | separate process/container + queue | isolation, scaling, independent deploy | extra ops; no need at current volume; two deploy units | only if in-process fails SLO/limits (not expected) |
-
-**Explicitly no assumption that any model is superior.** `glm-ocr:latest`, `qwen3.5:4b` and `qwen3:14b` are candidates only until the benchmark runs. Cloud-tagged models are excluded by OCR-NO-03.
-
-### 4.1 Preprocessing candidates
-Rotation (0/90/180/270 by label-count score — current approach), deskew ±15°, perspective quad detection/rectification (`ReceiptRaster.Rectify` exists), contrast/threshold variants (existing `contrast`), colored-ink isolation (`colored-ink`), upscale small crops, glare reduction (channel normalization), page split heuristics for multi-receipt photos, text-line segmentation.
-
-### 4.2 Selective second-pass policy
-- Fast path returns candidate fields with per-field evidence.
-- Field-level consistency checks: amount vs amount-in-words; tracking pattern vs approved rule; date/time well-formed; obscured-region overlap.
-- If any critical field (`amount`, `tracking`/approved identifier, `unit`) is `unknown`/`conflict`/`uncertain`, or label count < threshold, or a template's required fields are missing → one bounded second pass (different preprocessing or a second engine), capped by total timeout and attempt count.
-- Second-pass output that disagrees with the first → `conflict`, never a majority vote.
-- Still uncertain → manual review. Never loop, never auto-accept.
-
-### 4.3 In-process vs hosted decision
-Recommendation: **in-process modular service** in the existing .NET 10 host (`BackgroundService` + bounded `Channel` + `IReceiptReadingEngine` adapters that shell out to local tools/models, mirroring `LocalReceiptTools`), with a single worker process per machine (one writer, consistent with the local-PG “one writer” rule) and a documented extraction seam (`IReceiptReadingService`) if later scale requires hosting. Rationale: current volume (≤ a few hundred images/day at 18:00 peak), 4 GB VRAM shared with Ollama, one deployment unit, no new infrastructure; measured evidence from the benchmark can overturn this (OQ-3).
-
----
-
-## 5. Evaluation / exploratory baseline design
-
-### 5.1 Workload identity
-- Unit of truth = **receipt in an image (or slip region)**, grouped by **deduplicated payment group** (exact SHA + perceptual similarity + composite identity bank/identifier/amount/date). 401 files → 342 unique images → distinct payment groups TBD by labeling (likely well below 342).
-- Variants (re-photographed, re-sent, screenshots of same payment, duplicate chat attachments) live in the **same group** and never straddle tune/test.
-
-### 5.2 Independent labeling
-- Two independent labelers per slip (primary + checker must differ; S11 `reviewer != checker`), blinding: neither sees OCR output.
-- Tie-break by accountant/owner per S11; disagreements recorded, not averaged.
-- Labels capture: genuine receipt? slip regions, bank, form/template, method, quality class (clear/screenshot/photo-of-screen/paper-photo/scan/low-quality/obscured), language, expected values for `amount(IRR)`, `unit`, `fee`, `tracking`, `reference`, `transaction`, `form`, `date`, `time`, `depositor`, `status`, `bank`, `method`; each with reviewer, checker, adjudication.
-- Chat association labels: linked message timestamp, caption present?, caption–receipt conflict (amount/identifier) flag, association confidence (high/medium/none), and `ambiguous` when adjacent messages could belong to the image.
-
-### 5.3 Split
-- Locked `tune`/`test` split at payment-group level, stratified by bank family × format (digital / photo-of-screen / SMS / paper) × quality class, with a fixed seed and an immutable split manifest. Stratum counts frozen before benchmark; any later addition goes to a separate hold-out 2 pending owner approval.
-
-### 5.4 Metrics (per field, per stratum, with denominators)
-- **Per-field exact accuracy**: `correct / labeled_present` (string-exact for identifiers; exact IRR for money; unit included).
-- **Non-abstained precision** (accuracy when the engine returns a value) and **abstention rate**.
-- **Coverage** = fraction of slips where the engine produced any value for the field; **usable coverage** = fraction where all critical fields correct and no conflict.
-- **Receipt-level correctness** = all critical fields exact.
-- **False-accept rate** and **incorrect high-confidence results** (confidence bin ≥ high): must be reported; any such error blocks a threshold proposal.
-- **Errors by bank / form / quality** (confusion counts), low-quality strata separately.
-- **Manual-review rate** = referral / total.
-- **Latency**: p50/p95 read+queue with `p50_n`/`p95_n`; **throughput** (receipts/min at concurrency 1/2/4); **resources** (peak RSS, VRAM, CPU %) per engine/pass; **cold vs warm**; **concurrency near 18:00** simulation (burst of N); **failure cases** (missing tool, corrupt image, timeout, model not loaded, cancellation, restart mid-job).
-- **Cost per receipt**: local compute time × measured energy proxy or wall-time; no external cost assumed.
-
-### 5.5 Exploratory baseline (what this corpus can and cannot show)
-- Can: design label schema, verify split/dedupe, debug extraction, compare engines on identical data, estimate abstention/review rates, latency on target hardware.
-- Cannot: prove operational accuracy or set final acceptance thresholds. S11’s ≥ 3,000-unique-payment collection plan stays mandatory for eventual field acceptance. Synthetic fixtures (existing `receipt_eval.synthetic()`) are smoke only and never reported as field performance.
-
----
-
-## 6. Fair benchmark design
-
-1. Build one **frozen labeled dataset** from the private corpus (labeled slices in a private local store; only aggregate reports committed? — **no**, reports stay local/private, only final aggregated numbers may be recorded in the repo docs, no values).
-2. Every candidate receives byte-identical inputs and identical ground truth; preprocessing options are explicitly part of the candidate configuration (reported).
-3. Candidates: (a) current `receipt-v1` with corrected toolchain; (b) Tesseract `fas+eng` best-of variants; (c) template/layout variant; (d) local vision models (each separately, plus with/without preprocessing); (e) cascade combos.
-4. Run each candidate on the locked tune split first; parameters frozen; then one run on the test split.
-5. Report the full metric table (§5.4) per candidate and per stratum, with run manifest (versions, hashes of model files, config, date, hardware).
-6. Failure-case suite (synthetic + selected labeled cases): clean digital, photo-of-screen, paper slip, multi-receipt photo, stamp-over-digit, handwriting overlay, QR-only, blurry, rotated, unsupported format, corrupt bytes, tool missing.
-7. Cold-start (first call after model unload) vs warm; concurrency burst; restart mid-job.
-8. Decision: owner reviews table → selects engine/config or requests more data (OQ-2/OQ-4).
-
-**Proposed acceptance thresholds (for owner approval, not yet binding):**
-- Field-level: exact accuracy ≥ 99.5% on critical fields (`amount`, `unit`, `tracking` under approved rule) on the final ≥3,000-payment test set, with lower bound of 95% CI ≥ 99.0%; **zero** false-accepts in the evaluation; any test split run producing a wrong high-confidence value on a critical field blocks deployment of that config.
-- Coverage: usable coverage ≥ 80% on clear digital receipts; abstention allowed anywhere.
-- Safety: no unsupported form accepted automatically; all conflicts/unknowns → review.
-- Latency: p95 per single slip ≤ 8 s on target hardware for the fast path, ≤ 20 s including second pass (owner to confirm SLO; aligns with existing 20 s `OcrSettings.TimeoutSeconds`).
-- Operations: queue depth and job age bounded; restart recovery 100% in tests; zero external calls (verified by outbound network audit during benchmark).
-- Cost: local compute only; peak RSS within 1 GB per worker; VRAM within available 4 GB.
-
----
-
-## 7. Service operation design
-
-- **Queue:** bounded in-memory channel persisted through store (job rows) so restart recovers; per-attachment job with states `queued → running → done/failed(transient|permanent)`. Priority: manual re-read > app upload > Telegram backfill.
-- **Concurrency:** default 1 OCR worker (child processes already single-threaded via `OMP_THREAD_LIMIT=1`), optional 2 with measurement; global semaphore; model lock for Ollama (single call at a time). Bounded queue depth; when full, enqueue is rejected with `backpressure` and the original stays in review (never dropped).
-- **Limits:** existing raster 2400×2400×3+1024, text 384 KB, pages ≤ 8, width/height ≤ 6000, memory 128 MiB for magick; add per-job wall clock (default 20 s, configurable), per-tool stdout limits, max second passes = 1.
-- **Timeouts/cancellation:** linked CTS per job; child tool processes killed (entire tree) on timeout/cancel.
-- **Retry:** transient tool/model failures (model not loaded, temporary IO) retried up to 2 times with backoff; permanent failures (unsupported, decode error, limits) not retried; failure class stored.
-- **Idempotency:** unique key `(attachmentId, originalDigest, sourceRevision, readerVersion, configVersion)`; repeated enqueue returns existing job; reading versions increment only on explicit re-read.
-- **Restart recovery:** startup scans `running` jobs → reset to `queued` if lease expired; reading is applied atomically as one new version.
-- **Monitoring (no PII):** counters/histograms — queue depth, job age, queue wait, read duration p50/p95, outcomes, failure classes, second-pass rate, review rate, unavailable tools, peak RSS, Ollama model load state.
-- **Failure isolation:** one bad job never blocks others; tool crash kills only its child process; unavailable tool → `unavailable` outcome.
-- **Reproducibility:** config version + tool/model version captured in every reading; benchmark manifest pinned.
-- **DB:** additive schema bump (projection for jobs + reading v2 fields), idempotent `UpgradeSchema` forward migration, local PG updated per AGENTS §Local PostgreSQL update policy; schema version to be decided in OCR-04 (no schema change in OCR-01…03).
-
----
-
-## 8. Security & privacy
-
-- Local-only processing (OCR-MUST-23); block cloud-tagged Ollama models at the adapter level (reject model names containing `:cloud`); no outbound requests in the code path.
-- Input validation: sniffed-format allowlist, MIME match, byte caps, PDF page cap, no embedded link fetching, no QR execution, decompression-bomb guards via magick limits.
-- Original bytes immutable and encrypted at rest as today (S07); derived crops stored only as needed for review, keyed by `(attachmentId, digest, region)`.
-- Logs/audit: opaque ids, outcome, versions, timings, failure class only; no raw text, no amount, no name, no tracking code, no image content; logs scrubbed.
-- Access control: existing panel roles / 64-char access keys; reading endpoints scoped like existing receipt routes; no new authentication.
-- Retention: rule for derived evaluation labels/splits and temporary crops; owner decision pending (OQ-7).
-- The private corpus, its labels, splits, manifests and reports stay outside git; only aggregated counts/thresholds approved for documentation may be written in `docs/review` (no values).
-
----
-
-## 9. Task cards (all executable by Sonnet 5.6 Medium; no oversized cards)
-
-Each card follows the existing G0–G7 gate model (G0 owner gate, G1 build, G2 focused L2 with disposable PG, G3 real browser→API→PostgreSQL E2E where a screen/journey changes or the card’s L3-real, G4 regression full suite + affected UI, G5 graphify fresh + `--check`, G6 safety review, G7 handoff + commit + push with verified remote SHA). Three-phase verification (A focused → B final → C invalidation) applies. Cards marked **PREP** can start now without disturbing V06→E07; all others are ordered after E07.
-
-### Phase 0 — preparatory now (no product code, no tracker change until owner approval)
-
-| ID | Scope (exact) | Deps | Est. | Verification / evidence |
-|---|---|---|---|---|
-| **OCR-01** (PREP) | Local private corpus registry + annotation toolkit: script that builds an opaque manifest from `sample/` (SHA-256, dimensions, exact-dup groups, dHash clusters, chat-link map with message timestamps/caption presence) into a **gitignored** local path; CLI to record double labels and adjudication (JSONL, local only); no image copies into repo; guard test that fails if private paths are tracked. | — | 0.5–1 d | unit tests on synthetic fixtures; run on corpus → aggregate counts match §1; `git ls-files` proves no private files; G5 graphify; G6 no private values in code/tests. |
-| **OCR-02** (PREP) | S11 evaluator v2 (additive): extend `scripts/receipt_eval.py` with field-level exact accuracy, non-abstained precision, coverage, receipt-level correctness, confidence-bin false-accept, manual-review rate, p50/p95 with denominators, per-bank/form/quality strata, keeping the existing JSON contract and BLOCKED rule; new unit tests. | — | 0.5–1 d | `python -m unittest tests.test_receipt_eval` (existing 9 + new); CLI synthetic smoke; no private data; G5. |
-| **OCR-03** (PREP) | Windows OCR toolchain preflight + reproducible local setup: install/verify Tesseract `fas+eng` traineddata (version + SHA-256 recorded), ImageMagick, Poppler, zbar/ZXing; run `GOLDSETTLE_TEST_RECEIPT_TOOLS=1` S09 real-tool test; document exact versions and local paths only (no secrets); report what is available. | — | 0.5–1 d | version output + hash; test result; G5 (docs/script only); G6 no secrets. |
-
-### Phase 1 — after E07 acceptance (OCR accuracy evaluation and improvement)
-
-| ID | Scope | Deps | Est. | Verification / evidence |
-|---|---|---|---|---|
-| **OCR-04** | Service contract v2: `ReceiptReadingV2` schema, field states, `failureClass`, `engineVersions`, `configVersion`, idempotency key, proposed routes; additive to existing `ReceiptReading`; synthetic API examples; schema bump + idempotent `UpgradeSchema` + local PG upgrade per policy. | OCR-03 | 1–1.5 d | L2 contract tests (synthetic fixtures); full suite; graphify; local PG upgrade verification. |
-| **OCR-05** | Async receipt-reading queue + worker: bounded channel, persistence for restart recovery, concurrency/timeout/cancellation/retry/backpressure/idempotency, per-attachment job states; no OCR engine change (wraps existing reader). | OCR-04 | 1.5–2 d | L2 tests for queue semantics, restart, duplicate enqueue, cancellation, backpressure; full suite; graphify. |
-| **OCR-06** | Benchmark harness on the local private corpus: runs candidate configs on identical locked inputs/truth, emits aggregated report (no values) + resource/latency metrics; synthetic smoke dataset committed. | OCR-01, OCR-02, OCR-03 | 1–1.5 d | synthetic smoke; run manifest reproducibility; no private data in repo; graphify. |
-| **OCR-07** | Baseline measurement: run current `receipt-v1` (and Tesseract fas+eng variants) on tune split; produce aggregate baseline report; owner gate G0 for engine selection. | OCR-06 | 0.5 d | aggregate report; decision record. |
-| **OCR-08** | Preprocessing + bank/form template classification (deskew/rotation/perspective/contrast/colored-ink/upscale, multi-region split heuristics; template registry from approved rules only). | OCR-04, OCR-07 | 1.5–2 d | L2 with synthetic images; benchmark delta on tune split; graphify. |
-| **OCR-09** | Field parser/validator hardening: label dictionary expansion (bank-specific labels via approved registry), money/unit, amount-in-words vs digits, string identifiers with leading zeros, date/time, conflict/obscured fail-closed; keep S09 tests green. | OCR-08 | 1.5–2 d | L2 tests (existing S09 + new cases from corpus patterns, synthetic); full suite; graphify. |
-| **OCR-10** | Selective second-pass / cascade orchestration (fast path → checks → one bounded second pass → review), engine adapter interface, config versions; D13 untouched. | OCR-09 | 1.5–2 d | L2 cascade tests (fixtures); tune-split delta; full suite; graphify. |
-| **OCR-11** | Local vision-model adapter (Ollama, local-only, cloud-tagged rejected, strict JSON schema, temperature 0, timeout, model lock) + candidate comparison on tune split (qwen3.5:4b, glm-ocr, qwen3:14b if VRAM allows). | OCR-06 | 1–1.5 d | adapter L2 tests (fake model); benchmark table on tune split; graphify. |
-| **OCR-12** | Operations hardening: limits, timeouts, cancellation, retry policy, monitoring counters, failure isolation, restart recovery end-to-end tests; L3-real E2E for panel re-read flow + review queue unchanged. | OCR-05, OCR-10 | 1.5–2 d | L3-real E2E (real browser→API→PostgreSQL, synthetic fixtures only); full suite; graphify. |
-| **OCR-13** | Image↔message association record + caption conflict flagging: provenance (filename, message timestamp, export), confidence, ambiguous links; adjacent-message context as evidence only; caption amount/identifier conflict ≠ truth. | OCR-04 | 1–1.5 d | L2 tests on synthetic chat fixtures; no inference; graphify. |
-| **OCR-14** | Final evaluation & acceptance report on the locked test split of this corpus + design of the ≥3,000-unique-payment collection plan (S11); owner decision gate for thresholds. **No production acceptance claim from this corpus.** | OCR-06, OCR-08…OCR-13 | 1–2 d | aggregate report; owner sign-off. |
-
-Estimated total: ≈ 15–21 person-days of implementation (excluding human labeling effort and the ≥3,000-payment collection). All cards Sonnet 5.6 Medium; none exceeds ~2 days.
-
----
-
-## 10. Preparatory work that can be done now (without disturbing V06→E07)
-
-- OCR-01 (registry/annotation tooling — local, gitignored outputs), OCR-02 (evaluator v2 — additive, existing tests keep passing), OCR-03 (toolchain preflight/setup — machine-local).
-- Human labeling of the private corpus (owner/labeler time; no product change).
-- Optional: owner decisions OQ-1…OQ-9 (below) — no code.
-
-They do not touch `server/`, `web/`, existing tests, the tracker, or the local application database, and do not change the active order (V06 → V07 → V08 → C11U3 → C11F → C11G → C11H → C11I → C11J → V09 → E07).
-
----
-
-## 11. Unanswered business decisions (need owner input)
-
-| ID | Question | Options / default proposal |
+### 3.4 Data model (service DB schema `ocr`, proposed; synthetic identifiers)
+| Table | Purpose | Retention |
 |---|---|---|
-| OQ-1 | Confirm the S11 final-acceptance sample target: ≥ 3,000 unique payments (repo text currently says “several thousand permissioned samples”). | Confirm 3,000; define collection window and who labels. |
-| OQ-2 | Which banks/forms are in scope for the first release (priority order)? | Start with the families present in the corpus (Mellat-app family, Saman family, bam.ir, Refah Kargaran, Maskan, H-logo family, plus paper slips); owner to confirm list and exclusions. |
-| OQ-3 | In-process modular service vs separately hosted service. | Proposal: in-process; revisit only on measured SLO/limit failure. |
-| OQ-4 | Approve (or change) proposed acceptance thresholds in §6. | Proposed values are starting points only; binding thresholds need approval. |
-| OQ-5 | Confidence calibration policy: what confidence level may be shown to operators as “high”, and may any threshold be introduced later? | Default: no automatic threshold; confidence is informational only; operator always confirms. |
-| OQ-6 | May a local model be fine-tuned/trained on the private corpus (S11 says no training on operational evidence)? | Default: no training; only prompt/template tuning on the tune split. |
-| OQ-7 | Retention period and storage location for derived labels/splits/crops and benchmark reports. | Default: local only, outside git, until owner sets duration. |
-| OQ-8 | Are foreign-currency remittance confirmations (English) and SMS-text receipts in scope? | Proposal: exclude foreign remittance; keep SMS as “digital receipt” class. |
-| OQ-9 | Should the service process multi-receipt photos automatically (split) or send them to manual review? | Proposal: detect and split, but always review; never auto-assign. |
-
-Also unresolved from S09 scope and not invented here: approved bank/method/form/version tracking mappings (`TrackingRule` registry) must come from the owner/business before any automatic identifier validation; without them OCR only supplies evidence.
+| `ocr.Jobs` | durable job state, attempts, failure class, idempotency key, lease/heartbeat | 30 d after terminal state |
+| `ocr.Readings` | immutable reading versions (`ReceiptReadingV2` JSON, parent/child provenance, config/policy versions) | 30 d (see conflict §8) |
+| `ocr.Artifacts` | processed rasters/crops/enhanced images (bytea), hash, `retention_start`, `expires_at` | 30 d |
+| `ocr.Annotations` | OCR evidence/text overlays (no raw values exported to logs) | 30 d |
+| `ocr.Reports` | benchmark/evaluation aggregate reports | 30 d |
+| `ocr.CleanupRuns` | deletion ledger (counts, cutoff, actor, run id, failures) | audit-retained (not deleted by cleanup) |
+| `ocr.PolicySnapshots` | approved bank×form×version registry & tracking rules snapshots referenced by readings | retained with audit |
+GoldSettle retains its own consumed reading versions inside its existing append-only evidence/audit model; the service’s 30-day rule does not delete GoldSettle records (conflict §8.4).
 
 ---
 
-## 12. Risks & fallback
+## 4. Service operation
+- **Async queue / durable jobs:** persisted job rows; states `queued → running → succeeded | failed(transient|permanent)`; lease/heartbeat; startup requeues expired running jobs; priority: manual re-read > app upload > backfill.
+- **Concurrency:** worker semaphore default 1, configurable; single model lock for Ollama-like engines; ≥20 parallel is a documented target (C-11, deferred) to be measured, not assumed; bounded queue depth with `backpressure` rejection (job not dropped; original stays in review).
+- **Limits/timeouts/cancellation:** per-job wall clock (default 20 s configurable — existing `OcrSettings.TimeoutSeconds`), page/pixel/byte caps as in Rev 1, child process kill on timeout/cancel; one bounded second pass.
+- **Retries:** transient (tool crash, model not loaded) ≤2 with backoff; permanent (unsupported, decode, limits, conflicts) no retry.
+- **Idempotency:** unique key; repeated enqueue returns existing job; reading versions increment only on explicit re-read or changed config version.
+- **Health:** `/health/live` (process), `/health/ready` (store reachable + required tools/models available).
+- **Observability (no PII):** queue depth, job age, queue wait, read duration p50/p95, outcomes, failure classes, second-pass rate, review rate, auto-approval-eligible rate, unavailable tools, peak RSS/VRAM, model load state.
+- **Failure isolation:** job-level failure cannot block others; OCR service down → GoldSettle records `unavailable` and continues; model failure → fallback to non-vision path per config.
+- **Reproducibility:** config + tool/model versions per reading; benchmark manifests pinned.
 
-| Risk | Impact | Mitigation / fallback |
+---
+
+## 5. Model / method benchmark plan (OQ-6)
+
+1. **Locked evaluation data:** labeled corpus (OCR-01/02) split by payment group (tune/test, fixed seed, strata bank × format × quality); benchmark inputs and truth byte-identical for all candidates; **no leakage** (no test data in tuning/prompt/calibration/training).
+2. **Candidate families (all permitted, nothing assumed superior):**
+   - local OCR (Tesseract `fas+eng` variants; preprocessing/template-aware field crops);
+   - bank-specific templates/layout extraction (per inventory OCR-04);
+   - local vision models (Ollama local models; none cloud-tagged);
+   - local model training/fine-tuning experiments (allowed for evaluation; no deployment without owner approval; keeps split discipline);
+   - hybrid cascades (fast path → checks → bounded second pass → review);
+   - paid online AI services (only after governance gate; see 5.3).
+3. **External/provider governance gate (required before any transfer or paid usage):** per provider record — provider/product & version, data retention, use of data for training, sub-processing/sharing, redaction applied (what is sent: synthetic redaction? full receipt? crops?), data residency, per-receipt cost and budget cap, DPA/terms link, approval (owner) and scope. **No private receipt leaves the machine and no paid call is made until this record is approved.** Transfers must use redacted/minimal payloads per approved policy and be logged (provider, time, digest, approval id). The benchmark table lists the gate column; unapproved providers are `excluded`.
+4. **Comparison order (owner OQ-6):** accuracy → coverage → speed → cost → reliability → privacy. **Selection by measured results**, recorded with run manifest (versions, hashes, config, date, hardware).
+5. **Metrics:** per-field exact accuracy, non-abstained precision, abstention, coverage, receipt-level correctness, incorrect high-confidence results, false-accept, errors by bank/form/quality, manual-review rate, p50/p95 (with n), throughput, peak RAM/VRAM/CPU, cold vs warm, concurrency burst, failure cases, cost per receipt.
+6. **Runs:** tune split for iteration; one frozen run on test split per candidate; final report to owner; owner selects engine/config and approves thresholds (OQ-4/OQ-5).
+
+---
+
+## 6. Acceptance targets derived from product requirements (OQ-4)
+
+### 6.1 Documented targets (with citations; status per product docs)
+| Metric | Documented requirement | Source | Status / OCR-workstream derivation |
+|---|---|---|---|
+| Critical financial correctness | “zero critical errors”; “Any critical financial error blocks release” | OWNER-DECISIONS C-11 (Ch 17 proposed targets); S25 §5.6 | **Hard gate** — reactivated for OCR workstream (any wrong critical field leading to auto-approval is a critical error → blocks release/activation). |
+| Auto-approval/coverage rate | “≥80% auto-post” | OWNER-DECISIONS C-11 (Ch 17 proposed targets); S25 §5.5 historical list | Documented but **deferred/unverified** under S25 waiver; proposed to reactivate as OCR coverage target (§6.2 proposal P-3) pending owner confirmation. |
+| Throughput / volume | 5,000 receipts/day; 1,000 groups; historical baseline 100+ groups / 500+ daily | C-11; S25 §5.5 | Documented, deferred/unverified; OCR service must be **designed and measured** against 5,000 receipts/day and the 100+/500+ baseline; acceptance only when owner reactivates (D14 deferred). |
+| Concurrency | ≥20 parallel; peak 20 parallel; pre-close burst | C-11; S25 §5.5 | Documented, deferred/unverified; benchmark includes ≥20 concurrent jobs and an 18:00-cutoff burst simulation. |
+| Latency | “p95 targets of 10 s / 60 s” (S25 §5.5); “<10 s/<60 s” (C-11) | S25 §5.5; C-11 | Documented, deferred/unverified; **mapping ambiguous** → proposed mapping P-2 below. |
+| 18:00 Tehran cutoff | keep current fixed 18:00 Asia/Tehran cutoff; no guessing times/holidays | C-03; AGENTS; S09 §8 | Unchanged; OCR must never invent bank time; timing cases route to existing rules. |
+| Retention | B-15: preserve originals/append-only; normal staff cannot permanently delete; retention/export/external AI need owner approval. OI-24 retention deferred. **OQ-7 now sets 30-day retention for processed images/annotations/reports in DB.** | decision-list B-15; OWNER-DECISIONS OI-24; OQ-7 | New within OCR service scope; conflict with evidence/audit retention flagged (§8.4). |
+| Final field acceptance sample | “≥3,000 unique payments” (owner OQ-1); S11 “several thousand permissioned samples” | OQ-1; S11 §5.3 | Retained; exploration corpus not proof. |
+| External AI / training | B-15/OI-24: no external AI/training without permission; superseded inside OCR evaluation by OQ-6 (governance gate) | decision-list B-15; OQ-6 | Gate record + owner approval before any transfer/paid usage. |
+| S11 evaluation integrity | split by payment; no leakage; exact tracking string; false acceptance; p95 with denominator; low-quality strata separate; synthetic ≠ field performance; double review + tie-break | S11 §3/§5 | Binding for benchmark & final evaluation. |
+
+### 6.2 Metrics unspecified in product documents — **proposals for separate owner approval (not binding)**
+| ID | Proposed value (starting point only) | Rationale |
 |---|---|---|
-| Missing OCR toolchain on this machine (no `fas`, no magick/poppler/zbar) | Current reader `unavailable`; S09 real test skipped | OCR-03 preflight; fail-closed outcome `unavailable`; reader can be disabled (`ReceiptReaderEnabled: false`) routing originals to manual queue. |
-| Private corpus too small / batch-skewed (302/333 attachments one day/hour) | Optimistic or biased rates | Never claim operational accuracy; S11 ≥3,000 collection plan; strata reporting; hold-out design. |
-| Hallucinated digits by vision LLM | False high-confidence value | Fail-closed conflict rule (two-pass disagreement → conflict); exact-string tests; benchmark false-accept metric; default local Tesseract/template path. |
-| Near-duplicate heuristic false positives (same template different payments) | Wrong dedupe grouping | Labeling verification; composite identity; never merge on similarity alone. |
-| Image↔message association errors | Wrong context | Explicit provenance + confidence; ambiguous flagged; captions never ground truth. |
-| 4 GB VRAM contention with Ollama | Timeouts | Single model lock; model-size limit; fallback to non-vision path on model unavailable. |
-| Schema/migration side effects | Local app DB | Additive `UpgradeSchema`; local PG backup before upgrade; rollback via previous app version and reading versions preserved. |
-| Rollback | — | Disable reader (`ReceiptReaderEnabled=false`) or new service flag; originals remain; readings are append-only versions; evaluation config revert only (S11). |
-
-**Explicitly unsupported / out of scope:** real bank/Kimia settlement verification (P01 blocked), automatic receipt acceptance (D13 deferred), voice/transcript, cheques/statements as receipts, handwritten letters, ID documents, banknotes, foreign remittances, PDFs with >8 pages, cloud OCR/VLM services.
+| P-1 | Critical-field exact accuracy ≥ 99.5 % with 95 % CI lower bound ≥ 99.0 % on the final ≥3,000-unique-payment test set; **0** false auto-approvals of a wrong critical field | S11 requires exactness and counts false accepts; no numeric % documented. |
+| P-2 | Latency mapping: fast-path read p95 ≤ 10 s per slip; end-to-end p95 (queue + read + ≤1 second pass) ≤ 60 s on target hardware | Resolves C-11/S25 “10 s/60 s” ambiguity. |
+| P-3 | Usable coverage (all critical fields correct, no conflict) ≥ 80 % on clear digital receipts; auto-approval rate ≥ 80 % only above manager threshold and with zero blockers | Reactivates documented “≥80 % auto-post” with safety qualifiers. |
+| P-4 | Cold-start: first receipt after service/model restart ≤ 60 s on target hardware; warm fast path as P-2 | Not documented. |
+| P-5 | Resource bounds: peak RSS ≤ 1 GB per worker; VRAM within available 4 GB GPU; child tool memory caps as existing (128 MiB magick) | Not documented numerically. |
+| P-6 | Cost: local compute only by default; any paid provider requires approved per-receipt budget cap (OQ-6) | Not documented. |
+| P-7 | Queue limits: bounded queue (e.g., 500 jobs), max 1 job per attachment in flight, second-pass budget 1 attempt | Not documented. |
+| P-8 | Calibration tolerance: expected calibration error ≤ 5 % per confidence bin with n ≥ 50 (reported; not a safety gate by itself) | Not documented. |
 
 ---
 
-## 13. Acceptance test matrix (summary)
+## 7. Confidence, thresholds and automatic payment approval (OQ-5; D13 replan)
 
-| Area | Test type | Cases |
-|---|---|---|
-| Contract | L2 synthetic | schema version, field states, failure classes, idempotency key, unsupported MIME, limits |
-| Parsing | L2 synthetic (existing S09 + new) | toman→IRR, commas/Persian digits, amount-in-words mismatch, leading zeros, `?`/ellipsis, stamp overlap, QR opaque, missing depositor |
-| Queue/ops | L2 | bounded queue, backpressure, timeout/cancel/kill, retry classes, restart recovery, duplicate enqueue |
-| Association | L2 synthetic chat | link provenance, caption conflict flag, ambiguous adjacency, missing file ref |
-| Privacy/safety | L2/audit | no external calls, cloud-model rejection, no sensitive log content, `git ls-files` clean of private data |
-| Benchmark | harness | identical input/truth, split leakage blocked, denominators, synthetic smoke ≠ field performance |
-| E2E | L3-real (when panel flow changes) | browser→API→PostgreSQL: review queue shows reading v2, crop trace, manual re-read appends version, no auto-accept/posting |
-| Regression | G4 | full backend suite + affected UI scripts + graphify `--check` |
+### 7.1 Distinction: calibrated confidence vs measured accuracy
+- **Calibrated confidence** = a probability-like score attached to a field value, produced/calibrated on the tune split (reliability diagram, ECE/Brier; method and calibration version recorded per engine/config). It estimates the chance the value is correct for that engine/config/stratum — it is **not** a measured rate and not a bank confirmation.
+- **Measured accuracy** = exact-match rate on an independent labeled test split per stratum. Only measured accuracy may be quoted as accuracy; confidence may be quoted only after calibration evidence (with ECE) exists.
+- Confidence is **per field** and per method; multi-evidence aggregation never converts conflicting evidence into higher confidence (conflict → hard blocker).
+
+### 7.2 Manager configuration (no fixed default)
+- Threshold(s) are manager-configurable (existing `ManagerPolicies`/policy versioning mechanism, Owner-approved configuration; percentage; 80 % is only an example). **No implicit default:** auto-approval requires an explicitly saved, versioned, audited policy; absent/disabled policy → manual review only.
+- The policy records: threshold value(s), scope (which banks/forms/families), policy version, author, effective time. Changes apply only to new readings (in-flight jobs keep the policy version they started with); every decision records the policy version used.
+
+### 7.3 Equality at threshold
+- Proposed rule (fail-closed): auto-approval requires `confidence > threshold` (strictly greater). A confidence **equal** to the threshold routes to manual review. (If the owner prefers inclusive `>=`, it must be an explicit owner decision; default in this plan is strict.)
+
+### 7.4 Aggregation across critical fields
+- Critical fields for a slip: amount (IRR) + unit, approved tracking identifier (or approved substitute), bank/method/form/version/template, bank date/time (when required by timing rules), status, depositor presence (not value automation). Fee is recorded but not a critical approval field.
+- **Receipt critical confidence = minimum of the calibrated confidences of the critical fields** (weakest-link, conservative). Any field below threshold → the slip confidence is below threshold. No averaging/multiplication.
+- Per-field threshold may be configured; the effective decision uses the minimum.
+
+### 7.5 Hard review blockers (regardless of confidence)
+Unreadable mandatory field; any `conflict`/`uncertain` state; duplicate payment (existing `duplicate_payment`); unsupported/invalid receipt or unlisted bank/form/template; unmapped form without explicit per-slip substitute approval; missing depositor (human confirmation required — AC14); failed financial validations (positive amount, capacity, timing/18:00 cutoff hold, eligibility, release flags, quarantine, evidence changed); rule/policy missing; OCR service unavailable/timeout; ambiguous multi-receipt segmentation; association ambiguity where required; anything not explicitly passing every existing `CheckPaymentMatch` rule.
+
+### 7.6 Automatic payment approval path (D13)
+- Trigger: OCR reading (all slips) + association + all mandatory validations (S17 `CheckPaymentMatch`, S10 guards, timing/cutoff, duplicates, release state) pass and slip critical confidence > threshold under a saved policy.
+- Action: the system performs the same state transition as the operator-approved `recheck` path in `ReviewQueue`/`PaymentMatching` (`ClaimMatch`/payment claim) — **only** the approval decision; posting stays under the existing posting path/rules (mock Kimia now; no real Kimia). Existing independent Telegram approval for sensitive panel actions remains for human actions; the automatic path is a distinct audited system actor authorized by the owner policy, recorded with actor `system:auto-approval`, policy version, reading version, evidence and reasons. Idempotent; concurrency-safe; read-back and reconciliation rules unchanged.
+- Bank collection status remains independently `unknown`/unverified: OCR confidence is never proof of collection; summaries keep the existing allowlist and must not describe pending settlement as bank-confirmed (S09 §8).
+- Activation: feature flag/config **off by default**; D13 leaves `deferred` only when this revision is approved and its own G0–G7 gates + benchmark evidence pass; no live activation/postings in development verification (mock/synthetic only).
 
 ---
 
-## 14. What happens next
+## 8. Retention lifecycle (OQ-7) and conflict reconciliation
 
-1. Owner reviews this proposal and answers OQ-1…OQ-9 (at minimum OQ-1, OQ-2, OQ-4).
-2. On approval, a separate planning commit records the approved OCR workstream in the tracker (new cards, order after E07) — **not done now**.
-3. Preparatory cards OCR-01…OCR-03 may start immediately after owner approval, in parallel with the active chain; Phase 1 cards start only after E07 acceptance.
-4. D13 automatic receipt acceptance remains deferred throughout; no automatic posting or acceptance in any card.
+### 8.1 Scope and lifecycle
+- **Applies to (OCR service DB):** processed images (rasters, crops, enhanced variants), annotations/evidence overlays, benchmark/evaluation reports.
+- **Retention start:** `retention_start` = time the artifact/record reaches a terminal state (reading succeeded/failed permanently or report generated); stored explicitly. **Expiry:** `expires_at = retention_start + 30 days`.
+- **Cleanup:** scheduled idempotent job (daily; batches; per-row checks); deletes by `expires_at <= now` from `ocr.Artifacts/Annotations/Reports/Readings/Jobs`; writes `ocr.CleanupRuns` ledger (counts, cutoff, run id, failures, retries). VACUUM/space reclamation documented.
+- **Backups:** database backups must not extend retention beyond 30 days for these tables — backup rotation ≤ 30 days or restore-and-purge procedure documented; recorded in runbook.
+- **Auditability:** deletion ledger is retained (audit); readings consumed by GoldSettle remain in GoldSettle audit; cleanup actions are audited.
+- **Access control:** only the service role (and migration/cleanup identity) accesses `ocr` schema; panel users see results only via GoldSettle auth; no direct export.
+- **Sizing (formula):** bytes/day ≈ receipts × (processed raster + crops + annotations); 30-day store ≈ daily × 30; worked example with hypothetical numbers (e.g., 500/day × 1.5 MB ≈ 22.5 GB; 5,000/day × 1.5 MB ≈ 225 GB — capacity decision for owner).
+
+### 8.2 Conflict with existing records (must be flagged, not silently resolved)
+- **S07/S09/S17:** originals are immutable evidence; accepted readings/claims become payment evidence linked to financial records and audit. Deleting them at 30 days would conflict with B-15 (“preserve originals/append-only; normal staff cannot permanently delete”) and financial/audit retention.
+- **Resolution in this plan:** 30-day retention applies **only to OCR-service derived artifacts** (`ocr` schema: processed images, annotations, reports, transient readings). GoldSettle-side originals, consumed reading evidence, payment claims/postings/audit are **not** deleted by OCR cleanup and follow the existing (deferred OI-24) retention rules.
+- **Flagged for owner (OQ-7a):** confirm (a) that 30-day deletion is limited to OCR-service derived artifacts, and (b) the retention of GoldSettle-side consumed readings/evidence (existing B-15 defaults: kept). If the owner intends 30-day deletion of originals/evidence too, that conflicts with existing evidence and audit rules and requires an explicit owner decision plus legal/audit review before any code changes.
+
+---
+
+## 9. Security & privacy (updated)
+- Local processing default; external/AI providers only after approved governance gate (§5.3); cloud-tagged models rejected; outbound calls audited with digests.
+- Input validation as Rev 1 (sniffed MIME, byte/pixel/page caps, no link fetch, no QR execution, decompression guards).
+- Originals immutable; service holds processed artifacts only; 30-day lifecycle; least-privilege DB roles; service credential hashed; per-caller scope.
+- Logs/audit without raw values; deletion ledger; PII-free metrics.
+- Access control via existing GoldSettle roles/64-char keys; no new user auth.
+- Private corpus/labels/splits/reports stay out of git; only aggregated counts and approved thresholds in docs.
+
+---
+
+## 10. Task cards (OCR-01…OCR-17; all Sonnet 5.6 Medium; gates G0–G7; three-phase verification)
+
+**Prep cards (may start now in parallel; do not touch product code/tracker/chain):**
+
+| ID | Scope | Deps | Est. | Acceptance / verification / evidence |
+|---|---|---|---|---|
+| **OCR-01** (prep) | Private corpus registry + annotation/adjudication tooling (local, gitignored store): SHA/dedupe groups (exact+dHash verified), chat-link map (timestamp/caption/provenance/confidence), double-label JSONL + adjudication, bank×form×quality strata fields; guard test no private paths tracked. | — | 1 d | Synthetic unit tests; aggregate counts reproduce §1; `git ls-files` clean; G5 graphify; G6 privacy; evidence = test output + aggregate counts. |
+| **OCR-02** (prep) | S11 evaluator v2 (additive to `scripts/receipt_eval.py`): per-field exact accuracy, non-abstained precision, coverage, receipt-level correctness, confidence bins/ECE, manual-review rate, p50/p95 with denominators, strata bank×form×quality, duplication-group leakage; existing contract/BLOCKED rule preserved. | — | 1 d | `python -m unittest tests.test_receipt_eval` (existing 9 + new); synthetic CLI smoke; G5. |
+| **OCR-03** (prep) | Windows OCR toolchain preflight: install/verify Tesseract `fas+eng` traineddata (version+SHA-256), ImageMagick, Poppler, zbar/ZXing; run `GOLDSETTLE_TEST_RECEIPT_TOOLS=1` S09 real-tool test; document versions/paths only. | — | 1 d | Version/hash output; test result; G5 docs/script; G6 no secrets. |
+| **OCR-04** (prep) | Complete **bank × form × version inventory** from the corpus + per-family tracking-number rules proposal (`TrackingRule` records for Owner approval; SMS family included; foreign-currency excluded); template registry proposal; coverage gaps listed. | OCR-01 | 1 d | Inventory doc with counts (no private values); schema-valid rule fixtures; G0 owner approval of registry; G5. |
+
+**Phase 1 (strictly after E07 acceptance; every card depends on E07):**
+
+| ID | Scope | Deps | Est. | Acceptance / verification / evidence |
+|---|---|---|---|---|
+| **OCR-05** | Service contract v2: versioned OpenAPI/JSON schema, auth, idempotency headers, error/failure classes, synthetic contract fixtures; doc for engine client. | E07, OCR-03, OCR-04 | 1.5 d | L2 contract tests; schema validation; G5. |
+| **OCR-06** | Independently deployable OCR service skeleton: own .NET project/exe, `/health/live|ready`, `/metrics`, service-key auth (hash-only), config (tool/model paths, limits, feature flag), service DB schema `ocr` with idempotent migration; GoldSettle client adapter + config flag (off by default). | OCR-05 | 2 d | L2 auth/health/limits tests; service starts/stops independently; GoldSettle unchanged when service down; G1/G4/G5. |
+| **OCR-07** | Durable job store + async worker: state machine, lease/heartbeat, retries (transient/permanent), idempotency, restart recovery, bounded queue/backpressure, timeout/cancel/kill. | OCR-06 | 2 d | L2 job tests (fake clock, crash/restart, duplicate enqueue, backpressure, cancel); G5. |
+| **OCR-08** | Multi-receipt auto segmentation: detect regions, parent provenance, per-slip identity, per-slip validation routing, duplicate prevention across slips, ambiguous→review. | OCR-05 | 1.5 d | L2 synthetic multi-slip fixtures (2 slips, overlapping, ambiguous); S09 existing tests green; G5. |
+| **OCR-09** | Preprocessing + template classification + tracking-rule integration (approved registry only; SMS family; exclude foreign-currency) including rotation/perspective/contrast/colored-ink/upscale and per-field crops. | OCR-05, OCR-04, OCR-03 | 2 d | L2 synthetic image fixtures; tune-split delta report; S09 tests green; G5. |
+| **OCR-10** | Field parsing/validation: bank-specific labels, money/unit, words-vs-digits, IDs with leading zeros, date/time, obscured/conflict fail-closed states, hard-blocker flags; S09 contract preserved. | OCR-05, OCR-09 | 2 d | L2 unit tests incl. all S09 cases with synthetic inputs; full suite; G5. |
+| **OCR-11** | Confidence calibration + threshold policy engine: calibration pipeline/versions (ECE/Brier), field confidence, critical-field aggregation (min), equality rule (strict >), policy storage (manager-configured; no default), versioned/audited; below threshold → review; above → eligible flag only. | OCR-10, OCR-02 | 1.5 d | L2 policy tests (no default, equality, aggregation, change mid-flight); calibration report on tune split; G5. |
+| **OCR-12** | Automatic payment approval integration (D13 core) in GoldSettle engine: system actor path invoking existing matching/validation/claim/idempotency/read-back/reconciliation rules; hard blockers; audit with policy/reading versions; feature flag off; no collection-proof claim; mock only. | OCR-06, OCR-11 | 2 d | L2 tests: eligible auto-approve on mock flow; each hard blocker prevents; idempotent; concurrent; audit; flag off = manual only; G4/G5. |
+| **OCR-13** | Automatic approval safety + L3-real E2E: synthetic/mock financial flows only; hard-blocker matrix; equality-at-threshold; threshold change; duplicate; pending PAYA/SATNA semantics preserved; no proof of collection; reconciliation/read-back; panel/API behavior; no real posting. | OCR-12 | 2 d | L3-real browser→API→PostgreSQL E2E (synthetic fixtures); full suite; G4/G5/G6. |
+| **OCR-14** | 30-day retention lifecycle in service DB: `retention_start/expires_at`, cleanup job, deletion ledger, backup/rotation note, access control, sizing formula; conflict guard (never delete GoldSettle originals/records); fake-clock deletion tests. | OCR-07 | 1.5 d | L2 tests with fake clock (before/at/after expiry; idempotent reruns; backup note); deletion audit; G5. |
+| **OCR-15** | Observability + resilience: metrics/logs (PII-free), health readiness (tool/model/store), failure isolation, dependency outage, restart, cold/warm, concurrency/backpressure measurement harness. | OCR-06, OCR-07 | 1.5 d | L2 resilience tests; metrics assertions; benchmark run of concurrency burst; G5. |
+| **OCR-16** | Benchmark harness + actual candidate evaluation (accuracy-first; identical locked data; leakage checks; resource/latency/cost): local OCR, templates, local vision models, training/fine-tuning experiments (evaluation only), hybrid cascades; external/paid providers only after approved governance gate (otherwise `excluded`). | OCR-01, OCR-02, OCR-03, E07 | 2 d | Reproducible manifest; aggregate report (no private values); owner selection gate G0; G5. |
+| **OCR-17** | Integrated E2E acceptance & 3,000-payment evaluation readiness: service↔engine↔review/auto-approval integration E2E; benchmark report; collection gap report; activation checklist for D13; final target measurements against §6. | OCR-08…OCR-16 | 1.5 d | L3-real E2E; full regression; report; owner gate G0 for D13 activation; G5. |
+
+**Estimates:** prep ≈ 4 days; Phase 1 serial sum ≈ 23 days; **critical path after E07 ≈ 12.5–13 days** (OCR-05 → OCR-09 → OCR-10 → OCR-11 → OCR-12 → OCR-13 → OCR-17), with parallel lanes (OCR-06/07/14/15 and OCR-08, OCR-16) giving elapsed ≈ 2.5–3 weeks for one developer/agent lane. All durations are estimates pending owner confirmation.
+
+---
+
+## 11. Proposed tracker amendment (pending approval; exact JSON in `docs/review/2026-12-30-ocr-rev2-tracker-amendment.json`)
+
+- **New revision:** 4.8 (base 4.7, 99 tasks). **Applies only after owner approval.**
+- **Insert in `order` after `E07`:** `OCR-01, OCR-02, OCR-03, OCR-04, OCR-05, OCR-06, OCR-07, OCR-08, OCR-09, OCR-10, OCR-11, OCR-12, OCR-13, OCR-14, OCR-15, OCR-16, OCR-17` (existing chain V06→…→E07 untouched; `E07` remains next eligible target after C11G…).
+- **New tasks:** 17; `OCR-01..04` prep `ready` with `preparatory: true` (allowed in parallel; do not displace chain selection because they follow E07 in `order`); `OCR-05..17` `blocked-prereq` with `E07` in `dependsOn` plus their dependencies above.
+- **D13 change:** status `deferred` → `blocked-prereq`; `dependsOn` = existing `["D05A2","D02B2"]` + `["OCR-12","OCR-13","OCR-14","OCR-17"]`; `ownerGate` updated (OQ-5 approved 2026-12-30: automatic payment approval permitted above manager-configured calibrated confidence threshold after all mandatory validations; hard blockers; mock-only verification; D13 gates + owner activation required; no live activation).
+- **Counts after apply (relative to rev 4.7 as of 2026-12-30):** 116 tasks = done 45, ready 17 (13 existing + OCR-01..04), blocked-prereq 33 (19 + 13 OCR + D13), blocked-external 1, deferred 20. Next eligible unchanged (`C11G` per current tracker; recomputed at apply time).
+- **Revision approval:** proposed `revision 4.8`, `approved: false` until owner approval quote recorded; `requiredFor` = OCR-01…OCR-17 + D13 change.
+
+---
+
+## 12. Remaining owner approvals needed after OQ-1…OQ-9
+
+1. **OQ-4 proposals:** approve/change P-1…P-8 (§6.2) — notably accuracy %, latency mapping, coverage, cold-start and resource bounds.
+2. **OQ-7a:** confirm 30-day retention is limited to OCR-service derived artifacts (originals/evidence/audit keep existing B-15 rules), or direct otherwise.
+3. **OQ-2 follow-up:** approve the OCR-04 bank × form × version inventory and each family’s tracking-number rules (`TrackingRule` registry) when delivered.
+4. **OQ-6 follow-up:** approve/reject any named external provider (with terms) before any transfer/paid usage.
+5. **OQ-5 follow-up:** confirm the proposed strict `>` equality rule and min-aggregation; confirm manager role authority for thresholds and policy-change approval workflow.
+6. **Plan approval (revision 4.8)** and permission to apply the tracker amendment.
+
+---
+
+## 13. Risks / fallback / unsupported (updated)
+
+| Risk | Mitigation |
+|---|---|
+| OCR service unavailable / toolchain missing | fail-closed `unavailable`; GoldSettle continues; reader disabled flag; OCR-03 preflight. |
+| Auto-approval false accept (hallucinated digit) | calibrated confidence + strict threshold + min aggregation + hard blockers + zero-false-accept gate; synthetic/mock tests; feature flag off; rollback to manual-only. |
+| Misconfigured threshold (too low) | no default; explicit versioned policy; manager authority + audit; recomputation with historical readings not auto-applied. |
+| External provider leaks/drifts terms | governance gate; default local; cloud-tagged models blocked; per-call audit. |
+| 30-day cleanup deletes evidence | scope limited to `ocr` schema; conflict guard; deletion ledger; owner confirmation OQ-7a. |
+| Corpus bias (batch import) / gaps | 3,000 collection plan; strata; gap report; no operational claim. |
+| Multi-receipt mis-segmentation | ambiguous → review; parent provenance; per-slip validation. |
+| D02B2 dependency not done | D13 remains blocked-prereq until D02B2 done (planner chain continues after E07). |
+
+**Explicitly excluded/unsupported:** foreign-currency remittances (OQ-8), real Kimia settlement verification (P01 blocked), live financial posting during development, cloud AI without gate, QR execution, documents that are not payment receipts (cheques/letters/IDs/banknotes), PDFs > 8 pages.
