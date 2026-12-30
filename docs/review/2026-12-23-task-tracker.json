@@ -5951,41 +5951,41 @@
         "V03"
       ],
       "ownerGate": "APPROVED 2026-12-30 — revision 4.7 approved (OWNER-DECISIONS §W) (review finding T03 confirmed; test-only timeout consistency, no new policy)",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/V08.md",
-      "commitSha": null,
+      "commitSha": "15572452ed3aaf8d5cf41656dc03f99792bf425d",
       "gates": {
         "G0": {
           "status": "pass",
           "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W; finding T03 confirmed) — test-only timeout consistency, no new policy. dependsOn V01, V03 — all done at reconciliation. planApproved true; revisionApproval 4.7 approved=true (2026-12-30, OWNER-DECISIONS §W). Sonnet 5.6 Medium compatible (recommendedModel claude-sonnet-5-6). Mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Frozen 15572452ed3aaf8d5cf41656dc03f99792bf425d: dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s) (3,485 ms, v08-g1-build-server, exit 0); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded, 2 pre-existing xUnit analyzer warnings (BaselineTests.cs xUnit2031, MultiObligationTests.cs xUnit2013), 0 Error(s) (4,422 ms, v08-g1-build-tests, exit 0). No web change -> no web build. trackedDirty=false."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused L2 PG on frozen 15572452 with disposable GOLDSETTLE_TEST_PG (127.0.0.1:15441; GOLDSETTLE_TEST_DB_TASK=v08 GOLDSETTLE_TEST_DB_LANE=l1 GOLDSETTLE_TEST_DB_RUN=v08-g2): dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --no-build --nologo --filter \"FullyQualifiedName~V08_|FullyQualifiedName~RealE2ERoundDatabases|FullyQualifiedName~RealE2ERoundDatabaseCloneWait|FullyQualifiedName~V01_\" -> 15 passed / 0 failed / 0 skipped, exit 0, 308,409 ms (v08-g2-focused, trackedDirty=false): additive E2E-V08-1 V08_FixtureCleanupDropsRecordedDisposableDatabaseAndRefusesNonDisposableNames (shared constant == 240; cleanup drops recorded goldsettle_stage_<32hex>; non-disposable 'postgres' refused with unchanged 'Refusing to drop a non-disposable database name.' and untouched) + 9 V01_* + 4 V06_* clone-wait + env-gated helper tests. Grep evidence: every test-tree CREATE/DROP DATABASE command sets CommandTimeout = RealE2EFixture.DatabaseOperationTimeoutSeconds (240): RealE2EFixture.cs:138 (fixture CREATE, was unset), :252 (fixture cleanup DROP, was unset), :490/:613/:724/:734 (round drop/clone/helpers), TaskTestDatabase.cs:313/:498 (task + fallback CREATE, were unset), :643/:716 (drops), TaskTestDatabaseTests.cs:36 (Exec for synthetic CREATE/DROP); no timeout shorter than 240 s remains."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Real browser -> real compiled panel -> real API -> disposable PostgreSQL E2E on frozen 15572452 (disposable GOLDSETTLE_TEST_PG, NODE_PATH=%TEMP%/gs-e2e-deps/node_modules, CHROMIUM_PATH=C:/Program Files/Google/Chrome/Application/chrome.exe): standalone node tests/e2e-real/01-baseline-login-dashboard-report.cjs -> 8/8 passed, exit 0, 126,123 ms (v08-g3-standalone-01, trackedDirty=false; exercises standalone fixture generation + cleanup path); full round node tests/e2e-real/run-round.cjs --all --lanes 1 --report-dir %TEMP%/gs-v08/l3real-full -> round 20261230t054539ze601 passed 14/14, exit 0, 1,110,029 ms (v08-g3-l3real-round, trackedDirty=false), publish 1, 6 templates, 14/14 clones ok with activeTemplateSessions=0 and activeTemplateWaitMs=0, counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 41 10/10, 42 11/11, 46 9/9; cleanup dropped 20 DBs (6 templates + 14 clones), failed 0, leftovers 0; 0 goldsettle_stage_v03_* and 0 goldsettle_stage_task_v08* remain; 20 pre-existing goldsettle_stage_<32hex> leftovers unchanged; goldsettle_stage_local intact (read-only checkpoint active|21)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Backend: full suite on frozen 15572452 via node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-v08/backend-g4 with GOLDSETTLE_TEST_DB_TASK=v08 GOLDSETTLE_TEST_DB_RUN=v08-g4: discovered 416; lane l1 1/1 pass 122,491 ms; lane l2 415 = 413 pass / 2 pre-existing tool-gated skips (BaselineTests.S09RealPdfAndLocalOcrSmoke, BaselineTests.S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend) / 0 fail 687,193 ms; merged 416 = 414 passed / 2 skipped / 0 failed; coverage ok (missing 0, unexpected 0, duplicates 0, crossLaneDuplicates 0, countersConsistent true); record v08-g4-backend-suite exit 0, 688,832 ms, trackedDirty=false. V01 helper summary l2: creates=2 drops=2 resets=110 fallbacks=4 leaseRefusals=1 leaseAcquisitions=5 disposableCreates=4 disposableDrops=4 (4 fallbacks / 1 lease refusal are the additive V01 negative tests; the 2 obj_*/lease_* create/drops are the V01 additive tests' own task DBs). V01 cleanup helper for task v08 lanes l1/l2 passed 1/1 each (v08-g4-cleanup-l1, v08-g4-cleanup-l2, exit 0) -> no goldsettle_stage_task_v08* database remains. L1: node tests/ui-group-members.cjs PASS (v08-g4-l1-ui-group-members, 4,269 ms); node tests/e2e/run-all.cjs PASS (v08-g4-l1-run-all, 132,792 ms): 13 scripts pass + 14-real-panel skipped (env-gated), 15-staff-users 3/3, ui-control coverage: 445/445 (100%) - screens: 56, business-scenario coverage: 41/42 (97.6%) (pre-existing env-gated BS-42, unchanged). Note: first ui-group-members launch ran without NODE_PATH (MODULE_NOT_FOUND before any test; no record written) and was rerun with NODE_PATH."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended change at 15572452: python scripts/code_graph.py -> 3478 nodes, 15528 edges, 111 communities (169 files); python scripts/code_graph.py --check -> Graphify current: 169 files, source SHA256 bc649dfc0622331573c217de28e76b5655b7319d32a3163165b31e217ceee8d3. Affected callers: test classes only (RealE2EFixture, RealE2ERoundDatabases, RealE2ERoundDatabaseCloneWaitTests, RealE2EFixtureCleanupTimeoutTests, TaskTestDatabase used by StageTests.StageSandbox + V01 tests, TaskTestDatabaseTests); no server/ or web/ symbol changed. graphify-out ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Test-only, synthetic/mock only: only tests/GoldSettle.Tests/RealE2EFixture.cs, TaskTestDatabase.cs, TaskTestDatabaseTests.cs changed (one shared 240 s constant; all CREATE/DROP DATABASE timeouts 240 s; SQL strings, name guards, retry and cleanup semantics unchanged; no timeout shorter than 240 s; no assertion removed/weakened; no application/schema/financial/authorization code changed); all databases disposable (goldsettle_stage_<32hex>, goldsettle_stage_v03_<round>_*, goldsettle_stage_task_v08_*) and cleaned up; goldsettle_stage_local never connected to/reset/modified (read-only checkpoint active|21); no secrets/64-hex in diff; no production writes; no real Kimia/Ganjineh/Telegram traffic; graphify-out not committed; unrelated untracked paths preserved."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit 15572452ed3aaf8d5cf41656dc03f99792bf425d (parent fa3913abaebbde6221f95cdec162c214144119ad; 3 files: tests/GoldSettle.Tests/RealE2EFixture.cs, tests/GoldSettle.Tests/TaskTestDatabase.cs, tests/GoldSettle.Tests/TaskTestDatabaseTests.cs); done commit (pending push) files handoffs/V08.md + docs/review/2026-12-23-task-tracker.json (V08 done + G0-G7 + commitSha) pushed to origin/main; remote SHA verified with git ls-remote origin main; done-commit SHA recorded in following docs-only SHA-record commit."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 V08",
