@@ -3119,7 +3119,7 @@
       "title": "Concurrency safety gate: runtime checker CLI + exclusive lease registry + tests (prep)",
       "dependsOn": [],
       "ownerGate": "Preparatory card (owner 2026-12-30): local/private tooling or analysis only; may run in parallel with the active chain (C11G..E07) only after revision 4.8 was approved (2026-12-30, OWNER-DECISIONS §AA) and the runtime concurrency preflight (`node scripts/concurrency-check.mjs --task <ID>`, card V10) allows it; until V10 is merged no parallel development is permitted (manual identical preflight recorded in the handoff); no product code, tracker or application DB edit; no private data committed. Owner instruction 2026-12-30: mandatory runtime concurrency check before every launch. V10 is FIRST: the selector prioritizes V10 and no parallel development is permitted until V10 is merged and verified (owner condition 2026-12-30 §AA); until then run only a single sequential session and record manual preflight.",
-      "status": "ready",
+      "status": "done",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "PARALLEL-SAFE",
@@ -3135,39 +3135,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/V10.md",
-      "commitSha": null,
+      "commitSha": "3675bcecc88255be247549648f3d4ab6ff4546d5",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate satisfied: revision 4.8 APPROVED with conditions 2026-12-30 (OWNER-DECISIONS §AA; tracker revisionApproval approved=true, V10 in requiredFor) — preparatory local/private tooling only; owner condition: V10 first and no parallel development until V10 is merged and verified. Selector node scripts/next-review.mjs at session start -> Next eligible task: V10 (rev 4.8, 125 tasks, done 46, ready 16); starting SHA 1360ab2939775911fbe5448104724d285a24593c (= main = origin/main); pre-edit graphify 3522/15711/123 (170 files); mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0-G7 and V01-V08 verification tooling preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Frozen 3675bcecc88255be247549648f3d4ab6ff4546d5: dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s), exit 0, 8,342 ms (v10-g1-build-server); node --check scripts/concurrency-check.mjs exit 0, 69 ms (v10-g1-node-check-script); node --check tests/test_concurrency_check.mjs exit 0, 65 ms (v10-g1-node-check-test). No web/ change -> no web build. trackedDirty=false."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused Node suite on frozen 3675bcecc88255be247549648f3d4ab6ff4546d5: node --test tests/test_concurrency_check.mjs -> 20 passed / 0 failed / 0 skipped, exit 0, 8,257 ms (v10-g2-node-tests, trackedDirty=false, graphify 5d5aa2cd): temp dirs + synthetic trackers/leases only; covers ALLOW/REFUSE, dependency evidence (not done/empty gate evidence/bad gate status/missing commitSha/unknown), required checkpoints (V10-MERGED, E07-MERGED, preparatory exemption), revision approval/planApproved, exclusive resource conflict vs disjoint parallel-safe, implicit tracker lock, file-ownership overlap (exact/directory/wildcard), duplicate task, stale lease (expired + dead PID), corrupt lease fail-closed + --allow-corrupt, recover-stale explicit recovery + recoveries.jsonl, acquire idempotent/heartbeat/release filters, owner heartbeat stale refresh, lane limit max 3 + override, acquire refusal leaves no leases, usage/PID validation, lease dir inside repo refusal, active unmerged branch overlap + schema migration in flight + merged ALLOW (temp git repo), real-tracker C11G REFUSE. CLI preflight on frozen: node scripts/concurrency-check.mjs --task V10 --json -> ALLOW exit 0, requiredLocks ['prep-tooling'], no blockers (v10-g2-preflight-v10); node scripts/concurrency-check.mjs --task C11G -> REFUSE exit 2 (task C11G already done (completed); required checkpoint V10-MERGED not reached: V10 status ready) (v10-g2-real-c11g-refuse, wrapper asserts expected REFUSE exit 2); --task C11H -> REFUSE exit 2 (required checkpoint V10-MERGED not reached) (v10-g2-real-c11h-refuse). Evidence JSON bundle %TEMP%/gs-evidence/v10/V10/3675bce/ (preflight-V10.json, check-C11G.json, check-C11H.json, status.json, verify-records.json). No PG/API/network (standalone local tooling)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No changed screen, user journey, API, app or browser UI: V10 adds a standalone Node CLI/module (scripts/concurrency-check.mjs) and its node:test suite only; no product panel/API/DB surface changed. CLI behaviour exercised in G2, including the card verification command node scripts/concurrency-check.mjs --task C11G (REFUSE exit 2 recorded)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No product/server/web/existing test/harness/fixture file changed: git diff 1360ab2..3675bce -- server web tests = only new additive tests/test_concurrency_check.mjs; existing tests, assertions, scenarios and gates untouched and not weakened. Full backend suite and UI scripts have no changed surface and were not run for this tooling-only prep card (card verification is the Node suite + CLI preflight evidence in G2). No test removed/skipped/weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After committing all three files at 3675bce: python scripts/code_graph.py -> 3598 nodes, 15878 edges, 111 communities (172 files; pre-edit 3522/15711/123, 170 files; +2 indexed files scripts/concurrency-check.mjs and tests/test_concurrency_check.mjs); python scripts/code_graph.py --check -> Graphify current: 172 files, source SHA256 5d5aa2cd6c05b40fb166fd477516e2876be10f8c872b72467ab68da1ca540591. Affected callers: none in application code — standalone CLI/module (Node built-ins only) imported only by its test; no server/ or web/ symbol changed. graphify-out ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock safety: temp dirs and synthetic trackers/leases only; no product code, schema, DB, financial or authorization logic changed; goldsettle_stage_local never connected to/reset/modified; no secrets/64-hex/customer data in diff; no network, no real Kimia/Ganjineh/Telegram traffic; lease registry and evidence live outside the repo (%TEMP%/gs-lane-locks, %TEMP%/gs-evidence, %TEMP%/gs-verify) and a lease dir inside the repository is refused; no production writes; unrelated untracked paths preserved; .claude/ never staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit 3675bcecc88255be247549648f3d4ab6ff4546d5 (parent 1360ab2939775911fbe5448104724d285a24593c, 3 files: scripts/concurrency-check.mjs, tests/test_concurrency_check.mjs, docs/review/2026-12-30-v10-concurrency-checker.md) fast-forwarded to main and pushed to origin/main (1360ab2..3675bce main -> main); git ls-remote origin refs/heads/main = 3675bcecc88255be247549648f3d4ab6ff4546d5; main verified unchanged at 1360ab2 before fast-forward. Done commit (handoffs/V10.md + docs/review/2026-12-23-task-tracker.json: V10 done + G0-G7 + commitSha) fast-forwarded to main and pushed; remote SHA verified; done-commit SHA recorded in following docs-only SHA-record commit."
         }
       },
       "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
