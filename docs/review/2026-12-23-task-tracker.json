@@ -3760,7 +3760,7 @@
       "title": "S11 evaluator v2 extension (prep)",
       "dependsOn": [],
       "ownerGate": "Preparatory card (owner 2026-12-30): local/private tooling or analysis only; may run in parallel with the active chain (C11G..E07) only after revision 4.8 was approved (2026-12-30, OWNER-DECISIONS §AA) and the runtime concurrency preflight (`node scripts/concurrency-check.mjs --task <ID>`, card V10) allows it; until V10 is merged no parallel development is permitted (manual identical preflight recorded in the handoff); no product code, tracker or application DB edit; no private data committed. Independent OCR preparatory work is allowed only under the approved guards: V10 merged and runtime concurrency preflight ALLOW, no product code or tracker/application-DB edits, isolated worktree, disposable DBs, no private data committed.",
-      "status": "ready",
+      "status": "done",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "PARALLEL-SAFE",
@@ -3775,39 +3775,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-02.md",
-      "commitSha": null,
+      "commitSha": "c79a727c012ed95434b139f0bdfcdfc9cffba176",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate satisfied: revision 4.8 APPROVED WITH CONDITIONS 2026-12-30 (OWNER-DECISIONS §AA; tracker revisionApproval approved=true, OCR-02 in requiredFor) — preparatory local/private tooling only; no product code/tracker/application DB edit; no private data committed; mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged. Sole integration steward bootstrap: verified original lane PID 22940 dead (NOT RUNNING in Win32_Process), no active old OCR-02 process, lease expired 2026-12-30T22:38:18.805Z, branch plan/rev4.8/OCR-02 preserved at 0c1e5c5; audited node scripts/concurrency-check.mjs recover-stale --resource ocr-prep-eval --actor integration-steward --reason <verified facts> -> ALLOW (recoveredAt 2026-12-30T23:20:35.557Z; recorded in %TEMP%/gs-lane-locks/recoveries.jsonl); node scripts/concurrency-check.mjs acquire --task OCR-02 --lane B --branch plan/rev4.8/OCR-02 --pid 19916 --ttl-seconds 3600 --json -> ALLOW, own lease active (expires 2026-12-31T00:20:59.318Z); preflight node scripts/concurrency-check.mjs --task OCR-02 --lane B --branch plan/rev4.8/OCR-02 --json -> ALLOW exit 0, V10-MERGED checkpoint reached true, requiredLocks [ocr-prep-eval], blockers []; status shows only own lease. Evidence %TEMP%/gs-evidence/B/OCR-02/ocr02-steward-20261231/preflight-after-acquire.json."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Verified revision c79a727c012ed95434b139f0bdfcdfc9cffba176 (rebased implementation; original local implementation 5db3b0a991ce68a1dad5f8a145f1ef9dc15511eb; handoff e415129cd970e3bb002151ea7994b534ff50b371; pre-integration SHA-record 0f8742444a4ea145c6702c26e92d7418cb34c8a9): Python 3.14.6 interpreted tool, no compile/publish step; python -B -c ast.parse on scripts/receipt_eval.py and tests/test_receipt_eval.py -> 'ast syntax OK'. Python tooling only; no product/.NET/web/server build applicable."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "python -B -m unittest tests.test_receipt_eval -v -> Ran 20 tests, 20 passed, 0 failed, 0 skipped, exit 0 (9 existing ReceiptEvaluation tests unchanged + 11 new ReceiptEvaluationV2; synthetic fixtures only). Synthetic CLI smoke: python -B scripts/receipt_eval.py -> exit 0, source=synthetic, status=MEASURED, input={tune:1,test:3,unsupported_auto:0}, 40 overall keys (20 existing + 20 additive), 3 strata, 3 bank_form_quality rows (p50_ms=180, receipt_correct=1, manual_review=2, confidence_n=3, field_ece.tracking=0.2, receipt_ece=0.2). Blocked synthetic fixture (temp file outside repo): python -B scripts/receipt_eval.py <temp>/blocked-input.json -> exit 2, source=local, status=BLOCKED, false_accept=1, input={tune:0,test:1,unsupported_auto:1}. Local offline evaluator: no host API/PostgreSQL required by this card (n/a for DB/server mode). Evidence %TEMP%/gs-evidence/B/OCR-02/ocr02-steward-20261231/ (steward-unittest-rebased.log, steward-cli-synthetic-rebased.json, steward-cli-blocked.json)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No changed screen, user journey, API, app or browser UI: OCR-02 is preparatory local/private Python evaluator tooling (scripts/receipt_eval.py additive metrics + tests/test_receipt_eval.py); no server/, web/, DB or API surface changed. CLI behaviour exercised in G2."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Existing 9 tests unchanged (tests/test_receipt_eval.py diff appends ReceiptEvaluationV2 only) and pass; focused 20/20 pass. Additive contract compatibility on synthetic CLI output: old (git show a19759b:scripts/receipt_eval.py) vs new — top-level source/status/input identical; all 20 pre-existing overall keys identical; all 3 pre-existing strata rows identical (new metrics present in each); additive new overall keys (20) + top-level bank_form_quality (3 rows) only. Regressions on rebased tree: python -B -m unittest tests.test_receipt_eval tests.test_sandbox -> 27 tests, 27 passed, exit 0; python -B -m unittest discover -s tests -p \"test_ocr_*.py\" -> 21 tests, 21 passed, exit 0 (OCR-01 tests; synthetic/Pillow). Scope: git diff a19759b..c79a727 --stat = scripts/receipt_eval.py (+90/-8 additive), tests/test_receipt_eval.py (+183) only; rebased branch also adds handoffs/OCR-02.md only. Full backend suite and L3-real round were not run: standalone synthetic Python prep with no product/existing backend test surface changed (approved N/A per card scope and session instruction); no test, assertion, scenario or gate removed/skipped/weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After rebasing and final source state: python scripts/code_graph.py -> 3728 nodes, 16207 edges, 122 communities (175 files; rebased-tree baseline per OCR-01 publication 3706 nodes, 16120 edges, 120 communities); python scripts/code_graph.py --check -> exit 0, Graphify current: 175 files, source SHA256 4bd7727b5731b49eedb2f2ea57cf885301e7be573ef60f2e05c39a21d4f3bc8c (steward-graphify.log, steward-graphify-check.log). Affected callers: scripts/receipt_eval.py imported only by tests/test_receipt_eval.py (plus CLI subprocess); no runtime caller in server/web; graph nodes evaluate()/summarize()/confidence_summary()/ReceiptEvaluation/ReceiptEvaluationV2. graphify-out/ ignored (.gitignore:76), not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic-only safety pass: synthetic() fixtures and synthetic rows built in tests; no private receipts/labels/chat paths or values; aggregate-only JSON; no network, paid provider, external transfer, live endpoints, DB, server/UI/backend/L3 round or tool installs; no secrets/keys; git ls-files shows no sample/, PDF, swagger, pilot-data or goldsettle.local.json; untracked .claude/ (local memory) and other unrelated files never staged. Exact owned-file diff = scripts/receipt_eval.py, tests/test_receipt_eval.py, handoffs/OCR-02.md, docs/review/2026-12-23-task-tracker.json."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Steward integration (owner-assigned sole integration steward for OCR-02 only): branch plan/rev4.8/OCR-02 rebased safely onto origin/main a19759b18116d90740d3974659b9ab0f3acca447 (C11H published) with no conflicts; rebased commits = implementation c79a727c012ed95434b139f0bdfcdfc9cffba176 (was local 5db3b0a991ce68a1dad5f8a145f1ef9dc15511eb; blobs byte-identical) + handoff e415129cd970e3bb002151ea7994b534ff50b371 (was bcdab8dd9cf6caf2bdbd2fb4623c3b54120d9618) + pre-integration SHA-record 0f8742444a4ea145c6702c26e92d7418cb34c8a9 (docs only) + this integration commit (tracker OCR-02 ready -> done, commitSha c79a727c012ed95434b139f0bdfcdfc9cffba176, G0-G7 evidence; handoff steward section). Dependents OCR-11 (also dependsOn OCR-10B blocked-prereq) and OCR-16A (also dependsOn E07/OCR-03) remain blocked-prereq; unchanged. Lease ocr-prep-eval (OCR-02 lane B) held with real session PID 19916 during work; released only after publication verification. Shared checkout D:/Project/goldsettel not modified (read-only planner PID 18420 acknowledged; shared main tracked-clean, behind origin/main; publication performed from the isolated worktree by fast-forward push to origin/main). Final-tree checks at clean integration commit via scripts/verify.mjs recorded; integration commit fast-forwarded to origin/main and remote SHA verified; subsequent docs-only SHA-record commit pushed and remote verified (reported in session result)."
         }
       },
       "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
