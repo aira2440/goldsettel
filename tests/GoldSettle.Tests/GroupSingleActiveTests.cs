@@ -708,6 +708,279 @@ public sealed partial class BaselineTests
         finally { Directory.Delete(idempotentDir, true); }
     }
 
+    // E2E-C11F-1 (L2 real host/API + disposable PostgreSQL, A01): bind → revoke → rebind the same chat to the
+    // same customer (panel path after re-observation) → revoke yields two full snapshots with distinct Ids and
+    // their own members/roles/title, both binding versions revoked, two group_archived audit rows; survives restart.
+    [StageFact]
+    public async Task C11M_RevokeArchivesEveryBindingLifecycleSnapshot()
+    {
+        using var sandbox = new Sandbox(additionalStaff:
+        [
+            Account(102, StaffRole.Operator, new string('b', 64)),
+            Account(103, StaffRole.Accountant, new string('c', 64))
+        ]);
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var clock = new TestClock { Now = GsaNow };
+        var fake = new FakeTelegram();
+        Guid firstSnapshotId, secondSnapshotId;
+        using (var host = sandbox.Host(fake, new FakeModel(), approve: false, clock: clock))
+        {
+            using var owner = Client(host);
+            var pilot = host.Services.GetRequiredService<Pilot>();
+            long update = 0;
+            async Task<HttpResponseMessage> Approved(HttpMethod method, string path, object payload)
+            {
+                var body = StaffBody(payload);
+                var challenge = await CMApprovalStart(owner, path, body, method);
+                await CMApprovalConfirm(owner, fake, challenge, ++update);
+                return await CMApprovalRequest(owner, path, body, challenge.Id, method);
+            }
+            async Task<JsonElement> ApprovedOk(HttpMethod method, string path, object payload)
+            {
+                using var response = await Approved(method, path, payload);
+                var text = await response.Content.ReadAsStringAsync();
+                Assert.True(response.IsSuccessStatusCode, $"{method} {path} -> {(int)response.StatusCode} {text}");
+                return JsonDocument.Parse(text).RootElement.Clone();
+            }
+
+            // Lifecycle 1: seeded binding -1201 v1 (sender 201); grant Operator to 102.
+            pilot.Allow(OwnerAccount, Group12, 102, StaffRole.Operator);
+            var before1 = pilot.Snapshot();
+            var seeded = Assert.Single(before1.Bindings, b => b.ChatId == Group12 && b.Customer == "12" && b.RevokedAt is null);
+            Assert.Equal(1, seeded.Version);
+            var expected1 = before1.Groups.Single(g => g.ChatId == Group12 && g.Customer == "12");
+            Assert.Equal("", expected1.Title);
+            Assert.Equal(new long[] { 102, 201 }, expected1.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(StaffRole.Operator, expected1.Roles![102]);
+            Assert.Single(expected1.Roles);
+
+            using (var revoke1 = await Approved(HttpMethod.Post, "/api/binding/revoke", new { chatId = Group12 }))
+                Assert.Equal(HttpStatusCode.OK, revoke1.StatusCode);
+            var after1 = pilot.Snapshot();
+            Assert.NotNull(after1.Bindings.Single(b => b.ChatId == Group12 && b.Version == 1).RevokedAt);
+            Assert.DoesNotContain(after1.Groups, g => g.ChatId == Group12);
+            var archived1 = Assert.Single(after1.ArchivedGroups);
+            firstSnapshotId = archived1.Id;
+            Assert.Equal("revoke", archived1.Reason);
+            Assert.Equal(Owner, archived1.ArchivedBy);
+            Assert.Equal(GsaNow, archived1.ArchivedAt);
+            Assert.Equal(Group12, archived1.Group.ChatId);
+            Assert.Equal("12", archived1.Group.Customer);
+            Assert.Equal(expected1.Title, archived1.Group.Title);
+            Assert.Equal(expected1.Members.OrderBy(x => x), archived1.Group.Members.OrderBy(x => x));
+            Assert.Equal(StaffRole.Operator, archived1.Group.Roles![102]);
+            Assert.Single(archived1.Group.Roles);
+            Assert.Contains(after1.Activity, a => a.Kind == "group_archived" && a.Chat == Group12 &&
+                a.Outcome == $"actor=101;customer=12;reason=revoke;archive={firstSnapshotId:D}");
+
+            // Re-observed as member after the disconnect; the observed chat title becomes lifecycle 2's title.
+            fake.Enqueue(MemberMyChatUpdate(++update, Group12, 999, "member"));
+            await WaitForObserved(pilot, x => x.ChatId == Group12 && x.Title == "Synthetic" && x.CurrentlyMember, "re-observed -1201");
+
+            // Rebind the same chat to the same customer via the existing panel path (independent approval).
+            var profile12 = pilot.Snapshot().CustomerProfiles.Single(x => x.KimiaCode == "12");
+            var rebound = await ApprovedOk(HttpMethod.Post, "/api/groups/-1201/binding", new { customerId = profile12.Id });
+            Assert.Equal("-1201", rebound.GetProperty("chatId").GetString());
+            Assert.Equal("12", rebound.GetProperty("customerCode").GetString());
+            Assert.Equal("bound", rebound.GetProperty("state").GetString());
+            var afterBind = pilot.Snapshot();
+            var binding2 = Assert.Single(afterBind.Bindings, b => b.ChatId == Group12 && b.RevokedAt is null);
+            Assert.Equal((Group12, "12", 2), (binding2.ChatId, binding2.Customer, binding2.Version));
+            Assert.Single(afterBind.Groups, g => g.ChatId == Group12 && g.Customer == "12");
+            Assert.Single(afterBind.ArchivedGroups);
+
+            // Lifecycle 2: Accountant 103 and a changed customer sender 202; clock moves so archive times differ.
+            pilot.Allow(OwnerAccount, Group12, 103, StaffRole.Accountant);
+            pilot.SetCustomerSender(OwnerAccount, Group12, 202, true);
+            clock.Now = GsaNow.AddMinutes(30);
+            var expected2 = pilot.Snapshot().Groups.Single(g => g.ChatId == Group12 && g.Customer == "12");
+            Assert.Equal("Synthetic", expected2.Title);
+            Assert.Equal(new long[] { 103, 202 }, expected2.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(StaffRole.Accountant, expected2.Roles![103]);
+            Assert.Single(expected2.Roles);
+
+            using (var revoke2 = await Approved(HttpMethod.Post, "/api/binding/revoke", new { chatId = Group12 }))
+                Assert.Equal(HttpStatusCode.OK, revoke2.StatusCode);
+            var after2 = pilot.Snapshot();
+            var snapshots = after2.ArchivedGroups.Where(a => a.Group.ChatId == Group12 && a.Group.Customer == "12")
+                .OrderBy(a => a.ArchivedAt).ToArray();
+            Assert.Equal(2, snapshots.Length);
+            Assert.Equal(firstSnapshotId, snapshots[0].Id);
+            secondSnapshotId = snapshots[1].Id;
+            Assert.NotEqual(firstSnapshotId, secondSnapshotId);
+            // Snapshot #1 is untouched (append-only).
+            Assert.Equal("revoke", snapshots[0].Reason);
+            Assert.Equal(GsaNow, snapshots[0].ArchivedAt);
+            Assert.Equal(expected1.Title, snapshots[0].Group.Title);
+            Assert.Equal(expected1.Members.OrderBy(x => x), snapshots[0].Group.Members.OrderBy(x => x));
+            Assert.Equal(StaffRole.Operator, snapshots[0].Group.Roles![102]);
+            // Snapshot #2 carries its own lifecycle title/members/roles.
+            Assert.Equal("revoke", snapshots[1].Reason);
+            Assert.Equal(Owner, snapshots[1].ArchivedBy);
+            Assert.Equal(GsaNow.AddMinutes(30), snapshots[1].ArchivedAt);
+            Assert.Equal(expected2.Title, snapshots[1].Group.Title);
+            Assert.Equal(expected2.Members.OrderBy(x => x), snapshots[1].Group.Members.OrderBy(x => x));
+            Assert.Equal(StaffRole.Accountant, snapshots[1].Group.Roles![103]);
+            Assert.Single(snapshots[1].Group.Roles);
+            Assert.NotEqual(snapshots[0].Group.Title, snapshots[1].Group.Title);
+            Assert.NotEqual(snapshots[0].Group.Members.OrderBy(x => x), snapshots[1].Group.Members.OrderBy(x => x));
+            Assert.NotEqual(snapshots[0].Group.Roles!.Keys.OrderBy(x => x), snapshots[1].Group.Roles!.Keys.OrderBy(x => x));
+
+            // Both binding versions revoked; no live group row remains for chat -1201.
+            var bindings12 = after2.Bindings.Where(b => b.ChatId == Group12 && b.Customer == "12").OrderBy(b => b.Version).ToArray();
+            Assert.Equal(new[] { 1, 2 }, bindings12.Select(b => b.Version).ToArray());
+            Assert.All(bindings12, b => Assert.NotNull(b.RevokedAt));
+            Assert.DoesNotContain(after2.Bindings, b => b.ChatId == Group12 && b.RevokedAt is null);
+            Assert.DoesNotContain(after2.Groups, g => g.ChatId == Group12);
+            var archivedAudits = after2.Activity.Where(a => a.Kind == "group_archived" && a.Chat == Group12).ToArray();
+            Assert.Equal(2, archivedAudits.Length);
+            Assert.Contains(archivedAudits, a => a.Outcome == $"actor=101;customer=12;reason=revoke;archive={firstSnapshotId:D}");
+            Assert.Contains(archivedAudits, a => a.Outcome == $"actor=101;customer=12;reason=revoke;archive={secondSnapshotId:D}");
+            Assert.Contains(after2.Activity, a => a.Kind == "group_revoke" && a.Chat == Group12 && a.Outcome == "actor=101;version=1");
+            Assert.Contains(after2.Activity, a => a.Kind == "group_revoke" && a.Chat == Group12 && a.Outcome == "actor=101;version=2");
+            Assert.Empty(after2.Orders);
+            Assert.Empty(after2.Entries);
+            using (var db = new StoreDb(database.Connection))
+            {
+                Assert.DoesNotContain(db.Channels.AsNoTracking().ToList(), c => c.Id == "-1201");
+                Assert.DoesNotContain(db.Members.AsNoTracking().ToList(), m => m.ChannelId == "-1201");
+                var projection = JsonSerializer.Deserialize<SecurityProjection>(db.Checkpoints.AsNoTracking().Single().SecurityProjection!, GsaJson)!;
+                Assert.Equal(2, projection.ArchivedGroups!.Count(a => a.Group.ChatId == Group12 && a.Group.Customer == "12" && a.Reason == "revoke"));
+            }
+        }
+
+        // Restart on the same disposable database: both snapshots, binding history and audit survive.
+        using (var restarted = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: false, clock: clock))
+        {
+            var pilot = restarted.Services.GetRequiredService<Pilot>();
+            var state = pilot.Snapshot();
+            var snapshots = state.ArchivedGroups.Where(a => a.Group.ChatId == Group12 && a.Group.Customer == "12")
+                .OrderBy(a => a.ArchivedAt).ToArray();
+            Assert.Equal(2, snapshots.Length);
+            Assert.Equal(firstSnapshotId, snapshots[0].Id);
+            Assert.Equal(secondSnapshotId, snapshots[1].Id);
+            Assert.Equal("", snapshots[0].Group.Title);
+            Assert.Equal(new long[] { 102, 201 }, snapshots[0].Group.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(StaffRole.Operator, snapshots[0].Group.Roles![102]);
+            Assert.Equal("Synthetic", snapshots[1].Group.Title);
+            Assert.Equal(new long[] { 103, 202 }, snapshots[1].Group.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(StaffRole.Accountant, snapshots[1].Group.Roles![103]);
+            Assert.All(new[] { 1, 2 }, version =>
+                Assert.NotNull(state.Bindings.Single(b => b.ChatId == Group12 && b.Customer == "12" && b.Version == version).RevokedAt));
+            Assert.Equal(2, state.Activity.Count(a => a.Kind == "group_archived" && a.Chat == Group12));
+            using var db = new StoreDb(database.Connection);
+            Assert.Equal(21, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
+            Assert.DoesNotContain(db.Channels.AsNoTracking().ToList(), c => c.Id == "-1201");
+        }
+    }
+
+    // E2E-C11F-2 (L2 real host/API + disposable PostgreSQL, A01): conflict resolution always archives every
+    // removed live Group row again, even when an older snapshot with the same chat/customer/title exists.
+    [StageFact]
+    public async Task C11M_ResolveConflictArchivesRepeatedLifecycleSnapshot()
+    {
+        using var sandbox = new Sandbox(additionalStaff: [Account(102, StaffRole.Operator, new string('b', 64))]);
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        using (var store = new RuntimeStore(database.Connection, sandbox.DataPath, activate: true, configuredOwner: Owner)) { }
+        var priorId = Guid.NewGuid();
+        using (var db = new StoreDb(database.Connection))
+        {
+            var checkpoint = db.Checkpoints.Single();
+            var projection = JsonSerializer.Deserialize<SecurityProjection>(checkpoint.SecurityProjection!, GsaJson)!;
+            var state = new PilotState { Bindings = projection.Bindings, Groups = projection.Groups, ArchivedGroups = projection.ArchivedGroups ?? [] };
+            // Customer 12: second active binding + live group row with the same chat/customer/title as the
+            // prior archived lifecycle, but its own members/roles.
+            state.Bindings.Add(new BindingVersion(-1202, "12", 2, Owner, GsaNow.AddMinutes(1)));
+            state.Groups.Add(new Group("12", -1202, "Repeated Group", [Owner, CustomerSender, 102],
+                new Dictionary<long, StaffRole> { [102] = StaffRole.Accountant }));
+            state.ArchivedGroups.Add(new ArchivedGroup(priorId, new Group("12", -1202, "Repeated Group", [Owner, 202],
+                new Dictionary<long, StaffRole> { [102] = StaffRole.Operator }), GsaNow.AddDays(-1), Owner, "revoke"));
+            checkpoint.SecurityProjection = JsonSerializer.Serialize(projection with
+            {
+                Bindings = state.Bindings, Groups = state.Groups, ArchivedGroups = state.ArchivedGroups
+            }, GsaJson);
+            db.SaveChanges();
+        }
+
+        var clock = new TestClock { Now = GsaNow };
+        var fake = new FakeTelegram();
+        Guid freshId;
+        using (var host = sandbox.Host(fake, new FakeModel(), approve: false, clock: clock))
+        {
+            using var owner = Client(host);
+            var approver = new StaffApprover(owner, fake);
+            var pilot = host.Services.GetRequiredService<Pilot>();
+            Assert.Single(pilot.Snapshot().ArchivedGroups, a => a.Id == priorId);
+            var report = await owner.GetFromJsonAsync<JsonElement>("/api/groups/conflicts");
+            var conflict12 = report.GetProperty("conflicts").EnumerateArray().First(x => x.GetProperty("customerCode").GetString() == "12");
+            var v12 = conflict12.GetProperty("conflictVersion").GetString()!;
+            var liveRow = pilot.Snapshot().Groups.Single(g => g.ChatId == -1202 && g.Customer == "12");
+            Assert.Equal("Repeated Group", liveRow.Title);
+
+            var resolved = await approver.Ok(HttpMethod.Post, "/api/groups/conflicts/12/resolve", new
+            {
+                conflictVersion = v12, keepChatId = "-1201", revokeChatIds = new[] { "-1202" },
+                archiveChatIds = new[] { "-1202" }, acknowledge = true
+            });
+            Assert.True(resolved.GetProperty("resolved").GetBoolean());
+            Assert.Equal(new[] { "-1202" }, resolved.GetProperty("archivedChatIds").EnumerateArray().Select(x => x.GetString()).ToArray());
+            Assert.Empty(resolved.GetProperty("conflicts").EnumerateArray());
+
+            var after = pilot.Snapshot();
+            Assert.Equal(2, after.ArchivedGroups.Count);
+            var archivedPrior = after.ArchivedGroups.Single(a => a.Id == priorId);
+            Assert.Equal("revoke", archivedPrior.Reason);
+            Assert.Equal("Repeated Group", archivedPrior.Group.Title);
+            Assert.Equal(new long[] { 101, 202 }, archivedPrior.Group.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(StaffRole.Operator, archivedPrior.Group.Roles![102]);
+            var fresh = Assert.Single(after.ArchivedGroups, a => a.Id != priorId);
+            freshId = fresh.Id;
+            Assert.Equal("conflict_resolution", fresh.Reason);
+            Assert.Equal(Owner, fresh.ArchivedBy);
+            Assert.Equal(GsaNow, fresh.ArchivedAt);
+            Assert.Equal(-1202, fresh.Group.ChatId);
+            Assert.Equal("12", fresh.Group.Customer);
+            Assert.Equal("Repeated Group", fresh.Group.Title);
+            Assert.Equal(liveRow.Members.OrderBy(x => x).ToArray(), fresh.Group.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(StaffRole.Accountant, fresh.Group.Roles![102]);
+            Assert.Single(fresh.Group.Roles);
+            Assert.DoesNotContain(after.Groups, g => g.ChatId == -1202);
+            Assert.Single(after.Groups, g => g.Customer == "12" && g.ChatId == -1201);
+            Assert.Contains(after.Bindings, b => b.ChatId == -1202 && b.Customer == "12" && b.Version == 2 && b.RevokedAt is not null);
+            Assert.Contains(after.Activity, a => a.Kind == "group_archived" && a.Chat == -1202 &&
+                a.Outcome == $"actor=101;customer=12;reason=conflict_resolution;archive={freshId:D}");
+            Assert.Contains(after.Activity, a => a.Kind == "group_conflict_resolved" &&
+                a.Outcome == $"actor=101;customer=12;keep=-1201;revoked=-1202;archived=-1202;conflictVersion={v12}");
+            using (var db = new StoreDb(database.Connection))
+            {
+                Assert.Equal(new[] { "-1201", "-2101" }, db.Channels.AsNoTracking().Select(c => c.Id).OrderBy(x => x).ToArray());
+                var projection = JsonSerializer.Deserialize<SecurityProjection>(db.Checkpoints.AsNoTracking().Single().SecurityProjection!, GsaJson)!;
+                Assert.Equal(2, projection.ArchivedGroups!.Count);
+                Assert.Contains(projection.ArchivedGroups, a => a.Id == priorId && a.Reason == "revoke" && a.Group.ChatId == -1202);
+                Assert.Contains(projection.ArchivedGroups, a => a.Id == freshId && a.Reason == "conflict_resolution" && a.Group.ChatId == -1202);
+                Assert.Equal(21, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
+            }
+        }
+
+        // Restart on the same disposable database: both lifecycle snapshots survive append-only.
+        using (var restarted = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: false, clock: clock))
+        {
+            var state = restarted.Services.GetRequiredService<Pilot>().Snapshot();
+            Assert.Equal(2, state.ArchivedGroups.Count);
+            Assert.Equal(2, state.ArchivedGroups.Count(a => a.Group.ChatId == -1202 && a.Group.Customer == "12" && a.Group.Title == "Repeated Group"));
+            Assert.Single(state.ArchivedGroups, a => a.Id == priorId && a.Reason == "revoke");
+            var fresh = Assert.Single(state.ArchivedGroups, a => a.Reason == "conflict_resolution");
+            Assert.Equal(freshId, fresh.Id);
+            Assert.Equal(new long[] { 101, 102, 201 }, fresh.Group.Members.OrderBy(x => x).ToArray());
+            Assert.Equal(StaffRole.Accountant, fresh.Group.Roles![102]);
+            Assert.Contains(state.Bindings, b => b.ChatId == -1202 && b.Customer == "12" && b.Version == 2 && b.RevokedAt is not null);
+            using var db = new StoreDb(database.Connection);
+            Assert.Equal(21, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
+        }
+    }
+
     // E2E-C11M-6: legacy staging rejects a multi-group snapshot with an explicit InvalidDataException listing
     // customer codes/chat ids and inserts zero rows; a fresh staging database keeps UNIQUE
     // IX_Channels_CustomerId; schema 19 (no archivedGroups) → 20 upgrade preserves rows and loads empty archives.

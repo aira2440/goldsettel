@@ -416,8 +416,8 @@ sealed partial class Pilot
                 foreach (var group in toArchive)
                 {
                     state.Groups.RemoveAll(x => x.ChatId == group.ChatId && x.Customer == group.Customer && x.Title == group.Title && x.Members.SequenceEqual(group.Members));
-                    if (state.ArchivedGroups.Any(a => a.Group.ChatId == group.ChatId && a.Group.Customer == group.Customer && a.Group.Title == group.Title))
-                        continue;
+                    // C11F: every removed live Group row is archived in full, even when an older snapshot
+                    // exists for the same chat/customer/title (append-only history).
                     var snapshot = new ArchivedGroup(Guid.NewGuid(), group, now, actor.TelegramId, "conflict_resolution");
                     state.ArchivedGroups.Add(snapshot);
                     Log("group_archived", group.ChatId, null, $"actor={actor.TelegramId};customer={group.Customer};reason=conflict_resolution;archive={snapshot.Id:D}");

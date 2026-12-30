@@ -622,6 +622,9 @@ sealed partial class Pilot : IDisposable
             var binding = ActiveBinding(chat) ?? throw new ScopeDenied();
             // C11M: explicit disconnect archives the full Group snapshot (Reason="revoke") and frees the
             // customer's single-active slot in the same transaction; binding history is retained.
+            // C11F: every removed live Group row is archived in full, even when an earlier lifecycle snapshot
+            // exists for the same chat/customer (append-only history); idempotency applies only when the
+            // live row is already missing.
             var now = clock.GetUtcNow();
             var groupIndex = state.Groups.FindIndex(x => x.ChatId == chat && x.Customer == binding.Customer);
             var archived = state.ArchivedGroups.Any(a => a.Group.ChatId == chat && a.Group.Customer == binding.Customer);
@@ -635,12 +638,9 @@ sealed partial class Pilot : IDisposable
                 {
                     var group = state.Groups[groupIndex];
                     state.Groups.RemoveAt(groupIndex);
-                    if (!archived)
-                    {
-                        var snapshot = new ArchivedGroup(Guid.NewGuid(), group, now, actor.TelegramId, "revoke");
-                        state.ArchivedGroups.Add(snapshot);
-                        Log("group_archived", chat, null, $"actor={actor.TelegramId};customer={group.Customer};reason=revoke;archive={snapshot.Id:D}");
-                    }
+                    var snapshot = new ArchivedGroup(Guid.NewGuid(), group, now, actor.TelegramId, "revoke");
+                    state.ArchivedGroups.Add(snapshot);
+                    Log("group_archived", chat, null, $"actor={actor.TelegramId};customer={group.Customer};reason=revoke;archive={snapshot.Id:D}");
                 }
             });
         }
