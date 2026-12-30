@@ -6058,7 +6058,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Implementation commit ed9739ad16de507febd30d50c9ea0dcbae0b6b28 (parent ce1942cffe8e452c3c8a4d145b313b704a67df4b; 3 files, 281 insertions / 8 deletions; prior commit ce1942c) pushed to origin/main; done commit PENDING_DONE_SHA (parent ed9739ad16de507febd30d50c9ea0dcbae0b6b28; 2 files: handoffs/C11F.md new, tracker C11F done + G0–G7 + commitSha) pushed to origin/main; remote SHA verified with git ls-remote origin refs/heads/main = done commit; handoffs/C11F.md and tracker visible on origin/main; done-commit SHA recorded in a following docs-only SHA-record commit."
+          "evidence": "Implementation commit ed9739ad16de507febd30d50c9ea0dcbae0b6b28 (parent ce1942cffe8e452c3c8a4d145b313b704a67df4b; 3 files, 281 insertions / 8 deletions; prior commit ce1942c) and done commit 77a504a65bbb6a8ab31f8634651108853cfdbe57 (parent ed9739ad16de507febd30d50c9ea0dcbae0b6b28; 2 files: handoffs/C11F.md new, tracker C11F done + G0–G7 + commitSha) pushed to origin/main (38ba401..77a504a main -> main); remote SHA verified with git ls-remote origin refs/heads/main = 77a504a65bbb6a8ab31f8634651108853cfdbe57; handoffs/C11F.md and tracker visible on origin/main; done-commit SHA recorded in a following docs-only SHA-record commit."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11F",
