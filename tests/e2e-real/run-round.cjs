@@ -29,7 +29,8 @@ const FLAG_KEYS = [
   'GOLDSETTLE_REAL_E2E_SUPPORT',
   'GOLDSETTLE_REAL_E2E_ACCOUNTANT',
   'GOLDSETTLE_REAL_E2E_UXC5',
-  'GOLDSETTLE_REAL_E2E_D01U'
+  'GOLDSETTLE_REAL_E2E_D01U',
+  'GOLDSETTLE_REAL_E2E_C11U3_CONFLICT'
 ];
 
 const VARIANTS = {
@@ -38,7 +39,8 @@ const VARIANTS = {
   accountant: { key: 'acc', flags: { GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } },
   uxc5: { key: 'uxc5', flags: { GOLDSETTLE_REAL_E2E_UXC5: '1' } },
   d01u_accountant: { key: 'd01uacc', flags: { GOLDSETTLE_REAL_E2E_D01U: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } },
-  support_accountant: { key: 'supacc', flags: { GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } }
+  support_accountant: { key: 'supacc', flags: { GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } },
+  c11u3: { key: 'c11u3', flags: { GOLDSETTLE_REAL_E2E_C11U3_CONFLICT: '1' } }
 };
 
 const SCRIPT_VARIANTS = {
@@ -53,6 +55,7 @@ const SCRIPT_VARIANTS = {
   '32': 'default',
   '33': 'accountant',
   '34': 'uxc5',
+  '40': 'c11u3',
   '41': 'default',
   '42': 'support_accountant',
   '46': 'support_accountant'
@@ -240,6 +243,7 @@ function verifyTemplateManifest(manifest, template) {
   const expectAccountant = Boolean(flags.GOLDSETTLE_REAL_E2E_ACCOUNTANT);
   const expectUxc5 = Boolean(flags.GOLDSETTLE_REAL_E2E_UXC5);
   const expectD01u = Boolean(flags.GOLDSETTLE_REAL_E2E_D01U);
+  const expectC11u3 = Boolean(flags.GOLDSETTLE_REAL_E2E_C11U3_CONFLICT);
   if (manifest.database !== template.dbName) throw new Error(`template database mismatch for ${template.variant}`);
   if (path.resolve(manifest.root) !== path.resolve(template.root)) throw new Error(`template root mismatch for ${template.variant}`);
   if (Number(manifest.panelPort) !== template.port) throw new Error(`template port mismatch for ${template.variant}`);
@@ -247,6 +251,7 @@ function verifyTemplateManifest(manifest, template) {
   if (Boolean(manifest.accountantToken) !== expectAccountant) throw new Error(`template accountant flag mismatch for ${template.variant}`);
   if (Boolean(manifest.uxc5) !== expectUxc5) throw new Error(`template uxc5 flag mismatch for ${template.variant}`);
   if (Boolean(manifest.d01u) !== expectD01u) throw new Error(`template d01u flag mismatch for ${template.variant}`);
+  if (Boolean(manifest.c11u3) !== expectC11u3) throw new Error(`template c11u3 flag mismatch for ${template.variant}`);
   if (expectD01u && !fs.existsSync(path.join(manifest.dataPath, 'KIMIA-FAKE-S13', 'journal.json'))) {
     throw new Error('template D01U FakeKimia journal is missing');
   }

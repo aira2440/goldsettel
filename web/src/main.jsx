@@ -698,6 +698,363 @@ function ConnectedGroup({customer, group, headers, canOwn, post, busy, refresh})
   </>;
 }
 
+// C11U3 (Q-17 S-14 rev 4.3): Groups & customer association UI. Single active group per customer
+// (Q-36 revised), passive discovery, explicit Telegram-based independent approval for bind /
+// disconnect / conflict resolution, and the preserved legacy (/bind + /discover) compatibility
+// section. The server remains the authority for single-active, conflict and archive rules.
+const groupConflictTypeLabels = {
+  multi_active_bindings: 'چند اتصال فعال',
+  multiple_group_rows: 'چند رکورد گروه',
+  stale_channel_row: 'رکورد گروه آزادنشده'
+};
+const groupActiveExistsMessage = 'این مشتری در حال حاضر یک گروه متصل فعال دارد؛ ابتدا اتصال گروه فعلی را قطع کنید.';
+const groupConflictExistsMessage = 'برای این مشتری تعارض اتصال گروه حل‌نشده وجود دارد؛ ابتدا تعارض را رفع کنید.';
+const groupSourceLabel = source => source === 'my_chat_member' ? 'افزودن ربات'
+  : source === 'group_message' ? 'پیام گروه'
+  : source === 'chat_member' ? 'رویداد عضویت'
+  : source === 'legacy' ? 'اتصال قدیمی' : (source || '—');
+function groupCustomerName(customer) {
+  return customer?.displayName || customer?.organizationName
+    || [customer?.firstName, customer?.lastName].filter(Boolean).join(' ')
+    || customer?.kimiaCode || '';
+}
+
+function GroupAccess({headers, refresh, post, busy, state, customerCodes, canOwn, appError, appNotice, refreshError}) {
+  const [inventory,setInventory] = useState(null);
+  const [loading,setLoading] = useState(true);
+  const [loadError,setLoadError] = useState('');
+  const [customers,setCustomers] = useState([]);
+  const [customersError,setCustomersError] = useState('');
+  const [reloadKey,setReloadKey] = useState(0);
+  const [actionBusy,setActionBusy] = useState(false);
+  const [notice,setNotice] = useState('');
+  const [error,setError] = useState('');
+  const [bindCustomer,setBindCustomer] = useState({});
+  const [keepGroup,setKeepGroup] = useState({});
+  const [customerSearch,setCustomerSearch] = useState('');
+  const [memberGroup,setMemberGroup] = useState(null);
+  const [link,setLink] = useState(null);
+  const busyNow = busy || actionBusy;
+
+  useEffect(()=>{
+    let alive = true;
+    setLoadError('');
+    fetch('/api/groups/inventory', {headers, cache:'no-store'})
+      .then(async response=>{
+        const value = await response.json().catch(()=>({}));
+        if (!alive) return;
+        if (!response.ok) throw new Error(value.error || 'خواندن فهرست گروه‌ها ممکن نیست.');
+        setInventory(value);
+      })
+      .catch(failure=>{ if (alive) setLoadError(failure.message || 'خواندن فهرست گروه‌ها ممکن نیست.'); })
+      .finally(()=>{ if (alive) setLoading(false); });
+    return ()=>{alive=false;};
+  },[headers.Authorization, reloadKey]);
+
+  useEffect(()=>{
+    let alive = true;
+    setCustomersError('');
+    fetch('/api/customers?page=1&pageSize=100', {headers, cache:'no-store'})
+      .then(async response=>{
+        const value = await response.json().catch(()=>({}));
+        if (!alive) return;
+        if (!response.ok) throw new Error(value.error || 'خواندن فهرست مشتریان ممکن نیست.');
+        setCustomers(value.items ?? []);
+      })
+      .catch(failure=>{ if (alive) { setCustomers([]); setCustomersError(failure.message || 'خواندن فهرست مشتریان ممکن نیست.'); } });
+    return ()=>{alive=false;};
+  },[headers.Authorization, reloadKey]);
+
+  const reloadAll = () => { setReloadKey(key=>key+1); void refresh?.(); };
+  const connected = inventory?.connected ?? [];
+  const discovered = inventory?.discovered ?? [];
+  const pendingChallenges = inventory?.pendingChallenges ?? [];
+  const connectedByCustomer = new Map(connected.map(row=>[row.customerCode, row]));
+  const conflictGroups = [];
+  const conflictByCustomer = new Map();
+  for (const entry of (inventory?.conflicts ?? [])) {
+    let group = conflictByCustomer.get(entry.customerCode);
+    if (!group) {
+      group = { customerCode: entry.customerCode, customerName: entry.customerName || entry.customerCode,
+        conflictVersion: entry.conflictVersion, types: [], activeBindings: entry.activeBindings ?? [],
+        groupRows: entry.groupRows ?? [], blocksNewBinding: !!entry.blocksNewBinding };
+      conflictByCustomer.set(entry.customerCode, group);
+      conflictGroups.push(group);
+    }
+    if (entry.type && !group.types.includes(entry.type)) group.types.push(entry.type);
+  }
+  const activeCustomers = customers.filter(customer=>customer.status === 'ACTIVE');
+  const searchText = customerSearch.trim().toLowerCase();
+  const filteredCustomers = activeCustomers.filter(customer=>!searchText ||
+    [customer.kimiaCode, customer.displayName, customer.organizationName, customer.firstName, customer.lastName, customer.mobile]
+      .some(value=>value && String(value).toLowerCase().includes(searchText)));
+  const customerBlockedReason = code => conflictByCustomer.has(code) ? groupConflictExistsMessage
+    : connectedByCustomer.has(code) ? groupActiveExistsMessage : '';
+  const customerOptionLabel = customer => {
+    const base = customer.kimiaCode + ' · ' + (groupCustomerName(customer) || customer.kimiaCode);
+    const activeGroup = connectedByCustomer.get(customer.kimiaCode);
+    // A conflicting customer is blocked by the conflict rule first (server checks conflicts before active bindings).
+    if (conflictByCustomer.has(customer.kimiaCode)) return base + ' — تعارض اتصال (ابتدا رفع تعارض)';
+    if (activeGroup) return base + ' — قبلاً متصل: ' + (activeGroup.title || 'گروه متصل') + ' (ابتدا قطع اتصال)';
+    return base;
+  };
+  const conflictPlan = group => {
+    const keep = keepGroup[group.customerCode] ?? '';
+    const activeIds = [...new Set(group.activeBindings.map(binding=>String(binding.chatId)))];
+    const rowIds = [...new Set(group.groupRows.map(row=>String(row.chatId)))];
+    const keepId = keep && activeIds.includes(keep) ? keep : '';
+    return { keepId, revokeChatIds: activeIds.filter(id=>id !== keepId), archiveChatIds: rowIds.filter(id=>id !== keepId) };
+  };
+  const copy = async text => {
+    const ok = await copyTextValue(text);
+    if (ok) setNotice('کپی شد.');
+    else setError('کپی خودکار ممکن نیست؛ مقدار را انتخاب و کپی کنید.');
+  };
+  const runAction = async (fn, successMessage) => {
+    if (busyNow) return;
+    setActionBusy(true); setError(''); setNotice('');
+    try {
+      const failure = await fn();
+      if (failure) { setError(failure); return; }
+      if (successMessage) setNotice(successMessage);
+      reloadAll();
+    } catch (failure) { setError(failure.message || 'عملیات انجام نشد.'); }
+    finally { setActionBusy(false); }
+  };
+  const selectedCustomerFor = chatId => activeCustomers.find(customer=>String(customer.id) === String(bindCustomer[chatId] ?? ''));
+  const bindGroup = row => {
+    const customer = selectedCustomerFor(row.chatId);
+    if (!customer) { setError('مشتری را انتخاب کنید.'); return; }
+    const blocked = customerBlockedReason(customer.kimiaCode);
+    if (blocked) { setError(blocked); return; }
+    void runAction(async ()=>{
+      const result = await panelRequest('groups/' + encodeURIComponent(row.chatId) + '/binding', JSON.stringify({customerId: customer.id}), headers);
+      const value = await result.json().catch(()=>({}));
+      if (!result.ok) {
+        if (result.status === 409) setReloadKey(key=>key+1);
+        return value.error || 'اتصال گروه به مشتری انجام نشد.';
+      }
+      setBindCustomer(previous=>({...previous, [row.chatId]: ''}));
+      return '';
+    }, 'گروه به مشتری متصل شد.');
+  };
+  const disconnectGroup = row => {
+    void runAction(async ()=>{
+      const result = await panelRequest('binding/revoke', JSON.stringify({chatId: Number(row.chatId)}), headers);
+      const value = await result.json().catch(()=>({}));
+      if (!result.ok) return value.error || 'قطع اتصال انجام نشد.';
+      return '';
+    }, 'اتصال گروه لغو و رکورد آن بایگانی شد.');
+  };
+  const resolveConflict = group => {
+    const plan = conflictPlan(group);
+    void runAction(async ()=>{
+      const body = { conflictVersion: group.conflictVersion, keepChatId: plan.keepId || null,
+        revokeChatIds: plan.revokeChatIds, archiveChatIds: plan.archiveChatIds, acknowledge: true };
+      const result = await panelRequest('groups/conflicts/' + encodeURIComponent(group.customerCode) + '/resolve', JSON.stringify(body), headers);
+      const value = await result.json().catch(()=>({}));
+      if (!result.ok) {
+        if (result.status === 409) setReloadKey(key=>key+1);
+        return value.error || 'رفع تعارض اتصال گروه انجام نشد.';
+      }
+      setKeepGroup(previous=>({...previous, [group.customerCode]: ''}));
+      return '';
+    }, 'تعارض اتصال گروه رفع شد.');
+  };
+  const confirmPending = pending => {
+    const customer = customers.find(item=>item.kimiaCode === pending.customerCode);
+    if (!customer) { setError('مشتری موردنظر یافت نشد.'); return; }
+    void runAction(async ()=>{
+      const result = await panelRequest('customers/' + encodeURIComponent(customer.id) + '/groups/discovery/' + encodeURIComponent(pending.discoveryId) + '/confirm', JSON.stringify({}), headers);
+      const value = await result.json().catch(()=>({}));
+      if (!result.ok) return value.error || 'تأیید اتصال گروه انجام نشد.';
+      return '';
+    }, 'گروه به مشتری متصل شد.');
+  };
+
+  const inventoryState = inventory ? 'ready' : loadError ? 'error' : 'loading';
+  const head = <div className="page-head">
+    <div>
+      <div className="eyebrow">مدیریت و پایش</div>
+      <h1>گروه‌ها و اتصال مشتری</h1>
+      <p className="lede">اتصال گروه‌های تلگرام به مشتری، مشاهدهٔ گروه‌های شناسایی‌شده و قطع اتصال — همه از پنل.</p>
+    </div>
+    <span className="pill gold">{inventory?.botUsername ? `ربات: @${inventory.botUsername}` : 'ربات: آفلاین'}</span>
+  </div>;
+
+  if (memberGroup) return <section className="groups-screen" aria-label="گروه‌ها و اتصال مشتری" data-inventory={inventoryState}>
+    {head}
+    {error && <p className="error" role="alert">{error}</p>}
+    {notice && <p className="note" role="status">{notice}</p>}
+    <div className="form-actions"><button type="button" onClick={()=>setMemberGroup(null)}>بازگشت به فهرست گروه‌ها</button></div>
+    <ConnectedGroup key={memberGroup.chatId} customer={memberGroup.customerCode}
+      group={{chatId: memberGroup.chatId, chatIdText: memberGroup.chatId, title: memberGroup.title}}
+      headers={headers} canOwn={canOwn} post={post} busy={busy} refresh={refresh}/>
+  </section>;
+
+  return <section className="groups-screen" aria-label="گروه‌ها و اتصال مشتری" data-inventory={inventoryState}>
+    {head}
+    <p className="note"><span className="note-icon">◈</span>افزودن ربات به گروه یک اقدام یک‌بارهٔ مدیر گروه در تلگرام است؛ بعد از افزودن، گروه به‌صورت خودکار در فهرست «گروه‌های شناسایی‌شده» ظاهر می‌شود و اتصال آن کاملاً از پنل انجام می‌شود. {inventory?.addToGroupUrl && <a href={inventory.addToGroupUrl} target="_blank" rel="noopener noreferrer">افزودن ربات به گروه</a>}{!inventory?.botUsername && ' ربات آفلاین است یا نام کاربری آن در دسترس نیست؛ اتصال گروه‌های شناسایی‌شده از پنل همچنان ممکن است.'}</p>
+    <p className="note" role="status"><span className="note-icon">◈</span>هر مشتری فقط یک گروه متصل فعال دارد؛ هر گروه فقط به یک مشتری متصل می‌شود.</p>
+    {error && <p className="error" role="alert">{error}</p>}
+    {notice && <p className="note" role="status">{notice}</p>}
+    {appError && <p className="error" role="alert">{appError}</p>}
+    {appNotice && <p className="note" role="status">{appNotice}</p>}
+    {refreshError && <p className="error" role="alert">{refreshError}</p>}
+    {loading && !inventory && <p className="empty" role="status" aria-busy="true">در حال خواندن گروه‌ها…</p>}
+    {loadError && <p className="error" role="alert">{loadError} <button type="button" onClick={()=>{setLoading(true);setLoadError('');setReloadKey(key=>key+1);}}>تلاش دوباره</button></p>}
+    {inventory && <>
+      <section className="panel groups-connected" aria-label="گروه‌های متصل">
+        <div className="panel-head"><div><h2>گروه‌های متصل</h2><p>هر مشتری فقط یک گروه متصل فعال دارد؛ هر گروه در هر لحظه فقط به یک مشتری متصل است.</p></div></div>
+        <div className="padded">
+          {connected.length === 0
+            ? <div className="empty-state"><strong>هنوز گروهی به مشتری متصل نشده است.</strong><p>ربات را به گروه اضافه کنید؛ سپس گروه در بخش «گروه‌های شناسایی‌شده» ظاهر می‌شود و از همین صفحه به مشتری متصل کنید.</p></div>
+            : <>
+              <div className="table"><table className="r-table">
+                <thead><tr><th>مشتری</th><th>عنوان گروه</th><th>شناسهٔ گروه</th><th>نسخهٔ اتصال</th><th>زمان اتصال</th><th>اعضای مشاهده‌شده</th><th>عملیات</th></tr></thead>
+                <tbody>{connected.map(row => <tr key={row.chatId} data-chat-id={row.chatId}>
+                  <td data-l="مشتری"><bdi>{row.customerCode}</bdi> · {row.customerName || row.customerCode}{conflictByCustomer.has(row.customerCode) && <span className="tag amber" title={groupConflictExistsMessage}>تعارض اتصال</span>}</td>
+                  <td data-l="عنوان گروه">{row.title || 'گروه متصل'}</td>
+                  <td data-l="شناسهٔ گروه"><bdi dir="ltr" className="bdi-box">{row.chatId}</bdi> <button type="button" className="sm" onClick={()=>copy(row.chatId)}>کپی</button></td>
+                  <td data-l="نسخهٔ اتصال">{fa.format(row.bindingVersion ?? 0)}</td>
+                  <td data-l="زمان اتصال">{currentTime(row.boundAt)}</td>
+                  <td data-l="اعضای مشاهده‌شده">{fa.format(row.observedMembers ?? 0)}</td>
+                  <td data-l="عملیات"><div className="actions-row">
+                    <button type="button" className="sm" onClick={()=>setMemberGroup({chatId: row.chatId, customerCode: row.customerCode, title: row.title || 'گروه متصل'})}>اعضای گروه و دسترسی</button>
+                    <button type="button" className="danger sm" disabled={busyNow} onClick={()=>disconnectGroup(row)}>قطع اتصال</button>
+                  </div></td>
+                </tr>)}</tbody>
+              </table></div>
+              <p className="help">قطع اتصال، پیوند سامانه را لغو و رکورد گروه را با حفظ کامل سابقه بایگانی می‌کند؛ ربات از گروه تلگرام حذف نمی‌شود. پس از آن می‌توانید گروه دیگری به همین مشتری متصل کنید.</p>
+            </>}
+        </div>
+      </section>
+      {conflictGroups.length > 0 && <section className="panel groups-conflicts" aria-label="تعارض اتصال گروه">
+        <div className="panel-head"><div><h2>تعارض اتصال گروه</h2><p>رکوردهای موجود به‌صورت خودکار حذف یا انتخاب نمی‌شوند؛ مالک باید تعارض را صریحاً رفع کند.</p></div></div>
+        <div className="padded">
+          <p className="note group-conflict-note" role="status"><span className="note-icon">◈</span>قاعده: هر مشتری فقط یک گروه متصل فعال دارد. رکوردهای موجود به‌صورت خودکار حذف یا انتخاب نمی‌شوند؛ مالک باید تعارض را صریحاً رفع کند. رفع تعارض فقط با اقدام صریح مالک و تأیید مستقل انجام می‌شود و گروه‌های کنارگذاشته‌شده با حفظ کامل سابقه بایگانی می‌شوند.</p>
+          {conflictGroups.map(group => {
+            const plan = conflictPlan(group);
+            const keepOptions = [];
+            const seenChats = new Set();
+            for (const binding of group.activeBindings) {
+              if (seenChats.has(binding.chatId)) continue;
+              seenChats.add(binding.chatId);
+              keepOptions.push({chatId: binding.chatId, title: binding.title || 'گروه متصل'});
+            }
+            return <div className="subpanel conflict-card" key={group.customerCode} data-customer-code={group.customerCode}>
+              <h4><bdi>{group.customerCode}</bdi> · {group.customerName || group.customerCode} — {group.types.map(type=>groupConflictTypeLabels[type] ?? type).join('، ')}</h4>
+              <p className="help">اتصال‌های فعال: {group.activeBindings.length === 0 ? 'هیچ اتصال فعالی نیست' : group.activeBindings.map(binding=>`${binding.title || 'گروه متصل'} · ${binding.chatId} · نسخهٔ ${fa.format(binding.version)}`).join(' — ')}</p>
+              <p className="help">رکوردهای گروه: {group.groupRows.length === 0 ? '—' : group.groupRows.map(row=>`${row.title || 'گروه'} · ${row.chatId} · ${fa.format(row.memberCount ?? 0)} عضو${row.bound ? ' · متصل' : ' · بدون اتصال فعال'}`).join(' — ')}</p>
+              <label>گروهی که متصل می‌ماند<select name="conflictKeep" value={plan.keepId} onChange={event=>setKeepGroup(previous=>({...previous,[group.customerCode]:event.target.value}))}>
+                <option value="">هیچ‌کدام — همه بایگانی شود</option>
+                {keepOptions.map(option=><option key={option.chatId} value={option.chatId}>{option.title} · {option.chatId}</option>)}
+              </select></label>
+              <p className="help">گروه‌های دیگر: لغو اتصال و بایگانی کامل (عنوان، اعضا، نقش‌ها و تاریخچه حفظ می‌شود).</p>
+              <p className="help conflict-sets">اتصال‌های لغوشونده: <bdi dir="ltr">{plan.revokeChatIds.length ? plan.revokeChatIds.join('، ') : '—'}</bdi> · رکوردهای بایگانی‌شونده: <bdi dir="ltr">{plan.archiveChatIds.length ? plan.archiveChatIds.join('، ') : '—'}</bdi></p>
+              <div className="actions-row"><button type="button" className="danger sm" disabled={busyNow} onClick={()=>resolveConflict(group)}>رفع تعارض با تأیید مستقل</button></div>
+            </div>;
+          })}
+        </div>
+      </section>}
+      <section className="panel groups-discovered" aria-label="گروه‌های شناسایی‌شده (بدون اتصال)">
+        <div className="panel-head"><div><h2>گروه‌های شناسایی‌شده (بدون اتصال)</h2><p>گروه‌هایی که ربات در آن‌ها افزوده شده یا پیامی دریافت کرده است — بدون ذخیرهٔ محتوای پیام.</p></div></div>
+        <div className="padded">
+          {customersError && <p className="error" role="alert">{customersError}</p>}
+          {discovered.length === 0
+            ? <div className="empty-state"><strong>گروه شناسایی‌نشده‌ای در انتظار اتصال نیست.</strong><p>برای شروع، ربات را به گروه تلگرام اضافه کنید؛ پس از دریافت اولین رویداد، اینجا نمایش داده می‌شود.</p></div>
+            : <>
+              <div className="form-grid two-col groups-bind-search">
+                <label>جستجوی مشتری<input name="bindCustomerSearch" value={customerSearch} onChange={event=>setCustomerSearch(event.target.value)} placeholder="کد یا نام مشتری…"/></label>
+                <p className="help">فقط مشتریان فعال در فهرست انتخاب هستند؛ مشتری متصل یا دارای تعارض غیرفعال است.</p>
+              </div>
+              <div className="table"><table className="r-table">
+                <thead><tr><th>عنوان گروه</th><th>شناسهٔ گروه</th><th>وضعیت حضور ربات</th><th>منبع</th><th>اولین / آخرین مشاهده</th><th>عملیات</th></tr></thead>
+                <tbody>{discovered.map(row => {
+                  const selectedId = bindCustomer[row.chatId] ?? '';
+                  const customer = activeCustomers.find(item=>String(item.id) === String(selectedId));
+                  const blocked = customer ? customerBlockedReason(customer.kimiaCode) : '';
+                  const disabled = busyNow || !row.currentlyMember || !customer || !!blocked;
+                  return <tr key={row.chatId} data-chat-id={row.chatId}>
+                    <td data-l="عنوان گروه">{row.title || 'گروه بدون عنوان'}</td>
+                    <td data-l="شناسهٔ گروه"><bdi dir="ltr" className="bdi-box">{row.chatId}</bdi></td>
+                    <td data-l="وضعیت حضور ربات">{row.currentlyMember ? <span className="tag green">ربات در گروه حاضر است</span> : <span className="tag amber">ربات خارج شده است</span>}</td>
+                    <td data-l="منبع"><small>{groupSourceLabel(row.source)}</small></td>
+                    <td data-l="مشاهده">{currentTime(row.firstSeen)}<small>آخرین: {currentTime(row.lastSeen)}</small></td>
+                    <td data-l="عملیات">
+                      <div className="actions-row bind-row">
+                        <select name="bindCustomer" aria-label="مشتری" value={selectedId} disabled={busyNow || !row.currentlyMember} onChange={event=>setBindCustomer(previous=>({...previous,[row.chatId]:event.target.value}))}>
+                          <option value="">انتخاب مشتری…</option>
+                          {filteredCustomers.map(item=>{
+                            const reason = customerBlockedReason(item.kimiaCode);
+                            return <option key={item.id} value={String(item.id)} disabled={!!reason}>{customerOptionLabel(item)}</option>;
+                          })}
+                        </select>
+                        <button type="button" className="primary sm" disabled={disabled} title={!row.currentlyMember ? 'ربات از گروه خارج شده است' : blocked || undefined} onClick={()=>bindGroup(row)}>اتصال به مشتری</button>
+                      </div>
+                      {blocked && <p className="error" role="alert">{blocked}</p>}
+                      {!row.currentlyMember && <p className="help">ربات از این گروه خارج شده است؛ اتصال به مشتری ممکن نیست.</p>}
+                    </td>
+                  </tr>;
+                })}</tbody>
+              </table></div>
+              <p className="help">اگر مشتری از قبل گروه متصل فعال داشته باشد، در فهرست انتخاب غیرفعال است و دکمهٔ «اتصال به مشتری» تا قطع اتصال گروه فعلی یا رفع تعارض کار نمی‌کند: «این مشتری در حال حاضر یک گروه متصل فعال دارد؛ ابتدا اتصال گروه فعلی را قطع کنید.»</p>
+            </>}
+        </div>
+      </section>
+      <section className="panel groups-pending" aria-label="درخواست‌های اتصال قدیمی">
+        <div className="panel-head"><div><h2>درخواست‌های اتصال قدیمی</h2><p>این روش قدیمی همچنان کار می‌کند اما برای کار در پنل لازم نیست؛ قاعدهٔ یک گروه فعال برای هر مشتری در این مسیر هم اعمال می‌شود.</p></div></div>
+        <div className="padded">
+          {pendingChallenges.length === 0
+            ? <p className="empty">درخواست اتصال قدیمی در انتظار نیست.</p>
+            : <div className="table"><table className="r-table">
+              <thead><tr><th>مشتری</th><th>وضعیت</th><th>گروه</th><th>شناسهٔ محفوظ</th><th>انقضا</th><th>عملیات</th></tr></thead>
+              <tbody>{pendingChallenges.map(pending => {
+                const customer = customers.find(item=>item.kimiaCode === pending.customerCode);
+                const blocked = conflictByCustomer.has(pending.customerCode) ? groupConflictExistsMessage
+                  : connectedByCustomer.has(pending.customerCode) ? groupActiveExistsMessage : '';
+                const canConfirm = pending.state === 'observed' && pending.canConfirm && !!customer;
+                return <tr key={pending.discoveryId} data-discovery-id={pending.discoveryId} data-customer-code={pending.customerCode}>
+                  <td data-l="مشتری"><bdi>{pending.customerCode}</bdi>{customer ? ' · ' + groupCustomerName(customer) : ''}</td>
+                  <td data-l="وضعیت">{pending.state === 'observed' ? <span className="tag green">گروه دیده شد؛ تأیید در پنل</span> : pending.state === 'expired' ? <span className="tag amber">منقضی</span> : <span className="tag">در انتظار فرمان در تلگرام</span>}</td>
+                  <td data-l="گروه">{pending.title || '—'}</td>
+                  <td data-l="شناسهٔ محفوظ"><bdi dir="ltr">{pending.maskedChatId || '—'}</bdi></td>
+                  <td data-l="انقضا">{currentTime(pending.expires)}</td>
+                  <td data-l="عملیات">
+                    {pending.state === 'observed' && <button type="button" className="sm" disabled={busyNow || !canConfirm} title={!canConfirm ? (blocked || (customer ? 'تأیید اتصال در حال حاضر ممکن نیست.' : 'مشتری موردنظر یافت نشد.')) : undefined} onClick={()=>confirmPending(pending)}>تأیید اتصال</button>}
+                    {pending.state === 'observed' && !canConfirm && <p className="help">{blocked || (customer ? 'تأیید اتصال در حال حاضر ممکن نیست.' : 'مشتری موردنظر یافت نشد.')}</p>}
+                    {pending.state === 'pending' && <span className="help">فرمان /discover را در گروه بفرستید تا در پنل قابل تأیید شود.</span>}
+                    {pending.state === 'expired' && <span className="help">کد منقضی شده است؛ فرمان تازه بسازید.</span>}
+                  </td>
+                </tr>;
+              })}</tbody>
+            </table></div>}
+        </div>
+      </section>
+    </>}
+    <section className="panel legacy-groups" aria-label="روش قدیمی اتصال گروه">
+      <div className="panel-head"><div><h2>اتصال گروه‌ها</h2><p>روش قدیمی (/bind و /discover) برای سازگاری حفظ شده است؛ این کارت‌ها فهرست گروه‌های متصل نیستند و وضعیت واقعی اتصال فقط در بخش‌های بالا نمایش داده می‌شود.</p></div><span className="tag">{state.owner?'اپراتور ثبت شده':'اپراتور ثبت نشده'}</span></div>
+      <div className="padded">{!state.owner && <p className="note">در حالت تلگرام، فرمان خصوصی اپراتور را از پنجره اجرا بگیرید.</p>}
+        <div className="cards">{customerCodes.map(customer=>{
+          const connectedGroups = state.groups.filter(group=>group.customer===customer && (!state.bindings || state.bindings.some(binding=>String(binding.chatIdText??binding.chatId)===String(group.chatIdText??group.chatId) && !binding.revokedAt)));
+          return <article key={customer} className={connectedGroups.length ? 'wide-card' : undefined}><h3>مشتری {customer}</h3>
+          <p className="help legacy-status">{connectedGroups.length ? 'گروه متصل طبق روش قدیمی' : 'بدون گروه متصل — فقط فرم ساخت کد اتصال قدیمی'}</p>
+          {connectedGroups.map(group=><div key={group.chatIdText??group.chatId}>
+            <p>{group.title || 'گروه متصل'} · <bdi>{group.chatIdText??group.chatId}</bdi></p>
+            <p>اعضای ثبت‌شده: {(group.memberIds??group.members.map(String)).join('، ') || '—'}</p>
+            <ConnectedGroup customer={customer} group={group} headers={headers} canOwn={canOwn} post={post} busy={busy} refresh={refresh}/>
+          </div>)}
+          {canOwn && <form noValidate onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);const chatId=String(f.get('chatId') ?? '');void post('link',{customer,chatId},'',result=>setLink({customer,code:result.code}));}}>
+            <label>شناسه عددی گروه<input name="chatId" inputMode="text" dir="ltr"/></label>
+            <Button primary type="submit" disabled={!state.owner||busy}>ساخت کد اتصال</Button>
+          </form>}
+        </article>;})}</div>
+        {link && <p className="note">برای مشتری {link.customer}، با حساب مالک این فرمان را در گفت‌وگوی خصوصی با ربات بفرستید. کد پنج دقیقه اعتبار دارد.<br/><bdi><code>/bind {link.code}</code></bdi></p>}
+      </div>
+    </section>
+  </section>;
+}
+
 // D01U (Q-17 S-02): trade registry, approval, valuation, obligation and mock posting UI.
 // Server is authority for valuation/obligation/posting; the UI never computes the obligation due
 // from the browser clock and offers no due input/override/rollover. Approved trades are final
@@ -1947,23 +2304,7 @@ function App() {
             <td>{money(item.amount)}</td><td>{item.evidenceChanged ? 'نیاز به بازبینی فیش' : item.quarantined ? 'قرنطینه · غیرقابل ارسال' : 'سابقهٔ تاریخی'}</td></tr>)}</Table></>}
       </section>}
       {tab==='customers' && canOwn && <Customers headers={headers} onChange={refresh} telegram={data.telegram} request={panelRequest}/>}
-      {tab==='groups' && <section className="panel"><div className="panel-head"><div><h2>اتصال گروه‌ها</h2><p>اتصال بر پایه کد مشتری و شناسه ثابت گروه است.</p></div><span className="tag">{state.owner?'اپراتور ثبت شده':'اپراتور ثبت نشده'}</span></div>
-        <div className="padded">{!state.owner && <p className="note">در حالت تلگرام، فرمان خصوصی اپراتور را از پنجره اجرا بگیرید.</p>}
-          <div className="cards">{customerCodes.map(customer=>{
-            const connected = state.groups.filter(group=>group.customer===customer && (!state.bindings || state.bindings.some(binding=>String(binding.chatIdText??binding.chatId)===String(group.chatIdText??group.chatId) && !binding.revokedAt)));
-            return <article key={customer} className={connected.length ? 'wide-card' : undefined}><h3>مشتری {customer}</h3>
-            {connected.map(group=><div key={group.chatIdText??group.chatId}>
-              <p>{group.title || 'گروه متصل'} · <bdi>{group.chatIdText??group.chatId}</bdi></p>
-              <p>اعضای ثبت‌شده: {(group.memberIds??group.members.map(String)).join('، ') || '—'}</p>
-              <ConnectedGroup customer={customer} group={group} headers={headers} canOwn={canOwn} post={post} busy={busy} refresh={refresh}/>
-            </div>)}
-            {canOwn && <form noValidate onSubmit={event=>{event.preventDefault();const f=new FormData(event.currentTarget);const chatId=String(f.get('chatId') ?? '');void post('link',{customer,chatId},'',result=>setLink({customer,code:result.code}));}}>
-              <label>شناسه عددی گروه<input name="chatId" inputMode="text" dir="ltr"/></label>
-              <Button primary type="submit" disabled={!state.owner||busy}>ساخت کد اتصال</Button>
-            </form>}
-          </article>;})}</div>
-          {link && <p className="note">برای مشتری {link.customer}، با حساب مالک این فرمان را در گفت‌وگوی خصوصی با ربات بفرستید. کد پنج دقیقه اعتبار دارد.<br/><bdi><code>/bind {link.code}</code></bdi></p>}
-        </div></section>}
+      {tab==='groups' && canOwn && <GroupAccess headers={headers} refresh={refresh} post={post} busy={busy} state={state} customerCodes={customerCodes} canOwn={canOwn}/>}
       {tab==='dashboard' && <ManagerDashboard headers={headers} request={panelRequest}/>}
       {tab==='settlement' && <SettlementDay headers={headers} post={post} busy={busy} openRow={openRow}/>}
       {tab==='reviews' && <ReviewQueue headers={headers} state={state} initialMessage={selected} download={download}/>}

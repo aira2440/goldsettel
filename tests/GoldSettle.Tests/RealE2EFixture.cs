@@ -53,6 +53,22 @@ public sealed class RealE2EFixture
     private static readonly Guid AppSuccessfulPaymentId = Guid.Parse("20260115-0000-0000-0000-000000000101");
     private static readonly Guid AppCorrectedPaymentId = Guid.Parse("20260115-0000-0000-0000-000000000102");
 
+    // C11U3 (S-14 L3-real, tests/e2e-real/40-group-access.cjs): optional synthetic extra customers
+    // (31/32), three observed legacy discovery challenges and a persisted legacy conflict for customer
+    // 21 (two active bindings + two group rows). Off by default so every other fixture stays unchanged.
+    private static bool C11U3Enabled() =>
+        Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_C11U3_CONFLICT") == "1";
+    private static readonly Guid C11U3Profile31Id = Guid.Parse("20260115-0000-0000-0000-000000000031");
+    private static readonly Guid C11U3Profile32Id = Guid.Parse("20260115-0000-0000-0000-000000000032");
+    private static readonly Guid C11U3Discovery12Id = Guid.Parse("20260115-0000-0000-0000-0000000001d1");
+    private static readonly Guid C11U3Discovery21Id = Guid.Parse("20260115-0000-0000-0000-0000000001d2");
+    private static readonly Guid C11U3Discovery32Id = Guid.Parse("20260115-0000-0000-0000-0000000001d3");
+    private const long C11U3ConflictChatA = -1402;
+    private const long C11U3ConflictChatB = -1403;
+    private const long C11U3DiscoveryChat12 = -1406;
+    private const long C11U3DiscoveryChat21 = -1405;
+    private const long C11U3DiscoveryChat32 = -1407;
+
     // V08 (review finding T03): CREATE/DROP DATABASE on the shared Docker Desktop instance can
     // wait for a long checkpoint sync (observed 30-38 s), so the Npgsql default 30 s command
     // timeout can cancel the command mid-checkpoint. This is the single shared 240 s timeout for
@@ -163,6 +179,7 @@ public sealed class RealE2EFixture
             store.Save(state, dataPath);
         }
 
+        if (C11U3Enabled()) SeedC11U3Conflict(target.ConnectionString);
         var port = FixturePort();
         var settings = new PilotSettings
         {
@@ -223,7 +240,17 @@ public sealed class RealE2EFixture
             appOrderId = AppOrderId,
             appPaymentStatuses = new[] { "successful", "corrected" },
             appPaymentIds = new[] { AppSuccessfulPaymentId.ToString(), AppCorrectedPaymentId.ToString() },
-            stageSourceSha256 = staged.SourceSha256
+            stageSourceSha256 = staged.SourceSha256,
+            c11u3 = C11U3Enabled(),
+            c11u3Profiles = C11U3Enabled() ? new
+            {
+                customer31 = C11U3Profile31Id.ToString(),
+                customer32 = C11U3Profile32Id.ToString(),
+                discovery12 = C11U3Discovery12Id.ToString(),
+                discovery21 = C11U3Discovery21Id.ToString(),
+                discovery32 = C11U3Discovery32Id.ToString()
+            } : null,
+            c11u3ConflictChats = C11U3Enabled() ? new[] { "-1402", "-1403" } : null
         }, Json));
         // V06: leave no idle pooled connection to the generated template database, so a
         // round template is immediately cloneable by the runner helper process.
@@ -348,12 +375,43 @@ public sealed class RealE2EFixture
             null, null, null, "ACTIVE", "unavailable", true, at, null, at, null, 1));
         state.CustomerProfiles.Add(new(CustomerLinkProfileId, "21", "Individual", "بهرام", "نادری", null, "بهرام نادری",
             "+989120000021", null, null, "ACTIVE", "unavailable", false, at, OwnerId, at, OwnerId, 1));
+        if (C11U3Enabled())
+        {
+            state.CustomerProfiles.Add(new(C11U3Profile31Id, "31", "Organization", null, null, "شرکت آزمایشی سوم", "شرکت آزمایشی سوم",
+                "+989120000031", null, null, "ACTIVE", "unavailable", false, at, OwnerId, at, OwnerId, 1));
+            state.CustomerProfiles.Add(new(C11U3Profile32Id, "32", "Organization", null, null, "شرکت آزمایشی چهارم", "شرکت آزمایشی چهارم",
+                "+989120000032", null, null, "ACTIVE", "unavailable", false, at, OwnerId, at, OwnerId, 1));
+            var expiry = DateTimeOffset.UtcNow.AddHours(3);
+            state.Discoveries.Add(new(C11U3Discovery12Id, AppCustomerId, OwnerId, new string('1', 64), at, expiry, "observed", C11U3DiscoveryChat12, "گروه قدیمی ۱۲", at, null));
+            state.Discoveries.Add(new(C11U3Discovery21Id, CustomerLinkProfileId, OwnerId, new string('2', 64), at, expiry, "observed", C11U3DiscoveryChat21, "گروه قدیمی ۲۱", at, null));
+            state.Discoveries.Add(new(C11U3Discovery32Id, C11U3Profile32Id, OwnerId, new string('3', 64), at, expiry, "observed", C11U3DiscoveryChat32, "گروه قدیمی ۳۲", at, null));
+        }
         state.PaymentClaims.Add(AppPayment(AppSuccessfulPaymentId, "successful", "successful", at));
         state.PaymentClaims.Add(AppPayment(AppCorrectedPaymentId, "corrected", "verified", at));
         state.ManagerReports.Add(Report("report:2026-01-15:101", day, OwnerId, "owner", "all", [], at));
         state.ManagerReports.Add(Report("report:2026-01-15:103", day, ManagerId, "manager", "scoped", ["12"], at));
         if (D01UEnabled()) SeedD01UTrade(state);
         return state;
+    }
+
+    // C11U3 (S-14 L3-real): seed a persisted legacy conflict for customer 21 (two active bindings and
+    // two group rows) in the disposable fixture's security projection. Legacy staging rejects conflicts,
+    // so the conflict is written after activation exactly like a loaded legacy state; nothing is deleted.
+    private static void SeedC11U3Conflict(string connection)
+    {
+        var at = DateTimeOffset.Parse("2026-01-15T17:55:00+03:30", CultureInfo.InvariantCulture);
+        using var db = new StoreDb(connection);
+        var checkpoint = db.Checkpoints.Single();
+        var projection = JsonSerializer.Deserialize<SecurityProjection>(checkpoint.SecurityProjection!, Json)
+            ?? throw new InvalidOperationException("Fixture security projection is missing.");
+        var bindings = projection.Bindings.ToList();
+        bindings.Add(new BindingVersion(C11U3ConflictChatA, "21", 1, OwnerId, at));
+        bindings.Add(new BindingVersion(C11U3ConflictChatB, "21", 2, OwnerId, at.AddMinutes(1)));
+        var groups = projection.Groups.ToList();
+        groups.Add(new Group("21", C11U3ConflictChatA, "گروه تعارض یک", [OwnerId, 201], null));
+        groups.Add(new Group("21", C11U3ConflictChatB, "گروه تعارض دو", [OwnerId, 202], new Dictionary<long, StaffRole> { [OperatorId] = StaffRole.Operator }));
+        checkpoint.SecurityProjection = JsonSerializer.Serialize(projection with { Bindings = bindings, Groups = groups }, Json);
+        db.SaveChanges();
     }
 
     // D01U seed: one valued CompanySale trade (20e9 IRR @ 100e6 IRR -> Q-21 Definition B 866.37 g)

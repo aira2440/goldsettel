@@ -537,3 +537,34 @@ table.r-table tr.is-warn { background: var(--warn-soft); }
 .member-staff-dialog select[multiple] { min-height: 96px; }
 .member-staff-dialog .field-error { display: block; font-size: 11.5px; color: var(--danger); margin-top: 2px; }
 @media (max-width: 800px) { .member-access-cards { grid-template-columns: 1fr; } }
+
+/* ---- C11U3 (Q-17 S-14 rev 4.3): groups & customer association — additive, token-based ---- */
+.groups-screen .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.groups-screen .page-head .eyebrow { color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.groups-screen .page-head .lede { color: var(--muted); margin: 4px 0 0; max-width: 70ch; }
+.groups-screen .panel { margin-bottom: var(--gap-stack); }
+.groups-screen .panel-head h2 { margin: 0; }
+.groups-screen .tag.gold { background: var(--gold-soft); color: var(--warn); }
+.groups-screen .tag.danger { background: var(--danger-soft); color: var(--danger); }
+.groups-screen .empty-state { display: grid; gap: 8px; justify-items: center; padding: 28px 16px; }
+.groups-screen .empty-state p { margin: 0; font-size: 12.5px; }
+.groups-screen .actions-row select { width: auto; max-width: 100%; min-width: 0; flex: 1 1 240px; }
+.groups-screen .bind-row { align-items: stretch; }
+.groups-screen .bind-row select { flex: 1 1 260px; }
+.groups-screen .bind-row button { flex: 0 0 auto; }
+.groups-screen .groups-bind-search { margin: 0 0 10px; align-items: end; }
+.groups-screen .groups-bind-search .help { margin: 0; }
+.groups-screen .conflict-card { background: var(--surface-2); border-color: var(--warn); }
+.groups-screen .conflict-card h4 { margin: 0 0 6px; overflow-wrap: anywhere; }
+.groups-screen .conflict-card label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); min-width: 0; margin: 8px 0; }
+.groups-screen .conflict-card .conflict-sets { overflow-wrap: anywhere; }
+.groups-screen .groups-pending .help, .groups-screen .groups-discovered .help { margin: 4px 0 0; }
+.groups-screen .legacy-groups .legacy-status { margin: 0 0 6px; }
+.groups-screen .groups-member-view { margin-bottom: var(--gap-stack); }
+@media (max-width: 700px) {
+  .groups-screen .page-head { align-items: flex-start; }
+  .groups-screen .bind-row { flex-direction: column; align-items: stretch; }
+  .groups-screen .bind-row select, .groups-screen .bind-row button { flex: 1 1 auto; width: 100%; }
+  .groups-screen .actions-row select { flex: 1 1 100%; }
+}
+.groups-screen .group-conflict-note { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); border-inline-start-color: var(--warn); }

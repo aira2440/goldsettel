@@ -330,6 +330,17 @@ const entries = [
   { screen: 'panel:owner:groups', name: 'شناسه عددی گروه', kind: 'input', test: '08-groups#groups-link-and-revoke' },
   { screen: 'panel:owner:groups', name: 'ساخت کد اتصال', kind: 'submit', test: '08-groups#groups-link-and-revoke' },
 
+  // C11U3 (S-14): groups & customer association (fixture inventory in 08-groups)
+  { screen: 'panel:owner:groups', name: "اعضای گروه و دسترسی", kind: 'button', test: '08-groups#groups-s14-inventory-bind-conflict' },
+  { screen: 'panel:owner:groups', name: "قطع اتصال", kind: 'button', test: '08-groups#groups-s14-inventory-bind-conflict' },
+  { screen: 'panel:owner:groups', name: "کپی", kind: 'button', test: '08-groups#groups-s14-inventory-bind-conflict' },
+  { screen: 'panel:owner:groups', name: "جستجوی مشتری", kind: 'input', test: '08-groups#groups-s14-inventory-bind-conflict' },
+  { screen: 'panel:owner:groups', name: "مشتری", kind: 'select', test: '08-groups#groups-s14-inventory-bind-conflict' },
+  { screen: 'panel:owner:groups', name: "اتصال به مشتری", kind: 'button', test: '08-groups#groups-s14-inventory-bind-conflict' },
+  { screen: 'panel:owner:groups', name: "گروهی که متصل می‌ماند", kind: 'select', test: '08-groups#groups-s14-inventory-bind-conflict' },
+  { screen: 'panel:owner:groups', name: "رفع تعارض با تأیید مستقل", kind: 'button', test: '08-groups#groups-s14-inventory-bind-conflict' },
+  { screen: 'panel:owner:groups', name: "تأیید اتصال", kind: 'button', test: '08-groups#groups-s14-inventory-bind-conflict' },
+
   // C10U member panel states (rich observed-member fixture in 08-groups)
   { screen: 'panel:owner:groups-members', name: 'جستجوی نام یا @نام‌کاربری', kind: 'input', test: '08-groups#groups-member-panel' },
   { screen: 'panel:owner:groups-members', name: 'وضعیت', kind: 'select', test: '08-groups#groups-member-panel' },

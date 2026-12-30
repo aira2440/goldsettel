@@ -34,6 +34,10 @@ public sealed class RealE2EPolicyHost
     private const string ControlKimiaCalls = "/__test/kimia/calls";
     private const string ControlKimiaReset = "/__test/kimia/reset-calls";
     private const string ControlKimiaTimeout = "/__test/kimia/timeout-next-submit";
+    // C11U3 (S-14 L3-real, tests/e2e-real/40-group-access.cjs): test-only synthetic group membership
+    // update (the real Telegram pipeline observes the chat passively) and read-only synthetic state summary.
+    private const string ControlGroupMember = "/__test/telegram/group-member";
+    private const string ControlPilotSummary = "/__test/pilot/summary";
 
     // D01U — test-only probe around the real PolicyFakeBalances mock adapter. It records
     // the exact lookup/submit sequence (proving lookup-before-submit and lookup-before-retry)
@@ -109,7 +113,9 @@ public sealed class RealE2EPolicyHost
         // synthetic approvals after a real host restart above the persisted offset.
         private long updateId = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         private int getUpdatesCalls;
+        private readonly ConcurrentQueue<long> sentChats = new();
         public int GetUpdatesCalls => Volatile.Read(ref getUpdatesCalls);
+        public long[] SentChats => sentChats.ToArray();
 
         public void EnqueueApproval(long userId, string command)
         {
@@ -124,6 +130,30 @@ public sealed class RealE2EPolicyHost
                     chat = new { id = userId, type = "private" },
                     date = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
                     text = command
+                }
+            }));
+            updates.Enqueue(document.RootElement.Clone());
+        }
+
+        // C11U3: a synthetic my_chat_member update for a negative group chat id; the real Telegram
+        // worker records only the chat identity/title/membership (passive observation, no content).
+        public void EnqueueGroupMember(long chatId, string title, string status)
+        {
+            var id = Interlocked.Increment(ref updateId);
+            using var document = JsonDocument.Parse(JsonSerializer.Serialize(new
+            {
+                update_id = id,
+                my_chat_member = new
+                {
+                    chat = new { id = chatId, type = "supergroup", title },
+                    from = new { id = 999, is_bot = true, first_name = "SyntheticBot" },
+                    date = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                    old_chat_member = new
+                    {
+                        user = new { id = 999, is_bot = true, first_name = "SyntheticBot" },
+                        status = status is "left" or "kicked" ? "member" : "left"
+                    },
+                    new_chat_member = new { user = new { id = 999, is_bot = true, first_name = "SyntheticBot" }, status }
                 }
             }));
             updates.Enqueue(document.RootElement.Clone());
@@ -156,6 +186,7 @@ public sealed class RealE2EPolicyHost
                         }
                     });
                 case "sendMessage":
+                    sentChats.Enqueue(body.GetProperty("chat_id").GetInt64());
                     return Result(new
                     {
                         message_id = Interlocked.Increment(ref sequence),
@@ -294,6 +325,60 @@ public sealed class RealE2EPolicyHost
                 {
                     probe.ArmCommitThenTimeout();
                     context.Response.StatusCode = 204;
+                    return;
+                }
+                if (context.Request.Path == ControlGroupMember && HttpMethods.IsPost(context.Request.Method))
+                {
+                    using var document = await JsonDocument.ParseAsync(context.Request.Body);
+                    var chatId = document.RootElement.TryGetProperty("chatId", out var chatValue) ? chatValue.GetInt64() : 0;
+                    var title = document.RootElement.TryGetProperty("title", out var titleValue) ? titleValue.GetString() : null;
+                    var status = document.RootElement.TryGetProperty("status", out var statusValue) ? statusValue.GetString() : "member";
+                    if (chatId >= 0 || string.IsNullOrWhiteSpace(title) ||
+                        status is not ("member" or "left" or "kicked" or "administrator" or "creator" or "restricted"))
+                    {
+                        context.Response.StatusCode = 400;
+                        return;
+                    }
+                    var before = fake.GetUpdatesCalls;
+                    fake.EnqueueGroupMember(chatId, title, status);
+                    var deadline = DateTime.UtcNow.AddSeconds(15);
+                    while (DateTime.UtcNow < deadline && fake.GetUpdatesCalls < before + 2) await Task.Delay(20);
+                    if (fake.GetUpdatesCalls < before + 2) { context.Response.StatusCode = 504; return; }
+                    await Task.Delay(50);
+                    context.Response.StatusCode = 204;
+                    return;
+                }
+                if (context.Request.Path == ControlPilotSummary && HttpMethods.IsGet(context.Request.Method))
+                {
+                    // Read-only synthetic state summary for the L3-real assertions (no secrets; fixture data only).
+                    var snap = factory!.Services.GetRequiredService<Pilot>().Snapshot();
+                    var summary = new
+                    {
+                        archivedGroups = snap.ArchivedGroups.Select(a => new
+                        {
+                            id = a.Id, chatId = StoreUnits.Id(a.Group.ChatId), customer = a.Group.Customer, title = a.Group.Title,
+                            reason = a.Reason, archivedBy = StoreUnits.Id(a.ArchivedBy), archivedAt = a.ArchivedAt,
+                            members = a.Group.Members.Select(StoreUnits.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+                            roles = (a.Group.Roles ?? new Dictionary<long, StaffRole>()).OrderBy(x => x.Key)
+                                .ToDictionary(x => StoreUnits.Id(x.Key), x => (int)x.Value)
+                        }).ToArray(),
+                        bindings = snap.Bindings.Select(b => new
+                        {
+                            chatId = StoreUnits.Id(b.ChatId), customer = b.Customer, version = b.Version, revoked = b.RevokedAt is not null
+                        }).ToArray(),
+                        groups = snap.Groups.Select(g => new { chatId = StoreUnits.Id(g.ChatId), customer = g.Customer, title = g.Title }).ToArray(),
+                        observedChats = snap.ObservedChats.Select(x => new
+                        {
+                            chatId = StoreUnits.Id(x.ChatId), title = x.Title, source = x.Source, currentlyMember = x.CurrentlyMember
+                        }).ToArray(),
+                        discoveries = snap.Discoveries.Select(d => new
+                        {
+                            id = d.Id, customerId = d.CustomerId, state = d.State, chatId = d.ChatId is long c ? StoreUnits.Id(c) : null, title = d.Title
+                        }).ToArray(),
+                        telegramSentChats = fake.SentChats.Select(StoreUnits.Id).ToArray()
+                    };
+                    context.Response.ContentType = "application/json";
+                    await context.Response.WriteAsync(JsonSerializer.Serialize(summary, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
                     return;
                 }
                 var target = new Uri($"http://localhost{context.Request.Path}{context.Request.QueryString}");

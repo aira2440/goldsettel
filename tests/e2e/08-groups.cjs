@@ -18,6 +18,49 @@ function groupsState(overrides = {}) {
   });
 }
 
+// C11U3 — S-14 synthetic customer list (active + one inactive) and inventory fixture.
+const GROUP_CUSTOMERS = {
+  items: [
+    { id: 'cust-12', kimiaCode: '12', type: 'Individual', firstName: 'مشتری', lastName: '۱۲', displayName: 'مشتری ۱۲', organizationName: null, mobile: '+989120000012', status: 'ACTIVE', version: 1, groupCount: 1, representativeCount: 0 },
+    { id: 'cust-21', kimiaCode: '21', type: 'Organization', firstName: null, lastName: null, displayName: 'شرکت آفتاب‌رایان', organizationName: 'شرکت آفتاب‌رایان', mobile: '+989120000021', status: 'ACTIVE', version: 3, groupCount: 0, representativeCount: 0 },
+    { id: 'cust-31', kimiaCode: '31', type: 'Organization', firstName: null, lastName: null, displayName: 'شرکت زرین‌مهر', organizationName: 'شرکت زرین‌مهر', mobile: '+989120000031', status: 'ACTIVE', version: 1, groupCount: 0, representativeCount: 0 },
+    { id: 'cust-44', kimiaCode: '44', type: 'Organization', firstName: null, lastName: null, displayName: 'شرکت پارس‌تجارت', organizationName: 'شرکت پارس‌تجارت', mobile: '+989120000044', status: 'ACTIVE', version: 1, groupCount: 0, representativeCount: 0 },
+    { id: 'cust-99', kimiaCode: '99', type: 'Organization', firstName: null, lastName: null, displayName: 'شرکت غیرفعال', organizationName: 'شرکت غیرفعال', mobile: '+989120000099', status: 'INACTIVE', version: 1, groupCount: 0, representativeCount: 0 }
+  ],
+  total: 5, page: 1, pageSize: 100
+};
+function emptyInventory() {
+  return { botUsername: null, addToGroupUrl: null, connected: [], discovered: [], conflicts: [], pendingChallenges: [] };
+}
+function s14Inventory() {
+  return {
+    botUsername: null,
+    addToGroupUrl: null,
+    connected: [
+      { chatId: '-1201', customerCode: '12', customerName: 'مشتری ۱۲', title: 'گروه نمونه', bindingVersion: 1, boundAt: '2026-01-10T10:00:00Z', boundBy: '101', observedMembers: 2, lastObservedAt: '2026-01-15T09:00:00Z' }
+    ],
+    discovered: [
+      { chatId: '-2101', title: 'گروه شناسایی‌شدهٔ نمونه', type: 'supergroup', source: 'my_chat_member', currentlyMember: true, firstSeen: '2026-01-14T10:00:00Z', lastSeen: '2026-01-15T09:00:00Z' }
+    ],
+    conflicts: [
+      { customerCode: '44', customerName: 'شرکت پارس‌تجارت', type: 'multi_active_bindings', conflictVersion: 'A'.repeat(64),
+        activeBindings: [
+          { chatId: '-4401', version: 1, validFrom: '2026-01-10T10:00:00Z', actor: '101', title: 'گروه تعارض یک' },
+          { chatId: '-4402', version: 2, validFrom: '2026-01-11T10:00:00Z', actor: '101', title: 'گروه تعارض دو' }
+        ],
+        groupRows: [
+          { chatId: '-4401', title: 'گروه تعارض یک', memberCount: 1, bound: true },
+          { chatId: '-4402', title: 'گروه تعارض دو', memberCount: 2, bound: true }
+        ], blocksNewBinding: true }
+    ],
+    pendingChallenges: [
+      { discoveryId: 'dd000000-0000-0000-0000-000000000021', customerCode: '21', state: 'observed', title: 'گروه قدیمی نمونه', maskedChatId: '−••••2102', expires: '2030-01-01T00:00:00Z', canConfirm: true }
+    ]
+  };
+}
+const S14_COPY = "هر مشتری فقط یک گروه متصل فعال دارد؛ هر گروه فقط به یک مشتری متصل می‌شود.";
+const S14_DISCONNECT_NOTE = "قطع اتصال، پیوند سامانه را لغو و رکورد گروه را با حفظ کامل سابقه بایگانی می‌کند؛ ربات از گروه تلگرام حذف نمی‌شود.";
+
 const MEMBER_NOTE = 'ربات فقط اعضایی را می‌بیند که پیام فرستاده‌اند یا رویداد عضویتشان دریافت شده است؛ فهرست کامل نیست. اعضای ساکت از طریق /member ثبت‌نام می‌کنند.';
 function memberFixtures() {
   return [
@@ -39,10 +82,8 @@ function createMemberPanelApi() {
       role: 'owner',
       memberAlerts: events.filter(event => !event.acknowledgedAt).length,
       memberEvents: events,
-      customers: {
-        items: [{ id: 'cust-21', kimiaCode: '21', displayName: 'شرکت آفتاب‌رایان', type: 'Organization', status: 'ACTIVE', version: 3 }],
-        total: 1, page: 1, pageSize: 100
-      }
+      customers: GROUP_CUSTOMERS,
+      groupInventory: s14Inventory()
     },
     handlers: {
       'GET /api/groups/-1201/members': ctx => {
@@ -128,7 +169,7 @@ function createOperatorNotificationApi() {
 function createGroupsApi(options = {}) {
   const api = fixtures.createApi({
     state: groupsState(options.state),
-    config: { role: 'owner', ...(options.config || {}) },
+    config: { role: 'owner', customers: GROUP_CUSTOMERS, groupInventory: s14Inventory(), ...(options.config || {}) },
     handlers: {
       'POST /api/link': ctx => ctx.json({ code: 'ABC123' }),
       'POST /api/allow': ctx => ctx.empty(204),
@@ -148,6 +189,7 @@ async function openGroups(page) {
   await page.getByRole('heading', { name: 'صف پیام‌ها', exact: true }).waitFor();
   await page.locator('.rail-nav .rail-link').filter({ hasText: 'اتصال گروه‌ها' }).click();
   await page.getByRole('heading', { name: 'اتصال گروه‌ها', exact: true }).waitFor();
+  await page.locator('.groups-screen[data-inventory="ready"]').waitFor();
 }
 
 function customerCard(page, code) {
@@ -188,6 +230,172 @@ function customerCard(page, code) {
       h.assertClean(page);
       await page.context().close();
       result.scenario('BS-26');
+    });
+
+    await result.test('groups-s14-inventory-bind-conflict', async () => {
+      const inventory = s14Inventory();
+      const approval = action => ({ approvalRequired: true, approval: {
+        id: 'ab000000-0000-0000-0000-0000000000c3', action, command: '/approve SYNTHETIC_GROUP',
+        expires: new Date(Date.now() + 180000).toISOString()
+      } });
+      const api = fixtures.createApi({
+        state: groupsState(),
+        config: { role: 'owner', customers: GROUP_CUSTOMERS },
+        handlers: {
+          'GET /api/groups/inventory': ctx => ctx.json(inventory),
+          'POST /api/groups/-2101/binding': ctx => {
+            if (!ctx.call.approval) return ctx.json(approval('اتصال گروه به مشتری'), 403);
+            assert.deepEqual(ctx.body, { customerId: 'cust-31' });
+            inventory.discovered = inventory.discovered.filter(row => row.chatId !== '-2101');
+            inventory.connected.push({ chatId: '-2101', customerCode: '31', customerName: 'شرکت زرین‌مهر', title: 'گروه شناسایی‌شدهٔ نمونه', bindingVersion: 1, boundAt: '2026-01-15T12:00:00Z', boundBy: '101', observedMembers: 0, lastObservedAt: null });
+            return ctx.json({ chatId: '-2101', customerCode: '31', state: 'bound' });
+          },
+          'POST /api/binding/revoke': ctx => {
+            if (!ctx.call.approval) return ctx.json(approval('لغو اتصال گروه'), 403);
+            assert.deepEqual(ctx.body, { chatId: -1201 });
+            inventory.connected = inventory.connected.filter(row => row.chatId !== '-1201');
+            inventory.discovered.push({ chatId: '-1201', title: 'گروه نمونه', type: 'supergroup', source: 'legacy', currentlyMember: true, firstSeen: '2026-01-10T10:00:00Z', lastSeen: '2026-01-15T12:00:00Z' });
+            return ctx.json({ revoked: true });
+          },
+          'POST /api/groups/conflicts/44/resolve': ctx => {
+            if (!ctx.call.approval) return ctx.json(approval('رفع تعارض اتصال گروه'), 403);
+            assert.deepEqual(ctx.body, { conflictVersion: 'A'.repeat(64), keepChatId: '-4401', revokeChatIds: ['-4402'], archiveChatIds: ['-4402'], acknowledge: true });
+            inventory.conflicts = [];
+            return ctx.json({ customerCode: '44', resolved: true });
+          },
+          'POST /api/customers/cust-21/groups/discovery/dd000000-0000-0000-0000-000000000021/confirm': ctx => {
+            inventory.pendingChallenges = [];
+            inventory.connected.push({ chatId: '-2102', customerCode: '21', customerName: 'شرکت آفتاب‌رایان', title: 'گروه قدیمی نمونه', bindingVersion: 1, boundAt: '2026-01-15T12:05:00Z', boundBy: '101', observedMembers: 0, lastObservedAt: null });
+            return ctx.json({ chatId: '-2102', state: 'confirmed' });
+          }
+        }
+      });
+      const page = await h.panelPage(browser, { fixture: api, baseUrl: staticServer.url });
+      await openGroups(page);
+      const screen = page.locator('.groups-screen');
+      assert.equal((await screen.locator('.page-head h1').innerText()).trim(), 'گروه‌ها و اتصال مشتری');
+      assert.ok((await screen.locator('.note').allTextContents()).some(text => text.includes(S14_COPY)), 'single-active rule copy is shown');
+      const connectedPanel = screen.locator('.groups-connected');
+      assert.ok((await connectedPanel.innerText()).includes(S14_DISCONNECT_NOTE), 'disconnect archive note is shown');
+      const connectedRow12 = connectedPanel.locator('tbody tr').filter({ hasText: 'مشتری ۱۲' });
+      assert.equal(await connectedRow12.count(), 1);
+      assert.ok((await connectedRow12.innerText()).includes('-1201'));
+      assert.ok((await screen.locator('.legacy-groups .legacy-status').first().innerText()).includes('گروه متصل طبق روش قدیمی'));
+      assert.ok((await screen.locator('.legacy-groups .legacy-status').last().innerText()).includes('بدون گروه متصل — فقط فرم ساخت کد اتصال قدیمی'));
+
+      // Bind select lists active customers only; connected/conflict customers are disabled with the exact labels.
+      const discoveredSelect = screen.locator('.groups-discovered select[name=bindCustomer]');
+      const options = await discoveredSelect.locator('option').evaluateAll(nodes => nodes.map(node => ({ value: node.value, text: node.textContent.trim(), disabled: node.disabled })));
+      assert.ok(!options.some(option => option.text.includes('99')), 'inactive customer is not offered');
+      const option12 = options.find(option => option.value === 'cust-12');
+      assert.equal(option12.disabled, true);
+      assert.equal(option12.text, '12 · مشتری ۱۲ — قبلاً متصل: گروه نمونه (ابتدا قطع اتصال)');
+      const option44 = options.find(option => option.value === 'cust-44');
+      assert.equal(option44.disabled, true);
+      assert.equal(option44.text, '44 · شرکت پارس‌تجارت — تعارض اتصال (ابتدا رفع تعارض)');
+      const option31 = options.find(option => option.value === 'cust-31');
+      assert.equal(option31.disabled, false);
+      assert.equal(option31.text, '31 · شرکت زرین‌مهر');
+      assert.equal(await screen.locator('.groups-discovered button', { hasText: 'اتصال به مشتری' }).isDisabled(), true, 'bind button is disabled before a customer is selected');
+
+      // Copy chat id (best effort clipboard; either notice is accepted).
+      await connectedRow12.getByRole('button', { name: 'کپی', exact: true }).click();
+      await page.waitForFunction(() => /کپی شد\.|کپی خودکار ممکن نیست/.test(document.querySelector('.groups-screen')?.innerText || ''));
+
+      // Bind the discovered chat to free customer 31 through the existing approval prompt.
+      await discoveredSelect.selectOption('cust-31');
+      const bindPrompt = await h.withDialog(page, 'accept', () => screen.getByRole('button', { name: 'اتصال به مشتری', exact: true }).click());
+      assert.equal(bindPrompt.type, 'prompt');
+      assert.ok(bindPrompt.message.includes('اتصال گروه به مشتری'));
+      await page.getByText('گروه به مشتری متصل شد.', { exact: true }).waitFor();
+      await page.locator('.groups-connected tbody tr').filter({ hasText: 'شرکت زرین‌مهر' }).waitFor();
+      const bindCalls = api.callsFor('POST', '/api/groups/-2101/binding');
+      assert.equal(bindCalls.length, 2);
+      assert.equal(bindCalls[0].approval, null);
+      assert.ok(bindCalls[1].approval);
+      await screen.locator('.groups-discovered .empty-state').getByText('گروه شناسایی‌نشده‌ای در انتظار اتصال نیست.', { exact: false }).waitFor();
+
+      // Disconnect customer 12 via the S-14 danger action (independent approval, archived server-side).
+      const disconnectPrompt = await h.withDialog(page, 'accept', () => connectedRow12.getByRole('button', { name: 'قطع اتصال', exact: true }).click());
+      assert.ok(disconnectPrompt.message.includes('لغو اتصال گروه'));
+      await page.getByText('اتصال گروه لغو و رکورد آن بایگانی شد.', { exact: true }).waitFor();
+      await page.locator('.groups-discovered tbody tr').filter({ hasText: '-1201' }).waitFor();
+      assert.ok((await page.locator('.groups-discovered tbody tr').filter({ hasText: '-1201' }).innerText()).includes('ربات در گروه حاضر است'));
+      assert.equal(await page.locator('.groups-connected tbody tr').filter({ hasText: 'مشتری ۱۲' }).count(), 0);
+
+      // Conflict panel: keep choice computes the exact revoke/archive sets; resolve through the proxy approval prompt.
+      const conflictPanel = screen.locator('.groups-conflicts');
+      assert.equal(await conflictPanel.count(), 1);
+      assert.ok((await conflictPanel.innerText()).includes('گروه تعارض یک') && (await conflictPanel.innerText()).includes('گروه تعارض دو'));
+      const keepSelect = conflictPanel.locator('select[name=conflictKeep]');
+      await keepSelect.selectOption('-4401');
+      const conflictSets = await conflictPanel.locator('.conflict-sets').innerText();
+      assert.ok(conflictSets.includes('-4402'), 'extra group is listed for revoke/archive');
+      const resolvePrompt = await h.withDialog(page, 'accept', () => conflictPanel.getByRole('button', { name: 'رفع تعارض با تأیید مستقل', exact: true }).click());
+      assert.ok(resolvePrompt.message.includes('رفع تعارض اتصال گروه'));
+      await page.getByText('تعارض اتصال گروه رفع شد.', { exact: true }).waitFor();
+      await screen.locator('.groups-conflicts').waitFor({ state: 'detached' });
+
+      // Legacy pending discovery confirm through the S-14 pending panel (no approval prompt required).
+      const pendingRow = screen.locator('.groups-pending tbody tr').filter({ hasText: 'گروه قدیمی نمونه' });
+      await pendingRow.getByRole('button', { name: 'تأیید اتصال', exact: true }).click();
+      await page.getByText('گروه به مشتری متصل شد.', { exact: true }).waitFor();
+      await screen.locator('.groups-pending').getByText('درخواست اتصال قدیمی در انتظار نیست.', { exact: true }).waitFor();
+      await screen.locator('.groups-connected tbody tr').filter({ hasText: 'شرکت آفتاب‌رایان' }).waitFor();
+
+      h.assertClean(page);
+      await page.context().close();
+    });
+
+    await result.test('groups-s14-empty-loading-error-states', async () => {
+      let releaseFirst = null;
+      let inventoryCalls = 0;
+      const errorText = 'فهرست گروه\u200cها در دسترس نیست.';
+      const api = fixtures.createApi({
+        state: groupsState(),
+        config: { role: 'owner', customers: GROUP_CUSTOMERS },
+        handlers: {
+          'GET /api/groups/inventory': async ctx => {
+            inventoryCalls += 1;
+            if (inventoryCalls === 1) {
+              await new Promise(resolve => { releaseFirst = resolve; });
+              return ctx.json({ error: errorText }, 503);
+            }
+            return ctx.json(emptyInventory());
+          }
+        }
+      });
+      const page = await h.panelPage(browser, { fixture: api, baseUrl: staticServer.url });
+      await page.getByRole('heading', { name: 'صف پیام‌ها', exact: true }).waitFor();
+      await page.locator('.rail-nav .rail-link').filter({ hasText: 'اتصال گروه‌ها' }).click();
+      await page.locator('.groups-screen[data-inventory="loading"]').waitFor();
+      const loading = page.locator('.groups-screen p.empty[role="status"]');
+      assert.equal((await loading.innerText()).trim(), 'در حال خواندن گروه\u200cها…');
+      assert.equal(await loading.getAttribute('aria-busy'), 'true');
+      assert.equal(await page.getByRole('button', { name: 'تلاش دوباره', exact: true }).count(), 0);
+      for (let i = 0; i < 100 && !releaseFirst; i++) await new Promise(resolve => setTimeout(resolve, 20));
+      assert.ok(releaseFirst, 'inventory request reached the fixture handler');
+
+      releaseFirst();
+      await page.locator('.groups-screen[data-inventory="error"]').waitFor();
+      const errorBox = page.locator('.groups-screen > p.error[role="alert"]').first();
+      assert.ok((await errorBox.innerText()).includes(errorText), 'inventory error message is surfaced');
+      const retry = page.getByRole('button', { name: 'تلاش دوباره', exact: true });
+      assert.equal(await retry.count(), 1);
+      await retry.click();
+      await page.locator('.groups-screen[data-inventory="ready"]').waitFor();
+
+      // Empty inventory: empty connected/discovered/pending states, offline bot pill, legacy cards preserved.
+      assert.equal((await page.locator('.groups-screen .page-head .pill').innerText()).trim(), 'ربات: آفلاین');
+      assert.ok((await page.locator('.groups-connected').innerText()).includes('هنوز گروهی به مشتری متصل نشده است.'));
+      assert.ok((await page.locator('.groups-discovered').innerText()).includes('گروه شناسایی\u200cنشده\u200cای در انتظار اتصال نیست.'), 'empty discovered state is shown');
+      assert.ok((await page.locator('.groups-pending').innerText()).includes('درخواست اتصال قدیمی در انتظار نیست.'));
+      assert.equal(await page.locator('.groups-screen .groups-conflicts').count(), 0, 'no conflict panel when there are no conflicts');
+      assert.equal(await page.locator('.groups-screen a', { hasText: 'افزودن ربات به گروه' }).count(), 0, 'no add-bot link when the bot username is unavailable');
+      assert.ok((await page.locator('.groups-screen').innerText()).includes('ربات آفلاین است یا نام کاربری آن در دسترس نیست'));
+      assert.equal(await page.locator('.legacy-groups article').count(), 2, 'legacy customer cards are preserved');
+      h.assertClean(page);
+      await page.context().close();
     });
 
     await result.test('groups-sender-and-bindings', async () => {
@@ -234,7 +442,7 @@ function customerCard(page, code) {
       await page.context().close();
 
       // Without a registered owner the link form is disabled and the operator note is shown.
-      const noOwnerApi = createGroupsApi({ state: { owner: 0, bindings: [] } });
+      const noOwnerApi = createGroupsApi({ state: { owner: 0, bindings: [] }, config: { groupInventory: emptyInventory() } });
       const noOwner = await h.panelPage(browser, { fixture: noOwnerApi, baseUrl: staticServer.url });
       await openGroups(noOwner);
       await noOwner.getByText('اپراتور ثبت نشده', { exact: true }).waitFor();

@@ -265,6 +265,12 @@ function createApi(options = {}) {
     if (method === 'GET' && path === '/api/staff') {
       return ctx.json({ items: config.staff ?? [] });
     }
+    // C11U3 — S-14 groups inventory read model (fixture default: empty inventory; tests override handlers/config).
+    if (method === 'GET' && path === '/api/groups/inventory') {
+      return ctx.json(config.groupInventory ?? {
+        botUsername: null, addToGroupUrl: null, connected: [], discovered: [], conflicts: [], pendingChallenges: []
+      });
+    }
     if (method === 'GET' && /^\/api\/groups\/-?\d+\/members$/.test(path)) {
       const chatId = Number(path.split('/')[3]);
       return ctx.json(config.members ?? {
