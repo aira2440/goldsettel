@@ -3664,7 +3664,7 @@
       "title": "Private corpus registry, dedupe verification and double-label annotation tooling (prep)",
       "dependsOn": [],
       "ownerGate": "Preparatory card (owner 2026-12-30): local/private tooling or analysis only; may run in parallel with the active chain (C11G..E07) only after revision 4.8 was approved (2026-12-30, OWNER-DECISIONS §AA) and the runtime concurrency preflight (`node scripts/concurrency-check.mjs --task <ID>`, card V10) allows it; until V10 is merged no parallel development is permitted (manual identical preflight recorded in the handoff); no product code, tracker or application DB edit; no private data committed. Independent OCR preparatory work is allowed only under the approved guards: V10 merged and runtime concurrency preflight ALLOW, no product code or tracker/application-DB edits, isolated worktree, disposable DBs, no private data committed.",
-      "status": "ready",
+      "status": "done",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "PARALLEL-SAFE",
@@ -3679,39 +3679,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-01.md",
-      "commitSha": null,
+      "commitSha": "9f368ae48080dc88e6ebe51fa154568fbcf09efe",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate satisfied: revision 4.8 APPROVED with conditions 2026-12-30 (OWNER-DECISIONS §AA; tracker revisionApproval approved=true, OCR-01 in requiredFor) — preparatory local/private tooling only; no product code/tracker/application DB edit; no private data committed; mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged. Selector node scripts/next-review.mjs: rev 4.8, 125 tasks, OCR-01 ready prep in lane C; starting SHA 6ed238cb18af63f6cd4f6da4637c00b64b5ef1c3 (= main = origin/main). Runtime concurrency preflight node scripts/concurrency-check.mjs --task OCR-01 --lane C --branch plan/rev4.8/OCR-01 --json -> ALLOW exit 0, V10-MERGED checkpoint reached, requiredLocks [], blockers [], own lease task:OCR-01 lane C branch plan/rev4.8/OCR-01 pid 4256 active (recorded in handoff concurrencyPreflight)."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Verified revision 9f368ae48080dc88e6ebe51fa154568fbcf09efe (implementation; handoff commit c2f685eff6b56fe7dbc902956ec7f7288f893810): python -m py_compile scripts/ocr-corpus/manifest.py scripts/ocr-corpus/label.py tests/test_ocr_manifest.py -> exit 0, 160 ms (ocr01-g1-compile, clean 9f368ae, trackedDirty=false). Python tooling only; no product/.NET/web/server build applicable (no product source changed)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Local CLI/manifest/label workflow: python -m unittest discover -s tests -p \"test_ocr_*.py\" -> 21 tests / 21 passed / 0 failed / 0 skipped, exit 0, 6,065 ms (ocr01-g2-unittest at clean 9f368ae; synthetic temp dirs + generated images + synthetic chat only) covering transaction-style workflow: manifest aggregates/chat linkage/privacy, dHash cluster threshold, timestamps, guard-path refusals, label validation, double-label agree/disagree/third-adjudicator rules, CLI template->label->roundtrip->adjudicate, --allow-incomplete, inventory template/validator, privacy guards. Real local run: python -I scripts/ocr-corpus/manifest.py build --sample-root <private-corpus-root> --derived sample/derived -> exit 0; aggregate summary reproduced plan §1 core counts: 401 files (76 root + 325 nested), 342 unique SHA, 50 exact-dup groups / 109 files, 43 dHash clusters / 121 unique SHA (dHash64 9x8 default resize, Hamming <= 6), chat 492 timestamped entries, 333 media attachments (jpg 327, pdf 4, opus 2), 302/333 in one date-hour; planner-difference notes documented in handoff (unique refs 331 vs 330, captions 10 messages/17 lines vs 12, PDF refs 6 unique vs 5 ASCII-only). python -I scripts/ocr-corpus/manifest.py summary --manifest sample/derived/ocr-corpus-manifest.json -> exit 0, 128 ms (ocr01-g2-real-summary); 401 opaque task rows + inventory template generated under ignored sample/derived only. No host/API/PostgreSQL involved — N/A for prep-only card (no DB/API/app touched)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No changed screen, user journey, API, app or browser UI: OCR-01 is preparatory local/private Python tooling (standalone CLI/modules scripts/ocr-corpus/manifest.py, scripts/ocr-corpus/label.py plus tests/test_ocr_manifest.py); no product panel/API/DB surface changed. CLI behaviour exercised in G2."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused OCR suite 21/21 pass (ocr01-g2-unittest); existing Python regressions python -m unittest tests.test_receipt_eval tests.test_sandbox -> 16 tests / 16 passed, exit 0, 710 ms (ocr01-g4-regression, clean 9f368ae); git ls-files -- sample -> empty, git ls-files sample | wc -l = 0 (ocr01-g6-tracked-sample). Full backend suite and L3-real round were not run: independent synthetic preparatory tooling card with no product/existing test surface changed (per card scope and session instruction; no backend/browser/GPU/DB for prep-only card). No test, assertion, scenario or gate removed/skipped/weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After staging the 3 tracked source/test files: python scripts/code_graph.py -> 3706 nodes, 16120 edges, 120 communities (175 files; pre-edit 3598/15878/111/172; +3 indexed files scripts/ocr-corpus/manifest.py, scripts/ocr-corpus/label.py, tests/test_ocr_manifest.py); python scripts/code_graph.py --check -> Graphify current: 175 files, source SHA256 6245a9fa551863bc409d96a2b7f75806655bae1ac265b2af5c4f41d925595b9a (ocr01-g5-graphify-check, clean 9f368ae). Affected callers: none in application code — standalone Python CLI/tooling imported only by its test; no server/ or web/ symbol changed. graphify-out/ ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Privacy/safety pass: manifest/summary opaque ASCII-only (0 non-ASCII chars; no raw path/filename/chat text/sender/caption; synthetic marker privacy test); private derived artifacts only under git-ignored sample/derived/** (local .git/info/exclude rule 9:/sample/; git ls-files sample = 0; git check-ignore verified); originals read-only untouched (derived-inside-corpus-root refused and synthetic byte-identity test); tooling refuses non-ignored in-repo output paths; no drive-path literals in tooling/tests; no network/paid provider/GPU/Ollama/Postgres/server/UI; no tool install (local Pillow 12.1.1 only); no secrets/keys; mock-only; .claude/ never staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Steward integration (owner-assigned single integration steward for OCR-01 only): branch plan/rev4.8/OCR-01 from main 6ed238c = implementation 9f368ae48080dc88e6ebe51fa154568fbcf09efe + handoff c2f685eff6b56fe7dbc902956ec7f7288f893810; exact owned-file diff = scripts/ocr-corpus/manifest.py, scripts/ocr-corpus/label.py, tests/test_ocr_manifest.py, handoffs/OCR-01.md (1,901 insertions; no binary/private data; git ls-files sample = 0; no private corpus path or real filename/text). Actual V10 checker has no generic tracker/integration lease acquire (acquire only task requiredLocks or task:<ID>; no task owns tracker file), so no lease was faked and strict serialized steward fallback was used: waited until C11H heavy verification finished and stopped (G4 record 20261230T212008896Z-c11h-g4-full-suite-85bc7d.json 21:20:08Z; cleanup records 21:36Z; handoff commit 23c42db 21:38Z; no dotnet/testhost processes; C11H worktree clean/stable and session idle; OCR-02 lightweight prep disjoint scripts/receipt_eval.py + tests/test_receipt_eval.py not waited on per instruction). main unchanged at 6ed238c (no rebase needed; strict fast-forward descendant). Final tree checks re-run: synthetic 21/21 + Python regressions 16/16; graphify fresh + --check current; integration commit fast-forwarded main -> origin/main and remote SHA verified; subsequent docs-only SHA-record commit pushed and remote verified (reported in session result). OCR-04 dependency satisfied (status blocked-prereq -> ready); G0 owner approval of bank/template registry and TrackingRule records NOT granted by steward; no bank rules approved. Lease task:OCR-01 released after publication; other leases untouched."
         }
       },
       "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
@@ -3947,8 +3947,8 @@
       "dependsOn": [
         "OCR-01"
       ],
-      "ownerGate": "Preparatory card (owner 2026-12-30): local/private tooling or analysis only; may run in parallel with the active chain (C11G..E07) only after revision 4.8 was approved (2026-12-30, OWNER-DECISIONS §AA) and the runtime concurrency preflight (`node scripts/concurrency-check.mjs --task <ID>`, card V10) allows it; until V10 is merged no parallel development is permitted (manual identical preflight recorded in the handoff); no product code, tracker or application DB edit; no private data committed. G0: owner approval of bank/template registry and TrackingRule records. Status reconciled: OCR-01 is not done yet, so OCR-04 is blocked-prereq on OCR-01 (AGENTS.md readiness rule: ready requires every dependsOn done).",
-      "status": "blocked-prereq",
+      "ownerGate": "Preparatory card (owner 2026-12-30): local/private tooling or analysis only; may run in parallel with the active chain (C11G..E07) only after revision 4.8 was approved (2026-12-30, OWNER-DECISIONS §AA) and the runtime concurrency preflight (`node scripts/concurrency-check.mjs --task <ID>`, card V10) allows it; until V10 is merged no parallel development is permitted (manual identical preflight recorded in the handoff); no product code, tracker or application DB edit; no private data committed. G0: owner approval of bank/template registry and TrackingRule records. Status reconciled: OCR-01 is done (verified publication of implementation 9f368ae48080dc88e6ebe51fa154568fbcf09efe to origin/main), so its dependsOn is satisfied and OCR-04 is ready for its own session under the preparatory owner gate. G0 owner approval of the bank/template registry and TrackingRule records is NOT granted by this reconciliation and remains required before any auto-pass rule is enabled; the steward approved no bank rules.",
+      "status": "ready",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "SEQUENTIAL",
