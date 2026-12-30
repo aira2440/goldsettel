@@ -4718,7 +4718,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Implementation commit 77a7c19ab2c6a0f35ac538065f06262dde6a9cb4 (parent 2bf928dbc792acd60b4130b44bb0a76ce818b669; 9 files, 1874 insertions / 26 deletions) pushed to origin/main (2bf928d..77a7c19 main -> main); done commit (handoff + tracker C11U3 done/G0–G7/commitSha) pushed to origin/main; docs-only SHA-record commit follows; remote SHA verified with git ls-remote origin refs/heads/main."
+          "evidence": "Implementation commit 77a7c19ab2c6a0f35ac538065f06262dde6a9cb4 (parent 2bf928dbc792acd60b4130b44bb0a76ce818b669; 9 files, 1874 insertions / 26 deletions) pushed to origin/main (2bf928d..77a7c19 main -> main); done commit e79197044902bc549250533f9e4fc98f574f7948 (parent 77a7c19ab2c6a0f35ac538065f06262dde6a9cb4; 2 files: handoffs/C11U3.md new, docs/review/2026-12-23-task-tracker.json C11U3 done + G0–G7 + commitSha) pushed to origin/main; git ls-remote origin refs/heads/main = e79197044902bc549250533f9e4fc98f574f7948; handoffs/C11U3.md and tracker visible on origin/main; docs-only SHA-record commit follows; remote SHA verified with git ls-remote origin refs/heads/main."
         }
       },
       "designRef": "docs/review/2026-12-26-group-staff-access-replan.md section 8.1; docs/review/ui-design-2026-12-24/prototype.html?screen=group-access",
