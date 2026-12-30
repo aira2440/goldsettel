@@ -6024,41 +6024,41 @@
         "C11M"
       ],
       "ownerGate": "APPROVED 2026-12-30 — revision 4.7 approved (OWNER-DECISIONS §W) (review finding A01 confirmed; honors Q-36 revised \"never silently delete or discard\" and C11M archive contract; no new policy)",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11F.md",
-      "commitSha": null,
+      "commitSha": "ed9739ad16de507febd30d50c9ea0dcbae0b6b28",
       "gates": {
         "G0": {
           "status": "pass",
-          "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W; finding A01 confirmed) — honors Q-36 revised \"never silently delete or discard\" and the C11M archive contract; no new policy. dependsOn C11M — all done at reconciliation. planApproved true; revisionApproval 4.7 approved=true (2026-12-30, OWNER-DECISIONS §W). Sonnet 5.6 Medium compatible (recommendedModel claude-sonnet-5-6). Mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
+          "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W; finding A01 confirmed) — honors Q-36 revised \"never silently delete or discard\" and the C11M archive contract; no new policy. dependsOn C11M — done; selector node scripts/next-review.mjs at session start → Next eligible task: C11F (rev 4.7, 99 tasks); starting SHA 38ba401887c3203343f0f7d6f2eb56f4c7feeb2e (= origin/main); pre-edit graphify 3518/15615/108 (170 files, source SHA256 e174a1e1…); mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "dotnet build server/GoldSettle.csproj --nologo → Build succeeded, 0 Warning(s), 0 Error(s); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo → Build succeeded, 0 Warning(s), 0 Error(s) on frozen ed9739a; no web/ change (no web build)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused filter FullyQualifiedName~C11M_|FullyQualifiedName~GroupSingleActive on frozen ed9739a with disposable GOLDSETTLE_TEST_PG and V01 task DB lane (GOLDSETTLE_TEST_DB_TASK=c11f GOLDSETTLE_TEST_DB_LANE=l1 GOLDSETTLE_TEST_DB_RUN=c11f-g2): 10 passed / 0 failed / 0 skipped (17 s; record 16,569 ms; exit 0); V02 record %TEMP%/gs-verify/20261230T121623539Z-c11f-g2-focused-d1b2bb.json (head ed9739ad16de507febd30d50c9ea0dcbae0b6b28, trackedDirty false); new E2E-C11F-1/E2E-C11F-2 passed."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Real browser → real compiled panel → real API → disposable PostgreSQL on frozen ed9739a: V03 runner node tests/e2e-real/run-round.cjs --all --lanes 1 --report-dir %TEMP%/gs-c11f/e2e-round-final (V02 record 20261230T122434350Z-c11f-g3-l3real-1883e6.json) → round 20261230t122434z463d passed 15/15, exit 0, 1,253,133 ms, publish 1, 7 templates, counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 40 11/11, 41 10/10, 42 11/11, 46 9/9; cleanup dropped 22 DBs, leftovers none; 0 goldsettle_stage_v03_*/task_c11f* DBs remain; goldsettle_stage_local active|21."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Backend full suite on frozen ed9739a via node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-c11f/backend-g4 with GOLDSETTLE_TEST_DB_TASK=c11f GOLDSETTLE_TEST_DB_RUN=c11f-g4 (V02 record 20261230T121700748Z-c11f-g4-full-suite-102687.json): discovered 418; lane l1 1/1 pass 122,571 ms; lane l2 417 = 415 pass / 2 pre-existing tool-gated skips (S09, S24) / 0 fail 283,701 ms; merged 418 = 416 pass / 2 skip / 0 fail; coverage ok; exit 0; total 285,752 ms; V01 cleanup helper task c11f lanes l1/l2 1/1 each → no goldsettle_stage_task_c11f_* remains; goldsettle_stage_local intact. Web unchanged → no L1 UI scripts required."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Staged intended code/tests (server/Pilot.cs, server/CustomerGroups.cs, tests/GoldSettle.Tests/GroupSingleActiveTests.cs): python scripts/code_graph.py → 3520 nodes, 15673 edges, 129 communities (170 files; pre-edit 3518/15615/108/170); python scripts/code_graph.py --check → Graphify current: 170 files, source SHA256 021219edf6f543d39e75de308526b98006778809950ee743c1e5d0e0557022e1; graphify-out/ ignored, not committed. Impact: Pilot.Revoke (route POST /api/binding/revoke, Program.cs:485; direct test callers) and Pilot.ResolveGroupConflict (route POST /api/groups/conflicts/{customerCode}/resolve, Program.cs:500); RuntimeStore guard and UnsafeState unchanged. No source edit after final graphify."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: new tests use real test host, FakeTelegram, TestClock, synthetic chat ids -1201/-1202, customer 12, title «Repeated Group», disposable PostgreSQL (V01 task DBs goldsettle_stage_task_c11f_*, V03 round DBs goldsettle_stage_v03_*, V01 negative-test goldsettle_stage_task_v01clean_*; all dropped); goldsettle_stage_local untouched (active|21); no production writes, no real Telegram/Kimia traffic, no secrets in code/diff, no financial effects (Orders/Entries empty asserted); history append-only (prior snapshots untouched asserted); no schema/permission change; existing audit kinds/Outcome strings preserved; unrelated untracked paths preserved."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Implementation commit ed9739ad16de507febd30d50c9ea0dcbae0b6b28 (parent ce1942cffe8e452c3c8a4d145b313b704a67df4b; 3 files, 281 insertions / 8 deletions; prior commit ce1942c) pushed to origin/main; done commit PENDING_DONE_SHA (parent ed9739ad16de507febd30d50c9ea0dcbae0b6b28; 2 files: handoffs/C11F.md new, tracker C11F done + G0–G7 + commitSha) pushed to origin/main; remote SHA verified with git ls-remote origin refs/heads/main = done commit; handoffs/C11F.md and tracker visible on origin/main; done-commit SHA recorded in a following docs-only SHA-record commit."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11F",
