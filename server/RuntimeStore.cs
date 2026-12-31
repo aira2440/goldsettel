@@ -8,7 +8,7 @@ using Npgsql;
 // DTO is a compatibility projection. All changes to a projection commit together.
 internal sealed class RuntimeStore : IDisposable
 {
-    internal const int CurrentSchemaVersion = 21;
+    internal const int CurrentSchemaVersion = 22;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly NpgsqlConnection session;
     private readonly string connection;
@@ -116,6 +116,8 @@ internal sealed class RuntimeStore : IDisposable
             // table, column or index, and IX_Channels_CustomerId stays UNIQUE (never dropped or recreated).
             // v21 (C11C): ObservedChats is appended to the same SecurityProjection JSON text column; no new
             // table, column or index, and older projections load with an empty observed-chat list.
+            // v22 (D08A1): CreditCeilings and CreditReconciliations are appended to the same SecurityProjection
+            // JSON text column; no new table, column or index, and older projections load with empty lists.
     }
 
     private static void VerifyAttachment(string directory, string name, string hash)
@@ -173,6 +175,8 @@ internal sealed class RuntimeStore : IDisposable
             ObservedChats = projection?.ObservedChats ?? [],
             QueueWarningSettings = projection?.QueueWarningSettings ?? [],
             QueueWarnings = projection?.QueueWarnings ?? [],
+            CreditCeilings = projection?.CreditCeilings ?? [],
+            CreditReconciliations = projection?.CreditReconciliations ?? [],
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => StoreUnits.ReadOrder(x, Decode<Order>(x.Evidence))).ToList(),
             Entries = db.Entries.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<Entry>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Reference = x.Reference, Quarantined = x.Quarantined, Delivery = x.Quarantined ? "held" : Decode<Entry>(x.Evidence).Delivery }).ToList(),
@@ -352,7 +356,7 @@ internal sealed class RuntimeStore : IDisposable
                 state.DayClosures, state.DayNotices, state.ReminderDays, state.TimingCases, state.ExtraLedger, state.PaymentClaims, state.Postings, state.NonPaymentReports, state.CustomerProfiles, state.CustomerChanges, state.Representatives, state.Discoveries, state.RepresentativeChanges,
                 state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions, state.ManagerReports,
                 state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? [], state.ArchivedGroups ?? [], state.ObservedChats ?? [],
-                state.QueueWarningSettings, state.QueueWarnings));
+                state.QueueWarningSettings, state.QueueWarnings, state.CreditCeilings, state.CreditReconciliations));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();

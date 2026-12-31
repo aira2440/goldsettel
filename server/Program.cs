@@ -166,6 +166,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = "سهم‌های تعهد با مبلغ فیش یا مشتری مستقیم سازگار نیست. فیش را دوباره بررسی کنید." });
     }
+    catch (CreditConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "نسخهٔ سقف اعتبار یا هم‌ترازی کیمیا تغییر کرده است. اطلاعات را دوباره بخوانید." });
+    }
     catch (PilotException error)
     {
         if (context.Response.HasStarted) throw;
@@ -666,6 +672,21 @@ app.MapPost("/api/trades/{id:guid}/obligation", (Guid id, TradeAction input, Htt
 app.MapPost("/api/trades/{id:guid}/post", (Guid id, TradeAction input, HttpContext context, Pilot pilot) =>
     pilot.WithPanelApproval(context, () => pilot.PostTrade(Actor(context), id, input)))
     .WithMetadata(reviewSensitive, new PanelOperation("ثبت در کیمیا (ماک)"));
+// D08A1 — credit ceiling configuration + Kimia-authoritative balance API (Q-03 approved 2026-12-25).
+// GET uses the existing TradeReader roles; ceiling set is Owner/Manager with the existing panel approval
+// and independence pattern; reconciliation is Accountant (or Manager only when no active Accountant).
+var creditCeilingManagers = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager);
+var creditCeilingSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Manager);
+var creditReconcilers = new PanelAccess(false, StaffRole.Accountant, StaffRole.Manager);
+app.MapGet("/api/customers/{id:guid}/credit", async (Guid id, HttpContext context, Pilot pilot, CancellationToken ct) =>
+    await pilot.ReadCredit(Actor(context), id, ct)).WithMetadata(tradeReaders);
+app.MapPost("/api/customers/{id:guid}/credit-ceiling/preview", (Guid id, CreditCeilingInput input, HttpContext context, Pilot pilot) =>
+    pilot.PreviewCreditCeiling(Actor(context), id, input)).WithMetadata(creditCeilingManagers);
+app.MapPost("/api/customers/{id:guid}/credit-ceiling/confirm", (Guid id, CreditCeilingConfirmation input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.ConfirmCreditCeiling(Actor(context), id, input.Preview)))
+    .WithMetadata(creditCeilingSensitive, new PanelOperation("تعیین سقف اعتبار مشتری"));
+app.MapPost("/api/customers/{id:guid}/credit/reconcile", async (Guid id, CreditReconcileInput input, HttpContext context, Pilot pilot, CancellationToken ct) =>
+    await pilot.ReconcileCredit(Actor(context), id, input, ct)).WithMetadata(creditReconcilers);
 // C11B — Owner-only panel staff directory, roles/Manager scope and existing-format access keys.
 // GET is owner-only without approval; every mutation uses the existing Telegram-based approval challenge.
 app.MapGet("/api/staff", (HttpContext context, Pilot pilot) => pilot.ListStaff(Actor(context))).WithMetadata(owner);

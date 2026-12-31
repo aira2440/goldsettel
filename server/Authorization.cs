@@ -37,7 +37,8 @@ sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Grou
     List<ObligationShare>? PaymentShares = null, List<StaffDirectoryEntry>? StaffDirectory = null,
     List<ArchivedGroup>? ArchivedGroups = null, List<ObservedChat>? ObservedChats = null,
     List<QueueInactivityWarningSettings>? QueueWarningSettings = null,
-    List<QueueInactivityWarningEvent>? QueueWarnings = null);
+    List<QueueInactivityWarningEvent>? QueueWarnings = null,
+    List<CreditCeiling>? CreditCeilings = null, List<CreditReconciliation>? CreditReconciliations = null);
 
 sealed class ScopeDenied : Exception;
 // C11M: a conflicting group state is readable for explicit inspection/resolution but blocks unsafe binding

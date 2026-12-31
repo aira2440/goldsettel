@@ -129,7 +129,7 @@ public sealed partial class BaselineTests
         Assert.Empty(state.Allocations);
         Assert.All(state.PaymentClaims, c => Assert.Null(c.Split));
         using var db = new StoreDb(database.Connection);
-        Assert.Equal(21, db.Checkpoints.Single().SchemaVersion);
+        Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
         Assert.Empty(db.Entries);
         Assert.Empty(db.Outbox);
     }
@@ -519,7 +519,7 @@ public sealed partial class BaselineTests
             clock.Now = Tehran(2026, 1, 15, 9, 0);
             obligationId = await CreateObligationViaApi(op, accountant, "500000000", "D05A1-UP-500");
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(21, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
             db.Database.ExecuteSqlRaw("""
                 UPDATE goldsettle."Checkpoints"
                 SET "SchemaVersion" = 17,
@@ -539,11 +539,11 @@ public sealed partial class BaselineTests
             Assert.Empty(loaded.PaymentClaims);
             using (var db = new StoreDb(database.Connection))
             {
-                Assert.Equal(21, db.Checkpoints.Single().SchemaVersion);
+                Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
                 var projection = db.Checkpoints.Single().SecurityProjection!;
                 AssertProjectionAppendOnly(projection);
                 var names = JsonDocument.Parse(projection).RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-                Assert.Equal(new[] { "staffDirectory", "archivedGroups", "observedChats" }, names[^3..]);
+                Assert.Equal(new[] { "staffDirectory", "archivedGroups", "observedChats", "queueWarningSettings", "queueWarnings", "creditCeilings", "creditReconciliations" }, names[^7..]);
             }
             var review = await ReviewReceiptViaApi(owner, inbox);
             Assert.Equal("matched", review.Status);

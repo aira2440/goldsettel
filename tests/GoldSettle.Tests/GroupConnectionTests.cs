@@ -546,9 +546,9 @@ public sealed partial class BaselineTests
         var pgClock = new TestClock { Now = C11CNow };
         using (var host = pgSandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: true, clock: pgClock, backgroundWorkers: false))
         {
-            Assert.Equal(21, RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(22, RuntimeStore.CurrentSchemaVersion);
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(21, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
             var projection = db.Checkpoints.Single().SecurityProjection!;
             Assert.Contains("\"observedChats\"", projection);
             Assert.Contains("\"archivedGroups\"", projection);
@@ -569,7 +569,7 @@ public sealed partial class BaselineTests
             Assert.Equal(2, state.Groups.Count);
             Assert.Equal(2, state.Bindings.Count);
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(21, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
             Assert.Contains("\"observedChats\"", db.Checkpoints.Single().SecurityProjection!);
             Assert.Equal(2, db.Channels.Count());
             Assert.Equal(2, db.Customers.Count());
@@ -589,7 +589,7 @@ public sealed partial class BaselineTests
             Assert.Equal("my_chat_member", persisted.Source);
             Assert.True(persisted.CurrentlyMember);
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(21, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
             var projection = JsonSerializer.Deserialize<SecurityProjection>(db.Checkpoints.AsNoTracking().Single().SecurityProjection!, C11CJson)!;
             var row = Assert.Single(projection.ObservedChats!, x => x.ChatId == -5302);
             Assert.Equal("my_chat_member", row.Source);

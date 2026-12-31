@@ -997,8 +997,8 @@ public sealed partial class BaselineTests
         }
         using (var schema = new StoreDb(database.Connection))
         {
-            Assert.Equal(21, RuntimeStore.CurrentSchemaVersion);
-            Assert.Equal(21, schema.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(22, RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(22, schema.Checkpoints.Single().SchemaVersion);
             Assert.Contains("legacy_grant", schema.Checkpoints.Single().SecurityProjection!);
             Assert.Equal(4, schema.Inbox.Count());
             Assert.Single(schema.Orders);
@@ -1228,7 +1228,7 @@ public sealed partial class BaselineTests
             Assert.False(Assert.Single(state.ObservedChats, x => x.ChatId == -5122).CurrentlyMember);
             using var schema = new StoreDb(database.Connection);
             Assert.Equal(RuntimeStore.CurrentSchemaVersion, schema.Checkpoints.Single().SchemaVersion);
-            Assert.Equal(21, RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(22, RuntimeStore.CurrentSchemaVersion);
         }
     }
 

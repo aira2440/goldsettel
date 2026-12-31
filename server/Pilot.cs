@@ -86,6 +86,8 @@ sealed record PilotState
     public List<ObservedChat> ObservedChats { get; init; } = [];
     public List<QueueInactivityWarningSettings> QueueWarningSettings { get; init; } = [];
     public List<QueueInactivityWarningEvent> QueueWarnings { get; init; } = [];
+    public List<CreditCeiling> CreditCeilings { get; init; } = [];
+    public List<CreditReconciliation> CreditReconciliations { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
