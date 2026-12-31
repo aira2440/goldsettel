@@ -1,0 +1,78 @@
+# OCR-16A — Benchmark harness, locked split manifest and leakage checks (split OCR-16 part 1/2)
+
+- **Task / revision / owner gate:** `OCR-16A` — revision 4.9 tracker card (`docs/review/2026-12-23-task-tracker.json`, status `ready`, wave `W3`, `parallelClass: EXCLUSIVE`, resource `gpu-model`, owned paths `scripts/ocr-bench/**`). `dependsOn`: `OCR-01`, `OCR-02`, `OCR-03`, `E07` (all done; checkpoints `V10-MERGED` and `E07-MERGED` reached). Owner decisions OQ-1..OQ-9 (`OWNER-DECISIONS.md` §X), 2026-12-30 approvals (§Y: OQ-7a, strict min-calibrated confidence rule, D13/OCR-12 split) and revision 4.9 approval (§AB) apply. Scope: independent benchmark harness, locked split manifest/leakage checks and synthetic dry-run only — no actual model benchmark, no GPU-heavy run, no external provider, no real receipt upload, no bank rules, no 3,000-payment/accuracy claim, no business logic.
+- **Checkout / starting point:** worktree `D:/Project/goldsettel-wt/OCR-16A`, branch `plan/rev4.9/OCR-16A`, starting SHA `0127b1a0fa45c976b63df27d4cd20cf9a09fa893`. Implementation commit `69b93567c6fed9ed8b1c4a3f51d655a21b88e173` (parent `0127b1a`; only `scripts/ocr-bench/**`, 20 files). Unrelated untracked `.claude/` (local memory) preserved and never staged. Tracker not edited; not pushed/merged — branch-ready for authorized steward integration per lane instruction.
+- **Pre-edit graphify:** 3794 nodes, 16446 edges, 122 communities (177 files). **Final:** 3873 nodes, 16713 edges, 118 communities (182 files; adds 5 indexed `.mjs` files under `scripts/ocr-bench/`), `--check` exit 0, source SHA256 `82e18c58cfcf6014e159b1dee4a16036fef1c0fbfede766731778fa63491037a`.
+
+## concurrencyPreflight
+
+- `node scripts/concurrency-check.mjs --task OCR-16A --lane B --branch plan/rev4.9/OCR-16A --json` → **ALLOW**, exit 0 (`ocr16a-preflight.json`): task `OCR-16A`, status `ready`, wave `W3`, `parallelClass: EXCLUSIVE`, `resources: ["gpu-model"]`, `requiredLocks: ["gpu-model"]`, `ownedPaths: ["scripts/ocr-bench/**"]`, checkpoints `V10-MERGED` reached and `E07-MERGED` reached, `blockers: []`, warning `own lease active (resource gpu-model held by task OCR-16A lane B branch plan/rev4.9/OCR-16A pid 30068)`. Own lease: `gpu-model.json`, acquired `2026-12-31T12:52:46.539Z`, latest heartbeat `2026-12-31T13:13:17.760Z`, expires `2026-12-31T14:13:17.760Z`, PID `30068` (`CLAUDE_PID`). Heartbeats refreshed during the session. No edit/build/test was performed before this lease and ALLOW were present.
+- Other active leases observed and disjoint: `ocr-service.json` (OCR-05A, lane A, pid 9576), `task-D07A.json` (D07A, lane C, pid 9096). No file-ownership overlap (`scripts/ocr-bench/**` new/disjoint), no tracker/e2e-real-run/core-schema/ui/fixture/telegram-owners/ocr-service lock requested.
+- DB/schema/ports/network: no DB connection, no schema change, no `goldsettle_stage_local` access, no test DB created, no server/app/UI started, no port bound, no network/provider/GPU call. Evidence dirs are outside the repository (`%TEMP%/gs-evidence/B/OCR-16A/` and temp output dirs).
+- Owner temporary policy applied: only applicable E2E CLI runs + static checks + graphify; no unit/focused/full backend tests; synthetic data only; no production writes/keys.
+
+## Scope and changed files
+
+| File | Change |
+|---|---|
+| `scripts/ocr-bench/run.mjs` (new) | Node ESM CLI (`run`, `build-split`, `check-leakage`): loads locked dataset/split, reproduces and verifies locked manifest, runs leakage checks before any candidate/report, executes deterministic `synthetic-dryrun` adapter on verified bytes, calls OCR-02 evaluator v2, writes aggregate-only report + run manifest to an outside/git-ignored output dir, prints aggregate JSON. |
+| `scripts/ocr-bench/check-e2e.mjs` (new) | Applicable E2E CLI checks: split manifest byte reproducibility, synthetic dry-run PASS, run-manifest identity reproducibility across two runs, negative overlap refusal (exit 2, no report). |
+| `scripts/ocr-bench/lib/common.mjs` (new) | Stable canonical JSON/hash helpers, LF-normalized JSON manifest reads (CRLF-checkout safe), repo/git-ignore output guards, temp dir helpers. |
+| `scripts/ocr-bench/lib/split.mjs` (new) | Dataset validation, deterministic stratified payment-group split builder (fixed seed), digests (label/input-set/truth), manifest validation and leakage blockers (`LEAK_PAYMENT_GROUP_OVERLAP`, `LEAK_SAMPLE_OVERLAP`, `LEAK_INPUT_HASH_OVERLAP`, `SPLIT_VALUE_INVALID`, `MANIFEST_INTEGRITY`), selected-input byte/truth verification. |
+| `scripts/ocr-bench/lib/harness.mjs` (new) | Candidate registry/dry-run safety checks, external-provider governance refusal, synthetic fixture adapter, latency/resource sampling, OCR-02 evaluator execution, run manifest/report builders, aggregate-only privacy guard. |
+| `scripts/ocr-bench/synthetic/**` (new) | Committed synthetic smoke dataset (9 generated tiny PNGs, `dataset.json`, `predictions.json`, `candidates.json`, `locked-split.json`, `leakage-overlap.split.json`); no real receipts/private values. |
+| `scripts/ocr-bench/README.md` (new) | Usage, contracts, leakage rules, privacy/real-dataset lock, OCR-16B extension and governance notes. |
+| `handoffs/OCR-16A.md` (new, this file) | Branch-ready handoff evidence. |
+
+No `server/`, `web/`, `tests/`, `tasks/`, `progress.json`, application data or tracker file changed. No schema/DB/config/credential change.
+
+## Contract implemented
+
+- **Locked split:** `stratified-payment-group-sha256-v1` assigns whole payment groups to tune/test by stratum `bank × form × quality` using the fixed seed; manifest records dataset/label/input-set/truth hashes, split config, counts, groups, sample input hashes/strata/truth digests (no raw truth). Rebuild must be byte-identical to `synthetic/locked-split.json` (sha256 `16367f27e81b432fc01337278602a9b183ca54f26b399202d882a580cb94ff4f`); otherwise `SPLIT_MANIFEST_NOT_REPRODUCIBLE`. Synthetic split counts: 8 groups (tune 4 / test 4), 9 samples (tune 4 / test 5), 2-sample duplicate-receipt group `pg-syn-01` kept whole.
+- **Leakage refusal:** runs before candidate execution/report writing. Negative fixture moves `syn-s02` of `pg-syn-01` into tune while `syn-s01` remains test → `LEAK_PAYMENT_GROUP_OVERLAP`, exit 2, `reportWritten: false`, no output directory/report created. Also rejects sample overlap/duplicate, identical-input-hash cross-split, invalid split values and manifest identity/digest/count mismatches.
+- **Identical inputs/truth:** each selected input is read once, its SHA-256 verified against the locked manifest, the verified bytes passed to the adapter, and separate selected input/truth digests recorded. Selected split rows are submitted to OCR-02 evaluator v2 (`scripts/receipt_eval.py`) as its held-out (`test`) slice after locked-manifest leakage validation; evaluator temp input is outside the repo and deleted.
+- **Run manifest/report:** harness version + source hashes, Node version, OCR-01/02/03 contract hashes and pinned toolchain component versions/hashes, dataset/split hashes, candidate id/version/config/config digest, excluded candidates, deterministic `identityDigest`, mode flags, date, hardware (CPU/model/count, memory, OS, arch; GPU not probed), latency (nearest-rank p50/p95 with denominator n) and resource sampling (peak RSS/process max RSS/CPU totals), aggregate OCR-02 metrics, privacy flags/limitations. Aggregate-only guard rejects per-sample keys (`truth`, `prediction`, `rows`, `samples` arrays) and raw truth/input values; no per-sample rows/predictions/truth/private paths printed or written.
+- **Safety gates:** `--dry-run` required; `synthetic-dryrun` config must have modelInference/network/gpu false; only synthetic dataset accepted by `run` (`synthetic: false` refused with `REAL_DATASET_LOCKED`); external candidate without approved governance record refused (`EXTERNAL_PROVIDER_NOT_APPROVED`) and excluded candidate listed; local dataset/report paths inside repo refused unless git-ignored; external/paid/provider/network/GPU/model calls absent; no bank rules or business logic.
+
+## Acceptance evidence (commands, pass/fail/skip counts)
+
+1. `node scripts/ocr-bench/run.mjs --dataset synthetic --dry-run` → exit 0, `decision: PASS`, `status: DRY_RUN_OK`; evaluator `MEASURED`, input `{tune:0,test:5,unsupported_auto:0}`, `n=5`, `payments=4`, `auto=3`, `false_accept=0`, `receipt_correct=3`, `receipt_correct_rate=0.6`, `manual_review_rate=0.4`, `p50_ms=0.0185 (n=5)`, `p95_ms=0.1397 (n=5)`; harness latency `n=5 p50=0.0185ms p95=0.1397ms`, resources peak observed RSS `63426560` bytes, process max RSS `62216` KB; leakage checks all ok; identical inputs/truth verified `5` samples / `42016` bytes (`selectedInputDigest 2ba43e33…`, `selectedTruthDigest b5bdebd5…`); manifest reproducible `locked=rebuilt=16367f27…`; privacy `aggregateOnly: true, perSampleRows: 0, rawTruthChecked: true, rawPredictionChecked: true`; report `…\gs-evidence\B\OCR-16A\2026-12-31T1311Z-2e065cfe\report.json` sha256 `e926e4f1f9d1ace849576ef1036f8bc1f07cff7cdcbc39ac3b9e851adaaeda2d`, manifest sha256 `6d13e8abd8b467a6982ddc63cb8096a866ee215d08930d71ecc24218d24bcf44`, identity digest `2e065cfe1d0348511307536cc8a4b317e346647e65a4efc61717dac400836844`. (Synthetic smoke only — not model/field accuracy.)
+2. `node scripts/ocr-bench/check-e2e.mjs` → exit 0, `decision: PASS`, **4 passed / 0 failed / 0 skipped** (`ocr16a-e2e.json`; evidence dir `C:\Users\Zamaneh\AppData\Local\Temp\gs-ocr-bench-e2e-wSz198`): `split-manifest-reproducible` pass (two builds byte-identical to locked sha `16367f27…`); `synthetic-dry-run-pass` pass (`PASS` / `DRY_RUN_OK` / `MEASURED` / `false_accept=0` / aggregateOnly true / manifestReproducible true); `run-manifest-identity-reproducible` pass (two runs same identity digest); `overlapping-group-refusal` pass (exit 2, `REFUSED`, stage `leakage`, blocker `LEAK_PAYMENT_GROUP_OVERLAP`, `reportWritten:false`, report absent).
+3. Static: `node --check` on `run.mjs`, `check-e2e.mjs`, `lib/common.mjs`, `lib/split.mjs`, `lib/harness.mjs` → **5/5 pass**, exit 0.
+4. `node scripts/ocr-bench/run.mjs build-split --dataset synthetic --verify-locked` → exit 0, `byteIdentical: true`, sha `16367f27…`, counts groups tune4/test4/samples tune4/test5.
+5. Negative direct run with `--split-manifest scripts/ocr-bench/synthetic/leakage-overlap.split.json` → exit 2, `REFUSED`, `LEAK_PAYMENT_GROUP_OVERLAP` for group `pg-syn-01`, no report written.
+
+Evidence files (`%TEMP%/gs-evidence/B/OCR-16A/`): `ocr16a-preflight.json`, `ocr16a-e2e.json`, `ocr16a-dryrun.json`, `2026-12-31T1311Z-2e065cfe/report.json`, `2026-12-31T1311Z-2e065cfe/run-manifest.json`. Reports/manifests contain no quoted raw truth/input values (verified) and no private paths/secrets.
+
+## Gate status
+
+- **G0 — n/a (owner gate satisfied in tracker):** revision 4.9 approved (§AB); OCR-16A dependencies done and E07 merged; this card has no owner selection/UI gate (OCR-16B owner selection remains separate). No policy invented.
+- **G1 — pass (static/build):** `node --check` 5/5 files exit 0; no .NET/web product build required because no product code changed (harness-only Node CLI).
+- **G2 — pass (applicable local CLI/E2E):** exact dry-run PASS above and `check-e2e.mjs` 4/4 checks PASS; no host API/PostgreSQL required for standalone harness (n/a for DB/server mode).
+- **G3 — n/a:** no changed screen, user journey, API/app or browser UI; harness-only tooling; CLI E2E exercised in G2.
+- **G4 — n/a per temporary owner policy / applicable scope:** no existing product/test surface changed; unit/focused/full backend suites intentionally not run per instruction; no test/assertion/scenario removed, skipped or weakened; full-suite pass is not claimed.
+- **G5 — pass:** staged source, `python scripts/code_graph.py` → 3873 nodes, 16713 edges, 118 communities (182 files; pre-edit 3794/16446/122/177); `python scripts/code_graph.py --check` → exit 0, `Graphify current: 182 files, source SHA256 82e18c58cfcf6014e159b1dee4a16036fef1c0fbfede766731778fa63491037a`. Affected callers: none in application code — new standalone scripts only; no server/web symbols changed; `graphify-out/` ignored/not committed.
+- **G6 — pass:** synthetic/mock safety — committed synthetic PNGs/text only (generated patterns, prefixed `SYN-*`), no real receipts/bank rules; no model/GPU/network/external/paid call; no DB/keys/production writes; outputs outside repo; aggregate-only guard enforced; `.claude/` never staged; only `scripts/ocr-bench/**` committed.
+- **G7 — branch-ready (pending authorized integration):** implementation committed locally `69b93567c6fed9ed8b1c4a3f51d655a21b88e173`; handoff committed next; branch `plan/rev4.9/OCR-16A` kept local, **not pushed/merged**, tracker **not updated** per lane instruction. Steward/exclusive serial stewardship to perform integration, tracker write and remote SHA verification when authorized.
+
+## Failures and skipped checks
+
+- No final test/check failures. Phase A fixes before freeze: aggregate-only guard initially flagged aggregate count key `split.lockedCounts.samples` and hash key `candidate.assetsSha256.predictions`; refined guard (forbid per-sample lists/objects, not aggregate count/hash keys) and renamed fixture hash key; report/manifest writes moved after both guards so refusals leave no partial files; `check-e2e` status/count detail key collision fixed (`runStatus`). CRLF-checkout robustness: JSON manifest/dataset reads normalized to LF so locked-manifest sha/comparison remains reproducible with `core.autocrlf=true`.
+- Skipped/n-a: G3 (no UI/API/DB surface), G4 (temporary owner policy: no unit/focused/full backend tests; no existing surface changed), actual model/GPU benchmark and OCR-16B candidate evaluation (separate card), load/performance claims, 3,000-payment acceptance (not claimed).
+- No private dataset touched; real dataset remains locked/private outside repo or git-ignored; `run` refuses non-synthetic datasets with `REAL_DATASET_LOCKED`.
+
+## Database / config
+
+- No DB affected; no schema upgrade; no application DB connection; app not started/stopped; no config/credential change; no ports bound; no keys/secrets.
+
+## Open decisions, risks, downstream tasks
+
+- No new owner decisions or blockers. Open owner gates remain Q-15/Q-26; P01 real Kimia and D10 remain blocked; 18:00 Tehran cutoff unchanged; mock-only safety intact.
+- Downstream: `OCR-16B` (blocked-prereq on OCR-16A, steward to mark OCR-16A done/merge first) will add actual candidate adapters using this contract (locked split, identical inputs/truth, leakage checks, aggregate-only report, run manifest); external/paid candidates remain excluded until approved governance record; owner selection gate G0 for OCR-16B; real dataset stays private; harness source hashes are included in `identityDigest` so source changes alter identity but split manifest remains byte-reproducible.
+- Rollback: revert local commit `69b93567…` (and handoff commit) / delete branch; no product/schema/data effect; temp evidence dirs outside repo optional to delete.
+
+## Commit and push
+
+- Implementation commit: `69b93567c6fed9ed8b1c4a3f51d655a21b88e173` (parent `0127b1a0fa45c976b63df27d4cd20cf9a09fa893`; branch `plan/rev4.9/OCR-16A`; 20 files under `scripts/ocr-bench/**`).
+- Handoff commit: next docs-only commit on `plan/rev4.9/OCR-16A` containing `handoffs/OCR-16A.md` (SHA reported in session result).
+- **Not pushed, not merged, tracker not updated** — per lane instruction: report branch-ready promptly; await authorized steward integration / verified per-card normal rebase/push. No force-push, no duplicate work. Remote SHA verification and tracker status remain with the steward when authorized.
