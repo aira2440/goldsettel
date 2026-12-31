@@ -104,6 +104,70 @@ function ensureDist() {
   }
 }
 
+// V09 (T04) — fail fast on a misconfigured L3-real environment before any
+// publish/build/template/fixture work. Collects every missing item into one
+// explicit error message and never includes the GOLDSETTLE_TEST_PG value (or
+// any other secret) in it. Returns { ok: true } when the environment is usable.
+function preflight() {
+  const problems = [];
+  const testPg = process.env.GOLDSETTLE_TEST_PG;
+  if (!testPg || !testPg.trim()) {
+    problems.push('GOLDSETTLE_TEST_PG is not set (required: disposable PostgreSQL server with CREATE DATABASE access, never goldsettle_stage_local)');
+  } else {
+    const database = (testPg.match(/(?:^|;)\s*Database\s*=\s*([^;]*)/i) || [])[1];
+    if (database && database.trim().toLowerCase() === 'goldsettle_stage_local') {
+      problems.push('GOLDSETTLE_TEST_PG must not point at goldsettle_stage_local (the application database)');
+    }
+  }
+  try {
+    require.resolve('playwright');
+  } catch {
+    problems.push('playwright is not resolvable (set NODE_PATH to a folder containing playwright or install it)');
+  }
+  const chromiumPath = process.env.CHROMIUM_PATH;
+  if (chromiumPath) {
+    let chromiumOk = false;
+    try {
+      chromiumOk = fs.statSync(chromiumPath).isFile();
+    } catch {
+      chromiumOk = false;
+    }
+    if (!chromiumOk) {
+      problems.push(`CHROMIUM_PATH does not exist as a file: ${chromiumPath}`);
+    }
+  }
+  const distIndex = path.join(DIST_ROOT, 'index.html');
+  let distOk = false;
+  try {
+    distOk = fs.statSync(distIndex).isFile();
+  } catch {
+    distOk = false;
+  }
+  if (!distOk) {
+    problems.push(`web/dist/index.html is missing at ${DIST_ROOT} (run "npm ci && npm run build" inside web/ first)`);
+  }
+  const dotnet = spawnSync('dotnet', ['--version'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: process.env,
+    windowsHide: true,
+    maxBuffer: 1024 * 1024,
+    timeout: 60000
+  });
+  if (dotnet.error || dotnet.status !== 0) {
+    const detail = dotnet.error
+      ? dotnet.error.message
+      : dotnet.status === null
+        ? `terminated by signal ${dotnet.signal || 'unknown'}`
+        : `exit ${dotnet.status}`;
+    problems.push(`dotnet --version failed (${detail})`);
+  }
+  if (problems.length) {
+    throw new Error(`E2E environment preflight failed:\n${problems.map(problem => ` - ${problem}`).join('\n')}`);
+  }
+  return { ok: true };
+}
+
 function pickPort() {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
@@ -206,6 +270,7 @@ async function startServer({ panelDir, configPath, port, timeoutMs = 90000 }) {
 // panel config and published panel. With an external GOLDSETTLE_REAL_E2E_FIXTURE the
 // caller owns cleanup; otherwise cleanup() drops the database and deletes the dir.
 async function createEnvironment() {
+  preflight();
   ensureDist();
   const external = process.env.GOLDSETTLE_REAL_E2E_FIXTURE;
   let root;
@@ -395,6 +460,7 @@ module.exports = {
   DIST_ROOT,
   assertLoopback,
   ensureDist,
+  preflight,
   pickPort,
   publishPanel,
   startServer,

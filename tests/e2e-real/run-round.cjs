@@ -516,6 +516,13 @@ async function runCleanupRound(args) {
 }
 
 async function runRound(args) {
+  // V09 (T04): refuse a misconfigured environment before any report dir,
+  // temp root, publish, build, fixture or template work starts.
+  try {
+    h.preflight();
+  } catch (error) {
+    throw new CliError(error && error.message ? error.message : String(error));
+  }
   const selected = normalizeSelection(args);
   const roundId = makeRoundId();
   const roundPrefix = `${ROUND_PREFIX}${roundId}_`;
