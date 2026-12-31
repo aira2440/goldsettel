@@ -3853,7 +3853,7 @@
       "title": "Windows OCR toolchain preflight and reproducible local setup (prep)",
       "dependsOn": [],
       "ownerGate": "Preparatory card (owner 2026-12-30): local/private tooling or analysis only; may run in parallel with the active chain (C11G..E07) only after revision 4.8 was approved (2026-12-30, OWNER-DECISIONS §AA) and the runtime concurrency preflight (`node scripts/concurrency-check.mjs --task <ID>`, card V10) allows it; until V10 is merged no parallel development is permitted (manual identical preflight recorded in the handoff); no product code, tracker or application DB edit; no private data committed. Independent OCR preparatory work is allowed only under the approved guards: V10 merged and runtime concurrency preflight ALLOW, no product code or tracker/application-DB edits, isolated worktree, disposable DBs, no private data committed.",
-      "status": "ready",
+      "status": "done",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "PARALLEL-SAFE",
@@ -3868,39 +3868,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "medium",
       "handoff": "handoffs/OCR-03.md",
-      "commitSha": null,
+      "commitSha": "85616e909a6f5ee9fa35db182f01294f8834f785",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate satisfied: revision 4.8 APPROVED WITH CONDITIONS 2026-12-30 (OWNER-DECISIONS §AA; tracker revisionApproval approved=true, OCR-03 in requiredFor) — preparatory local/private tooling only; no product code/tracker/application DB edit; no private data committed; mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged. Sole integration steward for OCR-03 only: live lease registry and runtime checker re-verified node scripts/concurrency-check.mjs --task OCR-03 --lane B --branch plan/rev4.8/OCR-03 --json -> ALLOW exit 0 (2026-12-31T00:49:30Z; V10-MERGED reached true, requiredLocks [ocr-prep-toolchain], blockers []); own lease ocr-prep-toolchain task OCR-03 lane B branch plan/rev4.8/OCR-03 pid 21864 active (real Claude session process; heartbeat 2026-12-31T00:47:23Z, expires 01:47:23Z); other leases C11I (lane A, core-schema/telegram-owners) and OCR-04 (lane C, ocr-prep-rules) idle/disjoint with no shared resource/file; shared checkout D:/Project/goldsettel tracked-clean at main 7b37fb2 with confidential untracked PDF/Swagger/video/reports preserved untouched; no competing Gold write/verification running. Evidence %TEMP%/gs-evidence/B/OCR-03/ocr03-steward-20261231/preflight-concurrency.json."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Interpreted tools (no compile/publish step): PowerShell 5.1 parser on scripts/ocr-toolchain/{common,env,preflight,run-s09,setup}.ps1 -> PASS x5, exit 0; python -I ast.parse scripts/ocr-toolchain/smoke.py -> PASS; JSON manifest.json parsed (schema goldsettle-ocr-toolchain-manifest-v1, 5 downloads). Verified on frozen branch HEAD 14a1621ebcf589121792c76f87cc3d966aa6edf3 (script tree identical to implementation 85616e909a6f5ee9fa35db182f01294f8834f785; only handoff docs differ). Evidence %TEMP%/gs-evidence/B/OCR-03/ocr03-steward-20261231/g1-syntax.log."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Verified revision 14a1621 (implementation 85616e9), isolated per-user toolchain %LOCALAPPDATA%/GoldSettle/ocr-toolchain (pinned: Tesseract 5.4.0.20240606 verified only; tessdata_best@62367fe fas 99e420969b5ddd2cb135b416316a7ed417c59c4faf9e0d28941348f6448114df + eng 8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba; ImageMagick 7.1.2-39; Poppler 26.09.0; ZBar 0.23.95): preflight.ps1 -> PASS (37/37 checks), exit 0 — traineddata/cache sizes+SHA-256 match manifest, executable SHA-256 vs lock, version lines, tesseract --list-langs eng+fas from isolated TESSDATA_PREFIX, PATH resolves isolated dirs, synthetic smoke 8/8 (magick->PPM->tesseract -l fas+eng psm6/11 reads 'amount: 800000 IRR fee: 200 IRR tracking: 00123456'; pdfinfo Pages: 1; pdftoppm->tesseract same text; zbarimg exit 4 no barcode). run-s09.ps1: GOLDSETTLE_TEST_RECEIPT_TOOLS=1 dotnet test tests/GoldSettle.Tests --filter \"FullyQualifiedName~S09RealPdfAndLocalOcrSmoke\" -> Total tests: 1, Passed: 1, Failed: 0, Skipped: 0 (BaselineTests.S09RealPdfAndLocalOcrSmoke [15 s], total 16.2546 s), exit 0. No host API/PostgreSQL required by this card (LocalReceiptTools + ReceiptReader only). Evidence %TEMP%/gs-evidence/B/OCR-03/ocr03-steward-20261231/ (preflight.log, preflight.json, run-s09-console.log, s09/s09-real-tool.log)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No changed screen, user journey, API, app or DB: OCR-03 is preparatory local toolchain setup/preflight (new scripts/ocr-toolchain/** + docs notes); no server/, web/, DB or API surface changed. Real tool path exercised in G2 (S09 real-tool test)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "No existing product/test/harness/fixture file changed: git diff --name-status 7b37fb2..HEAD = 9 added files only (scripts/ocr-toolchain/{README.md,common.ps1,env.ps1,manifest.json,preflight.ps1,run-s09.ps1,setup.ps1,smoke.py} + handoffs/OCR-03.md); trackedDirty=false. Existing S09RealPdfAndLocalOcrSmoke (previously tool-gated skip) executed unchanged and passed 1/1; setup.ps1 idempotent re-run exit 0; repo-install guard refused exit 1 with no directory created. Full backend suite and L3-real round not run: card verification is the single filtered S09 test and no product/API/DB surface changed (mock-only, feature-flag-OFF rules untouched). No test removed/skipped/weakened. Evidence %TEMP%/gs-evidence/B/OCR-03/ocr03-steward-20261231/scope-and-safety.log."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Pre-edit python scripts/code_graph.py: 3728 nodes, 16207 edges, 122 communities (175 files). After final source edit: python scripts/code_graph.py -> 3743 nodes, 16244 edges, 130 communities (176 files; +scripts/ocr-toolchain/smoke.py; PS1/JSON/MD not indexed); python scripts/code_graph.py --check -> exit 0, Graphify current: 176 files, source SHA256 88bca2a6e85947e5d7d4ceb101e3740b0ac29433fc07a7d7664121b3dae70bd1 (re-verified on frozen 14a1621). graphify-out ignored, never committed; standalone prep scripts have no product caller. Evidence %TEMP%/gs-evidence/B/OCR-03/ocr03-steward-20261231/g5-graphify-check.log."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic-only safety: smoke.py generated PNG/PDF in %TEMP% (cleaned); no private receipts/labels/customer data/secrets/credentials/financial data; no receipt transferred, no paid provider or network at test time (setup only downloaded pinned tool binaries from upstream release/source with SHA-256 fail-closed verification); no DB/API/Telegram/Kimia traffic; no production writes; tools installed per-user at %LOCALAPPDATA%/GoldSettle/ocr-toolchain (outside repo; repo-install refused), no admin/system-wide change, system Tesseract verified only and untouched; shared-checkout untracked confidential PDF/Swagger/video/reports and .claude/ never staged (explicit git add only); private-data scan of added files found only prose words secret(s) and 11 pinned SHA-256 hashes (no secrets/user paths). Evidence %TEMP%/gs-evidence/B/OCR-03/ocr03-steward-20261231/scope-and-safety.log."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Steward integration (owner-assigned sole integration steward for OCR-03 only): branch plan/rev4.8/OCR-03 is based directly on origin/main 7b37fb200813bc9e0813c440e30bfb35b0492203 (main had not advanced; no rebase required; fast-forward). Commits = implementation 85616e909a6f5ee9fa35db182f01294f8834f785 + handoff ca6b98d3319b2c1617cf15ffc2ef0e841d0038a9 + branch-ready SHA-record 14a1621ebcf589121792c76f87cc3d966aa6edf3 + this integration commit (tracker OCR-03 ready -> done, commitSha 85616e909a6f5ee9fa35db182f01294f8834f785, G0-G7 evidence; handoff steward section). Dependents unchanged (OCR-04 blocked-prereq on OCR-01; OCR-16A blocked-prereq on E07/OCR-01/OCR-02). Lease ocr-prep-toolchain (OCR-03 lane B, pid 21864) held during work and released only after final publication verification. Shared checkout D:/Project/goldsettel not modified (read-only planner pid 18420 acknowledged; confidential untracked artifacts preserved; publication from the isolated worktree by fast-forward push to origin/main). Final-tree verify at frozen revision 14a1621 (trackedDirty=false, graphify source SHA256 88bca2a6e85947e5d7d4ceb101e3740b0ac29433fc07a7d7664121b3dae70bd1): syntax PASS, preflight 37/37 PASS, S09 1/1 PASS (15 s), graphify --check current 176 files, scope 9 added owned files, private-data scan clean; evidence %TEMP%/gs-evidence/B/OCR-03/ocr03-steward-20261231/. Publication: this integration commit fast-forwarded from origin/main 7b37fb2 and pushed to origin/main; git ls-remote verified after the following docs-only SHA-record commit (final remote SHA reported in the session result)."
         }
       },
       "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
