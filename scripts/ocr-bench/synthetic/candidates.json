@@ -1,0 +1,40 @@
+{
+  "schema": "goldsettle-ocr-bench-candidates-v1",
+  "dryRunCard": "OCR-16A",
+  "note": "Candidate registry contract. OCR-16A implements only the deterministic synthetic-dryrun adapter. No model, external provider or GPU is executed. External candidates require an approved governance record before any use.",
+  "candidates": [
+    {
+      "id": "synthetic-dryrun",
+      "version": "1",
+      "kind": "synthetic-smoke",
+      "adapter": "synthetic-dryrun",
+      "dryRunOnly": true,
+      "external": false,
+      "governanceApproval": null,
+      "excluded": false,
+      "config": {
+        "fixture": "synthetic/predictions.json",
+        "modelInference": false,
+        "network": false,
+        "gpu": false,
+        "provider": null
+      }
+    },
+    {
+      "id": "external-provider-example-unapproved",
+      "version": "0",
+      "kind": "external-example",
+      "adapter": "unavailable",
+      "dryRunOnly": false,
+      "external": true,
+      "governanceApproval": { "status": "not-approved" },
+      "excluded": true,
+      "config": {
+        "modelInference": false,
+        "network": false,
+        "gpu": false,
+        "provider": "example-external-provider"
+      }
+    }
+  ]
+}

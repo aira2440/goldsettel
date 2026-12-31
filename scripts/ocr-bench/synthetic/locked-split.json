@@ -1,0 +1,316 @@
+{
+  "counts": {
+    "groups": {
+      "test": 4,
+      "total": 8,
+      "tune": 4
+    },
+    "samples": {
+      "test": 5,
+      "total": 9,
+      "tune": 4
+    }
+  },
+  "datasetHash": "c90edb1181ecf025df753fb5fb03a98c57b095372c583bcad9808161e9d24fb1",
+  "datasetId": "synthetic-smoke-v1",
+  "datasetVersion": "1",
+  "groups": [
+    {
+      "id": "pg-syn-01",
+      "inputSha256s": [
+        "29c3302ab506d1393664ab1e3007adf51f52de40452f619d70e8e5a75e85d9ec",
+        "75797945a6c7233f759095e01b0f96571af995f7cb0f31e34d398dde8e0a1c4e"
+      ],
+      "sampleCount": 2,
+      "sampleIds": [
+        "syn-s01",
+        "syn-s02"
+      ],
+      "split": "test",
+      "stratum": {
+        "bank": "synth-bank-a",
+        "form": "synth-form-1",
+        "quality": "clear"
+      }
+    },
+    {
+      "id": "pg-syn-02",
+      "inputSha256s": [
+        "96ace71cf6ec2a6c84c0783a90aea74fbedde2c5527719e488fa79805b16a543"
+      ],
+      "sampleCount": 1,
+      "sampleIds": [
+        "syn-s03"
+      ],
+      "split": "tune",
+      "stratum": {
+        "bank": "synth-bank-a",
+        "form": "synth-form-1",
+        "quality": "clear"
+      }
+    },
+    {
+      "id": "pg-syn-03",
+      "inputSha256s": [
+        "57c7ca73ccbb4dc0b8fb6a7017e73abe4fa9054fa58cdfb792083b7bea003728"
+      ],
+      "sampleCount": 1,
+      "sampleIds": [
+        "syn-s04"
+      ],
+      "split": "test",
+      "stratum": {
+        "bank": "synth-bank-a",
+        "form": "synth-form-2",
+        "quality": "low"
+      }
+    },
+    {
+      "id": "pg-syn-04",
+      "inputSha256s": [
+        "f9bd28428f72644b5b43cef2670d96a794421d7c80ffcba10ba6a24a33777721"
+      ],
+      "sampleCount": 1,
+      "sampleIds": [
+        "syn-s05"
+      ],
+      "split": "tune",
+      "stratum": {
+        "bank": "synth-bank-a",
+        "form": "synth-form-2",
+        "quality": "low"
+      }
+    },
+    {
+      "id": "pg-syn-05",
+      "inputSha256s": [
+        "d0c84d84502b642cfe6a5ec33559b27e5ef0ce71dc53a80f10bc4c72c7b50540"
+      ],
+      "sampleCount": 1,
+      "sampleIds": [
+        "syn-s06"
+      ],
+      "split": "test",
+      "stratum": {
+        "bank": "synth-bank-b",
+        "form": "synth-form-1",
+        "quality": "low"
+      }
+    },
+    {
+      "id": "pg-syn-06",
+      "inputSha256s": [
+        "1cd53690118c6dfcccf911d1147dbfb5f2c7200af0d328cf2cc07f70555ea40b"
+      ],
+      "sampleCount": 1,
+      "sampleIds": [
+        "syn-s07"
+      ],
+      "split": "tune",
+      "stratum": {
+        "bank": "synth-bank-b",
+        "form": "synth-form-1",
+        "quality": "low"
+      }
+    },
+    {
+      "id": "pg-syn-07",
+      "inputSha256s": [
+        "37d2597856a6896d40e38ae7a6f5064653452a539546aeaac9fbc5f2d90fb7ca"
+      ],
+      "sampleCount": 1,
+      "sampleIds": [
+        "syn-s08"
+      ],
+      "split": "tune",
+      "stratum": {
+        "bank": "synth-bank-b",
+        "form": "synth-form-2",
+        "quality": "clear"
+      }
+    },
+    {
+      "id": "pg-syn-08",
+      "inputSha256s": [
+        "72eb519d7424a34b79e601c569f6a28549f8a626d4c25a5749e6fbf9879bd58a"
+      ],
+      "sampleCount": 1,
+      "sampleIds": [
+        "syn-s09"
+      ],
+      "split": "test",
+      "stratum": {
+        "bank": "synth-bank-b",
+        "form": "synth-form-2",
+        "quality": "clear"
+      }
+    }
+  ],
+  "inputSetDigest": "a12a3fb058c58a0dcb84a3e1928214b04b66cc30e4292552906a52c5fb364581",
+  "labelDigest": "f509f5773b8f1e44faf10bd5fdf3a409ddd5146b6f8653e8992e5911717f140a",
+  "lockedDate": "2026-12-31",
+  "manifestVersion": "1",
+  "samples": [
+    {
+      "id": "syn-s01",
+      "input": "samples/syn-s01.png",
+      "inputBytes": 8321,
+      "inputSha256": "75797945a6c7233f759095e01b0f96571af995f7cb0f31e34d398dde8e0a1c4e",
+      "paymentGroup": "pg-syn-01",
+      "split": "test",
+      "strata": {
+        "bank": "synth-bank-a",
+        "channel": "synthetic",
+        "form": "synth-form-1",
+        "quality": "clear",
+        "version": "v1"
+      },
+      "truthDigest": "7294894752de9bce0ee6dbc721ceb66bd39f668c719486a90cb9f5c7e6893b2b"
+    },
+    {
+      "id": "syn-s02",
+      "input": "samples/syn-s02.png",
+      "inputBytes": 8329,
+      "inputSha256": "29c3302ab506d1393664ab1e3007adf51f52de40452f619d70e8e5a75e85d9ec",
+      "paymentGroup": "pg-syn-01",
+      "split": "test",
+      "strata": {
+        "bank": "synth-bank-a",
+        "channel": "synthetic",
+        "form": "synth-form-1",
+        "quality": "clear",
+        "version": "v1"
+      },
+      "truthDigest": "7294894752de9bce0ee6dbc721ceb66bd39f668c719486a90cb9f5c7e6893b2b"
+    },
+    {
+      "id": "syn-s03",
+      "input": "samples/syn-s03.png",
+      "inputBytes": 8358,
+      "inputSha256": "96ace71cf6ec2a6c84c0783a90aea74fbedde2c5527719e488fa79805b16a543",
+      "paymentGroup": "pg-syn-02",
+      "split": "tune",
+      "strata": {
+        "bank": "synth-bank-a",
+        "channel": "synthetic",
+        "form": "synth-form-1",
+        "quality": "clear",
+        "version": "v1"
+      },
+      "truthDigest": "939fa2606adeb465cce28c279dd988925df94e927c9a2edbc2da0bc009c4435e"
+    },
+    {
+      "id": "syn-s04",
+      "input": "samples/syn-s04.png",
+      "inputBytes": 8405,
+      "inputSha256": "57c7ca73ccbb4dc0b8fb6a7017e73abe4fa9054fa58cdfb792083b7bea003728",
+      "paymentGroup": "pg-syn-03",
+      "split": "test",
+      "strata": {
+        "bank": "synth-bank-a",
+        "channel": "synthetic",
+        "form": "synth-form-2",
+        "quality": "low",
+        "version": "v1"
+      },
+      "truthDigest": "734e7f63b8a5e24143f5ee9d7d627795f34c6f1e8eec24ef50e63c56b7f19efc"
+    },
+    {
+      "id": "syn-s05",
+      "input": "samples/syn-s05.png",
+      "inputBytes": 8443,
+      "inputSha256": "f9bd28428f72644b5b43cef2670d96a794421d7c80ffcba10ba6a24a33777721",
+      "paymentGroup": "pg-syn-04",
+      "split": "tune",
+      "strata": {
+        "bank": "synth-bank-a",
+        "channel": "synthetic",
+        "form": "synth-form-2",
+        "quality": "low",
+        "version": "v1"
+      },
+      "truthDigest": "7fdf8936b8e88283f283a43284be993f3f36d72e3dddfc38ff1e8a0126c5b173"
+    },
+    {
+      "id": "syn-s06",
+      "input": "samples/syn-s06.png",
+      "inputBytes": 8447,
+      "inputSha256": "d0c84d84502b642cfe6a5ec33559b27e5ef0ce71dc53a80f10bc4c72c7b50540",
+      "paymentGroup": "pg-syn-05",
+      "split": "test",
+      "strata": {
+        "bank": "synth-bank-b",
+        "channel": "synthetic",
+        "form": "synth-form-1",
+        "quality": "low",
+        "version": "v1"
+      },
+      "truthDigest": "a938bfa0ff80a60521acb55bf9a59c516d5a4879832bc0f2c9e0ca1724aa82c1"
+    },
+    {
+      "id": "syn-s07",
+      "input": "samples/syn-s07.png",
+      "inputBytes": 8455,
+      "inputSha256": "1cd53690118c6dfcccf911d1147dbfb5f2c7200af0d328cf2cc07f70555ea40b",
+      "paymentGroup": "pg-syn-06",
+      "split": "tune",
+      "strata": {
+        "bank": "synth-bank-b",
+        "channel": "synthetic",
+        "form": "synth-form-1",
+        "quality": "low",
+        "version": "v1"
+      },
+      "truthDigest": "3c5ac444dbe065f208046b4998694dfc755517a1298ca2882ea7b9272128d2f8"
+    },
+    {
+      "id": "syn-s08",
+      "input": "samples/syn-s08.png",
+      "inputBytes": 8491,
+      "inputSha256": "37d2597856a6896d40e38ae7a6f5064653452a539546aeaac9fbc5f2d90fb7ca",
+      "paymentGroup": "pg-syn-07",
+      "split": "tune",
+      "strata": {
+        "bank": "synth-bank-b",
+        "channel": "synthetic",
+        "form": "synth-form-2",
+        "quality": "clear",
+        "version": "v1"
+      },
+      "truthDigest": "b177e08334531963a50588fcd312501fcd0bca0b23dbf46a659f3b9afd07dbf5"
+    },
+    {
+      "id": "syn-s09",
+      "input": "samples/syn-s09.png",
+      "inputBytes": 8514,
+      "inputSha256": "72eb519d7424a34b79e601c569f6a28549f8a626d4c25a5749e6fbf9879bd58a",
+      "paymentGroup": "pg-syn-08",
+      "split": "test",
+      "strata": {
+        "bank": "synth-bank-b",
+        "channel": "synthetic",
+        "form": "synth-form-2",
+        "quality": "clear",
+        "version": "v1"
+      },
+      "truthDigest": "ebc4e485d6b735ebbcf963482112424ec73f4a928432e4142bf5923986995c06"
+    }
+  ],
+  "schema": "goldsettle-ocr-bench-split-v1",
+  "splitConfig": {
+    "algorithm": "stratified-payment-group-sha256-v1",
+    "groupKey": "paymentGroup",
+    "ratio": {
+      "test": 1,
+      "tune": 1
+    },
+    "seed": "ocr16a-synthetic-seed-20261231",
+    "strata": [
+      "bank",
+      "form",
+      "quality"
+    ]
+  },
+  "synthetic": true,
+  "truthDigest": "14767068cb703101d22dfe590f073e88c889bce502a9b70c4cdee106ffdcda02"
+}

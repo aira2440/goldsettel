@@ -1,0 +1,79 @@
+{
+  "schema": "goldsettle-ocr-bench-synthetic-predictions-v1",
+  "candidate": "synthetic-dryrun",
+  "synthetic": true,
+  "note": "Deterministic synthetic smoke fixture only; no model inference, no network, no GPU, no real receipts, no accuracy claim.",
+  "rows": {
+    "syn-s01": {
+      "prediction": { "tracking": "SYN-TRK-0001", "amount": "800000", "unit": "IRR" },
+      "confidence": { "tracking": 0.95, "amount": 0.95, "unit": 0.95 },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true,
+      "decision": "auto"
+    },
+    "syn-s02": {
+      "prediction": { "tracking": "SYN-TRK-0001", "amount": "800000", "unit": "IRR" },
+      "confidence": { "tracking": 0.95, "amount": 0.95, "unit": 0.95 },
+      "supported": true,
+      "duplicate": true,
+      "eligible": true,
+      "decision": "duplicate"
+    },
+    "syn-s03": {
+      "prediction": { "tracking": "SYN-TRK-9999", "amount": "1200000", "unit": "IRR" },
+      "confidence": { "tracking": 0.35, "amount": 0.95, "unit": 0.95 },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true,
+      "decision": "review"
+    },
+    "syn-s04": {
+      "prediction": { "tracking": "SYN-TRK-0004", "amount": "650000", "unit": "IRR" },
+      "confidence": { "tracking": 0.93, "amount": 0.92, "unit": 0.94 },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true,
+      "decision": "auto"
+    },
+    "syn-s05": {
+      "prediction": { "tracking": "SYN-TRK-0005", "amount": "", "unit": "IRR" },
+      "confidence": { "tracking": 0.9, "amount": 0.45, "unit": 0.9 },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true,
+      "decision": "review"
+    },
+    "syn-s06": {
+      "prediction": { "tracking": "SYN-TRK-0006", "amount": "1750000", "unit": "IRR" },
+      "confidence": { "tracking": 0.94, "amount": 0.96, "unit": 0.95 },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true,
+      "decision": "auto"
+    },
+    "syn-s07": {
+      "prediction": { "tracking": "SYN-TRK-0007", "amount": "999999", "unit": "IRR" },
+      "supported": true,
+      "duplicate": false,
+      "eligible": false,
+      "decision": "review"
+    },
+    "syn-s08": {
+      "prediction": { "tracking": "SYN-TRK-0008", "amount": "310000", "unit": "IRR" },
+      "confidence": { "tracking": 0.97, "amount": 0.98, "unit": 0.97 },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true,
+      "decision": "auto"
+    },
+    "syn-s09": {
+      "prediction": { "tracking": "SYN-TRK-0009", "amount": "5600000", "unit": "IRR" },
+      "confidence": { "tracking": 0.88, "amount": 0.82, "unit": 0.9 },
+      "supported": false,
+      "duplicate": false,
+      "eligible": false,
+      "decision": "review"
+    }
+  }
+}

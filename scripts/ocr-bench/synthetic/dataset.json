@@ -1,0 +1,227 @@
+{
+  "schema": "goldsettle-ocr-bench-dataset-v1",
+  "datasetId": "synthetic-smoke-v1",
+  "datasetVersion": "1",
+  "synthetic": true,
+  "lockedDate": "2026-12-31",
+  "description": "Committed synthetic smoke fixtures only. No real receipts, bank rules, model inference or accuracy claims.",
+  "fields": [
+    "tracking",
+    "amount",
+    "unit"
+  ],
+  "splitConfig": {
+    "algorithm": "stratified-payment-group-sha256-v1",
+    "seed": "ocr16a-synthetic-seed-20261231",
+    "groupKey": "paymentGroup",
+    "strata": [
+      "bank",
+      "form",
+      "quality"
+    ],
+    "ratio": {
+      "tune": 1,
+      "test": 1
+    }
+  },
+  "samples": [
+    {
+      "id": "syn-s01",
+      "paymentGroup": "pg-syn-01",
+      "input": "samples/syn-s01.png",
+      "inputSha256": "75797945a6c7233f759095e01b0f96571af995f7cb0f31e34d398dde8e0a1c4e",
+      "inputBytes": 8321,
+      "truth": {
+        "tracking": "SYN-TRK-0001",
+        "amount": "800000",
+        "unit": "IRR"
+      },
+      "strata": {
+        "bank": "synth-bank-a",
+        "form": "synth-form-1",
+        "version": "v1",
+        "quality": "clear",
+        "channel": "synthetic"
+      },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true
+    },
+    {
+      "id": "syn-s02",
+      "paymentGroup": "pg-syn-01",
+      "input": "samples/syn-s02.png",
+      "inputSha256": "29c3302ab506d1393664ab1e3007adf51f52de40452f619d70e8e5a75e85d9ec",
+      "inputBytes": 8329,
+      "truth": {
+        "tracking": "SYN-TRK-0001",
+        "amount": "800000",
+        "unit": "IRR"
+      },
+      "strata": {
+        "bank": "synth-bank-a",
+        "form": "synth-form-1",
+        "version": "v1",
+        "quality": "clear",
+        "channel": "synthetic"
+      },
+      "supported": true,
+      "duplicate": true,
+      "eligible": true
+    },
+    {
+      "id": "syn-s03",
+      "paymentGroup": "pg-syn-02",
+      "input": "samples/syn-s03.png",
+      "inputSha256": "96ace71cf6ec2a6c84c0783a90aea74fbedde2c5527719e488fa79805b16a543",
+      "inputBytes": 8358,
+      "truth": {
+        "tracking": "SYN-TRK-0003",
+        "amount": "1200000",
+        "unit": "IRR"
+      },
+      "strata": {
+        "bank": "synth-bank-a",
+        "form": "synth-form-1",
+        "version": "v1",
+        "quality": "clear",
+        "channel": "synthetic"
+      },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true
+    },
+    {
+      "id": "syn-s04",
+      "paymentGroup": "pg-syn-03",
+      "input": "samples/syn-s04.png",
+      "inputSha256": "57c7ca73ccbb4dc0b8fb6a7017e73abe4fa9054fa58cdfb792083b7bea003728",
+      "inputBytes": 8405,
+      "truth": {
+        "tracking": "SYN-TRK-0004",
+        "amount": "650000",
+        "unit": "IRR"
+      },
+      "strata": {
+        "bank": "synth-bank-a",
+        "form": "synth-form-2",
+        "version": "v1",
+        "quality": "low",
+        "channel": "synthetic"
+      },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true
+    },
+    {
+      "id": "syn-s05",
+      "paymentGroup": "pg-syn-04",
+      "input": "samples/syn-s05.png",
+      "inputSha256": "f9bd28428f72644b5b43cef2670d96a794421d7c80ffcba10ba6a24a33777721",
+      "inputBytes": 8443,
+      "truth": {
+        "tracking": "SYN-TRK-0005",
+        "amount": "950000",
+        "unit": "IRR"
+      },
+      "strata": {
+        "bank": "synth-bank-a",
+        "form": "synth-form-2",
+        "version": "v1",
+        "quality": "low",
+        "channel": "synthetic"
+      },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true
+    },
+    {
+      "id": "syn-s06",
+      "paymentGroup": "pg-syn-05",
+      "input": "samples/syn-s06.png",
+      "inputSha256": "d0c84d84502b642cfe6a5ec33559b27e5ef0ce71dc53a80f10bc4c72c7b50540",
+      "inputBytes": 8447,
+      "truth": {
+        "tracking": "SYN-TRK-0006",
+        "amount": "1750000",
+        "unit": "IRR"
+      },
+      "strata": {
+        "bank": "synth-bank-b",
+        "form": "synth-form-1",
+        "version": "v1",
+        "quality": "low",
+        "channel": "synthetic"
+      },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true
+    },
+    {
+      "id": "syn-s07",
+      "paymentGroup": "pg-syn-06",
+      "input": "samples/syn-s07.png",
+      "inputSha256": "1cd53690118c6dfcccf911d1147dbfb5f2c7200af0d328cf2cc07f70555ea40b",
+      "inputBytes": 8455,
+      "truth": {
+        "tracking": "SYN-TRK-0007",
+        "amount": "2400000",
+        "unit": "IRR"
+      },
+      "strata": {
+        "bank": "synth-bank-b",
+        "form": "synth-form-1",
+        "version": "v1",
+        "quality": "low",
+        "channel": "synthetic"
+      },
+      "supported": true,
+      "duplicate": false,
+      "eligible": false
+    },
+    {
+      "id": "syn-s08",
+      "paymentGroup": "pg-syn-07",
+      "input": "samples/syn-s08.png",
+      "inputSha256": "37d2597856a6896d40e38ae7a6f5064653452a539546aeaac9fbc5f2d90fb7ca",
+      "inputBytes": 8491,
+      "truth": {
+        "tracking": "SYN-TRK-0008",
+        "amount": "310000",
+        "unit": "IRR"
+      },
+      "strata": {
+        "bank": "synth-bank-b",
+        "form": "synth-form-2",
+        "version": "v1",
+        "quality": "clear",
+        "channel": "synthetic"
+      },
+      "supported": true,
+      "duplicate": false,
+      "eligible": true
+    },
+    {
+      "id": "syn-s09",
+      "paymentGroup": "pg-syn-08",
+      "input": "samples/syn-s09.png",
+      "inputSha256": "72eb519d7424a34b79e601c569f6a28549f8a626d4c25a5749e6fbf9879bd58a",
+      "inputBytes": 8514,
+      "truth": {
+        "tracking": "SYN-TRK-0009",
+        "amount": "5600000",
+        "unit": "IRR"
+      },
+      "strata": {
+        "bank": "synth-bank-b",
+        "form": "synth-form-2",
+        "version": "v1",
+        "quality": "clear",
+        "channel": "synthetic"
+      },
+      "supported": false,
+      "duplicate": false,
+      "eligible": false
+    }
+  ]
+}
