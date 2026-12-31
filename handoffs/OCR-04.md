@@ -106,5 +106,12 @@ No `server/`, `web/`, `tests/`, existing script, tracker, `progress.json`, `task
 
 - First pass: implementation `b7bab8a620f23df400bd3db5fd0c8baa3077324b`; handoff `4d45c885bbc27dbf964748ea24cce0a6488fc4cc`; SHA record `1308429` (continuation start HEAD).
 - Continuation implementation: `d9381b348b15b3a895f3e2c4031a877ede7ebcb4` (parent `1308429`; `docs/review/ocr-bank-inventory.md` + `scripts/ocr-corpus/rules-proposal.json`; +1330/−213). Local only; **not pushed, not merged**.
-- Continuation handoff commit: docs-only commit on `plan/rev4.8/OCR-04` (`handoffs/OCR-04.md` only) — SHA recorded in the following docs-only SHA-record commit (same pattern as OCR-01/OCR-02/first pass).
+- Continuation handoff commit: `556c759501104372a6ec8358d318336afa00f912` (parent `d9381b3`; `handoffs/OCR-04.md` only, docs-only). A final docs-only SHA-record commit recording this handoff SHA and the branch-ready record follows (same pattern as OCR-01/OCR-02/first pass); that SHA-record commit is the final branch HEAD reported in the session result.
 - Integration steward: review/merge branch `plan/rev4.8/OCR-04` per lane protocol; keep **G0 pending** until owner approval is recorded in `OWNER-DECISIONS.md` and this handoff; do not enable any rule; release lease after integration. This session stops after OCR-04 and does not start another card.
+
+## Branch-ready record
+
+- Branch `plan/rev4.8/OCR-04` in worktree `D:/Project/goldsettel-wt/OCR-04`; base/first-pass start `7b37fb200813bc9e0813c440e30bfb35b0492203`.
+- Commits: `b7bab8a` (first-pass impl), `4d45c88` (first-pass handoff), `1308429` (first-pass SHA record), `d9381b348b15b3a895f3e2c4031a877ede7ebcb4` (continuation impl: `docs/review/ocr-bank-inventory.md` + `scripts/ocr-corpus/rules-proposal.json`), `556c759501104372a6ec8358d318336afa00f912` (continuation handoff, docs-only), then this docs-only SHA-record commit.
+- Frozen-file checks after `d9381b3` (no source/test edits after): validator PASS 406/0, consistency PASS 1391/0, existing Python tests 48/48, preflight ALLOW (`preflight-final.json`), lease active pid 12156, `git status` tracked-clean except owned files; no tracker/main edit, no push, no merge.
+- **G0 remains PENDING — NOT GRANTED**; 1 candidate rule (F16) + 2 pending-evidence candidates (F12, F02) for owner review; nothing enabled; lease `ocr-prep-rules` retained for steward/owner decision; stop; no next card started.
