@@ -34,23 +34,25 @@
 
 | Operation | Path | Success | Principal error statuses |
 |---|---|---|---|
-| Create job (idempotent) | `POST /v1/jobs` | **202** new queued job; **200** duplicate existing job | 400, 401, 403, 409, 413, 429, 503 |
-| Get job state | `GET /v1/jobs/{jobId}` | **200** `Job` | 400, 401, 403, 404, 503 |
-| Get immutable reading | `GET /v1/readings/{readingId}` | **200** `ReceiptReadingV2` | 400, 401, 403, 404, 503 |
-| List reading versions | `GET /v1/readings?attachmentId=&originalDigest=` | **200** `ReadingListResponse` | 400, 401, 403, 503 |
-| Liveness | `GET /health/live` | **204** | — |
-| Readiness | `GET /health/ready` | **204** | 503 `not-ready` |
-| Metrics | `GET /metrics` | **200** `text/plain` Prometheus exposition | 401, 403, 503 |
+| Create job (idempotent) | `POST /v1/jobs` | **202** new queued job; **200** duplicate existing job | 400, 401, 403, 409, 413, 429, 500, 503 |
+| Get job state | `GET /v1/jobs/{jobId}` | **200** `Job` (incl. server-resolved `readerVersion`) | 400, 401, 403, 404, 500, 503 |
+| Get immutable reading | `GET /v1/readings/{readingId}` | **200** `ReceiptReadingV2` | 400, 401, 403, 404, 500, 503 |
+| List reading versions | `GET /v1/readings?attachmentId=&originalDigest=` | **200** `ReadingListResponse` | 400, 401, 403, 500, 503 |
+| Liveness | `GET /health/live` | **204** | 500 |
+| Readiness | `GET /health/ready` | **204** | 500, 503 `not-ready` |
+| Metrics | `GET /metrics` | **200** `text/plain` Prometheus exposition | 401, 403, 500, 503 |
 
-- `POST /v1/jobs` accepts `{attachmentId, originalDigest, sourceRevision, mime, byteLength, associationId?, configVersion, callbackUrl?, idempotencyKey?}`. `mime` is limited to `image/jpeg`, `image/png`, `image/webp`, `application/pdf`; declared MIME must equal sniffed bytes and unsupported input is an outcome, never a fabricated reading. `callbackUrl` is reserved and `null` in this phase; external callbacks/transfers require separate owner approval.
+- `POST /v1/jobs` accepts `{attachmentId, originalDigest, sourceRevision, mime, byteLength, associationId?, configVersion, callbackUrl?, idempotencyKey?}`. `mime` is limited to `image/jpeg`, `image/png`, `image/webp`, `application/pdf`; declared MIME must equal sniffed bytes and unsupported input is an outcome, never a fabricated reading. `callbackUrl` is reserved and **MUST be null** in contract v1; any non-null value is rejected with **400** `validation-failed` (external callbacks/transfers require separate owner approval). `readerVersion` is **not** a client field and is not accepted in `CreateJobRequest`; it is server-resolved at first acceptance and exposed on `GET /v1/jobs/{jobId}` (`Job.readerVersion`), `ReceiptReadingV2` and `ReadingSummary` (not in `CreateJobResponse`).
 - **No public `DELETE` route:** `DELETE /v1/readings/{readingId}` is intentionally not exposed. Retention cleanup of derived OCR artifacts (30-day derived-only scope, OCR-14) is an internal job with its own ledger; it must never delete GoldSettle originals, consumed reading evidence, financial records or audit history.
 
 ## 5. Idempotency contract
 
 - **Key inputs:** provide `Idempotency-Key` header or request-body `idempotencyKey` (1..200 characters). If both are present they must be equal; neither or mismatch returns **400** `validation-failed`.
-- **New work:** a new key with a valid payload returns **202** with `{jobId, state, idempotencyKey}` and a `Location: /v1/jobs/{jobId}` header.
-- **Duplicate work:** repeating the same key with an identical payload returns **200** with the existing job and creates no duplicate job or duplicate reading. Reusing the same key with a different payload returns **409** `idempotency-conflict`.
-- **Idempotency dimensions:** the reading identity/dimensions are `(attachmentId, originalDigest, sourceRevision, readerVersion, configVersion)`. Reading versions increment only on an explicit re-read or a changed `configVersion`; repeat enqueue returns the existing job. No duplicate processing or duplicate payment evidence is created by retry.
+- **Canonical request fingerprint:** the server computes the idempotency fingerprint from the **complete canonical request excluding `idempotencyKey`**: `attachmentId`, `originalDigest`, `sourceRevision`, `mime`, `byteLength`, `associationId` (omitted/null canonicalizes to null), `configVersion`, `callbackUrl` (must be null), **plus the server-resolved `readerVersion` resolved at first acceptance**. `readerVersion` is read-only/server-resolved, never accepted from the client, and is stored with the saved canonical request.
+- **New work:** a new key with a valid request returns **202** with `{jobId, state, idempotencyKey}` and a `Location: /v1/jobs/{jobId}` header, persisting the canonical fingerprint and server-resolved `readerVersion`.
+- **Duplicate work — 200:** repeating the same key with the same canonical request fingerprint (identical `attachmentId`, `originalDigest`, `sourceRevision`, `mime`, `byteLength`, `associationId`, `configVersion`, `callbackUrl: null`) returns **200** with the existing job and creates no duplicate job or duplicate reading. If the server's active `readerVersion` has changed since first acceptance, the existing key still maps to the **saved canonical readerVersion**; retry does not recompute/re-evaluate the reader version, does not return 409 for that server-side change and does not increment `readingVersion`.
+- **Conflict — 409:** reusing the same key with any different client canonical request field (including `attachmentId`, `originalDigest`, `sourceRevision`, `mime`, `byteLength`, `associationId` or `configVersion`) returns **409** `idempotency-conflict`. To target a new `readerVersion`, a changed `configVersion`, changed input metadata or an explicit re-read, use a **new idempotency key**, which creates a new job/reading version. Non-null `callbackUrl` is rejected earlier with **400** `validation-failed`.
+- **Idempotency vs reading dimensions:** the reading identity dimensions remain `(attachmentId, originalDigest, sourceRevision, readerVersion, configVersion)`; the idempotency fingerprint additionally binds `mime`, `byteLength`, `associationId` and `callbackUrl` to the complete canonical request. Reading versions increment only on an explicit re-read or changed `configVersion` under a new idempotency key; repeat enqueue returns the existing job. No duplicate processing or duplicate payment evidence is created by retry.
 - **Bounded queue:** when the bounded queue is full, `POST /v1/jobs` returns **429** `backpressure`; the job is not silently dropped or accepted and the original remains in manual review. The original input is preserved.
 - **Retries:** transient job-level failures may be retried within the bounded retry policy; permanent failures record a `failureClass` without retry. This contract defines the wire behavior; queue/retry implementation belongs to OCR-07A/OCR-07B.
 
@@ -64,12 +66,14 @@
 | `forbidden` | 403 | Valid credential without required scope |
 | `validation-failed` | 400 | Missing/invalid field, identifier, query or idempotency-key argument |
 | `not-found` | 404 | Unknown job or reading |
-| `idempotency-conflict` | 409 | Same idempotency key, different payload |
+| `idempotency-conflict` | 409 | Same idempotency key, different canonical request fingerprint |
 | `payload-too-large` | 413 | Configured byte/page/pixel limit exceeded |
 | `backpressure` | 429 | Bounded queue full; job not accepted and not dropped |
 | `service-unavailable` | 503 | Store/tool/model/dependency unavailable; no fabricated result |
 | `not-ready` | 503 | Readiness probe failed |
 | `internal` | 500 | Unclassified internal error without raw data |
+
+- **500 responses:** all OpenAPI operations declare `500` with `application/problem+json` `Problem` (`code: internal`) for unclassified internal failures; health dependency failures remain 503 `not-ready` (readiness) or `service-unavailable`, and no raw input/receipt/credential data is returned. The OpenAPI `InternalError` response documents this safe behavior.
 
 - **Failure classes (`failureClass`, nullable):** `tool-missing`, `tool-timeout`, `tool-crash`, `decode-failed`, `limits-exceeded`, `model-unavailable`, `model-timeout`, `internal`. A failure class is evidence about the reading attempt, never a financial outcome.
 - **Reading outcomes (`outcome`):** `review`, `unavailable`, `unsupported`, `timeout`, `unreadable`, `disabled`. Any non-review outcome is evidence-only and routes to manual review; `unavailable` names the missing tool/component in `unavailable[]` and preserves the original.
@@ -79,7 +83,7 @@
 
 - **Identity and provenance:** `readingId`, `jobId`, `attachmentId`, `originalDigest`, `sourceRevision`, `readingVersion`, `readerVersion`, `apiVersion`, `configVersion`, `engineVersions`, `timings` (`queuedMs`, `readMs`, `passes`), `segmentation` (`parentImageId`, `method`, `slips`, `ambiguous`), `pages[]`, `unavailable[]`, `outcome`, `failureClass`, `reviewRequired`, `autoApprovalEligible`, optional `policyVersion`.
 - **Multi-receipt provenance:** each slip has its own `slipId`, `parentProvenance`, `region`, `rotation`, `template`, `regionDigest` and fields/evidence. A multi-slip photo is never treated as one payment; ambiguous segmentation sets `ambiguous: true` and routes to review.
-- **Fields:** canonical field keys cover amount, amountWords, fee, unit, bank, status, date, time, tracking, reference, transaction, form, request, formKind, depositor, accountOwner, clerk, destination and template. Each field has `state` in `value | unknown | conflict | uncertain`; `value` is a string (identifiers retain leading zeros) and normalized integer amounts are strings in IRR with explicit `unit: "IRR"` (toman ×10, rial ×1; fee never added to principal). **Fail-closed:** when `state` is not `value`, `value` must be null or absent; conflict/uncertain/unknown never coerces a value, zero or empty string. Missing or ambiguous unit means no normalized amount.
+- **Fields:** canonical field keys cover amount, amountWords, fee, unit, bank, status, date, time, tracking, reference, transaction, form, request, formKind, depositor, accountOwner, clerk, destination and template. Each field has `state` in `value | unknown | conflict | uncertain`; `value` is a string (identifiers retain leading zeros). For **amount** and **fee**, `state: "value"` requires a normalized integer IRR string matching `^(0|[1-9][0-9]*)$` (ASCII digits only; no separators, sign, words or thresholds/policy) **and** explicit `unit: "IRR"`; toman ×10 and rial ×1; fee is never added to principal. Missing or ambiguous unit must not be `state: "value"` and must withhold the normalized value (null/absent). **Fail-closed:** when `state` is not `value`, `value` must be null or absent; conflict/uncertain/unknown never coerces a value, zero or empty string. No approval positivity threshold or confidence policy is encoded in this schema.
 - **Evidence:** per-field evidence records `label`, `raw`, `normalized`, `bounds`, `source` (`printed | handwriting-candidate | qr`), `method`, `confidence`, optional `confidenceBin`/`calibrated` and `version`. Non-printed evidence never fills missing printed fields; QR is opaque data and is never opened/executed.
 - **Confidence:** per-slip `aggregation` is the constant `min`; `criticalConfidence` is the minimum calibrated confidence across applicable critical fields (weakest-link, no averaging/multiplication). It is calibrated confidence, not measured accuracy and never proof of bank collection. Threshold comparison is strict `>` with a manager-configured, versioned, audited policy (no default); equality routes to manual review.
 - **Approval safety preserved:** `autoApprovalEligible` is an evidence flag only and never approval. OCR supplies evidence only: no authorization, recipient selection, digit fabrication or financial side effects. Automatic payment approval belongs to the GoldSettle engine (D13) under all hard blockers, zero critical errors, zero false auto-approval, strict min-calibrated confidence > manager threshold and the final 3,000 unique payment locked validation requirement; the OCR/D13 feature flag OFF until separate acceptance/activation, mock/synthetic-only verification, derived-only 30-day retention and the fixed 18:00 Asia/Tehran cutoff remain unchanged. Synthetic examples always have `reviewRequired: true` and `autoApprovalEligible: false`.
@@ -99,13 +103,13 @@ All examples use synthetic identifiers, synthetic digests (`sha256:` + 64 lowerc
 | `examples/create-job.request.json` | `POST /v1/jobs` request schema | Synthetic create request with body idempotency key |
 | `examples/create-job.response.202.json` | `POST /v1/jobs` 202 schema | New queued job |
 | `examples/create-job.response.200.json` | `POST /v1/jobs` 200 schema | Duplicate returns same existing job |
-| `examples/get-job.response.json` | `GET /v1/jobs/{jobId}` 200 schema | Durable job state, attempts, timings |
+| `examples/get-job.response.json` | `GET /v1/jobs/{jobId}` 200 schema | Durable job state, attempts, timings, server-resolved `readerVersion` |
 | `examples/receipt-reading-v2.review.json` | `GET /v1/readings/{readingId}` and standalone schema | Two-slip review reading with conflict/uncertain withheld values, min aggregation, reviewRequired true, autoApprovalEligible false |
 | `examples/receipt-reading-v2.unavailable.json` | `GET /v1/readings/{readingId}` and standalone schema | Unavailable/tool-missing fail-closed reading with no pages |
 | `examples/list-readings.response.json` | `GET /v1/readings` 200 schema | Version list summary |
 | `examples/error.400.validation.json`, `error.401.unauthorized.json`, `error.403.forbidden.json`, `error.409.idempotency-conflict.json`, `error.429.backpressure.json`, `error.503.unavailable.json` | `Problem` schema | Error classes and Problem Details |
 
-The synthetic full contract/schema workflow exercises: OpenAPI structure/version/auth/idempotency/error responses; validation of every example through its OpenAPI schema and the standalone `ReceiptReadingV2` schema; a request → 202/200 duplicate → job → reading → version-list join; negative fail-closed schema mutations; no bank-specific/threshold/secret keys and no private paths or 64-hex Bearer literals; and contract-document content. It is run by `dotnet test tests/GoldSettle.Ocr.ContractTests --filter "Category=Contract"`.
+The synthetic full contract/schema workflow in `tests/GoldSettle.Ocr.ContractTests` exercises: OpenAPI structure/version/auth/idempotency/error responses (including 500 `internal` Problem responses and callbackUrl-null constraint); validation of every example through its OpenAPI schema and the standalone `ReceiptReadingV2` schema (including normalized integer IRR amount/fee and explicit `IRR` unit); a request → 202/200 duplicate → job (`readerVersion` saved) → reading → version-list join; negative fail-closed schema mutations (conflict/uncertain values withheld, missing/non-integer amount unit, non-null callbackUrl); second-pass engine/version consistency; no bank-specific/threshold/secret keys and no private paths or 64-hex Bearer literals; and contract-document content. It is supplemental synthetic contract/schema evidence only — **not** actual host/API/PostgreSQL/browser E2E (the skeleton has no executable host/API yet). Run via `dotnet test tests/GoldSettle.Ocr.ContractTests --filter "Category=Contract"`; execution evidence is recorded per frozen revision in the handoff.
 
 ## 10. Project skeleton and disjoint ownership
 

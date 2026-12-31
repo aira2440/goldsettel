@@ -49,7 +49,7 @@
         ],
         "operationId": "createJob",
         "summary": "Create an asynchronous receipt-reading job (idempotent)",
-        "description": "Accepts a stored-input reference tuple and creates a durable asynchronous job. Idempotency: provide Idempotency-Key header or request-body idempotencyKey (1..200 characters); if both are present they must be equal; at least one is required (otherwise 400 validation-failed). A new key + payload returns 202 with the queued job. Repeating the same key with an identical payload returns 200 with the existing job and creates no duplicate job. Reusing a key with a different payload returns 409 idempotency-conflict. Idempotency dimensions follow the service contract: (attachmentId, originalDigest, sourceRevision, readerVersion, configVersion); reading versions increment only on an explicit re-read or changed configVersion. When the bounded queue is full the request is rejected with 429 backpressure; the job is not dropped or silently accepted and the original stays in review. Synthetic examples: examples/create-job.request.json, examples/create-job.response.202.json, examples/create-job.response.200.json.",
+        "description": "Accepts a stored-input reference tuple and creates a durable asynchronous job. Idempotency: provide Idempotency-Key header or request-body idempotencyKey (1..200 characters); if both are present they must be equal; at least one is required (otherwise 400 validation-failed). The server computes the canonical request fingerprint from the complete canonical request excluding idempotencyKey: attachmentId, originalDigest, sourceRevision, mime, byteLength, associationId (omitted/null canonicalizes to null), configVersion, callbackUrl (must be null), plus server-resolved readerVersion resolved at first acceptance. readerVersion is read-only/server-resolved, is NOT accepted in CreateJobRequest, and is exposed on GET /v1/jobs/{jobId} (Job.readerVersion), ReceiptReadingV2 and ReadingSummary; CreateJobResponse does not include it. A new key with a valid request returns 202 with the queued job and saves the canonical fingerprint plus server-resolved readerVersion. Repeating the same key with the same canonical request fingerprint (including identical mime, byteLength, associationId, configVersion and null callbackUrl) returns 200 with the existing job and creates no duplicate job or reading; it maps the existing key to the saved canonical readerVersion even if the server's active readerVersion has since changed (no re-evaluation or readingVersion increment). Reusing the same key with any different client canonical request field returns 409 idempotency-conflict. To target a new readerVersion, a changed configVersion, changed input metadata or an explicit re-read, use a new idempotency key. Non-null callbackUrl is rejected with 400 validation-failed. When the bounded queue is full the request is rejected with 429 backpressure; the job is not dropped or silently accepted and the original stays in review. Synthetic examples: examples/create-job.request.json, examples/create-job.response.202.json, examples/create-job.response.200.json.",
         "x-contract-examples": [
           "examples/create-job.request.json",
           "examples/create-job.response.202.json",
@@ -129,6 +129,9 @@
           },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -140,7 +143,7 @@
         ],
         "operationId": "getJob",
         "summary": "Get a job's durable state",
-        "description": "Returns the durable job state (queued, running, succeeded or failed), attempts, failure class when failed and timings. Job failures are evidence only and never financial authorization. Synthetic example: examples/get-job.response.json.",
+        "description": "Returns the durable job state (queued, running, succeeded or failed), attempts, failure class when failed, timings and the server-resolved readerVersion saved at first acceptance. Job failures are evidence only and never financial authorization. Synthetic example: examples/get-job.response.json.",
         "x-contract-examples": [
           "examples/get-job.response.json"
         ],
@@ -174,6 +177,9 @@
           },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -220,6 +226,9 @@
           },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -265,6 +274,9 @@
           },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -281,6 +293,9 @@
         "responses": {
           "204": {
             "description": "Process is alive."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -300,6 +315,9 @@
           },
           "503": {
             "$ref": "#/components/responses/NotReady"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -331,6 +349,9 @@
           },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -350,7 +371,7 @@
         "name": "Idempotency-Key",
         "in": "header",
         "required": false,
-        "description": "Opaque idempotency key (1..200 characters). Required here or as request-body idempotencyKey; if both are supplied they must match (mismatch -> 400 validation-failed). Repeating the same key with an identical payload returns the existing job with 200; reusing it for a different payload returns 409 idempotency-conflict.",
+        "description": "Opaque idempotency key (1..200 characters). Required here or as request-body idempotencyKey; if both are supplied they must match (mismatch -> 400 validation-failed). The idempotency key itself is excluded from the canonical request fingerprint. The server fingerprints the complete canonical request excluding idempotencyKey (attachmentId, originalDigest, sourceRevision, mime, byteLength, associationId, configVersion, callbackUrl, plus server-resolved readerVersion resolved at first acceptance). Repeating the same key with the same canonical fingerprint returns 200 with the existing job mapped to the saved canonical readerVersion (even if the active readerVersion has since changed); reusing it with any different canonical client field returns 409 idempotency-conflict.",
         "schema": {
           "type": "string",
           "minLength": 1,
@@ -454,7 +475,7 @@
         }
       },
       "IdempotencyConflict": {
-        "description": "The idempotency key was already used with a different request payload.",
+        "description": "The idempotency key was already used with a different canonical request fingerprint. The fingerprint covers the complete canonical request excluding idempotencyKey (attachmentId, originalDigest, sourceRevision, mime, byteLength, associationId normalized null when omitted/null, configVersion, callbackUrl) plus the server-resolved readerVersion saved at first acceptance; a retry with the same key and same client canonical fields returns the existing job (200) using the saved readerVersion even if the active readerVersion changed.",
         "x-contract-examples": [
           "examples/error.409.idempotency-conflict.json"
         ],
@@ -504,6 +525,16 @@
       },
       "NotReady": {
         "description": "Readiness failed: store unreachable or a required tool/model is missing.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Unclassified internal error. Returns a safe RFC 9457 Problem document with code internal; raw input, receipt values, credentials and PII are never returned or logged.",
         "content": {
           "application/problem+json": {
             "schema": {
@@ -568,6 +599,7 @@
       "CreateJobRequest": {
         "type": "object",
         "additionalProperties": false,
+        "description": "Client-supplied create-job request. The canonical idempotency fingerprint is computed by the server from the complete canonical request excluding idempotencyKey: attachmentId, originalDigest, sourceRevision, mime, byteLength, associationId (omitted/null canonicalizes to null), configVersion, callbackUrl (must be null), plus server-resolved readerVersion resolved at first acceptance. readerVersion is read-only/server-resolved and is NOT accepted in this request (unknown properties are rejected; it is exposed on Job.readerVersion, ReceiptReadingV2 and ReadingSummary, not in CreateJobResponse).",
         "required": [
           "attachmentId",
           "originalDigest",
@@ -581,20 +613,21 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200,
-            "description": "Opaque idempotency key; alternative to the Idempotency-Key header. If both are supplied they must match."
+            "description": "Opaque idempotency key; excluded from the canonical request fingerprint; alternative to the Idempotency-Key header. If both are supplied they must match."
           },
           "attachmentId": {
             "type": "integer",
             "minimum": 1,
-            "description": "Stored-input attachment identifier from the engine."
+            "description": "Stored-input attachment identifier from the engine; part of the canonical fingerprint."
           },
           "originalDigest": {
-            "$ref": "#/components/schemas/Sha256Digest"
+            "$ref": "#/components/schemas/Sha256Digest",
+            "description": "Immutable original digest; part of the canonical fingerprint."
           },
           "sourceRevision": {
             "type": "integer",
             "minimum": 0,
-            "description": "Source revision number of the immutable attachment."
+            "description": "Source revision number of the immutable attachment; part of the canonical fingerprint."
           },
           "mime": {
             "type": "string",
@@ -604,12 +637,12 @@
               "image/webp",
               "application/pdf"
             ],
-            "description": "Declared MIME; the service must verify it against sniffed bytes. Unsupported input is an outcome, never a fabricated reading."
+            "description": "Declared MIME; must equal sniffed bytes (unsupported input is an outcome, never a fabricated reading). Part of the canonical fingerprint."
           },
           "byteLength": {
             "type": "integer",
             "minimum": 1,
-            "description": "Declared byte length; bounded by configured limits."
+            "description": "Declared byte length; bounded by configured limits. Part of the canonical fingerprint."
           },
           "associationId": {
             "type": [
@@ -617,21 +650,16 @@
               "null"
             ],
             "minLength": 1,
-            "description": "Optional engine-side association identifier."
+            "description": "Optional engine-side association identifier; omitted/null canonicalizes to null in the fingerprint."
           },
           "configVersion": {
             "type": "string",
             "minLength": 1,
-            "description": "Version of the OCR service/config that will read the input; part of the idempotency dimensions."
+            "description": "Caller-supplied config version; part of the canonical fingerprint. Changing configVersion with the same idempotency key returns 409; use a new key for a new reading version."
           },
           "callbackUrl": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uri",
-            "minLength": 1,
-            "description": "Reserved callback reference. Null in this phase; any external callback or transfer requires separate owner approval."
+            "description": "Reserved callback reference. MUST be null in contract v1 until separately approved; any non-null value is rejected with 400 validation-failed. Included as null in the canonical fingerprint. External callbacks or transfers require separate owner approval.",
+            "const": null
           }
         }
       },
@@ -683,6 +711,7 @@
       "Job": {
         "type": "object",
         "additionalProperties": false,
+        "description": "Durable job state. readerVersion is server-resolved at first acceptance and saved with the job; idempotent retries return this saved readerVersion even when the active server readerVersion changes. It is read-only and not accepted in CreateJobRequest.",
         "required": [
           "jobId",
           "state",
@@ -692,7 +721,8 @@
           "attachmentId",
           "originalDigest",
           "sourceRevision",
-          "configVersion"
+          "configVersion",
+          "readerVersion"
         ],
         "properties": {
           "jobId": {
@@ -732,6 +762,11 @@
           "configVersion": {
             "type": "string",
             "minLength": 1
+          },
+          "readerVersion": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Server-resolved reader version saved with the job at first acceptance (read-only; exposed here and on ReceiptReadingV2/ReadingSummary)."
           }
         }
       },

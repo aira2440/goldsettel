@@ -11,5 +11,6 @@
   "attachmentId": 9001,
   "originalDigest": "sha256:0000000000000000000000000000000000000000000000000000000000009001",
   "sourceRevision": 3,
-  "configVersion": "ocr-config-v1"
+  "configVersion": "ocr-config-v1",
+  "readerVersion": "receipt-v2"
 }

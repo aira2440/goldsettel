@@ -359,13 +359,13 @@
       "additionalProperties": false,
       "properties": {
         "amount": {
-          "$ref": "#/$defs/field"
+          "$ref": "#/$defs/moneyField"
         },
         "amountWords": {
           "$ref": "#/$defs/field"
         },
         "fee": {
-          "$ref": "#/$defs/field"
+          "$ref": "#/$defs/moneyField"
         },
         "unit": {
           "$ref": "#/$defs/field"
@@ -482,6 +482,48 @@
               "value": {
                 "type": "string",
                 "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "moneyField": {
+      "description": "Amount or fee field. state=value requires a normalized integer IRR string (ASCII digits only, no separators, sign or words) and explicit unit=IRR. Missing or ambiguous unit, or a non-integer/non-normalized value, must not be state=value and must withhold value (null/absent). No positivity threshold or approval policy is encoded here.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/field"
+        },
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "value"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value",
+              "unit"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "unit": {
+                "const": "IRR"
               }
             }
           },

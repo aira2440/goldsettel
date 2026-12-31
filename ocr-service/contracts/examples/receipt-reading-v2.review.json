@@ -12,7 +12,7 @@
   "engineVersions": {
     "raster": "synthetic-raster-1.0",
     "ocr": "synthetic-ocr-2.0",
-    "vision": null,
+    "vision": "synthetic-vision-pass-b",
     "qr": "synthetic-qr-1.0"
   },
   "outcome": "review",

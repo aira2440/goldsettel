@@ -75,19 +75,32 @@ public sealed class ContractWorkflowTests
         Assert.Equal(200, idempotencyHeader.GetProperty("schema").GetProperty("maxLength").GetInt32());
         var requestSchema = createJob.GetProperty("requestBody").GetProperty("content").GetProperty("application/json").GetProperty("schema");
         var createJobRequestSchema = Deref(openApiRoot, requestSchema);
-        Assert.True(createJobRequestSchema.GetProperty("properties").TryGetProperty("idempotencyKey", out _));
+        var createJobRequestProperties = createJobRequestSchema.GetProperty("properties");
+        Assert.True(createJobRequestProperties.TryGetProperty("idempotencyKey", out _));
+        Assert.False(createJobRequestProperties.TryGetProperty("readerVersion", out _));
+        Assert.True(createJobRequestProperties.GetProperty("callbackUrl").TryGetProperty("const", out var callbackConst)
+            && callbackConst.ValueKind == JsonValueKind.Null);
+        Assert.True(createJobRequestSchema.GetProperty("description").GetString()!.Contains("readerVersion", StringComparison.Ordinal));
+        var jobSchema = Deref(openApiRoot, openApiRoot.GetProperty("components").GetProperty("schemas").GetProperty("Job"));
+        Assert.True(jobSchema.GetProperty("properties").TryGetProperty("readerVersion", out _));
         var createResponses = createJob.GetProperty("responses");
-        foreach (var status in new[] { "200", "202", "400", "401", "403", "409", "413", "429", "503" })
+        foreach (var status in new[] { "200", "202", "400", "401", "403", "409", "413", "429", "500", "503" })
             Assert.True(createResponses.TryGetProperty(status, out _), $"Missing {status} response for POST /v1/jobs.");
-        foreach (var status in new[] { "400", "401", "403", "409", "413", "429", "503" })
+        foreach (var status in new[] { "400", "401", "403", "409", "413", "429", "500", "503" })
             AssertProblemResponse(openApiRoot, "/v1/jobs", "post", status);
-        foreach (var status in new[] { "400", "401", "403", "404", "503" })
+        foreach (var status in new[] { "400", "401", "403", "404", "500", "503" })
             AssertProblemResponse(openApiRoot, "/v1/jobs/{jobId}", "get", status);
-        foreach (var status in new[] { "400", "401", "403", "404", "503" })
+        foreach (var status in new[] { "400", "401", "403", "404", "500", "503" })
             AssertProblemResponse(openApiRoot, "/v1/readings/{readingId}", "get", status);
-        foreach (var status in new[] { "400", "401", "403", "503" })
+        foreach (var status in new[] { "400", "401", "403", "500", "503" })
             AssertProblemResponse(openApiRoot, "/v1/readings", "get", status);
+        AssertProblemResponse(openApiRoot, "/health/live", "get", "500");
         AssertProblemResponse(openApiRoot, "/health/ready", "get", "503");
+        AssertProblemResponse(openApiRoot, "/health/ready", "get", "500");
+        AssertProblemResponse(openApiRoot, "/metrics", "get", "401");
+        AssertProblemResponse(openApiRoot, "/metrics", "get", "403");
+        AssertProblemResponse(openApiRoot, "/metrics", "get", "503");
+        AssertProblemResponse(openApiRoot, "/metrics", "get", "500");
 
         var exampleRefs = new List<string>();
         CollectExampleRefs(openApiRoot, exampleRefs);
@@ -155,6 +168,7 @@ public sealed class ContractWorkflowTests
         Assert.Equal(request.GetProperty("originalDigest").GetString(), reading.GetProperty("originalDigest").GetString());
         Assert.Equal(request.GetProperty("sourceRevision").GetInt32(), reading.GetProperty("sourceRevision").GetInt32());
         Assert.Equal(request.GetProperty("configVersion").GetString(), reading.GetProperty("configVersion").GetString());
+        Assert.Equal(job.GetProperty("readerVersion").GetString(), reading.GetProperty("readerVersion").GetString());
         Assert.StartsWith("rr:9001:v", reading.GetProperty("readingId").GetString());
 
         var unavailable = readingUnavailable.RootElement;
@@ -206,6 +220,26 @@ public sealed class ContractWorkflowTests
             Assert.NotEmpty(validator.Validate(invalidFailureClass.RootElement, readingSchemaRoot, readingSchemaRoot, ReadingSchemaPath));
         using (var invalidDigest = Mutate("create-job.request.json", root => root["originalDigest"] = "md5:not-a-sha256"))
             Assert.NotEmpty(validator.Validate(invalidDigest.RootElement, createJobRequestSchema, openApiRoot, OpenApiPath));
+        using (var nonNullCallback = Mutate("create-job.request.json", root => root["callbackUrl"] = "https://example.invalid/callback"))
+            Assert.NotEmpty(validator.Validate(nonNullCallback.RootElement, createJobRequestSchema, openApiRoot, OpenApiPath));
+        using (var amountMissingUnit = Mutate("receipt-reading-v2.review.json", root =>
+               {
+                   var slips = root.AsObject()["pages"]!.AsArray()[0]!.AsObject()["slips"]!.AsArray();
+                   slips[0]!.AsObject()["fields"]!.AsObject()["amount"]!.AsObject().Remove("unit");
+               }))
+            Assert.NotEmpty(validator.Validate(amountMissingUnit.RootElement, readingSchemaRoot, readingSchemaRoot, ReadingSchemaPath));
+        using (var amountNonInteger = Mutate("receipt-reading-v2.review.json", root =>
+               {
+                   var slips = root.AsObject()["pages"]!.AsArray()[0]!.AsObject()["slips"]!.AsArray();
+                   slips[0]!.AsObject()["fields"]!.AsObject()["amount"]!.AsObject()["value"] = "800,000,000";
+               }))
+            Assert.NotEmpty(validator.Validate(amountNonInteger.RootElement, readingSchemaRoot, readingSchemaRoot, ReadingSchemaPath));
+        using (var feeMissingUnit = Mutate("receipt-reading-v2.review.json", root =>
+               {
+                   var slips = root.AsObject()["pages"]!.AsArray()[0]!.AsObject()["slips"]!.AsArray();
+                   slips[0]!.AsObject()["fields"]!.AsObject()["fee"]!.AsObject()["unit"] = null;
+               }))
+            Assert.NotEmpty(validator.Validate(feeMissingUnit.RootElement, readingSchemaRoot, readingSchemaRoot, ReadingSchemaPath));
         using (var invalidProblemStatus = Mutate("error.401.unauthorized.json", root => root["status"] = 200))
             Assert.NotEmpty(validator.Validate(invalidProblemStatus.RootElement,
                 openApiRoot.GetProperty("components").GetProperty("schemas").GetProperty("Problem"), openApiRoot, OpenApiPath));
@@ -437,12 +471,25 @@ public sealed class ContractWorkflowTests
                         {
                             Assert.True(fieldValue.TryGetProperty("value", out var value) && value.ValueKind == JsonValueKind.String
                                 && value.GetString()!.Length > 0, $"{label}: value field must carry a string.");
+                            if (field.Name is "amount" or "fee")
+                            {
+                                Assert.Matches("^(0|[1-9][0-9]*)$", value.GetString()!);
+                                Assert.Equal("IRR", fieldValue.GetProperty("unit").GetString());
+                            }
                         }
                         else
                         {
                             Assert.True(!fieldValue.TryGetProperty("value", out var value) || value.ValueKind == JsonValueKind.Null,
                                 $"{label}: {field.Name} in state {state} must withhold value (null/absent).");
                         }
+                    }
+                    var secondPass = slip.GetProperty("secondPass");
+                    if (secondPass.GetProperty("used").GetBoolean()
+                        && secondPass.GetProperty("engine").ValueKind == JsonValueKind.String)
+                    {
+                        var engine = secondPass.GetProperty("engine").GetString()!;
+                        Assert.Contains(reading.GetProperty("engineVersions").EnumerateObject(),
+                            item => item.Value.ValueKind == JsonValueKind.String && item.Value.GetString() == engine);
                     }
                 }
             }
