@@ -55,6 +55,8 @@ public sealed partial class BaselineTests
         }
         else AddAllocationRequest(pilot, clock, 920, InstructionAmount);
 
+        // D02A: the app-created request path also needs approved allocation criteria before proposing.
+        EnsureAllocationCriteria(pilot);
         const int orderId = 1;
         var proposal = AllocationView(await pilot.ProposeAllocations(OwnerAccount, 1, new(), default));
         await pilot.ReserveAllocations(OwnerAccount, 1, ReservationInput(proposal), default);

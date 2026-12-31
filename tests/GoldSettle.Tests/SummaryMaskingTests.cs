@@ -70,6 +70,8 @@ public sealed partial class BaselineTests
                     var created = AllocationView(pilot.AppCreateRequest(receiver, AppDraft()));
                     Assert.Equal(orderId, created.GetProperty("id").GetInt32());
                     pilot.ChangeReceiveRequest(OwnerAccount, orderId, Approve(1));
+                    // D02A: approved criteria settings are required before an allocation preview.
+                    EnsureAllocationCriteria(pilot);
                     var proposal = AllocationView(await pilot.ProposeAllocations(OwnerAccount, orderId, new(), default));
                     await pilot.ReserveAllocations(OwnerAccount, orderId, ReservationInput(proposal), default);
                     pilot.QueueInstruction(OwnerAccount, orderId);

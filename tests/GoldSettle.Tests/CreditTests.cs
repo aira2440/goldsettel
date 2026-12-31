@@ -848,13 +848,13 @@ public sealed partial class BaselineTests
             Assert.Equal(2, D08A1Activity(await State(owner), "credit_ceiling").Length);
             using (var check = new StoreDb(db.Connection))
             {
-                Assert.Equal(22, RuntimeStore.CurrentSchemaVersion);
-                Assert.Equal(22, check.Checkpoints.AsNoTracking().Single().SchemaVersion);
+                Assert.Equal(23, RuntimeStore.CurrentSchemaVersion);
+                Assert.Equal(23, check.Checkpoints.AsNoTracking().Single().SchemaVersion);
                 var projection = check.Checkpoints.AsNoTracking().Single().SecurityProjection!;
                 Assert.Contains("\"creditCeilings\"", projection);
                 Assert.Contains("\"creditReconciliations\"", projection);
                 var names = JsonDocument.Parse(projection).RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-                Assert.Equal(new[] { "creditCeilings", "creditReconciliations" }, names[^2..]);
+                Assert.Equal(new[] { "creditCeilings", "creditReconciliations", "allocationCriteriaSettings" }, names[^3..]);
             }
             var p = await D08A1Preview(owner, customer12, 300_000_000L, 0, "پس از مهاجرت");
             var c = await D08A1Confirm(owner, customer12, p.GetProperty("preview").GetGuid());

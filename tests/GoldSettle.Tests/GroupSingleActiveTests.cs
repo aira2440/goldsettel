@@ -152,8 +152,8 @@ public sealed partial class BaselineTests
         using var database = new StageTests.StageSandbox();
         sandbox.Activate(database.Connection);
         using (var store = new RuntimeStore(database.Connection, sandbox.DataPath, activate: true, configuredOwner: Owner)) { }
-        Assert.Equal(22, RuntimeStore.CurrentSchemaVersion);
-        Assert.Equal(22, new StoreDb(database.Connection).Checkpoints.Single().SchemaVersion);
+        Assert.Equal(23, RuntimeStore.CurrentSchemaVersion);
+        Assert.Equal(23, new StoreDb(database.Connection).Checkpoints.Single().SchemaVersion);
 
         static void AssertUniqueIndex(string connection)
         {
@@ -209,7 +209,7 @@ public sealed partial class BaselineTests
         var clock = new TestClock { Now = GsaNow };
         using (var host = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: true, clock: clock))
         {
-            Assert.Equal(22, new StoreDb(database.Connection).Checkpoints.Single().SchemaVersion);
+            Assert.Equal(23, new StoreDb(database.Connection).Checkpoints.Single().SchemaVersion);
             AssertUniqueIndex(database.Connection);
             var pilot = host.Services.GetRequiredService<Pilot>();
             Assert.Equal(2, pilot.Snapshot().Groups.Count);
@@ -217,7 +217,7 @@ public sealed partial class BaselineTests
         using (var restarted = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: true, clock: clock))
         {
             var db = new StoreDb(database.Connection);
-            Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(23, db.Checkpoints.Single().SchemaVersion);
             Assert.Equal(2, db.Channels.Count());
             AssertUniqueIndex(database.Connection);
             Assert.Equal(2, restarted.Services.GetRequiredService<Pilot>().Snapshot().Bindings.Count);
@@ -330,7 +330,7 @@ public sealed partial class BaselineTests
         using (var db = new StoreDb(database.Connection))
         {
             var checkpoint = db.Checkpoints.Single();
-            Assert.Equal(22, checkpoint.SchemaVersion);
+            Assert.Equal(23, checkpoint.SchemaVersion);
             var projection = JsonSerializer.Deserialize<SecurityProjection>(checkpoint.SecurityProjection!, GsaJson)!;
             var seeded = new PilotState { Bindings = projection.Bindings, Groups = projection.Groups };
             GsaSeekConflictOnState(seeded);
@@ -369,7 +369,7 @@ public sealed partial class BaselineTests
         using (var db = new StoreDb(database.Connection))
         {
             var checkpoint = db.Checkpoints.AsNoTracking().Single();
-            Assert.Equal(22, checkpoint.SchemaVersion);
+            Assert.Equal(23, checkpoint.SchemaVersion);
             var projection = JsonSerializer.Deserialize<SecurityProjection>(checkpoint.SecurityProjection!, GsaJson)!;
             Assert.Equal(bindingsBefore, projection.Bindings);
             GsaAssertGroupsEqual(groupsBefore, projection.Groups!);
@@ -519,7 +519,7 @@ public sealed partial class BaselineTests
                 Assert.Equal(2, projection.ArchivedGroups!.Count);
                 Assert.Contains(projection.ArchivedGroups, a => a.Group.ChatId == -1202 && a.Group.Customer == "12" && a.Reason == "conflict_resolution" && a.Group.Title == "Second Group");
                 Assert.Contains(projection.ArchivedGroups, a => a.Group.ChatId == -2101 && a.Group.Customer == "21" && a.Reason == "conflict_resolution");
-                Assert.Equal(22, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
+                Assert.Equal(23, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
             }
 
             // Freed customer 21 binds a new group after resolution; a second active binding is still rejected;
@@ -557,7 +557,7 @@ public sealed partial class BaselineTests
             Assert.Contains(state.Activity, a => a.Kind == "group_conflict_resolved");
             Assert.Contains(state.Activity, a => a.Kind == "group_archived");
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(22, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
+            Assert.Equal(23, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
             Assert.Equal(new[] { "-1201", "-2102" }, db.Channels.AsNoTracking().Select(c => c.Id).OrderBy(x => x).ToArray());
         }
     }
@@ -870,7 +870,7 @@ public sealed partial class BaselineTests
                 Assert.NotNull(state.Bindings.Single(b => b.ChatId == Group12 && b.Customer == "12" && b.Version == version).RevokedAt));
             Assert.Equal(2, state.Activity.Count(a => a.Kind == "group_archived" && a.Chat == Group12));
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(22, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
+            Assert.Equal(23, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
             Assert.DoesNotContain(db.Channels.AsNoTracking().ToList(), c => c.Id == "-1201");
         }
     }
@@ -960,7 +960,7 @@ public sealed partial class BaselineTests
                 Assert.Equal(2, projection.ArchivedGroups!.Count);
                 Assert.Contains(projection.ArchivedGroups, a => a.Id == priorId && a.Reason == "revoke" && a.Group.ChatId == -1202);
                 Assert.Contains(projection.ArchivedGroups, a => a.Id == freshId && a.Reason == "conflict_resolution" && a.Group.ChatId == -1202);
-                Assert.Equal(22, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
+                Assert.Equal(23, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
             }
         }
 
@@ -977,7 +977,7 @@ public sealed partial class BaselineTests
             Assert.Equal(StaffRole.Accountant, fresh.Group.Roles![102]);
             Assert.Contains(state.Bindings, b => b.ChatId == -1202 && b.Customer == "12" && b.Version == 2 && b.RevokedAt is not null);
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(22, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
+            Assert.Equal(23, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
         }
     }
 
@@ -1045,8 +1045,8 @@ public sealed partial class BaselineTests
             Assert.False(result.AlreadyImported);
             using (var db = new StoreDb(staging.Connection))
             {
-                Assert.Equal(22, RuntimeStore.CurrentSchemaVersion);
-                Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
+                Assert.Equal(23, RuntimeStore.CurrentSchemaVersion);
+                Assert.Equal(23, db.Checkpoints.Single().SchemaVersion);
                 Assert.Single(db.Channels);
                 Assert.Equal("12", db.Channels.Single().CustomerId);
                 var projection = JsonSerializer.Deserialize<SecurityProjection>(db.Checkpoints.Single().SecurityProjection!, GsaJson)!;
@@ -1072,9 +1072,9 @@ public sealed partial class BaselineTests
         using (var host = sandbox.Host(new FakeTelegram { StopPolling = true }, new FakeModel(), approve: true, clock: clock, backgroundWorkers: false))
         {
             var pilot = host.Services.GetRequiredService<Pilot>();
-            Assert.Equal(22, RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(23, RuntimeStore.CurrentSchemaVersion);
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(23, db.Checkpoints.Single().SchemaVersion);
             var projection = db.Checkpoints.Single().SecurityProjection!;
             Assert.Contains("\"archivedGroups\"", projection);
             Assert.Equal(2, db.Channels.Count());
@@ -1093,7 +1093,7 @@ public sealed partial class BaselineTests
             Assert.Equal(2, state.Groups.Count);
             Assert.Equal(2, state.Bindings.Count);
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(23, db.Checkpoints.Single().SchemaVersion);
             Assert.Contains("\"archivedGroups\"", db.Checkpoints.Single().SecurityProjection!);
             Assert.Equal(2, db.Channels.Count());
             Assert.Equal(2, db.Customers.Count());
@@ -1289,7 +1289,7 @@ public sealed partial class BaselineTests
                 a.Outcome == $"actor=101;customer=12;reason=conflict_resolution;archive={archived.Id:D}");
             Assert.Empty((await owner.GetFromJsonAsync<JsonElement>("/api/groups/conflicts")).GetProperty("conflicts").EnumerateArray());
             using var finalDb = new StoreDb(database.Connection);
-            Assert.Equal(22, finalDb.Checkpoints.AsNoTracking().Single().SchemaVersion);
+            Assert.Equal(23, finalDb.Checkpoints.AsNoTracking().Single().SchemaVersion);
             Assert.Equal(new[] { "-1201", "-2101" }, finalDb.Channels.AsNoTracking().Select(c => c.Id).OrderBy(x => x).ToArray());
             var finalProjection = JsonSerializer.Deserialize<SecurityProjection>(finalDb.Checkpoints.AsNoTracking().Single().SecurityProjection!, GsaJson)!;
             Assert.Contains(finalProjection.ArchivedGroups!, a => a.Id == archived.Id && a.Reason == "conflict_resolution" &&

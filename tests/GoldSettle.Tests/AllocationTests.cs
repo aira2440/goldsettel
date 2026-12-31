@@ -299,6 +299,16 @@ public sealed partial class BaselineTests
     {
         AllocationEnabled = true, AllocationCustomers = ["35", "41"]
     };
+    // D02A: the allocation preview stops/reports when no approved criteria settings exist. These S14
+    // regression fixtures seed the approved order through the real preview/confirm domain methods so the
+    // existing allocation behaviour under test is unchanged.
+    private static readonly string[] DefaultAllocationCriteria = ["EarlierDueDate", "Urgency", "MinimumNumberOfPayments"];
+    private static void EnsureAllocationCriteria(Pilot pilot, string[]? order = null)
+    {
+        if (pilot.Snapshot().AllocationCriteriaSettings.Count > 0) return;
+        var preview = pilot.PreviewAllocationCriteriaSettings(OwnerAccount, new(order ?? DefaultAllocationCriteria, 0));
+        pilot.ConfirmAllocationCriteriaSettings(OwnerAccount, preview.Preview);
+    }
     private static void BindAllocationPayers(Pilot pilot)
     {
         Assert.NotNull(pilot.BindPrivate(Owner, pilot.LinkCode(OwnerAccount, "35", Group35)));
@@ -308,6 +318,7 @@ public sealed partial class BaselineTests
     private static void AddAllocationRequest(Pilot pilot, TestClock clock, long message, long amount,
         Func<ReceiveDraft, ReceiveDraft>? limits = null)
     {
+        EnsureAllocationCriteria(pilot);
         var account = ReceiveOperators()[0];
         pilot.Allow(OwnerAccount, Group12, account.TelegramId, StaffRole.Operator);
         var source = ReceiveSourceFixture(pilot, message, clock.Now);

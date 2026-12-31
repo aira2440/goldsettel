@@ -88,6 +88,7 @@ sealed record PilotState
     public List<QueueInactivityWarningEvent> QueueWarnings { get; init; } = [];
     public List<CreditCeiling> CreditCeilings { get; init; } = [];
     public List<CreditReconciliation> CreditReconciliations { get; init; } = [];
+    public List<AllocationCriteriaSettings> AllocationCriteriaSettings { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable

@@ -1,7 +1,7 @@
 using System.Globalization;
 
 sealed record AllocationProposalInput(string? Method = null, Dictionary<string, long>? SnapshotVersions = null);
-sealed record AllocationVersions(int RequestVersion, long PolicyVersion, Dictionary<string, long> Snapshots);
+sealed record AllocationVersions(int RequestVersion, long PolicyVersion, Dictionary<string, long> Snapshots, long CriteriaVersion = 0);
 sealed record AllocationReserveInput(Guid PlanId, AllocationVersions Versions, Guid Key);
 sealed class AllocationConflict : Exception;
 
@@ -10,7 +10,7 @@ sealed class AllocationConflict : Exception;
 sealed record AllocationApplication(string OperationKey, long AmountIrr, string? CorrectionKey = null);
 sealed record AllocationShare(int OrderId, string Payer, long ChatId, int Binding, long AmountIrr,
     long RemainingIrr, long SnapshotVersion, DateTimeOffset SnapshotAsOf, string Reason,
-    AllocationApplication[]? Verified = null, long ReleasedIrr = 0);
+    AllocationApplication[]? Verified = null, long ReleasedIrr = 0, string[]? Reasons = null);
 sealed record AllocationReservation(Guid PlanId, Guid Key, long Actor, int RequestId, int AccountVersion,
     DateOnly Due, string? Method, AllocationVersions Versions, AllocationShare[] Shares, DateTimeOffset At);
 
@@ -18,9 +18,16 @@ sealed partial class Pilot
 {
     private readonly Dictionary<int, AllocationPlan> allocationPlans = [];
     private readonly bool allocationEnabled;
-    private sealed record AllocationBasis(ReceiveRequest Request, Incoming Source, long Policy, DateOnly Due, string? Method, BindingVersion[] Payers);
+    private sealed record AllocationBasis(ReceiveRequest Request, Incoming Source, long Policy, DateOnly Due, string? Method,
+        BindingVersion[] Payers, long CriteriaVersion, string[] CriteriaOrder);
     private sealed record AllocationQuote(BindingVersion Binding, KimiaSnapshot? Snapshot, long Free, long Capacity, bool Priority, string Reason);
     private sealed record AllocationPlan(Guid Id, AllocationBasis Basis, AllocationVersions Versions, AllocationShare[] Shares);
+    // D02A preview decision: every candidate is ordered by the approved CriteriaOrder lexicographically
+    // and then by the documented deterministic tie-breaks (oldest request; obligation due instant,
+    // creation timestamp, id; payer id). The assignment optimizer itself is D02B1.
+    private sealed record AllocationDecisionCandidate(string Kind, DateOnly Due, DateTimeOffset CreatedAt,
+        int? RequestId, Guid? ObligationId, string? Customer, string? Side, long? OpenIrr, long? FreeIrr,
+        long? CoverageIrr, int? Payments);
 
     private AllocationBasis AllocationContext(StaffAccount actor, int id, string? method)
     {
@@ -47,12 +54,16 @@ sealed partial class Pilot
         var app = appSimulationEnabled ? appAccounts.Where(a => a.KimiaCode != request.IntroducingCustomer &&
             AppAccountCurrent(a) && !telegram.Any(b => b.Customer == a.KimiaCode)).Select(AppBinding) : [];
         var payers = telegram.Concat(app).OrderBy(binding => binding.Customer, StringComparer.Ordinal).ToArray();
-        return new(request, source, PolicyVersion, due, method, payers);
+        // Q-24: without approved criteria settings the preview stops and reports; no default order is invented.
+        var criteria = RequiredAllocationCriteria();
+        return new(request, source, PolicyVersion, due, method, payers, criteria.Version, criteria.CriteriaOrder);
     }
 
     private static bool SameAllocationBasis(AllocationBasis old, AllocationBasis current) =>
         old.Request.Id == current.Request.Id && old.Request.Revisions[^1].Version == current.Request.Revisions[^1].Version &&
         old.Source.Binding == current.Source.Binding && old.Policy == current.Policy && old.Due == current.Due &&
+        old.CriteriaVersion == current.CriteriaVersion &&
+        old.CriteriaOrder.SequenceEqual(current.CriteriaOrder, StringComparer.Ordinal) &&
         old.Payers.SequenceEqual(current.Payers);
 
     private (long Free, int Slots) RequestCapacity(ReceiveRequest request)
@@ -154,7 +165,166 @@ sealed partial class Pilot
             count--;
         }
         if (target != 0) throw new InvalidOperationException("Allocation plan did not cover its computed target.");
-        return shares.ToArray();
+        // B-05/Q-24 objective: maximum coverage with the minimum number of payer shares; the approved
+        // criteria order and the stable payer/account id tie-break are recorded on every share reason.
+        var orderText = string.Join(">", basis.CriteriaOrder);
+        var coverage = shares.Sum(share => share.AmountIrr);
+        var shareCount = shares.Count.ToString(CultureInfo.InvariantCulture);
+        var coverageText = coverage.ToString(CultureInfo.InvariantCulture);
+        return shares.Select(share => share with
+        {
+            Reasons = [.. share.Reason == "manager_priority" ? new[] { "manager_priority" } : [],
+                "criteria:" + orderText,
+                "minimum_number_of_payments:" + shareCount,
+                "maximum_coverage:" + coverageText,
+                "payer_order"]
+        }).ToArray();
+    }
+
+    // Minimal integer share count needed to cover target from the eligible payer capacities within
+    // the request slot limit and the per-share minimum floor. null means not coverable.
+    private static int? MinimalPayments(AllocationQuote[] choices, int slots, long floor, long target)
+    {
+        if (target <= 0) return 0;
+        var capacities = choices.Select(quote => quote.Capacity).OrderByDescending(capacity => capacity).ToArray();
+        long sum = 0;
+        for (var count = 1; count <= Math.Min(slots, capacities.Length); count++)
+        {
+            if (floor <= 0 || target / count < floor) return null;
+            sum += capacities[count - 1];
+            if (sum >= target) return count;
+        }
+        return null;
+    }
+
+    private static int CompareAllocationCriterion(string criterion, AllocationDecisionCandidate a, AllocationDecisionCandidate b) =>
+        criterion switch
+        {
+            AllocationCriteria.EarlierDueDate => AllocationCriteria.CompareDue(a.Due, b.Due),
+            AllocationCriteria.Urgency => AllocationCriteria.CompareUrgency(a.Due, b.Due),
+            AllocationCriteria.MinimumNumberOfPayments => AllocationCriteria.ComparePayments(a.Payments, b.Payments),
+            _ => throw new InvalidOperationException("Unknown allocation criterion.")
+        };
+
+    // Deterministic tie-breaks after the approved criteria order (Q-24): within a request obligations
+    // by earlier due instant, then obligation creation timestamp, then obligation id ascending; between
+    // equivalent requests the oldest request (earlier request creation timestamp, then request id
+    // ascending). Payers use the stable payer/account id ascending order in the quote/plan path.
+    private static (int Compare, string Deciding) TieBreakAllocationDecision(AllocationDecisionCandidate a, AllocationDecisionCandidate b)
+    {
+        if (a.Kind == "obligation")
+        {
+            var dueInstant = AllocationCriteria.CompareUrgency(a.Due, b.Due);
+            if (dueInstant != 0) return (dueInstant, "tie_break:obligation_due_instant");
+            var created = a.CreatedAt.CompareTo(b.CreatedAt);
+            if (created != 0) return (created, "tie_break:obligation_created");
+            return ((a.ObligationId ?? Guid.Empty).CompareTo(b.ObligationId ?? Guid.Empty), "tie_break:obligation_id");
+        }
+        var requestCreated = a.CreatedAt.CompareTo(b.CreatedAt);
+        if (requestCreated != 0) return (requestCreated, "tie_break:oldest_request");
+        return ((a.RequestId ?? 0).CompareTo(b.RequestId ?? 0), "tie_break:oldest_request_id");
+    }
+
+    private static (int Compare, string Deciding) CompareAllocationDecision(string[] criteriaOrder,
+        AllocationDecisionCandidate a, AllocationDecisionCandidate b)
+    {
+        foreach (var criterion in criteriaOrder)
+        {
+            var compare = CompareAllocationCriterion(criterion, a, b);
+            if (compare != 0) return (compare, criterion);
+        }
+        return TieBreakAllocationDecision(a, b);
+    }
+
+    private static string[] ExplainAllocationDecision(string[] criteriaOrder, AllocationDecisionCandidate a, AllocationDecisionCandidate b)
+    {
+        var reasons = new List<string>();
+        foreach (var criterion in criteriaOrder)
+        {
+            if (CompareAllocationCriterion(criterion, a, b) != 0)
+            {
+                reasons.Add(criterion + ":decided");
+                return [.. reasons];
+            }
+            reasons.Add(criterion + ":tied");
+        }
+        reasons.Add(TieBreakAllocationDecision(a, b).Deciding);
+        return [.. reasons];
+    }
+
+    private static (List<AllocationDecisionCandidate> Ordered, List<(string Deciding, string[] Reasons)> Explained) OrderAllocationDecisions(
+        string[] criteriaOrder, IEnumerable<AllocationDecisionCandidate> candidates)
+    {
+        var ordered = candidates.ToList();
+        ordered.Sort((a, b) =>
+        {
+            var compare = CompareAllocationDecision(criteriaOrder, a, b).Compare;
+            return compare != 0 ? compare : string.CompareOrdinal(a.Kind, b.Kind);
+        });
+        var explained = new List<(string Deciding, string[] Reasons)>();
+        for (var index = 0; index < ordered.Count; index++)
+        {
+            if (ordered.Count == 1)
+            {
+                explained.Add(("sole_candidate", [.. criteriaOrder.Select(criterion => criterion + ":sole_candidate")]));
+                continue;
+            }
+            var next = index < ordered.Count - 1 ? ordered[index + 1] : ordered[index - 1];
+            var deciding = CompareAllocationDecision(criteriaOrder, ordered[index], next).Deciding;
+            explained.Add((deciding, ExplainAllocationDecision(criteriaOrder, ordered[index], next)));
+        }
+        return (ordered, explained);
+    }
+
+    // Deterministic preview decisions: the introducing customer's approved requests and open
+    // obligations ordered by the approved CriteriaOrder and the documented tie-breaks. Sibling
+    // requests are measured against the current request's eligible payer quote set (same payer pool;
+    // no extra balance read outside the operation's due). The assignment optimizer is D02B1.
+    private object AllocationDecisions(AllocationBasis basis, AllocationQuote[] quotes, long free, int slots, DateTimeOffset now)
+    {
+        var choices = quotes.Where(quote => quote.Reason == "eligible").OrderByDescending(quote => quote.Priority)
+            .ThenBy(quote => quote.Binding.Customer, StringComparer.Ordinal).ToArray();
+        var request = basis.Request;
+        var limits = request.Revisions[^1].Limits;
+        var floor = limits.MinimumIrr ?? 1;
+        var requestCandidates = new List<AllocationDecisionCandidate>();
+        foreach (var row in state.ReceiveRequests.Where(row => row.IntroducingCustomer == request.IntroducingCustomer && row.Status == "approved"))
+        {
+            var (rowFree, rowSlots) = RequestCapacity(row);
+            var rowRevision = row.Revisions[^1];
+            var (_, rowDue) = EffectiveRequestPolicies(new(row.IntroducingCustomer, rowRevision.Due, row.Id), now);
+            var rowFloor = rowRevision.Limits.MinimumIrr ?? 1;
+            var rowCount = (int)Math.Min(Math.Min(rowSlots, choices.Length), rowFloor <= 0 ? 0 : rowFree / rowFloor);
+            var coverage = Covered(choices, rowCount, rowFree);
+            requestCandidates.Add(new("request", rowDue, row.Revisions[0].At, row.Id, null, row.IntroducingCustomer,
+                null, null, rowFree, coverage, MinimalPayments(choices, rowSlots, rowFloor, coverage)));
+        }
+        var obligationCandidates = new List<AllocationDecisionCandidate>();
+        foreach (var obligation in state.Obligations.Where(item => item.Customer == request.IntroducingCustomer && item.OpenIrr > 0))
+        {
+            var target = Math.Min(obligation.OpenIrr, free);
+            obligationCandidates.Add(new("obligation", obligation.Due, obligation.CreatedAt ?? DateTimeOffset.MinValue,
+                null, obligation.Id, obligation.Customer, obligation.Side, obligation.OpenIrr, null, null,
+                MinimalPayments(choices, slots, floor, target)));
+        }
+        var (requests, requestReasons) = OrderAllocationDecisions(basis.CriteriaOrder, requestCandidates);
+        var (obligations, obligationReasons) = OrderAllocationDecisions(basis.CriteriaOrder, obligationCandidates);
+        return new
+        {
+            requests = requests.Select((item, index) => new
+            {
+                requestId = item.RequestId, item.Due, freeIrr = IrrText(item.FreeIrr ?? 0),
+                coverageIrr = IrrText(item.CoverageIrr ?? 0), item.Payments, prioritized = index == 0,
+                decidingCriterion = requestReasons[index].Deciding, reasons = requestReasons[index].Reasons
+            }).ToArray(),
+            obligations = obligations.Select((item, index) => new
+            {
+                obligationId = item.ObligationId, item.Customer, item.Side, item.Due,
+                dueInstant = TehranClock.At(item.Due, TehranClock.Cutoff), openIrr = IrrText(item.OpenIrr ?? 0),
+                item.Payments, prioritized = index == 0, decidingCriterion = obligationReasons[index].Deciding,
+                reasons = obligationReasons[index].Reasons
+            }).ToArray()
+        };
     }
 
     private async Task<(KimiaSnapshot? Snapshot, string Status)[]> ReadAllocationBalances(
@@ -179,18 +349,30 @@ sealed partial class Pilot
             var (free, slots) = RequestCapacity(current.Request);
             var shares = PlanShares(current, candidates, free, slots);
             var versions = new AllocationVersions(current.Request.Revisions[^1].Version, current.Policy,
-                shares.ToDictionary(share => share.Payer, share => share.SnapshotVersion, StringComparer.Ordinal));
+                shares.ToDictionary(share => share.Payer, share => share.SnapshotVersion, StringComparer.Ordinal),
+                current.CriteriaVersion);
             var plan = new AllocationPlan(Guid.NewGuid(), current, versions, shares);
             allocationPlans.Remove(id);
             if (shares.Length > 0) allocationPlans[id] = plan;
+            var decisions = AllocationDecisions(current, candidates, free, slots, now);
+            var orderText = string.Join(">", current.CriteriaOrder);
+            var covered = shares.Sum(share => share.AmountIrr);
+            string[] planReasons = shares.Length > 0
+                ? ["criteria:" + orderText, "maximum_coverage:" + covered.ToString(CultureInfo.InvariantCulture),
+                    "minimum_number_of_payments:" + shares.Length.ToString(CultureInfo.InvariantCulture), "payer_order"]
+                : ["criteria:" + orderText, "no_eligible_plan:" + (free == 0 ? "request_filled" : slots == 0 ? "count_limit" : "no_cover")];
             return new
             {
-                planId = shares.Length == 0 ? (Guid?)null : plan.Id, versions, current.Due,
+                planId = shares.Length == 0 ? (Guid?)null : plan.Id, versions,
+                criteriaVersion = current.CriteriaVersion, criteriaOrder = current.CriteriaOrder,
+                reasons = planReasons, current.Due,
                 reason = free == 0 ? "request_filled" : slots == 0 ? "count_limit" : null,
-                freeIrr = IrrText(free), freeToman = TomanText(free), remainingToman = TomanText(free - shares.Sum(share => share.AmountIrr)),
+                freeIrr = IrrText(free), freeToman = TomanText(free), remainingToman = TomanText(free - covered),
                 shares = shares.Select(AllocationShareView),
                 candidates = candidates.DistinctBy(quote => quote.Binding.Customer).Select(quote => new { payer = quote.Binding.Customer, reason = quote.Reason,
-                    remainingToman = quote.Reason is "eligible" or "balance_insufficient" ? TomanText(quote.Free) : null })
+                    remainingToman = quote.Reason is "eligible" or "balance_insufficient" ? TomanText(quote.Free) : null,
+                    reasons = new[] { quote.Reason } }),
+                decisions
             };
         }
     }
@@ -200,11 +382,13 @@ sealed partial class Pilot
     private static object AllocationShareView(AllocationShare share) => new
     {
         share.OrderId, share.Payer, amountIrr = IrrText(share.AmountIrr), amountToman = TomanText(share.AmountIrr),
-        remainingToman = TomanText(share.RemainingIrr), share.Reason, share.SnapshotVersion, share.SnapshotAsOf
+        remainingToman = TomanText(share.RemainingIrr), share.Reason, share.SnapshotVersion, share.SnapshotAsOf,
+        reasons = share.Reasons ?? [share.Reason]
     };
 
     private static bool VersionMatch(AllocationVersions expected, AllocationVersions actual) =>
         expected.RequestVersion == actual.RequestVersion && expected.PolicyVersion == actual.PolicyVersion &&
+        expected.CriteriaVersion == actual.CriteriaVersion &&
         expected.Snapshots is not null && expected.Snapshots.Count == actual.Snapshots.Count &&
         actual.Snapshots.All(pair => expected.Snapshots.TryGetValue(pair.Key, out var version) && version == pair.Value);
 

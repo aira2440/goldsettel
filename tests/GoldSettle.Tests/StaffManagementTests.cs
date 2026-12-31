@@ -580,8 +580,8 @@ public sealed partial class BaselineTests
             operatorKey = (await (await owner.PostAsJsonAsync("/api/staff/502/access-key/issue", new { expectedVersion = 1 })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessKey").GetString()!;
             Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync("/api/staff/502/deactivate", new { expectedVersion = 2 })).StatusCode);
             using var db = new StoreDb(database.Connection);
-            Assert.Equal(22, RuntimeStore.CurrentSchemaVersion);
-            Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
+            Assert.Equal(23, RuntimeStore.CurrentSchemaVersion);
+            Assert.Equal(23, db.Checkpoints.Single().SchemaVersion);
             var projection = db.Checkpoints.Single().SecurityProjection!;
             Assert.Contains("\"staffDirectory\"", projection);
             Assert.Contains("\"telegramUserId\":501", projection);
@@ -606,7 +606,7 @@ public sealed partial class BaselineTests
             }
             using (var db = new StoreDb(database.Connection))
             {
-                Assert.Equal(22, db.Checkpoints.Single().SchemaVersion);
+                Assert.Equal(23, db.Checkpoints.Single().SchemaVersion);
                 Assert.Equal(2, db.Customers.Count());
                 Assert.Equal(2, db.Channels.Count());
             }

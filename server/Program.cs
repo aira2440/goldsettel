@@ -172,6 +172,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = "نسخهٔ سقف اعتبار یا هم‌ترازی کیمیا تغییر کرده است. اطلاعات را دوباره بخوانید." });
     }
+    catch (AllocationCriteriaConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "نسخهٔ معیارهای تخصیص تغییر کرده است. پیش‌نمایش را دوباره بگیرید." });
+    }
     catch (PilotException error)
     {
         if (context.Response.HasStarted) throw;
@@ -539,6 +545,20 @@ app.MapPost("/api/receive-requests/{id:int}/allocation-proposal",
 app.MapPost("/api/receive-requests/{id:int}/allocation-reservation",
     (int id, AllocationReserveInput input, HttpContext context, Pilot pilot, CancellationToken ct) =>
         pilot.ReserveAllocations(Actor(context), id, input, ct)).WithMetadata(ownerSensitive, new PanelOperation("رزرو تخصیص"));
+// D02A — allocation criteria settings (Q-07/Q-24 approved 2026-12-25): fixed catalogue of three
+// criteria whose priority order the Manager chooses; versioned/audited, Manager/Owner plus the
+// existing panel approval pattern; stale ExpectedVersion 409. The proposal preview stops with a
+// report when no approved settings exist instead of inventing a default order.
+var allocationSettingsReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager, StaffRole.Operator, StaffRole.Accountant);
+var allocationSettingsManagers = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager);
+var allocationSettingsSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Manager);
+app.MapGet("/api/allocation/settings", (HttpContext context, Pilot pilot) =>
+    pilot.AllocationCriteriaSettingsView(Actor(context))).WithMetadata(allocationSettingsReaders);
+app.MapPost("/api/allocation/settings/preview", (AllocationCriteriaDraft input, HttpContext context, Pilot pilot) =>
+    pilot.PreviewAllocationCriteriaSettings(Actor(context), input)).WithMetadata(allocationSettingsManagers);
+app.MapPost("/api/allocation/settings/confirm", (AllocationCriteriaConfirmation input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.ConfirmAllocationCriteriaSettings(Actor(context), input.Preview)))
+    .WithMetadata(allocationSettingsSensitive, new PanelOperation("ثبت معیارهای تخصیص"));
 app.MapPost("/api/order/{id:int}/send", (int id, HttpContext context, Pilot pilot) =>
     pilot.QueueInstruction(Actor(context), id)).WithMetadata(ownerSensitive, new PanelOperation("ارسال دستور"));
 app.MapPost("/api/order/{id:int}/cancellation", (int id, InstructionCancellationInput input, HttpContext context, Pilot pilot) =>

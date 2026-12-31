@@ -76,6 +76,8 @@ public sealed partial class BaselineTests
             pilot.CreateReceiveRequest(op, Draft(row.Id) with { Amount = InstructionAmount.ToString(), Unit = "irr",
                 Minimum = null, Maximum = null, Count = null, Method = null });
             pilot.ChangeReceiveRequest(OwnerAccount, 1, Approve(1));
+            // D02A: approved criteria settings are required before an allocation preview.
+            EnsureAllocationCriteria(pilot);
             var plan = AllocationView(await pilot.ProposeAllocations(OwnerAccount, 1, new(), default));
             await pilot.ReserveAllocations(OwnerAccount, 1, ReservationInput(plan), default);
             pilot.QueueInstruction(OwnerAccount, 1);
