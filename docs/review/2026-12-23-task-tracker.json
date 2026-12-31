@@ -6583,41 +6583,41 @@
         "D01C"
       ],
       "ownerGate": "Q-03 APPROVED 2026-12-25 (OWNER-DECISIONS.md §J; decision-list rev 3.9 §2/§5): \"Q-03: Kimia is the authoritative balance source. Reconciliation is the Accountant's responsibility, or an authorized Manager if no Accountant is available. Use the latest verified Kimia balance at the time of the operation. Unknown balances must never be treated as zero or unlimited.\" EDGE-Q03-1 flagged. No open owner gate; EDGE-Q03-1 (meaning of \"no Accountant available\") flagged in decision-list §4.1: Accountant always allowed; Manager only when no active Accountant is available; stop/report if staff availability cannot be determined; never widen Manager bypass.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D08A1.md",
-      "commitSha": null,
+      "commitSha": "2eab9ca6b5af7ae2ca40ee6fa287b6d5f66914f2",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-03 approved 2026-12-25 (OWNER-DECISIONS.md §J); EDGE-Q03-1 operational definition recorded from existing staff state only (Accountant always allowed; Manager only when no active Accountant account; never widen Manager bypass); dependsOn D01C done with verified G0-G7; V10-MERGED reached; independent steward guard ALLOW with own D08A1 core-schema + tracker leases (PID 23336) before integration; mock/synthetic only; P01 real Kimia blocked; 18:00 Tehran cutoff unchanged; approved ownerGate reconciled with EDGE-Q03-1 interpretation; no additional owner gate or policy invented."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build on 6b7fe86: dotnet build server/GoldSettle.csproj --nologo succeeded 0 warnings/0 errors; tests project build succeeded 0 errors (only 2 pre-existing xUnit analyzer warnings in untouched BaselineTests.cs and MultiObligationTests.cs). Steward rebase recheck on 2eab9ca: server build succeeded 0 warnings/0 errors; tests build succeeded 0 errors with the same 2 pre-existing warnings; no web change."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual E2E (L2 real host/API + disposable PostgreSQL) on clean 6b7fe86: Passed! Failed: 0, Passed: 10, Skipped: 0, Total: 10 (record 20261231T222615136Z-d08a1-e2e-final-clean-640420.json, exit 0, 10993 ms; V01 task DB goldsettle_stage_task_d08a1_c resets=10 fallbacks=0; covers E2E-D08A1-1..7; no /api interception; synthetic FakeKimia S13 only). Steward verified all D08A1 source/test blobs byte-identical after normal rebase to 2eab9ca; evidence reused without rerun; no production writes."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "Backend-only change; no web/screen/user-journey change; no browser script claimed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (Actual E2E host HTTP and isolated disposable DB covering all 7 scenarios; no unit, focused or full suites), recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). No test/assertion removed or weakened; the schema-version assertion updates in existing tests are static edits only and were not executed here; schema-22 migration/load path exercised by E2E-D08A1-6 on disposable PostgreSQL."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on 6b7fe86: 4148 nodes, 17960 edges, 121 communities (190 files), --check source SHA256 05a143d6cb54d01ce4e758b785b688d0d47cfce60a0d3533e0b331fb4c648721 exit 0. Steward refresh/check on rebased 2eab9ca: 4283 nodes, 18325 edges, 124 communities (192 files); Graphify current source SHA256 e3e160a7b3cf467de519039d5e888ea1beb7bed670c9ee6e027600e9fe12c78a exit 0; graphify-out ignored and not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: FakeKimia S13 temp sandbox, FakeTelegram/FakeModel/TestClock, disposable throwaway PostgreSQL container gs-d08a1-test-pg removed; shared gs-local-pg/goldsettle_stage_local and other project DBs/worktrees never touched; no real Kimia/Telegram/bank/Ganjineh traffic, no production writes/customer messages/secrets; no ceiling enforcement/score/minimum-credit/posting changes; projection keys append-only; D08A1-owned files only."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author lease release and clean handoff at c7744e9; acquired own D08A1 core-schema lease via official CLI and exclusive tracker lease atomically under task D08A1 lane C branch plan/rev4.10/D08A1 PID 23336; normal rebase onto fresh origin/main 22ccc6b produced implementation 2eab9ca6b5af7ae2ca40ee6fa287b6d5f66914f2 (D08A1 source/test blobs byte-identical to tested 6b7fe86) and handoff 8e19d88c0456220c7dc0e81630be89b213d4189f + b4153cefc9ce0a35668ef9566a1ccd289f55a1d5; integration closure docs commit adds tracker D08A1 done, commitSha, G0-G7 and this handoff; fast-forward push to origin/main; verified remote SHA and lease release recorded in following SHA-record commit; no force push."
         }
       },
       "implementation": {
