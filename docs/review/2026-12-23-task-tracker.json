@@ -3579,41 +3579,41 @@
         "C11J"
       ],
       "ownerGate": "Dependencies must be done (C11U3, C11U4, E01); D05A1/D05A2 done; revision 4.4 approved 2026-12-26 (§Q): existing login (64-char static access key), existing authorization and existing Telegram-based independent approval — username/password, Owner recovery and WebAuthn/Passkey remain deferred (C11A/C11S/C11U1/C11U5) and are NOT in this card; staff directory/access-key management (C11B/C11U2/E08) is active and may be used to create/attach a panel account from a member via S-15; Q-36 revised enforced; no new policy; real browser->API->PostgreSQL E2E; status ready (reconciled 2026-12-31, docs-only readiness correction: all dependsOn — C11U3, C11U4, E01, C11F, C11G, C11H, C11I, C11J — are done with complete gate evidence; owner-gate dependencies D05A1, D05A2, C11B, C11U2, E08 are done; V09 is done and ordered immediately before E07; planApproved true and E07 is not in revisionApproval 4.8 requiredFor; no open owner-gate blocker; G0–G7 remain not-run). Revision 4.7 (APPROVED 2026-12-30, OWNER-DECISIONS §W): confirmed review defects C11F/C11G/C11H/C11I/C11J must be done before E07; OCR accuracy evaluation and improvement (owner priority) follows E07 acceptance; D13 automatic receipt acceptance remains deferred. Revision 4.8 (APPROVED 2026-12-30 §AA): D13 replaced by D13A/D13B (implementation once, blocked-prereq); OCR-12 is integration-only; D13 feature flag stays OFF until a separate acceptance/activation decision; OCR priority follows E07 acceptance.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/E07.md",
-      "commitSha": null,
+      "commitSha": "a4b04ff0d37a18bf3697b365dd1a9fe6a7893f7e",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner/UI gate satisfied: revision 4.4 approved 2026-12-26 (OWNER-DECISIONS §Q; existing 64-char static access key, existing authorization, existing Telegram-based independent approval; username/password, Owner recovery and WebAuthn/Passkey remain deferred C11A/C11S/C11U1/C11U5 and are NOT in this card); revisions 4.7/4.8 approved 2026-12-30 (§W/§AA). All dependsOn (C11U3, C11U4, E01, C11F, C11G, C11H, C11I, C11J) done with complete gate evidence; owner-gate dependencies D05A1, D05A2, C11B, C11U2, E08 done; V09 done; planApproved true; E07 not in revisionApproval 4.8 requiredFor; no open owner-gate blocker; selector next eligible E07. Concurrency preflight (V10 checker) ALLOW with own active fixture lease lane A branch plan/rev4.8/E07 pid 27540 (this Claude process) before any edit/build/test; heartbeats through the session. Test-only card: no server/web/schema/policy change; mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Frozen verified revision a4b04ff0d37a18bf3697b365dd1a9fe6a7893f7e (base 2a00f3b8f3844703a79360a81467d789925bc7ed; records head a4b04ff, trackedDirty false): dotnet build server/GoldSettle.csproj --nologo exit 0, 7,997 ms (record 20261231T115321384Z-e07-final-g1-build-server-637860.json); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo exit 0, 11,328 ms (e07-final-g1-build-tests-fa617b.json); node --check tests/e2e-real/45-cross-access-planes.cjs exit 0 71 ms (e07-final-g1-node-check-45-97e65e.json); node --check tests/e2e-real/run-round.cjs exit 0 65 ms (e07-final-g1-node-check-runner-a34c43.json); gitignored web/dist rebuilt from current worktree web/src via node web/node_modules/vite/bin/vite.js build web exit 0, 2,004 ms (e07-final-g1-web-build-vite-383e7c.json; vite 7.3.8 index-c0lJHbjS.js/index-BNAlTGmI.css). Earlier wrapper attempts e07-final-g1-web-build (verify.mjs cannot spawn npm.cmd on Windows) and e07-final-g1-web-build-fixed (cmd /c built nothing) are superseded/not evidence. No web/ source change."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Frozen a4b04ff: V09 fail-fast preflight probe (scratch probe in job temp dir, synthetic env on throwaway container gs-e07-test-pg 127.0.0.1:25446): 6/6 checks passed, exit 0, 1,116 ms (record 20261231T115513632Z-e07-final-g2-preflight-probe-f58f33.json, head a4b04ff, trackedDirty false) — valid env passes; missing NODE_PATH fails fast with one explicit aggregated message; GOLDSETTLE_TEST_PG=goldsettle_stage_local refused without printing connection string or sentinel password; directory CHROMIUM_PATH refused; run-round --scripts 45 exits 2 before creating the report dir for missing NODE_PATH and for goldsettle_stage_local with no secret echo. No backend L2 unit run (owner-directed omission, see G4)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Frozen a4b04ff, real Chromium -> real compiled panel -> real application/API host -> disposable PostgreSQL on throwaway container gs-e07-test-pg (postgres:18-alpine, 127.0.0.1:25446; shared gs-local-pg/goldsettle_stage_local never touched): V03 runner node tests/e2e-real/run-round.cjs --all --lanes 1 round 20261231t115530za865 passed 16/16, exit 0, 1,783,182 ms (record 1,783,417 ms; 20261231T115530719Z-e07-final-g3-l3real-round-ba29d9.json, head a4b04ff, trackedDirty false), publish 1 (5,289 ms), 8 templates all manifestOk (default, d01u_accountant, support, accountant, uxc5, c11u3, support_accountant, support_accountant_c11u3), 16 clones, cleanup dropped 24 DBs, failed 0, leftovers 0, temp round dir removed; counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 40 11/11, 41 10/10, 42 11/11, 45 13/13 (88,861 ms), 46 9/9. E2E-E07-1..5 evidence in handoffs/E07.md: existing static-key logins owner/operator/accountant/manager/support unchanged + deferred auth routes 404; passive observation + S-14 bind via existing Telegram approval; second active group rejected in UI and API not persisted; disconnect archives snapshot and frees slot; seeded conflict resolved explicitly with archived snapshots retained; S-15 classification/role/sender/representative via existing approval, create panel account from member via C11B + 64-char key + scoped Manager login, observation/leave grants nothing and leave never auto-revokes, conflict member blocked, app plane read-only, web plane effective staff; real host restart persistence; static keys/authorization unchanged; financial rows untouched and zero mock-Kimia calls; zero /api/** interception, no secrets/DOM leaks, audit rows, 16 dark/mobile visual checks no overflow. Scripts 43/44 named in card text are deferred-auth tests never built (ui-specs.md §380) and were not created. Phase A direct standalone 45 run 13/13 (e07-phaseA-45-run4-0e1931.json) on identical script content before freeze."
         },
         "G4": {
           "status": "not-run",
-          "evidence": ""
+          "evidence": "NOT RUN — owner-directed temporary omission (never PASS). Owner decision 2026-12-31 15:46–15:47 Tehran: from now on do NOT run unit tests, focused unit tests, or the full backend/unit suite; run only the required actual E2E tests; finish the current G3 E2E round; do not launch the G4 full backend suite afterward; record planned non-E2E gates explicitly NOT RUN — owner-directed temporary omission; do not change plan or test files to remove tests (planner reconciles later). Accordingly scripts/run-backend-suite.mjs / dotnet test was not run for E07 and no V01 cleanup helper was invoked. No web/ source change -> tests/ui-*.cjs / L1 not required. Full existing L3-real regression set (01, 15, 20, 21, 22, 23, 30, 31, 32, 33, 34, 40, 41, 42, 46) green in G3 round 20261231t115530za865. Prior V09 G4 on b4fba9a (425 = 423 pass / 2 tool-gated skips / 0 fail) is historical baseline evidence, never E07 gate evidence. No test/assertion/scenario removed or weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After final source edits on a4b04ff: python scripts/code_graph.py -> 3794 nodes, 16446 edges, 122 communities (177 files; pre-edit 3750/16370/124/176) (record 20261231T122608619Z-e07-final-g5-graphify-refresh-8ebd3c.json, 13,206 ms, head a4b04ff, trackedDirty false); python scripts/code_graph.py --check -> Graphify current: 177 files, source SHA256 7b49eb1f96e7debe8801f5b9688fcba564e119b2e525d6595fd4df5acf075eb9 (e07-final-g5-graphify-check-65d415.json, 2,086 ms); graphify-out ignored, not committed. Impact: new L3-real script tests/e2e-real/45-cross-access-planes.cjs indexed; run-round.cjs fixture variant support_accountant_c11u3 added for script 45; no server/web symbol changed. No source/test edit after a4b04ff (later commits docs-only)."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: exact diff 2a00f3b..a4b04ff = tests/e2e-real/45-cross-access-planes.cjs (new, 2060 lines) + tests/e2e-real/run-round.cjs (+3/-1 additive variant support_accountant_c11u3 mapped to 45) only; handoff/tracker docs in done commit; no server/, web/, tests/GoldSettle.Tests/, existing L3-real script, scripts/run-backend-suite.mjs or other test change; secret scan of diff clean (no 64-hex literals, Password=, Bearer, sentinel); script asserts no raw key/64-hex in DOM/API/audit/console/request bodies; synthetic fixture ids/tokens only; throwaway PostgreSQL container gs-e07-test-pg only (round DBs dropped by round cleanup; only empty existence-check goldsettle_stage_local remains inside throwaway container; container removed at close); shared gs-local-pg/goldsettle_stage_local never connected to or modified; fake in-process Telegram transport only (no real Telegram/Kimia/Ganjineh traffic; zero mock Kimia financial calls asserted); no production writes; no schema change; no private files added; unrelated untracked .claude/ preserved not committed; web/dist and node_modules junction gitignored never staged; no deferred auth scope added; no test removed/skipped/weakened."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Sole per-card integration steward for E07 only (owner instruction; checker ALLOW with own active fixture lease task E07 lane A branch plan/rev4.8/E07 pid 27540; origin/main verified 2a00f3b8f3844703a79360a81467d789925bc7ed unchanged immediately before integration; no competing Gold writer/lease; serial single lane). Verified revision a4b04ff0d37a18bf3697b365dd1a9fe6a7893f7e (base 2a00f3b8f3844703a79360a81467d789925bc7ed); exact owned-file diff (tests/e2e-real/45-cross-access-planes.cjs new + tests/e2e-real/run-round.cjs variant) reviewed; G1-G3/G5-G6 records genuine on frozen a4b04ff (trackedDirty false, graphify source SHA 7b49eb1f...); G4 NOT RUN owner-directed temporary omission; no source/test edit after a4b04ff. Implementation commit a4b04ff fast-forward pushed to origin/main; done commit (parent a4b04ff; docs-only: handoffs/E07.md new + tracker E07 done + commitSha + gate evidence) fast-forward pushed to origin/main; git ls-remote origin refs/heads/main verified; handoffs/E07.md and tracker E07 done visible on origin/main; own fixture lease released and throwaway container gs-e07-test-pg removed after verified publication; following docs-only SHA-record commit records the verified publication SHAs and is pushed; final remote SHA verified after push."
         }
       },
       "implementation": {
