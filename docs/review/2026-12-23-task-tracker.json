@@ -4171,7 +4171,7 @@
         "OCR-05A"
       ],
       "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 split (2026-12-31): OCR-05 replaced by OCR-05A + OCR-05B; this card depends on OCR-05A. Revision 4.9 readiness reconciliation (2026-12-31): sole dependency OCR-05A is DONE (published on origin/main e7a58b9; commitSha 62cda9dde3937c71c92e2b03ec529722e0704d9a; complete G0-G7 gate evidence); E07 checkpoint reached; planApproved true and revisionApproval 4.9 approved; existing owner gate (E07 acceptance; OQ-1..OQ-9 §X and 2026-12-30 approvals §Y/§AA; revision 4.9 §AB) satisfied; no additional owner gate or policy invented; status ready (reconciled).",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -4187,39 +4187,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-06A.md",
-      "commitSha": null,
+      "commitSha": "942a00729a62466d3aa91afd371314f9a921ef18",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "OCR-06A ready; dependsOn OCR-05A done (published e7a58b9); revision 4.9 APPROVED 2026-12-31 §AB (revisionApproval approved=true; OCR-06A in requiredFor); E07 acceptance/priority gate satisfied; owner OQ-1..OQ-9/§Y/§AA apply; no additional owner/UI gate invented; genuine operator-acquired ocr-service lease (task OCR-06A lane B branch plan/rev4.9/OCR-06A pid 18428, acquired 2026-12-31T16:11:06.370Z, refreshed 20:33:33.334Z) active before edits/build/test; start V10 guard ALLOW exit 0; appointed sole OCR-06A serial integration steward; normal zero-conflict rebase onto verified origin/main 972f06f2fc695d8156b489ecbe0f351e9288d96a (rev 4.10 incl. V11/D09B docs preserved); steward V10 guard ALLOW exit 0 with own ocr-service + exclusive tracker leases before tracker edits; mock-only (P01 real Kimia blocked; 18:00 Tehran cutoff unchanged); no bank rules/provider/auto-approval/DB."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Rebased implementation 942a00729a62466d3aa91afd371314f9a921ef18 (parent 972f06f2fc695d8156b489ecbe0f351e9288d96a after normal zero-conflict rebase; frozen 8c694c1edbff945217cf2c56a24d937b97c12f90; all 14 owned files blob-identical BAD=0, no source/test drift): dotnet build ocr-service/GoldSettle.Ocr.sln --nologo -> Build succeeded, 0 Warning(s), 0 Error(s), exit 0 (evidence %TEMP%/gs-evidence/B/OCR-06A/ocr06a-host-20261231/g1-build-final.log). Build not rerun on rebased tree because source/test blobs are identical and no source/test edit occurred."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual runnable HTTP API E2E on exact frozen source (rebased 942a00729a62466d3aa91afd371314f9a921ef18 byte-identical to tested 8c694c1edbff945217cf2c56a24d937b97c12f90; no drift -> evidence re-used without rerun): dotnet run tests/ocr/OcrHostTests.cs -> OCR_HOST_E2E: PASS passed=23 failed=0 skipped=0, exit 0 (evidence %TEMP%/gs-evidence/B/OCR-06A/ocr06a-host-20261231/e2e-final.log); real standalone ASP.NET Core host process on loopback ephemeral port with synthetic runtime-generated 64-hex keys and hash-only temp config, real HTTP requests: auth missing/invalid (malformed/uppercase/unknown/disabled/duplicate header) 401 + WWW-Authenticate Bearer, valid key wrong scope 403, valid goldsettle-engine key 200; /health/live 204; /health/ready 204 and fail-closed 503 not-ready with no keys; PII-free Prometheus /metrics counters/gauge scanned clean; /v1 jobs/readings contract 400 validation (no raw echo), 413 payload-too-large (Content-Length + chunked), 503 service-unavailable placeholder (no fabricated job/reading), 404 not-found, 401/403; invalid config exit 2 without listening; host stop/port release; logs/config/metrics free of raw keys. No PostgreSQL/store exists in OCR-06A (OCR-06B owns schema/store/readiness store probe) -> no PostgreSQL connection touched; no browser/provider/model."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a - no screen/browser/UI/user journey changed; standalone backend OCR service host only (real HTTP API E2E recorded under G2); no browser or L3-real E2E run."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN - explicit owner-approved temporary E2E-only execution scope, recorded as n/a (never PASS; no unit/focused/full backend or L3-real results claimed; omitted tests not erased). Owner decision 2026-12-31 15:46-15:47 Tehran: only required actual E2E, no unit/focused/full backend suite; no new unit tests added; card verification string dotnet test tests/ocr --filter FullyQualifiedName~OcrHost NOT RUN (single owned file tests/ocr/OcrHostTests.cs is a .NET 10 file-based runnable HTTP E2E app executed via dotnet run); existing tests untouched; no test/assertion/scenario removed, skipped or weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After normal zero-conflict rebase onto verified origin/main 972f06f2fc695d8156b489ecbe0f351e9288d96a (rev 4.10 docs incl. V11/D09B; owned source/test blobs identical BAD=0, no source edit): python scripts/code_graph.py -> 4058 nodes, 17446 edges, 187 files; python scripts/code_graph.py --check -> exit 0, Graphify current: 187 files, source SHA256 a8728f02d94d4cca3826b2bf0792b8fbe820a11f600587504f31e7e35286e65c (pre-rebase OCR-06A tree 4014/17173/125/186 source SHA256 b9a3bb5df4618fcfd5d797eedb8cde7b0af09800b96f8d8539ba3046193ea42c retained historically); evidence %TEMP%/gs-evidence/B/OCR-06A/ocr06a-steward-20270101/g5-graphify-{fresh,check}-rebased.log; graphify-out ignored, not committed; standalone OCR service files only, no server/web change."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock safety: static scan 0 matches for 64-hex literals, Bearer 64-hex literals, private paths, PostgreSQL/Npgsql/GoldSettle.Tests references and secret words; synthetic runtime-generated keys only (no key/hash value in repo); E2E asserts config file, host logs, metrics and Problem bodies contain no raw key/Bearer/Authorization/marker/job id; no DB/PostgreSQL/goldsettle_stage_local/config/schema change; no network/provider/Kimia/Telegram/paid model/GPU; no private corpus/receipts/customer data; .claude/ untracked and never staged; graphify-out ignored; evidence outside repo under %TEMP%/gs-evidence/B/OCR-06A/."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "DONE - sole OCR-06A serial integration steward (appointed; origin/main 972f06f2fc695d8156b489ecbe0f351e9288d96a verified rev 4.10; V11 prep-tooling and D05U ui leases disjoint; own ocr-service lease active pid 18428 lane B). Genuine exclusive tracker mutex acquired only via documented atomic wx integration-steward procedure (%TEMP%/gs-lane-locks/tracker.json, resource tracker, task OCR-06A, lane B, branch plan/rev4.9/OCR-06A, pid 18428, acquired/heartbeat 2026-12-31T21:09:07.210Z, expires 22:09:07.210Z); actual V10 guard ALLOW exit 0 with own ocr-service+tracker leases before tracker edits. Normal zero-conflict rebase of own commits onto exact origin/main 972f06f2fc695d8156b489ecbe0f351e9288d96a (implementation 942a00729a62466d3aa91afd371314f9a921ef18, handoff a65013cbd98b3fba5510351ea84b391f996676dd; all 14 owned source/test files byte-identical BAD=0, no source drift) -> G1-G6 evidence re-used exact source without rerun (no E2E/build rerun required). Tracker only OCR-06A changed ready->done, commitSha 942a00729a62466d3aa91afd371314f9a921ef18, G0-G7; integration docs commit fast-forward pushed to origin/main (normal push, no force); verified remote SHA, remote tracker OCR-06A done/commitSha/G4 n/a/G7 pass and handoffs/OCR-06A.md visibility recorded in following docs-only SHA-record commit after official release of own ocr-service+tracker leases. No unrelated card/tracker edit; V11 rev 4.10 status preserved; no next card started."
         }
       },
       "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
