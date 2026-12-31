@@ -1,0 +1,195 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.10",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md",
+  "baseline": {
+    "revision": "4.9",
+    "commit": "1c4edde2dbc59812b65071a6c2fa41ecf19c8b1a",
+    "taskCount": 137,
+    "counts": {
+      "done": 58,
+      "ready": 10,
+      "blockedOwner": 11,
+      "blockedPrereq": 37,
+      "blockedExternal": 1,
+      "deferred": 20
+    }
+  },
+  "ownerApproval": {
+    "record": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §AC",
+    "sentinels": [
+      "Sentinel_e68664e581888191bc95401cbfdc1511",
+      "Sentinel_f63d2c6d75dc8191a93ac20c55cccca6"
+    ],
+    "approvedAt": "2026-12-31 19:45 Asia/Tehran (applied 2027-01-01)",
+    "quote": "Owner directly authorized applying adaptive redesign and only 75% hardware + genuine concurrency risk; admission limits ONLY relevant host hardware utilization <=75% and actual concurrency risk; no arbitrary fixed session count; measure relevant CPU/RAM/GPU/VRAM/disk throughput where applicable and projected new demand; fail closed if unknown; no new session when any risk (dependency, overlapping file/workspace or shared/exclusive resource, PG/fixture/GPU/financial, tracker, lease integrity, approval/security); keep existing business gates and all true resource locks and single tracker.",
+    "scope": "planning/documentation direction and V11 prep card only; current live V10 guard and parallelPlan.maxLanes=3 unchanged until V11 code is tested and published; no product/guard/maxLanes/config/DB/live change"
+  },
+  "policy": {
+    "status": "APPROVED — PENDING ACTIVATION",
+    "hardwareCap": "75% of relevant measured capacity only (CPU busy%, RAM used%, GPU utilization/VRAM when required, disk I/O throughput/space when applicable); no 60% rule, no arbitrary fixed session/lane/worker count, no fixed core/GiB floor",
+    "projection": "measured_current + pending_unreflected_reservations + new_incremental_demand <= 0.75 * capacity; active load already reflected in measured utilization is not double-counted; only defensible incremental/pending unreflected reservations are added; no arbitrary fixed disk floor (actual free bytes vs defensible projected writes only)",
+    "storage": "Storage occupancy is not workload load (C ~81% occupied / ~44 GiB free, D ~88% occupied / ~107 GiB free); no arbitrary fixed disk floor; check actual free bytes against defensible projected writes; unknown fails closed",
+    "risks": [
+      "dependency/evidence",
+      "approval/security",
+      "file/workspace overlap",
+      "shared/exclusive resource",
+      "PG/fixture/GPU/financial",
+      "tracker/second writer",
+      "lease integrity",
+      "cross-project reservation conflict"
+    ],
+    "unknownBehavior": "REFUSE; refusal creates no lease; default sequential",
+    "crossProject": "one exact common contract: shared root D:/PMCopilot-Parallel/host-admission/ and DTO pmcopilot-host-admission/1.0 (admission.lock; registry/<project>/<sessionId>.json; profiles/<project>/<class>.json; telemetry/<project>/*.jsonl; GoldSettle project namespace goldsettle); single shared admission.lock atomically serializes host-wide observation/projection/admission/commit; foreign reservations read-only; corrupt/unknown/unsupported DTO fails closed; no separate GoldSettle mutex/ledger; existing %TEMP%/gs-lane-locks remain per-resource lease registry; no touching other projects/containers/DBs/secrets",
+    "preserved": [
+      "all existing business approvals and G0-G7 gates",
+      "all true resource locks",
+      "one tracker writer",
+      "runtime/financial isolation",
+      "P01/D10 blocked",
+      "no secrets/production/real provider",
+      "3,000 unique payment locked validation",
+      "zero critical errors/zero false auto-approvals",
+      "strict min-calibrated confidence > manager threshold",
+      "hard blockers",
+      "feature flags OFF",
+      "derived-only 30-day retention"
+    ]
+  },
+  "taskChanges": {
+    "added": [
+      {
+        "id": "V11",
+        "title": "Adaptive host-resource admission guard: 75% measured CPU/RAM/GPU/disk + cross-project reservation/atomic mutex + CLI E2E (prep)",
+        "status": "ready",
+        "preparatory": true,
+        "dependsOn": [
+          "V10"
+        ],
+        "wave": "W0",
+        "parallelClass": "EXCLUSIVE",
+        "resources": [
+          "prep-tooling"
+        ],
+        "ownedFiles": [
+          "scripts/concurrency-check.mjs",
+          "tests/e2e-real/47-adaptive-host-admission.cjs (new)",
+          "handoffs/V11.md"
+        ],
+        "estimatedDays": 1.5,
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high"
+      }
+    ],
+    "changed": [],
+    "removed": [],
+    "note": "No existing task status, dependency, gate, order relative edge, handoff or evidence changed. Order inserts V11 immediately after V10. Existing 3 active lanes/leases D09B/OCR-06A/D05U untouched."
+  },
+  "countsBefore": {
+    "done": 58,
+    "ready": 10,
+    "blockedOwner": 11,
+    "blockedPrereq": 37,
+    "blockedExternal": 1,
+    "deferred": 20,
+    "total": 137
+  },
+  "countsAfter": {
+    "done": 58,
+    "ready": 11,
+    "blockedOwner": 11,
+    "blockedPrereq": 37,
+    "blockedExternal": 1,
+    "deferred": 20,
+    "total": 138
+  },
+  "applied": {
+    "date": "2027-01-01",
+    "trackerRevision": "4.10",
+    "taskCount": 138,
+    "nextEligible": "V11",
+    "liveGuardChanged": false,
+    "maxLanesChanged": false,
+    "productTestsConfigDbLiveChanged": false
+  },
+  "verification": {
+    "selectorCommand": "node scripts/next-review.mjs",
+    "selectorResult": {
+      "revision": "4.10",
+      "taskCount": 138,
+      "counts": {
+        "done": 58,
+        "ready": 11,
+        "blocked-owner": 11,
+        "blocked-prereq": 37,
+        "blocked-external": 1,
+        "deferred": 20
+      },
+      "eligible": [
+        "V11",
+        "OCR-04",
+        "OCR-06A",
+        "OCR-08",
+        "D05U",
+        "D08A1",
+        "D02A",
+        "D03A1",
+        "D06A1",
+        "D06B1",
+        "D09B"
+      ],
+      "nextEligible": "V11",
+      "blockedOwner": [
+        "AUTH-01",
+        "AUTH-02",
+        "AUTH-03",
+        "AUTH-04",
+        "AUTH-05",
+        "AUTH-06",
+        "AUTH-07",
+        "KIM-01",
+        "KIM-02",
+        "KIM-03",
+        "KIM-04"
+      ]
+    },
+    "jsonParse": "OK (tracker + amendment)",
+    "dependencyCheck": "scripts/next-review.mjs passed: all dependsOn ids exist, no self-dependency, no duplicate order ids, order length == tasks length, DFS cycle check passed",
+    "diffCheck": "git diff --check clean (validated before commit)",
+    "privateFilesStaged": false,
+    "liveGuardFileUnchanged": true,
+    "maxLanesUnchanged": true,
+    "published": true,
+    "publication": "normal fast-forward push to origin/main under exclusive governance tracker mutex; remote SHA verified via git ls-remote and visible tracker content after push"
+  },
+  "governanceMutex": {
+    "resource": "tracker",
+    "schema": "goldsettle-lane-lease-v1",
+    "holderTask": "V11",
+    "lane": "integration",
+    "branch": "worktree-rev410-docs-adaptive",
+    "note": "Exclusive governance tracker mutex acquired atomically with live PID only after verifying no tracker holder existed; V11 remains ready and is not started; released after verified fast-forward push."
+  },
+  "notes": [
+    "Narrow docs-only amendment; no private vendor data, proposal source, PDFs, videos, Swagger, sample receipts or secrets referenced or committed.",
+    "Current live scripts/concurrency-check.mjs is unchanged and parallelPlan.maxLanes remains 3; activation is pending V11 implementation, E2E proof and publication under normal review and G0-G7.",
+    "OCR-04 remains evidence-blocked: previous private prep found 35 samples / 17 candidate / 18 absent and zero independent human labels; cannot claim completion or invent human ground truth; no duplicate OCR-04 prep.",
+    "No OCR-08 partition approved: actual code-path/runtime independence and migration are not proven; shared ocr-service lock remains.",
+    "Existing 3 lanes (D09B core-schema, OCR-06A ocr-service, D05U ui) untouched; no product/test/config/DB/network/live change; all business approvals and gates preserved.",
+    "Cross-project contract reconciled in V11 docs only: shared root D:/PMCopilot-Parallel/host-admission/ and pmcopilot-host-admission/1.0 DTO (admission.lock, registry/<project>/<sessionId>.json, profiles/<project>/<class>.json, telemetry/<project>/*.jsonl); no separate mutexes; no arbitrary fixed disk floor (actual free bytes vs defensible projected writes); old runtime guard unchanged until tested V11."
+  ],
+  "sharedCrossProjectContract": {
+    "root": "D:/PMCopilot-Parallel/host-admission/",
+    "dto": "pmcopilot-host-admission/1.0",
+    "lock": "admission.lock",
+    "registry": "registry/<project>/<sessionId>.json",
+    "profiles": "profiles/<project>/<class>.json",
+    "telemetry": "telemetry/<project>/*.jsonl",
+    "goldsettleProjectNamespace": "goldsettle",
+    "note": "Reconciled with PM planner PROC-04 external proposal; one common contract, no separate GoldSettle mutexes; V11 only consumes/writes contract files in its project namespace, no edits to other projects; existing %TEMP%/gs-lane-locks remain GoldSettle per-resource leases."
+  }
+}

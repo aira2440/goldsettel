@@ -77,6 +77,7 @@
     "C11F",
     "C11G",
     "V10",
+    "V11",
     "C11H",
     "C11I",
     "C11J",
@@ -3220,6 +3221,123 @@
           "concurrency preflight output recorded"
         ]
       }
+    },
+    {
+      "id": "V11",
+      "title": "Adaptive host-resource admission guard: 75% measured CPU/RAM/GPU/disk + cross-project reservation/atomic mutex + CLI E2E (prep)",
+      "dependsOn": [
+        "V10"
+      ],
+      "ownerGate": "Preparatory card approved 2026-12-31 19:45 Tehran (OWNER-DECISIONS §AC; Sentinel_e68664e581888191bc95401cbfdc1511; applied Sentinels f63d2c6d75dc8191a93ac20c55cccca6/e68664e581888191bc95401cbfdc1511): explicit ownership/tooling only (scripts/concurrency-check.mjs, new CLI E2E tests/e2e-real/47-adaptive-host-admission.cjs, handoffs/V11.md; no product/app/test-suite/config/DB/secret change). Sonnet 5.6 effort high. Admission only at measured relevant host utilization <=75% plus genuine concurrency risk; no arbitrary fixed session count, no 60% rule, no fixed core/GiB/worker floor; measure CPU/RAM/GPU/VRAM/disk throughput where applicable; no double-count of measured active load; add only defensible incremental/pending unreflected demand reservations; storage occupancy is not workload load — check actual free bytes against defensible projected writes (no arbitrary fixed disk floor); fail closed if any required measurement/demand/risk/lease/approval is unknown. Keep all business gates, true resource locks, single tracker, runtime/financial isolation; P01/D10 blocked; OCR-04 evidence-blocked (zero independent human labels, no duplicate prep); no OCR-08 partition until actual code paths/runtime independence and migration are proven. Pending activation: current live V10 guard and parallelPlan.maxLanes=3 remain unchanged until V11 code is tested and published; existing lanes/leases untouched. Cross-project contract reconciled: single shared root D:/PMCopilot-Parallel/host-admission/ and DTO pmcopilot-host-admission/1.0 (admission.lock; registry/<project>/<sessionId>.json; profiles/<project>/<class>.json; telemetry/<project>/*.jsonl; GoldSettle namespace goldsettle); no separate mutexes; foreign reservations read-only; corrupt/unknown DTO fails closed; no edits to other projects.",
+      "status": "ready",
+      "preparatory": true,
+      "wave": "W0",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "prep-tooling"
+      ],
+      "ownedFiles": [
+        "scripts/concurrency-check.mjs",
+        "tests/e2e-real/47-adaptive-host-admission.cjs (new)",
+        "handoffs/V11.md"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/V11.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md; docs/review/2027-01-01-rev4.10-adaptive-host-admission-tracker-amendment.json",
+      "acceptanceCriteria": [
+        "Admission uses only fresh measured CPU/RAM/GPU-when-needed/VRAM/disk I/O utilization <=75% of relevant capacity plus genuine concurrency risk; no fixed lane/session/worker count, no arbitrary 60% or core/GiB floor",
+        "Projection does not double-count active load already present in measured utilization; only defensible incremental/pending unreflected reservations are added; storage occupancy is not workload load; projected writes checked against free bytes",
+        "Fail closed on unknown/unreadable probe, missing/invalid demand, dependency/approval/file/resource/PG/fixture/GPU/financial/tracker/lease-integrity risk; refusal creates no lease",
+        "Cross-project host-wide atomic observation/admission mutex and namespaced reservation ledger; foreign reservations read-only; corrupt/unknown fails closed; no changes to other projects/containers/DBs/secrets",
+        "Existing live guard/maxLanes unchanged until V11 code tested and published; existing leases untouched; real CLI E2E script passes; G0-G7 evidence recorded",
+        "Uses one exact shared cross-project contract: root D:/PMCopilot-Parallel/host-admission/ and DTO pmcopilot-host-admission/1.0 (admission.lock, registry/<project>/<sessionId>.json, profiles/<project>/<class>.json, telemetry/<project>/*.jsonl); no separate GoldSettle mutex/ledger; no arbitrary fixed disk floor — actual free bytes vs defensible projected writes"
+      ],
+      "verification": [
+        "node tests/e2e-real/47-adaptive-host-admission.cjs",
+        "node scripts/concurrency-check.mjs --task V11 (preflight once activated; docs amendment itself runs read-only structural checks only)"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Document and implement host probe (CPU delta, RAM, GPU/VRAM when required, disk throughput/free bytes) with fail-closed unknown handling; no fixed session cap",
+          "Correct projection: measured current + pending unreflected reservations + new incremental demand <=75%; never add full active demand already reflected in measurement; occupancy is not load",
+          "Add genuine-risk refusals, unique lane/PID/task/branch/port/DB checks, cross-project atomic ledger/mutex, legacy-lease compatibility, own-only heartbeat/release and explicit recover-stale",
+          "Add real CLI E2E tests/e2e-real/47-adaptive-host-admission.cjs (no unit suite); keep existing guard behavior/locks/tracker single-writer until activation",
+          "Integrate the single shared cross-project contract D:/PMCopilot-Parallel/host-admission/ using DTO pmcopilot-host-admission/1.0 (admission.lock; project-namespaced registry, profiles, telemetry; GoldSettle namespace goldsettle); no separate mutexes; no arbitrary fixed disk floor (actual free bytes vs defensible projected writes)"
+        ],
+        "ownedFiles": [
+          "scripts/concurrency-check.mjs",
+          "tests/e2e-real/47-adaptive-host-admission.cjs (new)",
+          "handoffs/V11.md"
+        ],
+        "acceptance": [
+          "Admission uses only fresh measured CPU/RAM/GPU-when-needed/VRAM/disk I/O utilization <=75% of relevant capacity plus genuine concurrency risk; no fixed lane/session/worker count, no arbitrary 60% or core/GiB floor",
+          "Projection does not double-count active load already present in measured utilization; only defensible incremental/pending unreflected reservations are added; storage occupancy is not workload load; projected writes checked against free bytes",
+          "Fail closed on unknown/unreadable probe, missing/invalid demand, dependency/approval/file/resource/PG/fixture/GPU/financial/tracker/lease-integrity risk; refusal creates no lease",
+          "Cross-project host-wide atomic observation/admission mutex and namespaced reservation ledger; foreign reservations read-only; corrupt/unknown fails closed; no changes to other projects/containers/DBs/secrets",
+          "Existing live guard/maxLanes unchanged until V11 code tested and published; existing leases untouched; real CLI E2E script passes; G0-G7 evidence recorded",
+          "Uses one exact shared cross-project contract: root D:/PMCopilot-Parallel/host-admission/ and DTO pmcopilot-host-admission/1.0 (admission.lock, registry/<project>/<sessionId>.json, profiles/<project>/<class>.json, telemetry/<project>/*.jsonl); no separate GoldSettle mutex/ledger; no arbitrary fixed disk floor — actual free bytes vs defensible projected writes"
+        ],
+        "verification": [
+          "node tests/e2e-real/47-adaptive-host-admission.cjs"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "E2E command output/exit codes",
+          "host measurement and projection evidence",
+          "no private values or product changes"
+        ]
+      },
+      "e2eScenarios": [
+        "E2E-V11-1 75% headroom allow with disjoint task",
+        "E2E-V11-2 75% exceed refuse",
+        "E2E-V11-3 no double-count / pending incremental reservation",
+        "E2E-V11-4 storage occupancy vs free write capacity",
+        "E2E-V11-5 unknown probe/demand fail closed",
+        "E2E-V11-6 dependency/file/resource/PG/fixture/GPU/financial/tracker conflict refuse",
+        "E2E-V11-7 duplicate lane/PID/task/branch and port/DB refuse",
+        "E2E-V11-8 cross-project reservation/atomic race serialization",
+        "E2E-V11-9 legacy lease compatibility and own-only release/recovery",
+        "E2E-V11-10 refusal leaves no lease and rollback clean"
+      ]
     },
     {
       "id": "C11H",
@@ -10765,8 +10883,8 @@
       }
     }
   ],
-  "updated": "2026-12-31",
-  "revision": "4.9",
+  "updated": "2027-01-01",
+  "revision": "4.10",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -10951,6 +11069,11 @@
       "ref": "OCR-06A/OCR-08 readiness reconciliation — stale blocked-prereq → ready",
       "summary": "OCR-06A and OCR-08 reconciled after OCR-05A published done on origin/main e7a58b9 (implementation commitSha 62cda9dde3937c71c92e2b03ec529722e0704d9a; complete G0-G7 evidence; OCR-05A and D07A leases released; origin/main verified e7a58b9). Both cards depend only on OCR-05A; E07 checkpoint reached; planApproved true and revisionApproval 4.9 approved; existing owner gate satisfied; no additional owner gate, rule, provider or implementation authorization invented. Status blocked-prereq → ready for OCR-06A and OCR-08 only; ownerGate wording updated with factual readiness note; gates remain not-run (no gate passed or pre-filled); no other task status, order, dependency, gate, acceptance or owner decision changed; OCR-10A remains blocked-prereq on OCR-09B. Revision 4.9 counts after reconciliation: 137 tasks — done 57, ready 11 (OCR-04, OCR-06A, OCR-08, OCR-16A, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D09B), blocked-prereq 37, blocked-external 1, blocked-owner 11, deferred 20. Documentation-only correction; no application/test code, DB or gate changed; MVP progress.json untouched.",
       "scope": "planning-docs-only; no implementation"
+    },
+    {
+      "date": "2027-01-01",
+      "ref": "revision 4.10 (OWNER-DECISIONS §AC) — adaptive host-resource admission policy + V11 prep card",
+      "summary": "Applied narrow docs-only rev 4.10 on origin/main 1c4edde2dbc59812b65071a6c2fa41ecf19c8b1a (rev 4.9, 137 tasks): added V11 ready prep card (dependsOn V10; Sonnet 5.6 high; resources prep-tooling; owned scripts/concurrency-check.mjs, new tests/e2e-real/47-adaptive-host-admission.cjs, handoffs/V11.md), inserted immediately after V10; recorded approved adaptive policy (only 75% measured CPU/RAM/GPU-when-needed/VRAM/disk throughput + genuine concurrency risk; no arbitrary fixed session/lane count; no 60% or fixed floor; measured active load not double-counted, only defensible incremental/pending reservations; storage occupancy not workload load; fail closed unknown; cross-project atomic observation/admission; all business gates/locks/single tracker preserved). Live guard and parallelPlan.maxLanes=3 unchanged pending V11 code tested/published; existing 3 lanes/leases untouched; no other status/dep/gate/code change; OCR-04 remains evidence-blocked; no OCR-08 partition; counts 138 = done 58, ready 11, blocked-owner 11, blocked-prereq 37, blocked-external 1, deferred 20; next eligible V11. Cross-project contract reconciled with PM PROC-04: D:/PMCopilot-Parallel/host-admission/ + pmcopilot-host-admission/1.0 (admission.lock, registry/<project>/<sessionId>.json, profiles/<project>/<class>.json, telemetry/<project>/*.jsonl; GoldSettle namespace goldsettle; no separate mutexes; no arbitrary fixed disk floor)."
     }
   ],
   "uiDesignPack": {
@@ -11045,32 +11168,16 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.9",
+    "revision": "4.10",
     "approved": true,
-    "date": "2026-12-31",
-    "approvedAt": "2026-12-31 15:22 Asia/Tehran",
+    "date": "2027-01-01",
+    "approvedAt": "2026-12-31 19:45 Asia/Tehran (owner directive; applying 2027-01-01)",
     "requiredFor": [
-      "OCR-05A",
-      "OCR-05B",
-      "OCR-06A",
-      "OCR-08",
-      "OCR-09A",
-      "OCR-10A",
-      "AUTH-01",
-      "AUTH-02",
-      "AUTH-03",
-      "AUTH-04",
-      "AUTH-05",
-      "AUTH-06",
-      "AUTH-07",
-      "KIM-01",
-      "KIM-02",
-      "KIM-03",
-      "KIM-04"
+      "V11"
     ],
-    "designDoc": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md",
-    "quote": "Owner decisions recorded 2026-12-31: 14:18 Tehran KG-12/KG-13/KG-15 planning direction, mock-only Kimia, authentication after OCR; 14:48 «اصلاح کنه و سریع شروع کن» for corrected base mock/auth plan; 15:22 Tehran selected option «تأیید تفکیک و شروع بعد از E07» (Sentinel_429acf95984481918eaed010211e464f) approving OCR-05 split and start only after E07. This approval does NOT answer KG-12/13/15 business values, 9 AUTH questions, 2 KIM questions, or revised S-17/S-16 visual gates; those remain blocked-owner gates. No new operational authorization.",
-    "note": "Applied documentation-only as revision 4.9 on baseline tracker 4.8 at origin/main commit 2d765e59b7154c8e9814cf47b75b7099b11ffde5 (E07 published done; 125 tasks). 137 tasks = done 55, ready 11, blocked-owner 11, blocked-prereq 39, blocked-external 1, deferred 20. OCR-05 replaced by OCR-05A/OCR-05B; AUTH-01..07 and KIM-01..04 added. OCR-05A and OCR-16A reconciled ready after E07 done; OCR-04 human-label gate and OCR-05B remain; KIM/AUTH blocked-owner; all active development cards Sonnet 5.6 High; KIM uses existing core-schema; no new locks; e2e-real-run steward/manual."
+    "designDoc": "docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md",
+    "quote": "Owner directly authorized applying adaptive redesign and only 75% hardware + genuine concurrency risk (Sentinel_f63d2c6d75dc8191a93ac20c55cccca6; Sentinel_e68664e581888191bc95401cbfdc1511); latest exact directive 19:45 Tehran: admission limits ONLY relevant host hardware utilization <=75% and actual concurrency risk; no arbitrary fixed session count; measure relevant CPU/RAM/GPU/VRAM/disk throughput where applicable and projected new demand; fail closed if unknown; no new session when any dependency, overlap, shared/exclusive resource, PG/fixture/GPU/financial, tracker, lease-integrity or approval/security risk exists; keep existing business gates, all true resource locks and single tracker. This approval records planning direction and V11 prep scope only; no product/guard/maxLanes change before V11 is tested and published.",
+    "note": "Applied documentation-only as revision 4.10 on baseline origin/main commit 1c4edde2dbc59812b65071a6c2fa41ecf19c8b1a (tracker rev 4.9, 137 tasks: done 58, ready 10, blocked-owner 11, blocked-prereq 37, blocked-external 1, deferred 20). Added only V11 ready prep card after V10; 138 tasks = done 58, ready 11, blocked-owner 11, blocked-prereq 37, blocked-external 1, deferred 20; selector next eligible V11. Current live guard and parallelPlan.maxLanes=3 unchanged until V11 code is tested and published (pending activation). Existing three lanes/leases untouched; no other status/dependency/gate/code change; OCR-04 evidence-blocked; no OCR-08 partition; all business approvals preserved."
   },
   "openOwnerGates": [
     "Q-15",
@@ -11294,6 +11401,34 @@
       "designDoc": "docs/review/2026-12-30-parallel-development-plan.md",
       "quote": "Owner Alireza approved the revision 4.8 parallel plan with the proposed conditions on 2026-12-30 at 21:53 Tehran (owner reply: «تأیید با شروط پیشنهادی»). Conditions: maximum 3 development sessions; every development card is Claude Sonnet 5.6 Medium, Opus only as planner; V10 concurrency checker is first and until V10 is merged no parallel development is permitted; after V10, 2 heavy lanes and an optional third light/OCR lane only when dependencies, exclusive resource locks, isolated worktrees, ports, per-task DBs/evidence and workstation capacity are verified; no unsafe concurrent launch and no weakening of G0–G7; keep the Telegram chain through V09/E07, then OCR priority; independent OCR preparatory work only under the approved guards; 26–30 working days is an estimate requiring actual measurement, not guaranteed; Q-A and P-1..P-8 numeric targets are recorded as evaluation/benchmark targets only, not authorization for real auto-payment or replacement of binding acceptance requirements; the original S25 capacity waiver for load acceptance is kept and no new binding accuracy, latency, coverage, cold-start, resource, queue or calibration threshold is inferred beyond existing documented requirements; retain zero critical errors, zero false auto-approvals, 3,000 unique payment locked validation, strict min-calibrated confidence > manager threshold, all hard blockers, feature flag OFF until a separate acceptance/activation decision, derived-only 30-day retention; no paid provider or external receipt transfer unless separately approved. This is approval to reconcile, apply and publish the planning amendment only — not to implement product code or activate real transactions.",
       "note": "Revision 4.8 APPROVED 2026-12-30 21:53 Tehran (§AA) and amendment APPLIED to the current tracker (which includes C11G done 2026-12-30, 46 done before amendment). 125 tasks: done 46, ready 16 (C11H, C11I, C11J, V09, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B, OCR-01, OCR-02, OCR-03, V10), blocked-prereq 42 (OCR-04 reconciled to blocked-prereq on OCR-01), blocked-external 1 (D10), deferred 20. Selector next eligible: V10. D13 replaced by D13A/D13B (implementation once); OCR-12 integration only. No live activation; flag off; S25 capacity waiver preserved; Q-A/P-1..P-8 recorded as evaluation/benchmark targets only."
+    },
+    {
+      "revision": "4.9",
+      "approved": true,
+      "date": "2026-12-31",
+      "approvedAt": "2026-12-31 15:22 Asia/Tehran",
+      "requiredFor": [
+        "OCR-05A",
+        "OCR-05B",
+        "OCR-06A",
+        "OCR-08",
+        "OCR-09A",
+        "OCR-10A",
+        "AUTH-01",
+        "AUTH-02",
+        "AUTH-03",
+        "AUTH-04",
+        "AUTH-05",
+        "AUTH-06",
+        "AUTH-07",
+        "KIM-01",
+        "KIM-02",
+        "KIM-03",
+        "KIM-04"
+      ],
+      "designDoc": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md",
+      "quote": "Owner decisions recorded 2026-12-31: 14:18 Tehran KG-12/KG-13/KG-15 planning direction, mock-only Kimia, authentication after OCR; 14:48 «اصلاح کنه و سریع شروع کن» for corrected base mock/auth plan; 15:22 Tehran selected option «تأیید تفکیک و شروع بعد از E07» (Sentinel_429acf95984481918eaed010211e464f) approving OCR-05 split and start only after E07. This approval does NOT answer KG-12/13/15 business values, 9 AUTH questions, 2 KIM questions, or revised S-17/S-16 visual gates; those remain blocked-owner gates. No new operational authorization.",
+      "note": "Applied documentation-only as revision 4.9 on baseline tracker 4.8 at origin/main commit 2d765e59b7154c8e9814cf47b75b7099b11ffde5 (E07 published done; 125 tasks). 137 tasks = done 55, ready 11, blocked-owner 11, blocked-prereq 39, blocked-external 1, deferred 20. OCR-05 replaced by OCR-05A/OCR-05B; AUTH-01..07 and KIM-01..04 added. OCR-05A and OCR-16A reconciled ready after E07 done; OCR-04 human-label gate and OCR-05B remain; KIM/AUTH blocked-owner; all active development cards Sonnet 5.6 High; KIM uses existing core-schema; no new locks; e2e-real-run steward/manual."
     }
   ],
   "concurrencySafetyRule": "Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates. If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified. Mark such tasks explicitly as SEQUENTIAL or EXCLUSIVE in the plan. This check must be enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.",
@@ -11364,7 +11499,11 @@
     "revision49PlanDoc": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md",
     "revision49AmendmentDoc": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-tracker-amendment.json",
     "revision49AppliedDate": "2026-12-31",
-    "revision49ModelConstraint": "claude-sonnet-5-6 effort high for active development cards (owner 2026-12-31); historical done/deferred records unchanged"
+    "revision49ModelConstraint": "claude-sonnet-5-6 effort high for active development cards (owner 2026-12-31); historical done/deferred records unchanged",
+    "revision410PlanDoc": "docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md",
+    "revision410AmendmentDoc": "docs/review/2027-01-01-rev4.10-adaptive-host-admission-tracker-amendment.json",
+    "revision410AppliedDate": "2027-01-01",
+    "revision410AdaptiveHostAdmission": "APPROVED policy recorded (OWNER-DECISIONS §AC); PENDING ACTIVATION — live V10 guard and maxLanes=3 unchanged until V11 code tested and published. Admission only 75% measured relevant hardware + genuine risk; no fixed session count; no double-count; no arbitrary floor/60%; storage occupancy not workload load; fail closed unknown. Cross-project contract: D:/PMCopilot-Parallel/host-admission/ + pmcopilot-host-admission/1.0 (admission.lock, registry/<project>/<sessionId>.json, profiles/<project>/<class>.json, telemetry/<project>/*.jsonl; no separate mutexes; no fixed disk floor)."
   },
   "pendingOwnerQuestions": [
     {
@@ -11511,5 +11650,28 @@
       "question": "Confirm no DELETE path and no vendor atomicity/404-means-absent/correction-by-reference guarantee may be encoded; mock-only helpers labelled synthetic?",
       "proposedDefault": "Yes"
     }
-  ]
+  ],
+  "adaptiveHostAdmissionPolicy": {
+    "status": "approved-pending-activation",
+    "revision": "4.10",
+    "ownerDirectives": [
+      "Sentinel_e68664e581888191bc95401cbfdc1511 (2026-12-31 19:45 Tehran)",
+      "Sentinel_f63d2c6d75dc8191a93ac20c55cccca6"
+    ],
+    "recorded": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §AC",
+    "threshold": "75% of relevant measured hardware capacity (CPU busy%, RAM used%, GPU utilization/VRAM when required, disk I/O throughput/space when applicable); storage occupancy is not workload load",
+    "projection": "measured_current + pending_unreflected_reservations + new_incremental_demand <= 0.75 * capacity; no double-count of active load already reflected in measured utilization; no arbitrary fixed lane/worker/session count; no 60% rule or fixed core/GiB floor; no arbitrary fixed disk floor (actual free bytes vs defensible projected writes only)",
+    "failClosed": "unknown/unreadable probe or demand, or any dependency/file/workspace/resource/PG/fixture/GPU/financial/tracker/lease/approval/security risk => REFUSE; refusal creates no lease",
+    "liveGuardUnchanged": "true — scripts/concurrency-check.mjs and parallelPlan.maxLanes=3 unchanged by rev 4.10; activation only after V11 code is tested and published",
+    "activationCard": "V11",
+    "preserved": [
+      "all business approvals and G0-G7 gates",
+      "all true resource locks and one tracker writer",
+      "runtime/financial isolation; P01/D10 blocked; no secrets/production/real provider",
+      "existing lanes/leases untouched",
+      "OCR-04 evidence-blocked; no OCR-08 partition until independently proven"
+    ],
+    "crossProject": "single shared contract root D:/PMCopilot-Parallel/host-admission/ with DTO pmcopilot-host-admission/1.0: admission.lock; registry/<project>/<sessionId>.json; profiles/<project>/<class>.json; telemetry/<project>/*.jsonl; GoldSettle project namespace goldsettle; no separate mutexes; foreign reservations read-only; corrupt/unknown fails closed; existing %TEMP%/gs-lane-locks remain GoldSettle per-resource leases",
+    "disk": "no arbitrary fixed disk floor; storage occupancy is not workload load; compare actual free bytes with defensible projected writes only"
+  }
 }
