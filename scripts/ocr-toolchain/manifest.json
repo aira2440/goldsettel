@@ -1,0 +1,95 @@
+{
+  "schema": "goldsettle-ocr-toolchain-manifest-v1",
+  "card": "OCR-03",
+  "platform": "windows-x64",
+  "description": "Pinned, SHA-256-verified local OCR toolchain sources for the GoldSettle S09 real-tool preflight. Installed per-user outside the repository; no system-wide changes, no paid providers.",
+  "tesseract": {
+    "binary": "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
+    "expectedVersion": "5.4.0.20240606",
+    "systemTessdata": "C:\\Program Files\\Tesseract-OCR\\tessdata",
+    "copyDirs": ["configs", "tessconfigs"]
+  },
+  "tessdata": {
+    "repository": "https://github.com/tesseract-ocr/tessdata_best",
+    "commit": "62367fe704461011109aafb29855b0ebb74b6f3d"
+  },
+  "downloads": [
+    {
+      "id": "poppler",
+      "component": "poppler",
+      "title": "Poppler 26.09.0 for Windows (oschwartz10612/poppler-windows)",
+      "version": "26.09.0",
+      "url": "https://github.com/oschwartz10612/poppler-windows/releases/download/v26.09.0-0/Release-26.09.0-0.zip",
+      "source": "https://github.com/oschwartz10612/poppler-windows/releases/tag/v26.09.0-0",
+      "bytes": 43709956,
+      "sha256": "7a6f256a0ddf7536182246a5733331bf4677cbcc34f4663774947ad34556c8d0",
+      "archive": "zip",
+      "extractDir": "poppler",
+      "pathDir": "poppler/poppler-26.09.0/Library/bin",
+      "requiredPaths": [
+        "poppler-26.09.0/Library/bin/pdfinfo.exe",
+        "poppler-26.09.0/Library/bin/pdftoppm.exe"
+      ],
+      "versionChecks": [
+        { "exe": "poppler-26.09.0/Library/bin/pdfinfo.exe", "args": ["-v"], "contains": "pdfinfo version 26.09.0" },
+        { "exe": "poppler-26.09.0/Library/bin/pdftoppm.exe", "args": ["-v"], "contains": "pdftoppm version 26.09.0" }
+      ]
+    },
+    {
+      "id": "imagemagick",
+      "component": "imagemagick",
+      "title": "ImageMagick 7.1.2-39 portable Q16 x64",
+      "version": "7.1.2-39",
+      "url": "https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-39/ImageMagick-7.1.2-39-portable-Q16-x64.7z",
+      "source": "https://github.com/ImageMagick/ImageMagick/releases/tag/7.1.2-39",
+      "bytes": 12372959,
+      "sha256": "8b84337dbd326ee28c691b53e184c6014c7ec9b977c8001b82d34a0136ffcf4e",
+      "archive": "7z",
+      "extractDir": "imagemagick",
+      "pathDir": "imagemagick",
+      "requiredPaths": ["magick.exe"],
+      "versionChecks": [
+        { "exe": "magick.exe", "args": ["-version"], "contains": "ImageMagick 7.1.2-39" }
+      ]
+    },
+    {
+      "id": "zbar",
+      "component": "zbar",
+      "title": "ZBar 0.23.95 Windows x64 CLI (zbarimg)",
+      "version": "0.23.95",
+      "url": "https://github.com/mchehab/zbar/releases/download/0.23.95/zbar-win_x86_64-VfW.zip",
+      "source": "https://github.com/mchehab/zbar/releases/tag/0.23.95",
+      "bytes": 8121985,
+      "sha256": "40e01fb14cd8b02c99934a76a801ebd535c0a7f55d644a9d8fede0b71253ae09",
+      "archive": "zip",
+      "extractDir": "zbar",
+      "pathDir": "zbar/bin",
+      "requiredPaths": ["bin/zbarimg.exe", "bin/libzbar-0.dll"],
+      "versionChecks": [
+        { "exe": "bin/zbarimg.exe", "args": ["--version"], "contains": "0.23.95" }
+      ]
+    },
+    {
+      "id": "tessdata-fas",
+      "component": "tessdata",
+      "title": "tessdata_best fas.traineddata",
+      "version": "tessdata_best@62367fe704461011109aafb29855b0ebb74b6f3d",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/fas.traineddata",
+      "source": "https://github.com/tesseract-ocr/tessdata_best/tree/62367fe704461011109aafb29855b0ebb74b6f3d",
+      "bytes": 3325955,
+      "sha256": "99e420969b5ddd2cb135b416316a7ed417c59c4faf9e0d28941348f6448114df",
+      "file": "tessdata/fas.traineddata"
+    },
+    {
+      "id": "tessdata-eng",
+      "component": "tessdata",
+      "title": "tessdata_best eng.traineddata",
+      "version": "tessdata_best@62367fe704461011109aafb29855b0ebb74b6f3d",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/eng.traineddata",
+      "source": "https://github.com/tesseract-ocr/tessdata_best/tree/62367fe704461011109aafb29855b0ebb74b6f3d",
+      "bytes": 15400601,
+      "sha256": "8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba",
+      "file": "tessdata/eng.traineddata"
+    }
+  ]
+}
