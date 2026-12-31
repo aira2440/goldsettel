@@ -551,6 +551,15 @@ app.MapPost("/api/settlement-day/close", (CloseDayInput input, HttpContext conte
     var closure = pilot.CloseSettlementDay(Actor(context), input);
     return new { closure.Day, closure.ClosedAt };
 }).WithMetadata(ownerSensitive, new PanelOperation("بستن روز"));
+var queueWarningManagers = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager);
+var queueWarningSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Manager);
+app.MapGet("/api/review/queue/settings", (HttpContext context, Pilot pilot) =>
+    pilot.QueueWarningSettingsView(Actor(context))).WithMetadata(queueWarningManagers);
+app.MapPost("/api/review/queue/settings/preview", (QueueInactivityWarningDraft input, HttpContext context, Pilot pilot) =>
+    pilot.PreviewQueueWarningSettings(Actor(context), input)).WithMetadata(queueWarningManagers);
+app.MapPost("/api/review/queue/settings/confirm", (QueueInactivityWarningConfirmation input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.ConfirmQueueWarningSettings(Actor(context), input.Preview)))
+    .WithMetadata(queueWarningSensitive, new PanelOperation("ثبت مدت هشدار عدم فعالیت صف"));
 app.MapGet("/api/review/queue", ([AsParameters] ReviewFilter filter, HttpContext context, Pilot pilot) =>
     pilot.Queue(Actor(context), filter)).WithMetadata(queueReaders);
 app.MapPost("/api/review/queue/{id:int}", (int id, ReviewCommand command, HttpContext context, Pilot pilot) =>

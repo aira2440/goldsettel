@@ -242,7 +242,8 @@ internal static class LegacyStage
                 state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions,
                 state.ManagerReports.Select(x =>
                     x.Status is "queued" or "sending" or "retry" ? x with { Status = "held" } : x).ToList(),
-                state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? [], state.ArchivedGroups ?? [], state.ObservedChats ?? []), Json),
+                state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? [], state.ArchivedGroups ?? [], state.ObservedChats ?? [],
+                state.QueueWarningSettings, state.QueueWarnings), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();

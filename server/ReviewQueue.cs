@@ -21,12 +21,28 @@ sealed record ReviewItem(int MessageId, string Group, string Customer, string Sl
     bool CanSubmit, IReadOnlyDictionary<string, ReviewField> Fields, ReviewApproval? DepositorApproval,
     SubstituteApproval? Substitute, ReviewAudit[] History, string[] TransferTargets, int? OrderId, DateTimeOffset? FollowUpAt,
     TimingAssessment? TimingEvidence = null, MatchResult? Match = null, int[]? MatchInstructions = null, SplitView[]? Splits = null, string? SplitRemainingIrr = null, PostingView[]? Postings = null,
-    ObligationShareView[]? Shares = null, string? SharesTotalIrr = null, bool? SharesSumMatchesGross = null);
+    ObligationShareView[]? Shares = null, string? SharesTotalIrr = null, bool? SharesSumMatchesGross = null,
+    QueueWarningView? QueueWarning = null);
+sealed record QueueInactivityWarningSettings(int? WarningMinutes, long Version, string UpdatedBy, DateTimeOffset UpdatedAt);
+sealed record QueueInactivityWarningDraft(int? WarningMinutes, long ExpectedVersion);
+sealed record QueueInactivityWarningPreview(Guid Preview, int? WarningMinutes, long BaseVersion, DateTimeOffset ConfirmBefore,
+    QueueInactivityWarningSettings Current);
+sealed record QueueInactivityWarningConfirmation(Guid Preview);
+sealed record QueueInactivityWarningEvent(string Key, int MessageId, string SlipId, int SourceRevision, int ReadingVersion,
+    long CaseVersion, string Customer, long Owner, long? EscalatedTo, DateTimeOffset ClaimedAt, DateTimeOffset LastActivityAt,
+    DateTimeOffset WarnedAt, int ThresholdMinutes, long SettingsVersion);
+sealed record QueueWarningView(int ThresholdMinutes, bool Warned, string? EscalatedTo, DateTimeOffset ClaimedAt,
+    int AgeMinutes, DateTimeOffset LastActivityAt);
+sealed record QueueInactivityWarningAudit(string Key, int MessageId, string SlipId, string Customer, string Owner,
+    string? EscalatedTo, DateTimeOffset ClaimedAt, DateTimeOffset LastActivityAt, int AgeMinutes, int ThresholdMinutes,
+    DateTimeOffset WarnedAt, long SettingsVersion, string Status = "warned");
 sealed class ReviewConflict : Exception;
 
 sealed partial class Pilot
 {
     private readonly ReviewPolicy reviewPolicy;
+    private readonly Dictionary<long, QueueInactivityWarningPreview> queueWarningPreviews = [];
+    private readonly Dictionary<(long Actor, Guid Preview), QueueInactivityWarningSettings> queueWarningConfirmations = [];
     private static readonly HashSet<string> ReviewFields =
         ["bank", "method", "amount", "destination", "date", "time", "tracking", "depositor"];
 
@@ -70,6 +86,7 @@ sealed partial class Pilot
         lock (gate)
         {
             var now = clock.GetUtcNow();
+            EvaluateQueueWarningsLocked(now);
             var hasCapacity = HasReviewCapacity(actor, now);
             return state.Messages.Where(row => ReviewScope(actor, row)).SelectMany(ReviewCases)
                 .Select(x => ReviewView(actor, x.Row, x.Slip, x.Case, now, hasCapacity))
@@ -188,7 +205,161 @@ sealed partial class Pilot
                 state.Orders.Where(order => CanRead(actor, order) && EligibleAllocation(row, item, slip, order) is not null)
                     .Select(order => order.Id).ToArray() : null, splits, splitRemaining, postings,
             shares, shareClaim is null ? null : IrrText(sharesTotal),
-            shareClaim is null ? null : sharesTotal == shareClaim.Identity.AmountIrr);
+            shareClaim is null ? null : sharesTotal == shareClaim.Identity.AmountIrr, QueueWarningFor(row, item, now));
+    }
+
+    private QueueInactivityWarningSettings CurrentQueueWarningSettings() =>
+        state.QueueWarningSettings.LastOrDefault() ?? new(null, 0, "", default);
+
+    private bool CanManageQueueWarnings(StaffAccount actor) =>
+        actor.Role == StaffRole.Owner && IsOwner(actor.TelegramId) ||
+        actor.Role == StaffRole.Manager && ManagerScopeFor(actor.TelegramId) is { } scope &&
+        (scope.Customers.Length != 0 || scope.GlobalEmergency);
+
+    private void RequireQueueWarningManager(StaffAccount actor)
+    {
+        if (!CanManageQueueWarnings(actor)) throw new ScopeDenied();
+    }
+
+    private bool CanReadQueueWarning(StaffAccount actor, string customer) =>
+        IsOwner(actor.TelegramId) || actor.Role == StaffRole.Manager && CanReadPolicy(actor, customer);
+
+    private long? QueueEscalationTarget() =>
+        state.Owner is long owner && configuredOwner == owner ? owner : null;
+
+    private static DateTimeOffset QueueLastActivity(ReviewCase item, Incoming row) =>
+        item.History is { Length: > 0 } ? item.History[^1].At : row.ReceivedAt ?? row.SentAt;
+
+    private static DateTimeOffset QueueClaimedAt(ReviewCase item, DateTimeOffset last) =>
+        item.History.LastOrDefault(x => x.Action is "claim" or "transfer")?.At ?? last;
+
+    private static int QueueAgeMinutes(DateTimeOffset now, DateTimeOffset last) =>
+        now <= last ? 0 : (int)Math.Min(int.MaxValue, Math.Floor((now - last).TotalMinutes));
+
+    private static string QueueWarningKey(int messageId, ReviewCase item, int threshold) =>
+        FormattableString.Invariant($"{messageId}:{item.SlipId}:{item.SourceRevision}:{item.ReadingVersion}:{item.Version}:{threshold}");
+
+    private QueueWarningView? QueueWarningFor(Incoming row, ReviewCase item, DateTimeOffset now)
+    {
+        var settings = CurrentQueueWarningSettings();
+        if (settings.WarningMinutes is not int threshold || threshold <= 0 || !ActiveClaim(item, now)) return null;
+        var last = QueueLastActivity(item, row);
+        var key = QueueWarningKey(row.Id, item, threshold);
+        var warning = state.QueueWarnings.LastOrDefault(itemWarning => itemWarning.Key == key);
+        return new(threshold, warning is not null,
+            warning?.EscalatedTo is long escalated ? StoreUnits.Id(escalated) : null,
+            QueueClaimedAt(item, last), QueueAgeMinutes(now, last), last);
+    }
+
+    private QueueInactivityWarningAudit QueueWarningAuditView(QueueInactivityWarningEvent warning, DateTimeOffset now) =>
+        new(warning.Key, warning.MessageId, warning.SlipId, warning.Customer, StoreUnits.Id(warning.Owner),
+            warning.EscalatedTo is long escalated ? StoreUnits.Id(escalated) : null, warning.ClaimedAt, warning.LastActivityAt,
+            QueueAgeMinutes(now, warning.LastActivityAt), warning.ThresholdMinutes, warning.WarnedAt, warning.SettingsVersion);
+
+    private void EvaluateQueueWarningsLocked(DateTimeOffset now)
+    {
+        var settings = CurrentQueueWarningSettings();
+        if (settings.WarningMinutes is not int threshold || threshold <= 0) return;
+        var crossed = new List<(Incoming Row, QueueInactivityWarningEvent Warning)>();
+        foreach (var (row, _, item) in state.Messages.SelectMany(ReviewCases).ToArray())
+        {
+            if (!ActiveClaim(item, now)) continue;
+            var last = QueueLastActivity(item, row);
+            if (now - last <= TimeSpan.FromMinutes(threshold)) continue;
+            var key = QueueWarningKey(row.Id, item, threshold);
+            if (state.QueueWarnings.Any(warning => warning.Key == key) ||
+                crossed.Any(entry => entry.Warning.Key == key)) continue;
+            crossed.Add((row, new QueueInactivityWarningEvent(key, row.Id, item.SlipId, item.SourceRevision,
+                item.ReadingVersion, item.Version, row.Customer, item.Owner!.Value, QueueEscalationTarget(),
+                QueueClaimedAt(item, last), last, now, threshold, settings.Version)));
+        }
+        if (crossed.Count == 0) return;
+        SaveSecurity(() =>
+        {
+            foreach (var (row, warning) in crossed)
+            {
+                state.QueueWarnings.Add(warning);
+                Log("queue_warning", row.ChatId, row.MessageId,
+                    FormattableString.Invariant($"message={warning.MessageId};slip={warning.SlipId};customer={warning.Customer};owner={StoreUnits.Id(warning.Owner)};threshold={warning.ThresholdMinutes};ageMinutes={QueueAgeMinutes(now, warning.LastActivityAt)};escalatedTo={(warning.EscalatedTo is long escalated ? StoreUnits.Id(escalated) : "none")};settingsVersion={warning.SettingsVersion}"),
+                    row.Id);
+            }
+        });
+    }
+
+    internal object QueueWarningSettingsView(StaffAccount actor)
+    {
+        lock (gate)
+        {
+            RequireQueueWarningManager(actor);
+            var now = clock.GetUtcNow();
+            EvaluateQueueWarningsLocked(now);
+            var current = CurrentQueueWarningSettings();
+            var warnings = state.QueueWarnings
+                .Where(warning => IsOwner(actor.TelegramId) || CanReadQueueWarning(actor, warning.Customer))
+                .Select(warning => QueueWarningAuditView(warning, now)).ToArray();
+            return new
+            {
+                warningMinutes = current.WarningMinutes,
+                version = current.Version,
+                updatedBy = current.UpdatedBy,
+                updatedAt = current.UpdatedAt,
+                history = state.QueueWarningSettings.ToArray(),
+                warnings
+            };
+        }
+    }
+
+    internal QueueInactivityWarningPreview PreviewQueueWarningSettings(StaffAccount actor, QueueInactivityWarningDraft input)
+    {
+        RequireQueueWarningManager(actor);
+        lock (gate)
+        {
+            if (input.WarningMinutes is <= 0)
+                throw new PilotException("مدت هشدار باید عدد صحیح مثبت باشد.");
+            var now = clock.GetUtcNow();
+            var current = CurrentQueueWarningSettings();
+            if (input.ExpectedVersion != current.Version) throw new ReviewConflict();
+            var lifetime = managerSettings.PreviewSeconds ?? 300;
+            var preview = new QueueInactivityWarningPreview(Guid.NewGuid(), input.WarningMinutes, current.Version,
+                now.AddSeconds(lifetime), current);
+            queueWarningPreviews[actor.TelegramId] = preview;
+            return preview;
+        }
+    }
+
+    internal QueueInactivityWarningSettings ConfirmQueueWarningSettings(StaffAccount actor, Guid id)
+    {
+        RequireQueueWarningManager(actor);
+        lock (gate)
+        {
+            var now = clock.GetUtcNow();
+            if (queueWarningPreviews.TryGetValue(actor.TelegramId, out var pending) && pending.Preview == id)
+            {
+                if (pending.ConfirmBefore <= now || pending.BaseVersion != CurrentQueueWarningSettings().Version)
+                {
+                    queueWarningPreviews.Remove(actor.TelegramId);
+                    throw new ReviewConflict();
+                }
+                if (pending.WarningMinutes is <= 0)
+                    throw new PilotException("مدت هشدار باید عدد صحیح مثبت باشد.");
+                var current = CurrentQueueWarningSettings();
+                var saved = new QueueInactivityWarningSettings(pending.WarningMinutes, checked(current.Version + 1),
+                    StoreUnits.Id(actor.TelegramId), now);
+                SaveSecurity(() =>
+                {
+                    state.QueueWarningSettings.Add(saved);
+                    Log("queue_warning_settings", null, null,
+                        FormattableString.Invariant($"actor={actor.TelegramId};version={saved.Version};warningMinutes={saved.WarningMinutes?.ToString(CultureInfo.InvariantCulture) ?? "disabled"}"));
+                });
+                queueWarningPreviews.Remove(actor.TelegramId);
+                queueWarningConfirmations[(actor.TelegramId, id)] = saved;
+                return saved;
+            }
+            if (queueWarningConfirmations.TryGetValue((actor.TelegramId, id), out var completed) &&
+                completed.Version == CurrentQueueWarningSettings().Version)
+                return completed;
+            throw new ReviewConflict();
+        }
     }
 
     private static string Required(string? text, string label, int limit = 500) =>

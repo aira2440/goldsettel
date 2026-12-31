@@ -84,6 +84,8 @@ sealed record PilotState
     public List<StaffDirectoryEntry>? StaffDirectory { get; set; } = [];
     public List<ArchivedGroup> ArchivedGroups { get; init; } = [];
     public List<ObservedChat> ObservedChats { get; init; } = [];
+    public List<QueueInactivityWarningSettings> QueueWarningSettings { get; init; } = [];
+    public List<QueueInactivityWarningEvent> QueueWarnings { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
