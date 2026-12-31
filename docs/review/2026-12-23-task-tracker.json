@@ -3399,41 +3399,41 @@
         "C11E"
       ],
       "ownerGate": "Q-37 APPROVED 2026-12-30 (OWNER-DECISIONS §W): three access planes independent; deactivating a panel staff account immediately revokes panel access; changing a directory role immediately enforces the new authorized permissions; retained Telegram-plane assignments are managed explicitly and independently (never silently deleted); an old assignment must never bypass a current authorization restriction. Revision 4.7 approved 2026-12-30 (finding A05 confirmed). dependsOn C11B + C11D + C11E done; status ready.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11J.md",
-      "commitSha": null,
+      "commitSha": "dce2cbee919d9e925d4175d5519f69b4652da054",
       "gates": {
         "G0": {
           "status": "pass",
           "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W) + Q-37 APPROVED (three access planes independent; deactivation revokes panel access immediately; directory role changes enforce new permissions immediately; retained Telegram-plane assignments managed explicitly; an old assignment never bypasses a current authorization restriction) — finding A05 confirmed. dependsOn C11B, C11D, C11E — all done at reconciliation. planApproved true; revisionApproval 4.7 approved=true (2026-12-30, OWNER-DECISIONS §W). Sonnet 5.6 Medium compatible (recommendedModel claude-sonnet-5-6). Mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Verified revision dce2cbee919d9e925d4175d5519f69b4652da054 (base 0829ad4954a33450b5aa9a900f6eda6b8da95593): dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s) (record 20261231T034419863Z-c11j-g1-build-server-5569e4.json, 3,375 ms); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded, 0 Error(s), 2 pre-existing xUnit warnings (BaselineTests.cs:152 xUnit2031, MultiObligationTests.cs:255 xUnit2013; record 20261231T034423415Z-c11j-g1-build-tests-b7ddbc.json, 4,453 ms). No web/ source change (web/dist built locally only as gitignored L3-real harness input). Records fingerprint head dce2cbee..., trackedDirty false, graphify SHA 017853b5...."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused filter FullyQualifiedName~C11B_|FullyQualifiedName~C11D_|FullyQualifiedName~C11E_|FullyQualifiedName~C11J_|FullyQualifiedName~S13 on frozen dce2cbee919d9e925d4175d5519f69b4652da054 with disposable PostgreSQL container gs-c11j-test-pg (V01 task DB lane GOLDSETTLE_TEST_DB_TASK=c11j GOLDSETTLE_TEST_DB_LANE=l1 GOLDSETTLE_TEST_DB_RUN=c11j-g2f) -> 27 passed / 0 failed / 0 skipped (62,821 ms; record 20261231T034507760Z-c11j-g2-focused-02049c.json; fingerprint head dce2cbee..., trackedDirty false): new StageFact C11J_StaleManagerActorAfterDeactivationFailsClosed (E2E-C11J-1) + C11J_ActiveManagerAndLegacyConfigFlowsUnchanged (E2E-C11J-2) + C11B (8 incl. StageFact schema/staging) + C11D (3) + C11E (5) + S13 ManagerPolicyTests regression (9). Note: card filter token FullyQualifiedName~ManagerPolicy matches 0 test names (ManagerPolicyTests file is BaselineTests partial with S13* methods); S13 was used for that regression set. Phase A history: first C11J_ run 1 passed/1 failed (over-reaching PreviewPolicy ScopeDenied expectation after key rotation while active Manager removed per contract — IsCurrentActor is enforced in WithPanelApproval/WithCustomerApproval), rerun 2/2, broader Phase A 27/27."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full L3-real regression set via V03 runner on frozen dce2cbee919d9e925d4175d5519f69b4652da054: node tests/e2e-real/run-round.cjs --all --lanes 1 --report-dir %TEMP%/gs-c11j/e2e-round -> round 20261231t035357zb135 passed 15/15, exit 0, duration 1,176,088 ms (record 1,176,208 ms; record 20261231T035357408Z-c11j-g3-l3real-1f4ab1.json, fingerprint head dce2cbee..., trackedDirty false), publishCount 1, 7 templates, 15 clones, cleanup dropped 22 DBs, leftovers 0; counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 40 11/11, 41 10/10, 42 11/11, 46 9/9; 0 goldsettle_stage_v03_* DBs remain."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite via V04 runner on frozen dce2cbee919d9e925d4175d5519f69b4652da054: node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-c11j/backend-g4 with GOLDSETTLE_TEST_DB_TASK=c11j GOLDSETTLE_TEST_DB_RUN=c11j-g4 -> discovered 425 tests (1 + 424; baseline 423 + 2 new C11J StageFact); lane l1 1/1 passed 122,432 ms; lane l2 424 = 422 passed / 2 skipped / 0 failed 486,077 ms; merged 425 = 423 passed / 2 skipped / 0 failed; coverage ok (missing 0, unexpected 0, duplicates 0, crossLaneDuplicates 0, countersConsistent true); exit 0; total 487,434 ms (record 20261231T041426576Z-c11j-g4-full-suite-0105bc.json, 487,530 ms, fingerprint head dce2cbee..., trackedDirty false). Skips are pre-existing tool-gated S09RealPdfAndLocalOcrSmoke and S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend. V01 cleanup helper task c11j lanes l1/l2 1/1 each -> only empty goldsettle_stage_local remains in the throwaway container; container removed at close. No web/ source change -> no tests/ui-*.cjs / L1 run required."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After final source/test edits on dce2cbee919d9e925d4175d5519f69b4652da054: python scripts/code_graph.py -> 3749 nodes, 16366 edges (176 files; pre-edit 3746/16307/115/176); python scripts/code_graph.py --check -> Graphify current: 176 files, source SHA256 017853b54d287c8be131e1885d4e005cec80b788c84f05fea28aa6fd75ddbbb4 (record 20261231T042320851Z-c11j-g5-graphify-check-e6c484.json); graphify-out ignored, not committed. Impact: Pilot.ManagerScopeFor (Active check) <- CanManage (ManagerPolicies.cs), CanUseManagerCommands/RequireManagerCommands (ManagerCommands.cs), ReportRecipient/ManagerReportView (ManagerReports.cs); new Pilot.IsCurrentActor <- WithPanelApproval/WithCustomerApproval (SensitiveApproval.cs); tests only in StaffManagementTests.cs. No source edit after final graphify (later commits 6c975ad and integration are docs-only)."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: FakeTelegram, FakeModel, TestClock, synthetic ids (501/502/503; config 102-105); disposable PostgreSQL only on throwaway container gs-c11j-test-pg (V01 goldsettle_stage_task_c11j_* + slots, V03 round 20261231t035357zb135 templates+clones; all dropped; container removed); shared gs-local-pg/goldsettle_stage_local never connected to or modified; no production writes, no real Telegram/Kimia traffic, no private receipts/docs/secrets in repo; secret and private-file scan of diff clean (no 64-hex literals); no schema change (CurrentSchemaVersion 21; RuntimeStore/TransactionalStore/Authorization/Pilot untouched); no new permission/access; no financial effects (asserted); exact approved diff: owned files server/StaffDirectory.cs, server/SensitiveApproval.cs, tests/GoldSettle.Tests/StaffManagementTests.cs, handoffs/C11J.md only; unrelated untracked .claude/ preserved and not committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Sole integration steward for C11J only (owner approval 2026-12-31 08:37 Tehran; coordinator recovered stale ocr-prep-rules lease 05:08:25Z; V10 checker ALLOW verified with own active telegram-owners lease pid 22096): verified revision dce2cbee919d9e925d4175d5519f69b4652da054 (base 0829ad4954a33450b5aa9a900f6eda6b8da95593 = verified origin/main); exact approved diff (3 files) reviewed; genuine evidence records (G1-G5 on dce2cbe, trackedDirty false, graphify 017853b5...) reviewed; no source/test change after dce2cbe (6c975ad and this integration commit docs-only; git diff dce2cbe HEAD -- server tests web empty; verify.mjs check reports head differs only); secret/private-file scan clean; no other Gold development/verification/merge active; origin/main unchanged 0829ad49... immediately before integration. Integration commit (tracker C11J done + commitSha + G0-G7 evidence + handoffs/C11J.md finalized) fast-forward pushed to origin/main; remote SHA verified with git ls-remote origin refs/heads/main; following docs-only SHA-record commit records the verified published SHA; own telegram-owners lease released after verified publication; disposable container gs-c11j-test-pg removed. Following docs-only SHA-record commit records the verified publication; final remote SHA verified after push."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11J",
