@@ -568,3 +568,20 @@ table.r-table tr.is-warn { background: var(--warn-soft); }
   .groups-screen .actions-row select { flex: 1 1 100%; }
 }
 .groups-screen .group-conflict-note { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); border-inline-start-color: var(--warn); }
+
+/* ---- D05U (Q-17 S-05, Q-22): multi-obligation receipt shares subpanel — additive, token-based ---- */
+.shares-panel { margin: 12px 0; }
+.shares-panel h3 { margin: 0 0 6px; }
+.shares-panel .metrics { margin: 10px 0; }
+.shares-panel .metrics article { min-width: 0; }
+.shares-panel .metrics strong { overflow-wrap: anywhere; }
+.shares-panel .metrics small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+.shares-panel .tag.danger { background: var(--danger-soft); color: var(--danger); }
+.shares-panel .shares-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.shares-panel .shares-actions form { margin: 0; }
+.shares-panel .shares-actions .note { margin: 0; flex: 1 1 240px; }
+.shares-panel .shares-single summary { cursor: pointer; font-weight: 700; font-size: 13px; margin-bottom: 6px; overflow-wrap: anywhere; }
+.shares-panel .shares-escalate { margin: 10px 0 0; }
+.shares-panel .shares-escalate summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+.shares-panel .shares-escalate .entryform { margin-top: 8px; }
+.shares-panel table td, .shares-panel table th { white-space: nowrap; }

@@ -2761,6 +2761,75 @@ const postingReasons = {
   evidence_changed:'مدرک تغییر کرده است'
 };
 
+const shareStatusLabels = { pending:'در انتظار ثبت', applied:'اعمال‌شده', invalidated:'بی‌اعتبارشده' };
+
+// D05U — S-05 (Q-17 approved 2026-12-24; Q-22 approved 2026-12-25): read-only shares of one
+// receipt, deterministic closest-amount allocation order and remaining receipt per step.
+// Shares are rendered only from the server's additive read model (shares, sharesTotalIrr,
+// sharesSumMatchesGross); posting never duplicates a backend endpoint and delegates to the
+// existing review command flow, while the existing mock posting worker applies shares once.
+function MultiObligationShares({item,formSubmit,busy}) {
+  const shares = Array.isArray(item.shares) ? item.shares : null;
+  const planPresent = (item.match?.obligationShares?.length ?? 0) > 0;
+  if (shares === null && !planPresent) return null;
+  const gross = item.amountIrr ?? item.match?.grossIrr ?? null;
+  const total = item.sharesTotalIrr ?? null;
+  const ordered = shares ? [...shares].sort((left,right)=>(left.order??0)-(right.order??0)) : [];
+  const mismatch = shares ? (item.sharesSumMatchesGross === false ||
+    (total != null && gross != null && BigInt(total) !== BigInt(gross))) : false;
+  const difference = mismatch && total != null && gross != null && BigInt(gross) > BigInt(total)
+    ? (BigInt(gross) - BigInt(total)).toString() : null;
+  const single = ordered.length === 1;
+  const allApplied = ordered.length > 0 && ordered.every(share=>share.status === 'applied');
+  const money = value => value == null ? '—' : fa.format(BigInt(value)) + ' ریال';
+  const shareTable = <Table head={['تعهد','سمت','سررسید','مبلغ اصلی','مانده پیش از ثبت','سهم این فیش','ماندهٔ باقی‌ماندهٔ فیش در این گام','وضعیت سهم']}>
+    {ordered.map(share=><tr key={share.obligationId}>
+      <td><bdi>{share.obligationId}</bdi></td>
+      <td>{tradeObligationSide(share.side)}</td>
+      <td><bdi>{share.due ? formatPersianDate(share.due) : '—'}</bdi></td>
+      <td>{money(share.originalIrr)}</td>
+      <td>{money(share.openIrr)}</td>
+      <td><strong>{money(share.shareIrr)}</strong></td>
+      <td>{money(share.remainingAfterIrr)}</td>
+      <td><span className={'tag ' + (share.status === 'applied' ? 'green' : share.status === 'invalidated' ? 'danger' : 'amber')}>{shareStatusLabels[share.status] ?? share.status}</span></td>
+    </tr>)}
+  </Table>;
+  return <section className="subpanel shares-panel" aria-label="سهم‌های چندتعهدی فیش">
+    <h3>سهم‌های چندتعهدی فیش</h3>
+    <div className="metrics">
+      <article><span>مبلغ ناخالص فیش</span><strong>{money(gross)}</strong></article>
+      <article><span>مجموع سهم‌های تعهدات</span><strong>{money(total)}</strong>
+        {shares && item.sharesSumMatchesGross === true && <small><span className="tag green">برابر با مبلغ ناخالص</span></small>}
+        {mismatch && <small><span className="tag danger">نابرابر با مبلغ فیش</span></small>}
+      </article>
+      <article><span>تعداد تعهدات</span><strong>{shares ? (single ? 'یک تعهد' : fa.format(ordered.length)) : '—'}</strong>
+        {shares && <small>{fa.format(ordered.length)} سهم</small>}</article>
+      <article><span>اسناد کیمیا</span><strong>یک جفت</strong><small>ثبت یک‌بار برای کل فیش</small></article>
+    </div>
+    {mismatch && <p className="error" role="alert">مجموع سهم‌ها با مبلغ ناخالص فیش برابر نیست{difference != null && <>؛ اختلاف {money(difference)}</>}. ثبت تا اصلاح یا ارجاع به بررسی ممکن نیست.</p>}
+    {shares === null
+      ? <p className="empty">سهم چندتعهدی برای این فیش ثبت نشده است؛ فیش‌های یک‌تعهدی از مسیر موجود تطبیق و ثبت می‌شوند.</p>
+      : single
+        ? <details className="shares-single"><summary>یک تعهد · <bdi>{ordered[0].obligationId}</bdi> · {money(ordered[0].shareIrr)}</summary>{shareTable}</details>
+        : shareTable}
+    <p className="note">تخصیص با الگوریتم مصوب «نزدیک‌ترین ماندهٔ تعهد به مبلغ باقی‌ماندهٔ فیش» در هر گام و با اولویت تعهد قدیمی‌تر در فاصلهٔ برابر انجام می‌شود. مجموع سهم‌ها برابر مبلغ ناخالص فیش است و هر تعهد فقط تا ماندهٔ خود و یک‌بار کاهش می‌یابد. مازاد بر مجموع تعهدات به‌عنوان سهم تعهد ثبت نمی‌شود و از مسیر تقسیم موجود («سهم عادی / سهم مازاد») می‌رود.</p>
+    {shares && <div className="shares-actions">
+      <form onSubmit={formSubmit('recheck')}>
+        <input type="hidden" name="reason" value="ثبت جفت سند و اعمال سهم‌ها"/>
+        <Button primary type="submit" disabled={busy || mismatch || !item.mine || item.status === 'rejected'}>ثبت جفت سند و اعمال سهم‌ها</Button>
+      </form>
+      {allApplied && <p className="note" role="status">جفت سند کیمیا ثبت شد و سهم‌ها یک‌بار اعمال شدند.</p>}
+    </div>}
+    {shares && <details className="shares-escalate">
+      <summary>ارجاع به بررسی</summary>
+      <form className="entryform" onSubmit={formSubmit('escalate')}>
+        <label>دلیل ارجاع به بررسی<input name="reason" required maxLength={500}/></label>
+        <Button type="submit" disabled={busy || !item.mine}>ارجاع به بررسی</Button>
+      </form>
+    </details>}
+  </section>;
+}
+
 function PostingReview({item,submit,busy}) {
   return (item.postings??[]).map(posting=><section className="entryform" key={posting.paymentId}>
     <h4>ثبت مالی ماک · {postingLabels[posting.state]}</h4>
@@ -2999,6 +3068,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
                 <td>{bank??'—'}</td><td><bdi>{amount??'—'}</bdi></td><td><bdi>{day ? formatPersianDate(day) : '—'}</bdi></td><td><bdi>{identifier??'—'}</bdi></td></tr>)}
           </Table>}
         </div>}
+        <MultiObligationShares item={item} formSubmit={submit} busy={busy}/>
         <PostingReview item={item} submit={submitPaymentAction} busy={busy}/>
         <SplitReview item={item} submit={submitPaymentAction} busy={busy}/>
         {source?.receiptReadings?.length>0 && <ReceiptDetails readings={source.receiptReadings}/>}

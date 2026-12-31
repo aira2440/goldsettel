@@ -108,6 +108,28 @@ public sealed class RealE2EFixture
         Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_D01U") == "1";
     private static readonly Guid D01USeedTradeId = Guid.Parse("20260115-0000-0000-0000-0000000000d1");
     private const string D01USeedGanjinehId = "D01U-SEED-0001";
+
+    // D05U (S-05 L3-real, tests/e2e-real/04-multi-obligation.cjs): optional synthetic open obligations
+    // (300/500/200M IRR for customer 12), two synthetic receipt readings (600M same-day receipt that
+    // produces the Q-22 500-then-100 shares, and a 1,200M over-total receipt for the existing
+    // OverShare/split mismatch path), payment-matching + review-queue policies (owner-only split
+    // approver) and the mock FakeKimia journal. Off by default so every other fixture stays unchanged.
+    private static bool D05UEnabled() =>
+        Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_D05U") == "1";
+    private static readonly Guid D05UTradeId = Guid.Parse("20260115-0000-0000-0000-0000000000d5");
+    private static readonly Guid D05UObligation300 = Guid.Parse("20260115-0000-0000-0000-000000000300");
+    private static readonly Guid D05UObligation500 = Guid.Parse("20260115-0000-0000-0000-000000000500");
+    private static readonly Guid D05UObligation200 = Guid.Parse("20260115-0000-0000-0000-000000000200");
+    private const int D05UReceiptMessageA = 5;
+    private const int D05UReceiptMessageB = 6;
+
+    private static PaymentMatchingSettings D05UPaymentMatching() => new(true, "synthetic-1",
+        [
+            new("Test A", "PAYA", "transfer", "v2", "tracking", "tracking", "AB-[0-9]{4}"),
+            new("Test A", "SATNA", "transfer", "v2", "tracking", "tracking", "[0-9]{2}")
+        ], SplitsEnabled: true, SplitApprovers: [OwnerId]);
+
+    private static ReviewPolicy D05UReviewPolicy() => new(true, 600, new() { [OwnerId] = 8, [OperatorId] = 8 });
     private static readonly Guid Uxc5RequestCancelPlanId = Guid.Parse("20260115-0000-0000-0000-0000000000c1");
     private static readonly Guid Uxc5ConfirmCancelPlanId = Guid.Parse("20260115-0000-0000-0000-0000000000c2");
     private static readonly string[] Uxc5ActivityKinds =
@@ -138,7 +160,7 @@ public sealed class RealE2EFixture
         Directory.CreateDirectory(directory);
         var dataPath = Path.Combine(directory, "data");
         Directory.CreateDirectory(dataPath);
-        if (D01UEnabled())
+        if (D01UEnabled() || D05UEnabled())
         {
             // Authoritative FakeKimia S13 journal base (one synthetic cash snapshot for customer 12);
             // PolicyFakeBalances requires an existing committed journal before any mock posting.
@@ -176,6 +198,14 @@ public sealed class RealE2EFixture
                     var seeded = state.Orders.Single(item => item.Id == id);
                     state.Orders[state.Orders.IndexOf(seeded)] = seeded with { Quarantined = false };
                 }
+            if (D05UEnabled())
+                foreach (var id in new[] { D05UReceiptMessageA, D05UReceiptMessageB })
+                {
+                    // Activation quarantines imported inbox rows; the synthetic D05U receipt receipts are
+                    // released exactly like the existing synthetic order release above (fixture data only).
+                    var seeded = state.Messages.Single(item => item.Id == id);
+                    state.Messages[state.Messages.IndexOf(seeded)] = seeded with { Quarantined = false };
+                }
             store.Save(state, dataPath);
         }
 
@@ -192,6 +222,8 @@ public sealed class RealE2EFixture
             Staff = StaffAccounts(),
             AppSimulationEnabled = true,
             MockPostingEnabled = true,
+            PaymentMatching = D05UEnabled() ? D05UPaymentMatching() : new(),
+            ReviewQueue = D05UEnabled() ? D05UReviewPolicy() : new(),
             AppAccounts = [new(AppCustomerId, "12", AppChannelId, 1, TokenSha256(AppToken))],
             ManagerPolicy = new(Scopes: new Dictionary<long, ManagerScope> { [ManagerId] = new(["12"]) }),
             ManagerReports = new(false, null, Array.Empty<long>())
@@ -219,6 +251,7 @@ public sealed class RealE2EFixture
             supportId = SupportEnabled() ? SupportId : (long?)null,
             uxc5 = Uxc5Enabled(),
             d01u = D01UEnabled(),
+            d05u = D05UEnabled(),
             d01uSeedTradeId = D01UEnabled() ? D01USeedTradeId.ToString() : null,
             d01uSeedGanjinehId = D01UEnabled() ? D01USeedGanjinehId : null,
             groupChatId = GroupChatId,
@@ -391,8 +424,73 @@ public sealed class RealE2EFixture
         state.ManagerReports.Add(Report("report:2026-01-15:101", day, OwnerId, "owner", "all", [], at));
         state.ManagerReports.Add(Report("report:2026-01-15:103", day, ManagerId, "manager", "scoped", ["12"], at));
         if (D01UEnabled()) SeedD01UTrade(state);
+        if (D05UEnabled())
+        {
+            state.Obligations.Add(new(D05UObligation300, D05UTradeId, "12", "receivable", 300_000_000, 300_000_000, day, "open", 1, at));
+            state.Obligations.Add(new(D05UObligation500, D05UTradeId, "12", "receivable", 500_000_000, 500_000_000, day, "open", 1, at.AddMinutes(1)));
+            state.Obligations.Add(new(D05UObligation200, D05UTradeId, "12", "receivable", 200_000_000, 200_000_000, day, "open", 1, at.AddMinutes(2)));
+            state.Messages.Add(D05USeedReceipt(D05UReceiptMessageA, 51, 600_000_000, "AB-1005", 1005, at));
+            state.Messages.Add(D05USeedReceipt(D05UReceiptMessageB, 52, 1_200_000_000, "AB-1006", 1006, at.AddMinutes(1)));
+        }
         return state;
     }
+
+    // D05U — synthetic receipt reading built by the real ReceiptReader parsing path from the same
+    // printed field lines the L2 fixture uses; no OCR tool, network or real document is involved.
+    private sealed class D05UReceiptDocument(ReceiptRaster page) : IReceiptDocument
+    {
+        public Task<ReceiptRasterPage[]> Render(byte[] original, string format, CancellationToken ct) =>
+            Task.FromResult(new[] { new ReceiptRasterPage(page, 1) });
+    }
+
+    private sealed class D05UReceiptVision(ReceiptObservation[] lines) : IReceiptVision
+    {
+        public Task<ReceiptObservations> Observe(ReceiptRaster crop, bool comparison, CancellationToken ct) =>
+            Task.FromResult(new ReceiptObservations(comparison
+                ? lines.Select(x => x with { Method = x.Method + "-contrast" }).ToArray() : lines, []));
+    }
+
+    private static ReceiptRaster D05UReceiptImage(int seed)
+    {
+        const int width = 216, height = 192;
+        var rgb = new byte[width * height * 3];
+        var random = new Random(seed);
+        var tiles = Enumerable.Range(0, 144).Select(_ => random.Next(3) == 0 ? (byte)40 : (byte)255).ToArray();
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var outline = x == 0 || x == width - 1 || y == 0 || y == height - 1 ||
+                    x == width * 3 / 4 - 1 && y == height * 3 / 4 - 1;
+                rgb.AsSpan((y * width + x) * 3, 3).Fill(outline ? (byte)255 : tiles[y / 16 * 12 + x / 18]);
+            }
+        return new(width, height, rgb);
+    }
+
+    private static ReceiptReading D05UReceiptReading(long amountIrr, string tracking, int seed)
+    {
+        var lines = new List<string>
+        {
+            "bank: Test A", "method: PAYA", $"amount: {amountIrr} IRR", "status: pending",
+            "account owner: مالک آزمایشی", "destination: IR000000000000000000000001",
+            "date: 2026-01-15", "time: 17:55:12", "form type: transfer", "template: v2", "form: 001234",
+            $"tracking: {tracking}", "depositor: واریزکنندهٔ مصنوعی"
+        };
+        var observations = lines.Select((line, index) =>
+            new ReceiptObservation(line, new(5, 5 + index * 7, 100, 6), "fixture", 99)).ToArray();
+        var reading = new ReceiptReader(new(), new D05UReceiptDocument(D05UReceiptImage(seed)),
+                new D05UReceiptVision(observations))
+            .Read(Encoding.ASCII.GetBytes($"%PDF-D05U-synthetic-{seed}"), "application/pdf",
+                $"synthetic-d05u-digest-{seed}", 0, default).GetAwaiter().GetResult();
+        if (reading.Outcome != "review" || reading.Pages.SelectMany(page => page.Slips).Count() != 1)
+            throw new InvalidOperationException($"D05U fixture receipt reading failed: {reading.Outcome}");
+        return reading;
+    }
+
+    private static Incoming D05USeedReceipt(int id, int telegramMessageId, long amountIrr, string tracking,
+        int seed, DateTimeOffset at) =>
+        new(id, GroupChatId, telegramMessageId, OwnerId, "12", "document", "فیش مصنوعی چندتعهدی", at,
+            "live", "review", Digest: $"synthetic-d05u-digest-{seed}", Intent: "receipt",
+            Mime: "application/pdf", ReceiptReadings: [D05UReceiptReading(amountIrr, tracking, seed)]);
 
     // C11U3 (S-14 L3-real): seed a persisted legacy conflict for customer 21 (two active bindings and
     // two group rows) in the disposable fixture's security projection. Legacy staging rejects conflicts,

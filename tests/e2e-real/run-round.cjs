@@ -30,7 +30,8 @@ const FLAG_KEYS = [
   'GOLDSETTLE_REAL_E2E_ACCOUNTANT',
   'GOLDSETTLE_REAL_E2E_UXC5',
   'GOLDSETTLE_REAL_E2E_D01U',
-  'GOLDSETTLE_REAL_E2E_C11U3_CONFLICT'
+  'GOLDSETTLE_REAL_E2E_C11U3_CONFLICT',
+  'GOLDSETTLE_REAL_E2E_D05U'
 ];
 
 const VARIANTS = {
@@ -41,11 +42,13 @@ const VARIANTS = {
   d01u_accountant: { key: 'd01uacc', flags: { GOLDSETTLE_REAL_E2E_D01U: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } },
   support_accountant: { key: 'supacc', flags: { GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } },
   c11u3: { key: 'c11u3', flags: { GOLDSETTLE_REAL_E2E_C11U3_CONFLICT: '1' } },
-  support_accountant_c11u3: { key: 'supacc_c11u3', flags: { GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1', GOLDSETTLE_REAL_E2E_C11U3_CONFLICT: '1' } }
+  support_accountant_c11u3: { key: 'supacc_c11u3', flags: { GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1', GOLDSETTLE_REAL_E2E_C11U3_CONFLICT: '1' } },
+  d05u: { key: 'd05u', flags: { GOLDSETTLE_REAL_E2E_D05U: '1' } }
 };
 
 const SCRIPT_VARIANTS = {
   '01': 'default',
+  '04': 'd05u',
   '15': 'd01u_accountant',
   '20': 'default',
   '21': 'default',
@@ -246,6 +249,7 @@ function verifyTemplateManifest(manifest, template) {
   const expectUxc5 = Boolean(flags.GOLDSETTLE_REAL_E2E_UXC5);
   const expectD01u = Boolean(flags.GOLDSETTLE_REAL_E2E_D01U);
   const expectC11u3 = Boolean(flags.GOLDSETTLE_REAL_E2E_C11U3_CONFLICT);
+  const expectD05u = Boolean(flags.GOLDSETTLE_REAL_E2E_D05U);
   if (manifest.database !== template.dbName) throw new Error(`template database mismatch for ${template.variant}`);
   if (path.resolve(manifest.root) !== path.resolve(template.root)) throw new Error(`template root mismatch for ${template.variant}`);
   if (Number(manifest.panelPort) !== template.port) throw new Error(`template port mismatch for ${template.variant}`);
@@ -254,8 +258,12 @@ function verifyTemplateManifest(manifest, template) {
   if (Boolean(manifest.uxc5) !== expectUxc5) throw new Error(`template uxc5 flag mismatch for ${template.variant}`);
   if (Boolean(manifest.d01u) !== expectD01u) throw new Error(`template d01u flag mismatch for ${template.variant}`);
   if (Boolean(manifest.c11u3) !== expectC11u3) throw new Error(`template c11u3 flag mismatch for ${template.variant}`);
+  if (Boolean(manifest.d05u) !== expectD05u) throw new Error(`template d05u flag mismatch for ${template.variant}`);
   if (expectD01u && !fs.existsSync(path.join(manifest.dataPath, 'KIMIA-FAKE-S13', 'journal.json'))) {
     throw new Error('template D01U FakeKimia journal is missing');
+  }
+  if (expectD05u && !fs.existsSync(path.join(manifest.dataPath, 'KIMIA-FAKE-S13', 'journal.json'))) {
+    throw new Error('template D05U FakeKimia journal is missing');
   }
   return manifest;
 }
