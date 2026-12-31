@@ -8,7 +8,7 @@
 
 const OWNER_TABS = [
   'داشبورد تسویه', 'صف پیام‌ها', 'معاملات و ارزش‌گذاری', 'درخواست‌های حساب', 'صف بررسی فیش', 'بستن روز و موارد زمانی',
-  'دستورهای پرداخت', 'اتصال گروه‌ها', 'مدیریت مشتریان', 'کاربران و دسترسی پنل', 'سابقه ارسال و دریافت'
+  'دستورهای پرداخت', 'اتصال گروه‌ها', 'مدیریت مشتریان', 'کاربران و دسترسی پنل', 'هشدار صف', 'سابقه ارسال و دریافت'
 ];
 const OPERATOR_TABS = [
   'داشبورد تسویه', 'صف پیام‌ها', 'معاملات و ارزش‌گذاری', 'درخواست‌های حساب', 'صف بررسی فیش', 'بستن روز و موارد زمانی', 'دستورهای پرداخت'
@@ -552,7 +552,22 @@ const entries = [
   { screen: 'dialog:staff-edit', name: 'ذخیره تغییرات', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
   { screen: 'dialog:staff-edit', name: 'انصراف', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
   { screen: 'dialog:staff-key', name: 'کپی کلید', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
-  { screen: 'dialog:staff-key', name: 'بستن', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' }
+  { screen: 'dialog:staff-key', name: 'بستن', kind: 'button', test: '15-staff-users#staff-row-actions-owner-and-legacy' },
+
+  // D09U (Q-17 S-12, Q-14) — queue inactivity warning settings/audit (owner rail tab + manager branch)
+  { screen: 'panel:owner:authority', name: 'مدت هشدار (دقیقه)', kind: 'input', test: '16-queue-warning#queue-warning-screen-controls' },
+  { screen: 'panel:owner:authority', name: 'غیرفعال کردن هشدار', kind: 'checkbox', test: '16-queue-warning#queue-warning-screen-controls' },
+  { screen: 'panel:owner:authority', name: 'پیش‌نمایش تغییر', kind: 'button', test: '16-queue-warning#queue-warning-screen-controls' },
+  { screen: 'panel:owner:authority', name: 'ثبت با تأیید مستقل', kind: 'button', test: '16-queue-warning#queue-warning-screen-controls' },
+  { screen: 'panel:owner:authority', name: 'تازه‌سازی', kind: 'button', test: '16-queue-warning#queue-warning-screen-controls' },
+  { screen: 'manager-shell', name: 'مدت هشدار (دقیقه)', kind: 'input', test: '16-queue-warning#queue-warning-manager-branch' },
+  { screen: 'manager-shell', name: 'غیرفعال کردن هشدار', kind: 'checkbox', test: '16-queue-warning#queue-warning-manager-branch' },
+  { screen: 'manager-shell', name: 'پیش‌نمایش تغییر', kind: 'button', test: '16-queue-warning#queue-warning-manager-branch' },
+  { screen: 'manager-shell', name: 'ثبت با تأیید مستقل', kind: 'button', test: '16-queue-warning#queue-warning-manager-branch' },
+  { screen: 'manager-shell', name: 'تازه‌سازی', kind: 'button', test: '16-queue-warning#queue-warning-manager-branch' },
+  { screen: 'dialog:queue-warning-approval', name: 'کپی فرمان تأیید', kind: 'button', test: '16-queue-warning#queue-warning-screen-controls' },
+  { screen: 'dialog:queue-warning-approval', name: 'تأیید کردم؛ ادامه عملیات', kind: 'button', test: '16-queue-warning#queue-warning-screen-controls' },
+  { screen: 'dialog:queue-warning-approval', name: 'انصراف', kind: 'button', test: '16-queue-warning#queue-warning-screen-controls' }
 ];
 
 entries.IGNORES = [];

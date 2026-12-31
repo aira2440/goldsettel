@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import Customers from './Customers.jsx';
 import ManagerDashboard from './ManagerDashboard.jsx';
+import QueueWarningPanel from './QueueWarning.jsx';
 import { PersianDateInput, PersianDateTimeInput } from './PersianDateInput.jsx';
 import {
   formatPersianDate, parseDateInput, parseDateTimeWithOffset, toPersianDigits
@@ -68,6 +69,7 @@ const labels = {
   release_rolled_back:'بازگردانی انتشار', release_decision:'تصمیم انتشار', release_shadow_matched:'تطابق سایه',
   release_shadow_discrepancy:'اختلاف سایه', release_discrepancy_resolved:'رفع اختلاف سایه',
   sensitive_approval:'تأیید حساس تلگرام', settlement_close:'بستن روز', summary_follow_up:'پیگیری خلاصه',
+  queue_warning:'هشدار عدم فعالیت صف', queue_warning_settings:'ثبت مدت هشدار صف',
   trade:'ثبت معامله', trade_review:'بررسی معامله', app_text:'پیام متنی اپ', app_document:'مدرک اپ',
   app_dispute:'اعتراض مشتری در اپ', app_correction_requested:'درخواست اصلاح مشتری در اپ',
   app_collection_claim:'ادعای وصول مشتری در اپ', app_receipt_acknowledged:'تأیید رسید مشتری در اپ'
@@ -131,7 +133,7 @@ function Table({head, children}) {
 const roleNames = {owner:'مالک', operator:'اپراتور', accountant:'حسابدار', manager:'مدیر', support:'پشتیبان'};
 const NAV_GROUPS = [
   {label:'گردش کار روزانه', items:['inbox','trades','requests','reviews','orders']},
-  {label:'مدیریت و پایش', items:['settlement','groups','customers','staff','dashboard','activity']}
+  {label:'مدیریت و پایش', items:['settlement','groups','customers','staff','dashboard','authority','activity']}
 ];
 const NAV_ICONS = {
   inbox: <><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/></>,
@@ -144,6 +146,7 @@ const NAV_ICONS = {
   customers: <><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="11.5" r="2.2"/><path d="M5.5 17c.6-1.8 2-2.7 3.5-2.7s2.9.9 3.5 2.7"/><path d="M15 10h3.5M15 13.5h3"/></>,
   staff: <><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M18 9v6M15 12h6"/></>,
   dashboard: <><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></>,
+  authority: <><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></>,
   activity: <><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></>
 };
 const navIcon = key => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{NAV_ICONS[key]}</svg>;
@@ -2147,6 +2150,7 @@ function App() {
           {error && <p className="error" role="alert">{error}</p>}
           {notice && <p className="note" role="status">{notice}</p>}
           <ManagerDashboard headers={headers} request={panelRequest}/>
+          <QueueWarningPanel headers={headers}/>
           <SettlementDay headers={headers} post={post} busy={busy}/>
         </main>
       </div>
@@ -2174,9 +2178,9 @@ function App() {
     tomanToIrr(item.allocationToman ?? item.amount)), 0n);
   const customerCodes = data.customerCodes ?? ["12","21"];
   const paid = state.orders.reduce((sum,item) => sum + tomanToIrr(item.paidToman ?? item.paid), 0n);
-  const actions = {dashboard:'داشبورد تسویه',inbox:'صف پیام‌ها',trades:'معاملات و ارزش‌گذاری',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',customers:'مدیریت مشتریان',staff:'کاربران و دسترسی پنل',activity:'سابقه ارسال و دریافت'};
+  const actions = {dashboard:'داشبورد تسویه',inbox:'صف پیام‌ها',trades:'معاملات و ارزش‌گذاری',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',customers:'مدیریت مشتریان',staff:'کاربران و دسترسی پنل',authority:'هشدار صف',activity:'سابقه ارسال و دریافت'};
   if (data.role==='accountant') {delete actions.reviews;delete actions.requests;delete actions.settlement;}
-  if (data.role && data.role!=='owner') {delete actions.groups;delete actions.customers;delete actions.staff;delete actions.activity;}
+  if (data.role && data.role!=='owner') {delete actions.groups;delete actions.customers;delete actions.staff;delete actions.authority;delete actions.activity;}
   const openRow = id => {setTab('inbox');setSelected(id);setError('');setNotice('');};
   const canOwn = !data.role || data.role==='owner';
   const offline = () => post('demo', {}, 'پیام‌های نمونه آفلاین آماده‌اند.', value => openRow(value.id));
@@ -2306,6 +2310,7 @@ function App() {
       {tab==='customers' && canOwn && <Customers headers={headers} onChange={refresh} telegram={data.telegram} request={panelRequest}/>}
       {tab==='groups' && canOwn && <GroupAccess headers={headers} refresh={refresh} post={post} busy={busy} state={state} customerCodes={customerCodes} canOwn={canOwn}/>}
       {tab==='dashboard' && <ManagerDashboard headers={headers} request={panelRequest}/>}
+      {tab==='authority' && <QueueWarningPanel headers={headers}/>}
       {tab==='settlement' && <SettlementDay headers={headers} post={post} busy={busy} openRow={openRow}/>}
       {tab==='reviews' && <ReviewQueue headers={headers} state={state} initialMessage={selected} download={download}/>}
       {tab==='activity' && <section className="panel"><div className="panel-head"><h2>سابقه ارسال و دریافت</h2></div>
@@ -3041,7 +3046,13 @@ function ReviewQueue({headers,state,initialMessage,download}) {
           <td><bdi>{row.group}</bdi> · {row.bank??'—'}</td>
           <td>{row.amountIrr ? fa.format(BigInt(row.amountIrr))+' ریال' : '—'}</td>
           <td>{reviewLabel(row.readability)}</td><td>{reviewLabel(row.timing)}</td>
-          <td>{currentTime(row.followUpAt??row.deadline)}</td><td>{reviewLabel(row.status)}</td>
+          <td>{currentTime(row.followUpAt??row.deadline)}</td>
+          <td>{reviewLabel(row.status)}
+            {row.queueWarning?.warned && <>
+              <span className="tag amber">هشدار مهلت</span>
+              <small className="help">فراتر از آستانه — نیازمند بررسی</small>
+            </>}
+          </td>
           <td><bdi>{row.owner??'—'}</bdi></td>
         </tr>)}
       </Table> : <p className="empty">فیشی در این محدوده نیست.</p>}
@@ -3049,6 +3060,9 @@ function ReviewQueue({headers,state,initialMessage,download}) {
         <h3>فیش {fa.format(item.messageId)} · نسخهٔ مدرک {fa.format(item.sourceRevision)} / خوانش {fa.format(item.readingVersion)}</h3>
         <p>ثبت مالی {reviewLabel(item.booking)} · وصول بانک {reviewLabel(item.collection)}</p>
         <p>وضعیت {reviewLabel(item.status)} · پایان واگذاری {currentTime(item.claimExpires)}</p>
+        {item.queueWarning?.warned && <p className="note warn" role="status">
+          <span className="tag amber">هشدار مهلت</span> فراتر از آستانه — نیازمند بررسی · آستانه {fa.format(item.queueWarning.thresholdMinutes)} دقیقه · مدت بی‌فعالیتی {fa.format(item.queueWarning.ageMinutes)} دقیقه · مسئول ارجاع <bdi>{item.queueWarning.escalatedTo??'—'}</bdi> · هشدار فقط اطلاع‌رسانی است و مالکیت پرونده را تغییر نمی‌دهد.
+        </p>}
         {source?.text && <pre dir="auto">{source.text}</pre>}
         {source?.raw && <pre dir="auto">{source.raw}</pre>}
         {source?.file && <Button onClick={()=>download(item.messageId)}>دریافت اصل پیوست</Button>}

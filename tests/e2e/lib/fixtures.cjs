@@ -255,6 +255,12 @@ function createApi(options = {}) {
     if (method === 'GET' && path === '/api/review/queue') {
       return ctx.json(config.reviewQueue ?? []);
     }
+    // D09U — S-12 queue inactivity warning settings read model (fixture default: unconfigured; tests override handlers/config).
+    if (method === 'GET' && path === '/api/review/queue/settings') {
+      return ctx.json(config.reviewQueueSettings ?? {
+        warningMinutes: null, version: 0, updatedBy: '', updatedAt: null, history: [], warnings: []
+      });
+    }
     if (method === 'GET' && path === '/api/dashboard') {
       return ctx.json(config.dashboard ?? emptyDashboard({ role: config.role }));
     }
