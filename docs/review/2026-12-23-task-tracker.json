@@ -4052,8 +4052,8 @@
       "dependsOn": [
         "OCR-05A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 split (2026-12-31): OCR-05 replaced by OCR-05A + OCR-05B; this card depends on OCR-05A.",
-      "status": "blocked-prereq",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 split (2026-12-31): OCR-05 replaced by OCR-05A + OCR-05B; this card depends on OCR-05A. Revision 4.9 readiness reconciliation (2026-12-31): sole dependency OCR-05A is DONE (published on origin/main e7a58b9; commitSha 62cda9dde3937c71c92e2b03ec529722e0704d9a; complete G0-G7 gate evidence); E07 checkpoint reached; planApproved true and revisionApproval 4.9 approved; existing owner gate (E07 acceptance; OQ-1..OQ-9 §X and 2026-12-30 approvals §Y/§AA; revision 4.9 §AB) satisfied; no additional owner gate or policy invented; status ready (reconciled).",
+      "status": "ready",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -4434,8 +4434,8 @@
       "dependsOn": [
         "OCR-05A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 split (2026-12-31): OCR-05 replaced by OCR-05A + OCR-05B; this card depends on OCR-05A.",
-      "status": "blocked-prereq",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 split (2026-12-31): OCR-05 replaced by OCR-05A + OCR-05B; this card depends on OCR-05A. Revision 4.9 readiness reconciliation (2026-12-31): sole dependency OCR-05A is DONE (published on origin/main e7a58b9; commitSha 62cda9dde3937c71c92e2b03ec529722e0704d9a; complete G0-G7 gate evidence); E07 checkpoint reached; planApproved true and revisionApproval 4.9 approved; existing owner gate (E07 acceptance; OQ-1..OQ-9 §X and 2026-12-30 approvals §Y/§AA; revision 4.9 §AB) satisfied; no additional owner gate or policy invented; status ready (reconciled).",
+      "status": "ready",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -10945,6 +10945,12 @@
       "date": "2026-12-31",
       "ref": "revision 4.9 (OWNER-DECISIONS §AB)",
       "summary": "Applied corrected revision 4.9 docs-only on top of E07-done origin/main 2d765e5 (rev 4.8, 125 tasks): OCR-05 replaced in place by OCR-05A (bank-agnostic contract/skeleton, deps E07+OCR-03) + OCR-05B (bank-specific rules acceptance, deps OCR-04+OCR-05A); OCR-06A/08/10A depend OCR-05A, OCR-09A depends OCR-05B keeping OCR-03+OCR-04; OCR-04 (only OCR-01) and OCR-16A (OCR-01/02/03/E07) preserved; added KIM-01..04 (blocked-owner Q-KIM-1/2; existing core-schema lock) and AUTH-01..07 (blocked-owner Q-AUTH-1..9 + visual gates; after OCR-17); serial order AUTH then KIM; all active development cards Sonnet 5.6 High; OCR-05A and OCR-16A reconciled to ready once E07 published done and dependencies complete; OCR-04 human-label gate and OCR-05B remain blocked-prereq; 137 tasks = done 55, ready 11, blocked-owner 11, blocked-prereq 39, blocked-external 1, deferred 20; E07 evidence/status and all historical records unchanged."
+    },
+    {
+      "date": "2026-12-31",
+      "ref": "OCR-06A/OCR-08 readiness reconciliation — stale blocked-prereq → ready",
+      "summary": "OCR-06A and OCR-08 reconciled after OCR-05A published done on origin/main e7a58b9 (implementation commitSha 62cda9dde3937c71c92e2b03ec529722e0704d9a; complete G0-G7 evidence; OCR-05A and D07A leases released; origin/main verified e7a58b9). Both cards depend only on OCR-05A; E07 checkpoint reached; planApproved true and revisionApproval 4.9 approved; existing owner gate satisfied; no additional owner gate, rule, provider or implementation authorization invented. Status blocked-prereq → ready for OCR-06A and OCR-08 only; ownerGate wording updated with factual readiness note; gates remain not-run (no gate passed or pre-filled); no other task status, order, dependency, gate, acceptance or owner decision changed; OCR-10A remains blocked-prereq on OCR-09B. Revision 4.9 counts after reconciliation: 137 tasks — done 57, ready 11 (OCR-04, OCR-06A, OCR-08, OCR-16A, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D09B), blocked-prereq 37, blocked-external 1, blocked-owner 11, deferred 20. Documentation-only correction; no application/test code, DB or gate changed; MVP progress.json untouched.",
+      "scope": "planning-docs-only; no implementation"
     }
   ],
   "uiDesignPack": {
