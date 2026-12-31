@@ -8020,41 +8020,41 @@
       "title": "Six-field creditor copy guard/verification backend",
       "dependsOn": [],
       "ownerGate": "Q-11 APPROVED 2026-12-25 (§J): \"The creditor-facing copy contains only the existing six approved fields: instruction ID, amount, bank date/time, status, bank name and tracking number. Hide all personal and internal information, including payer identity, source account/card, phone and Telegram group information. Preserve the original receipt securely; never send the original media to the creditor.\" B-09/C-01 keep current. No open owner gate.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D07A.md",
-      "commitSha": null,
+      "commitSha": "9038f737ebd19b7ea76b10b2546d3aa8b61bf6d0",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner/UI gate satisfied: Q-11 APPROVED 2026-12-25 (OWNER-DECISIONS §J; decision-list §2/§5): creditor-facing copy contains only the existing six approved fields (instruction ID, amount, bank date/time, status, bank name, tracking number); hide all personal and internal information (payer identity, source account/card, phone, Telegram group information); preserve the original receipt securely; never send original media to the creditor; B-09/C-01 kept current; no cumulative/remaining. dependsOn empty; tracker revision 4.9, planApproved true, revisionApproval 4.9 approved; concurrency preflight (V10 checker) ALLOW exit 0 against authoritative primary origin/main tracker 0127b1a with own active task:D07A + genuine owner-approved exclusive tracker leases (resource tracker, task D07A, lane C, branch plan/rev4.9/D07A, pid 9096; E07 handoff addendum schema; atomic exclusive create; owner approval 18:26 Tehran Sentinel_41b81250351c81919ae4b90314d765e6); unrelated stale OCR-16A gpu-model lease (pid 30068 dead, expired 14:53:56.928Z) recovered only via owner/coordinator-authorized official recover-stale at 2026-12-31T15:17:37.308Z; OCR-05A ocr-service lease disjoint/untouched; no competing writer; mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; server/web/schema/financial-policy unchanged (verification-only card)."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Verified implementation revision 9038f737ebd19b7ea76b10b2546d3aa8b61bf6d0 (parent 0127b1a0fa45c976b63df27d4cd20cf9a09fa893 after docs-only normal rebase; reviewed SHA 4f3ffd56664f2bf870a1024faecebb9ceb107ae2 on base a525441; test blob identical 72871bd39609906ea2bfbd59437f089dda541f44; zero conflicts): dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s), exit 0 (6.19 s); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded, 0 Error(s), 2 pre-existing xUnit warnings in untouched BaselineTests.cs(152,20) and MultiObligationTests.cs(255,9), exit 0 (rebuilt after the D07A_3 test-only assertion fix). No web/ source change -> web build not required."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Frozen reviewed/rebased implementation 9038f737ebd19b7ea76b10b2546d3aa8b61bf6d0 (test blob unchanged 72871bd3...): focused L2 real host/API + disposable PostgreSQL E2E dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --no-build --filter FullyQualifiedName~D07A_ with GOLDSETTLE_TEST_PG on throwaway container gs-d07a-test-pg (postgres:18-alpine, 127.0.0.1:25447), GOLDSETTLE_TEST_DB_TASK=d07a LANE=c (V01 task DB goldsettle_stage_task_d07a_c only; no fallback DBs) -> Passed! - Failed: 0, Passed: 4, Skipped: 0, Total: 4, Duration: 10 s, exit 0 (job-tmp log d07a-e2e-final.log): D07A_1_RecipientCopyContainsExactlyTheSixApprovedFields (E2E-D07A-1), D07A_2_ForbiddenFieldsAndOriginalMediaAbsentFromRecipientPayloads (E2E-D07A-2), D07A_3_OriginalReceiptBytesAndHashUnchangedAfterRenderAndDispatch (E2E-D07A-3), D07A_4_AllowlistRegressionS19Ac22AndUnauthorized403 (E2E-D07A-4). Real HTTP app summary JSON and real Telegram.SendInstruction wire body (FakeTelegram handler); zero /api interception; synthetic fixture only. Phase A first focused run had 1/4 fail on record equality of an array-bearing Incoming record; test-only assertion fixed to scalar receipt fields, rebuilt, final 4/4. No source/test edit after the final run."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a - no web/screen/user-journey change in D07A (backend verification-only card); not a PASS of browser E2E. The changed recipient-facing paths (real Telegram.SendInstruction sendMessage body captured by FakeTelegram and real HTTP /api/customer-app/orders/{id} summary JSON) are covered by the L2 real host/API + disposable PostgreSQL evidence in G2; no L3-real browser script is added by this card."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN - explicit owner-approved temporary E2E-only execution scope, recorded as n/a (never PASS; no full backend/unit results claimed; the omitted tests are not erased and remain part of the card; planner reconciles plan/tests later). Owner messages Sentinel_1ceed6af8ac08191b7a90c12bb76c515 and Sentinel_1e874fef557881919f86a5c39ff12584 (owner decision 2026-12-31 15:46-15:47 Tehran; E07 precedent; coordinator instruction relayed to this lane): do NOT run unit tests, focused unit tests, or the full backend/unit suite; run only the required actual E2E tests; record planned non-E2E gates explicitly NOT RUN; do not change plan or test files to remove tests. Existing checker recognizes pass or n/a only; n/a here represents that explicit temporary owner omission, not completion. Accordingly S19/S18/S20 backend tests and the full/blanket backend suite were not run for D07A and no V01 cleanup helper was invoked; the six-field allowlist/S19/AC22 regression assertions are covered inside E2E-D07A-4. No web/ source change -> tests/ui-*.cjs / L1 not required. No test/assertion/scenario removed, skipped or weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After final test edit on reviewed 4f3ffd5 (identical blob 72871bd39609906ea2bfbd59437f089dda541f44 at 9038f737 after the docs-only rebase; source/test files unchanged): staged tests/GoldSettle.Tests/SummaryMaskingTests.cs; python scripts/code_graph.py -> 3806 nodes, 16546 edges, 133 communities (178 files; pre-edit 3794/16446/122/177); python scripts/code_graph.py --check -> Graphify current: 178 files, source SHA256 f70b099ef3a3676cf346b8a4ef3acfb339a11cef06748ca6c5ea4d23c41e8ff2, exit 0 (re-verified after rebase: same SHA); graphify-out ignored, not committed. Impact: new BaselineTests partial D07A_* L2 tests call SettlementSummary.Render/Text, Pilot.DispatchSummary, Telegram.SendInstruction, Originals.Read, AppOrderStatus; no server/web symbol changed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: exact implementation diff a525441..4f3ffd5 = tests/GoldSettle.Tests/SummaryMaskingTests.cs (new, 316 lines) only; handoff and tracker are docs-only; server/SettlementSummary.cs unchanged (audit found existing baseline already matches Q-11 exactly: six-field record, validated allowlist, text-only dispatch, no original media, app summary only for the authorized receiver; no leak needing hardening); FakeKimia + FakeTelegram + FakeModel + TestClock; synthetic customers 12/21, staff 101-104, synthetic receipt %PDF-S17-synthetic-1; throwaway PostgreSQL container gs-d07a-test-pg only (V01 task DB goldsettle_stage_task_d07a_c; random password in job tmp never printed; container removed after the run); shared gs-local-pg / goldsettle_stage_local never connected to or modified (shared host port unreachable); no live Telegram/Kimia/bank/Ganjineh traffic, no production writes; no secrets/64-hex literals in diff or outputs; no schema change; no financial-policy change; 18:00 Tehran cutoff unchanged; existing S20 app order-status envelope fields (order.paidIrr/remainingIrr, payments[].id) recorded as outside the six-field creditor copy and left unchanged; unrelated untracked .claude/ preserved not committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Sole D07A serial integration steward (coordinator authorization after independent Sonnet HIGH reviewer b7658430 READY: reviewed base a525441, implementation 4f3ffd56664f2bf870a1024faecebb9ceb107ae2, handoff 4da67f1e1c07ed3f1d8231f0ac1ee0d3149c84d3; no blockers; owner-approved genuine exclusive tracker lease 18:26 Tehran Sentinel_41b81250351c81919ae4b90314d765e6). Concurrency control: genuine `tracker.json` lease created atomically (`wx`, task D07A lane C branch plan/rev4.9/D07A pid 9096; E07 handoff addendum schema; acquired 2026-12-31T15:02:17.262Z, heartbeat 15:17Z window) plus own active task:D07A lease; no other tracker holder. Unrelated stale OCR-16A gpu-model lease (pid 30068 dead, expired 14:53:56.928Z) recovered via owner/coordinator-authorized official `recover-stale --resource gpu-model` at 2026-12-31T15:17:37.308Z (OCR-05A lease and OCR branch untouched); genuine V10 checker ALLOW exit 0 against authoritative primary origin/main tracker 0127b1a (own task:D07A + tracker leases active; blockers none). origin/main verified 0127b1a0fa45c976b63df27d4cd20cf9a09fa893 via git ls-remote immediately before integration; no competing writer; serial single lane. Normal rebase of the two owned commits onto origin/main 0127b1a (E07 docs-only base delta) completed with zero conflicts; test blob 72871bd39609906ea2bfbd59437f089dda541f44 and handoff blob cdd4801982d02ca7995b655eafe7d5fecf10381c unchanged, so reviewed evidence remains exact; no source/test edit after reviewed 4f3ffd5. Implementation commit 9038f737ebd19b7ea76b10b2546d3aa8b61bf6d0 fast-forward pushed to origin/main; this integration (done) commit (parent 9038f737; docs-only: tracker D07A done + commitSha + G0-G7 evidence + handoff integration record) fast-forward pushed to origin/main; verified remote SHA, tracker D07A done and handoffs/D07A.md visibility, and release of own task:D07A/tracker leases are recorded in the following docs-only SHA-record commit (E07 precedent)."
         }
       },
       "implementation": {
