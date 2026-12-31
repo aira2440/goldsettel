@@ -8446,41 +8446,41 @@
         "E01"
       ],
       "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-12) + Q-14 APPROVED 2026-12-25 (§J); no open owner gate. Readiness reconciliation (2027-01-01, docs-only steward): dependencies D09B (done; implementation commit 1ee0061d52e59c9a4d8228c5ff794dceb0dfddf0) and E01 (done; implementation commit 8c84709ed87e942b066d69f292f0df04bdf8af78) are DONE with complete gate evidence; existing owner gate (Q-17 UI S-12 + Q-14) satisfied; no additional owner gate invented; status ready (reconciled).",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D09U.md",
-      "commitSha": null,
+      "commitSha": "7533f033904de618998698cd4a029773c6ef0480",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-17 UI APPROVED 2026-12-24 (S-12) + Q-14 APPROVED 2026-12-25 (§J); no open owner gate; dependsOn D09B (done; 1ee0061d...) and E01 (done; 8c84709...) complete with gate evidence; V10-MERGED reached; coordinator-reacquired official ui lease (task D09U lane A branch plan/rev4.10/D09U PID 23336, expires 00:44:12Z) plus steward exclusive tracker lease; official guard ALLOW with own ui+tracker leases; mock-only; 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on 1ca6b23 (source/test blobs byte-identical after normal rebase to 7533f03): web npm run build Vite 7.3.8 30 modules (dist index.html + JS/CSS); server dotnet build succeeded 0 warnings/0 errors; tests project build succeeded 0 errors. No source/test drift; evidence reused."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — no backend/server change in D09U; D09B backend evidence preserved; UI consumes existing D09B endpoints read-only."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual scoped L3-real browser-API-PostgreSQL tests/e2e-real/48-queue-warning.cjs: record d09u-e2e-3 passed exit 0, 9/9 steps, E2E-D09U-1..4 + restart persistence + clean requests; fingerprint head 79eeaa8 dirtyCount 5 trackedDirtySha256 30eaeb00a2390097da0145ae14687bd8d5a5aee73bdba33f0f75108ecb30034c reproduced exactly from implementation commit 1ca6b23; source/test blobs byte-identical after rebase to 7533f03; evidence reused; no /api interception; synthetic data; supplementary L1 16-queue-warning.cjs 3/3 passed (handoff record)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed scoped E2E-only execution scope (no unit/focused/full backend suite, no other L3-real round, no full L1 run-all/ui batch), recorded as n/a (never PASS; omitted tests not erased). New supplementary L1 16-queue-warning.cjs 3/3 passed in isolation — never claimed as full-suite regression evidence; existing UI/API contracts exercised inside scoped E2E."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on 1ca6b23: 4325 nodes, 18418 edges, 124 communities (195 files), check source SHA256 a25b827213569fdaaecf389bb87dae69aed84b32028b66325eec66813627d473 exit 0. Steward refresh/check on integrated rebased tree 7533f03: 4325 nodes, 18418 edges, 124 communities (195 files); Graphify current: 195 files, source SHA256 ca3ea0453149525a9459c5ca27fa8c2bc1c3f110661e26885fd10edb04a4edd8 exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: RealE2EPolicyHost synthetic Telegram transport, D05U synthetic receipts/review policy, synthetic staff tokens; no real Kimia/Ganjineh/bank/Telegram traffic, no production writes/customer messages/secrets; disposable gs-d09u-test-pg container removed; shared gs-local-pg/goldsettle_stage_local and other containers/worktrees never touched; no server/schema/config change; no authority-ceiling/value-based approval UI; only D09U-owned UI/test/handoff files."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author branch-ready handoff e55d1de and UI lease release; coordinator reacquired official ui lease for steward PID 23336 (lane A, branch plan/rev4.10/D09U, expires 00:44:12Z); acquired exclusive tracker lease atomically (task D09U lane A branch plan/rev4.10/D09U PID 23336); official guard ALLOW with own ui+tracker leases; normal rebase onto fresh origin/main 78df2f2 produced implementation 7533f033904de618998698cd4a029773c6ef0480 and handoff fe87f758b316f60286a62c4b02c23edaacb7173b with all 8 source/test blobs byte-identical to 1ca6b23; integration closure docs commit adds tracker D09U done/commitSha/G0-G7 and this handoff; fast-forward push to origin/main; verified remote SHA and lease release recorded in following SHA-record commit; no force push; D09U only."
         }
       },
       "designRef": "docs/review/2026-12-23-ui-specs.md §14 (S-12) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §13; design pack screen authority (retitled queue warning)",
