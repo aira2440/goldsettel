@@ -1,0 +1,825 @@
+{
+  "schema": "goldsettle-ocr-tracking-rules-proposal-v1",
+  "version": 1,
+  "generatedAt": "2026-12-31",
+  "status": "PROPOSED_NOT_APPROVED",
+  "privacy": {
+    "aggregateCountsOnly": true,
+    "containsPrivateValues": false,
+    "containsSampleIds": false,
+    "containsRawImagesOrChat": false
+  },
+  "ownerApproval": {
+    "required": true,
+    "granted": false,
+    "gate": "G0",
+    "scope": "Owner approval of the filled bank/template registry and TrackingRule records",
+    "statement": "Owner G0 approval is REQUIRED before any auto-pass rule is enabled and before final closure; it has NOT been granted. This file is a proposal for owner review only; nothing here is loaded into PaymentMatchingSettings, application configuration or any runtime path."
+  },
+  "trackingRuleContract": {
+    "source": "server/PaymentMatching.cs:7 sealed record TrackingRule(string Bank, string Method, string Form, string Version, string Field, string Label, string Pattern)",
+    "jsonBinding": "System.Text.Json JsonSerializerDefaults.Web (camelCase property names, case-insensitive read); PilotSettings uses UnmappedMemberHandling.Disallow, so records carry exactly these 7 keys",
+    "constraints": [
+      "Bank, Method, Form, Version, Label, Pattern: non-empty, trimmed, length <= 512",
+      "Field in {tracking, reference, transaction}",
+      "Unique key = (RuleKey(Bank), RuleKey(Method), RuleKey(Form), RuleKey(Version)) where RuleKey = Trim().ToUpperInvariant()",
+      "Pattern compiled as \\A(?:Pattern)\\z with RegexOptions.CultureInvariant | RegexOptions.NonBacktracking and 100 ms timeout; invalid pattern rejected",
+      "IdentifierComplete: length 1..500, no control characters, none of ? \u061f U+FFFD * _ \u2026 or '...'",
+      "Pattern is tested against AccountFormat.Digits(raw), which maps Persian/Arabic-Indic digits (U+06F0..U+06F9, U+0660..U+0669) to ASCII 0-9 and keeps other characters",
+      "Rule.Label is compared by RuleKey with the printed raw label observed for the field"
+    ],
+    "enablement": "Proposal only. No rule is enabled; D13 auto-approval feature flag stays OFF; owner G0 approval is required before any auto-pass rule is enabled."
+  },
+  "inventorySummary": {
+    "sourceManifest": "OCR-01 opaque private manifest (not in repo)",
+    "files": 401,
+    "uniqueImages": 342,
+    "exactDuplicateGroups": 50,
+    "exactDuplicateFiles": 109,
+    "dhashClusters": 43,
+    "dhashClusterUniqueImages": 121,
+    "structuralFamilies": 16,
+    "familyIds": [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F05",
+      "F06",
+      "F07",
+      "F08",
+      "F09",
+      "F10",
+      "F11",
+      "F12",
+      "F13",
+      "F14",
+      "F15",
+      "F16"
+    ],
+    "verifiedLocally": {
+      "manifestIdsRecomputedAndMatched": 401,
+      "sha256SetMatchesManifest": true,
+      "summaryRecomputeIdentical": true,
+      "nonAsciiCharsInDerivedSummaryAndManifest": 0
+    }
+  },
+  "rules": [],
+  "unsupportedFamilies": [
+    {
+      "family": "F01",
+      "structuralDefinition": "background=dark-bg; accent=blue-violet",
+      "uniqueImages": 22,
+      "files": 26,
+      "orientation": {
+        "P": 19,
+        "L": 2,
+        "S": 1
+      },
+      "medianRowBands": 1,
+      "nearDuplicateClusters": 2,
+      "exactDuplicateGroups": 3,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F02",
+      "structuralDefinition": "background=dark-bg; accent=cyan",
+      "uniqueImages": 17,
+      "files": 18,
+      "orientation": {
+        "P": 16,
+        "L": 1
+      },
+      "medianRowBands": 1,
+      "nearDuplicateClusters": 2,
+      "exactDuplicateGroups": 1,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F03",
+      "structuralDefinition": "background=dark-bg; accent=green",
+      "uniqueImages": 14,
+      "files": 20,
+      "orientation": {
+        "P": 6,
+        "L": 7,
+        "S": 1
+      },
+      "medianRowBands": 2,
+      "nearDuplicateClusters": 1,
+      "exactDuplicateGroups": 6,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F04",
+      "structuralDefinition": "background=dark-bg; accent=magenta-red",
+      "uniqueImages": 5,
+      "files": 5,
+      "orientation": {
+        "P": 5
+      },
+      "medianRowBands": 13,
+      "nearDuplicateClusters": 0,
+      "exactDuplicateGroups": 0,
+      "latinRefahKargaranImages": 2,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F05",
+      "structuralDefinition": "background=dark-bg; accent=no-accent",
+      "uniqueImages": 65,
+      "files": 81,
+      "orientation": {
+        "L": 20,
+        "P": 44,
+        "S": 1
+      },
+      "medianRowBands": 7,
+      "nearDuplicateClusters": 12,
+      "exactDuplicateGroups": 14,
+      "latinRefahKargaranImages": 3,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F06",
+      "structuralDefinition": "background=dark-bg; accent=orange-red",
+      "uniqueImages": 58,
+      "files": 67,
+      "orientation": {
+        "P": 54,
+        "L": 4
+      },
+      "medianRowBands": 4,
+      "nearDuplicateClusters": 5,
+      "exactDuplicateGroups": 9,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F07",
+      "structuralDefinition": "background=mid-bg; accent=blue-violet",
+      "uniqueImages": 1,
+      "files": 1,
+      "orientation": {
+        "L": 1
+      },
+      "medianRowBands": 1,
+      "nearDuplicateClusters": 0,
+      "exactDuplicateGroups": 0,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F08",
+      "structuralDefinition": "background=mid-bg; accent=cyan",
+      "uniqueImages": 1,
+      "files": 1,
+      "orientation": {
+        "L": 1
+      },
+      "medianRowBands": 2,
+      "nearDuplicateClusters": 0,
+      "exactDuplicateGroups": 0,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F09",
+      "structuralDefinition": "background=mid-bg; accent=no-accent",
+      "uniqueImages": 7,
+      "files": 8,
+      "orientation": {
+        "P": 7
+      },
+      "medianRowBands": 17,
+      "nearDuplicateClusters": 1,
+      "exactDuplicateGroups": 1,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F10",
+      "structuralDefinition": "background=mid-bg; accent=orange-red",
+      "uniqueImages": 1,
+      "files": 1,
+      "orientation": {
+        "P": 1
+      },
+      "medianRowBands": 11,
+      "nearDuplicateClusters": 0,
+      "exactDuplicateGroups": 0,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F11",
+      "structuralDefinition": "background=white-bg; accent=blue-violet",
+      "uniqueImages": 10,
+      "files": 13,
+      "orientation": {
+        "P": 9,
+        "L": 1
+      },
+      "medianRowBands": 8,
+      "nearDuplicateClusters": 1,
+      "exactDuplicateGroups": 2,
+      "latinRefahKargaranImages": 3,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F12",
+      "structuralDefinition": "background=white-bg; accent=cyan",
+      "uniqueImages": 37,
+      "files": 45,
+      "orientation": {
+        "P": 35,
+        "L": 1,
+        "S": 1
+      },
+      "medianRowBands": 4,
+      "nearDuplicateClusters": 6,
+      "exactDuplicateGroups": 5,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F13",
+      "structuralDefinition": "background=white-bg; accent=green",
+      "uniqueImages": 8,
+      "files": 8,
+      "orientation": {
+        "P": 8
+      },
+      "medianRowBands": 9,
+      "nearDuplicateClusters": 3,
+      "exactDuplicateGroups": 0,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F14",
+      "structuralDefinition": "background=white-bg; accent=magenta-red",
+      "uniqueImages": 30,
+      "files": 38,
+      "orientation": {
+        "P": 29,
+        "L": 1
+      },
+      "medianRowBands": 4,
+      "nearDuplicateClusters": 5,
+      "exactDuplicateGroups": 7,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F15",
+      "structuralDefinition": "background=white-bg; accent=no-accent",
+      "uniqueImages": 49,
+      "files": 51,
+      "orientation": {
+        "P": 33,
+        "L": 12,
+        "S": 4
+      },
+      "medianRowBands": 10,
+      "nearDuplicateClusters": 8,
+      "exactDuplicateGroups": 1,
+      "latinRefahKargaranImages": 2,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "family": "F16",
+      "structuralDefinition": "background=white-bg; accent=orange-red",
+      "uniqueImages": 17,
+      "files": 18,
+      "orientation": {
+        "P": 16,
+        "L": 1
+      },
+      "medianRowBands": 11,
+      "nearDuplicateClusters": 3,
+      "exactDuplicateGroups": 1,
+      "latinRefahKargaranImages": 0,
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    }
+  ],
+  "documentedVisualInventoryAnchors": [
+    {
+      "anchor": "ANCHOR-MELLAT-APP",
+      "description": "Bank Mellat mobile app digital receipts (planned as largest family)",
+      "included": true,
+      "verification": "documented visual triage (single reviewer, plan section 1), not re-verified locally",
+      "bank": "unverified-candidate",
+      "form": "digital-receipt-candidate",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval",
+        "per-image-family-membership"
+      ]
+    },
+    {
+      "anchor": "ANCHOR-SAMAN-FAMILY",
+      "description": "Saman family app/SMS forms (b, btransfer, SMS)",
+      "included": true,
+      "verification": "documented visual triage (single reviewer, plan section 1), not re-verified locally",
+      "bank": "unverified-candidate",
+      "form": "app/SMS-subforms-unresolved",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval",
+        "per-image-family-membership",
+        "subform-separation"
+      ]
+    },
+    {
+      "anchor": "ANCHOR-BAMIR-ORANGE",
+      "description": "bam.ir orange receipts",
+      "included": true,
+      "verification": "documented visual triage (single reviewer) plus local white-bg orange-accent structural family F16 (consistent, not identity proof)",
+      "bank": "unverified-candidate",
+      "form": "digital-receipt-candidate",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval",
+        "per-image-family-membership"
+      ]
+    },
+    {
+      "anchor": "ANCHOR-REFAH-KARGARAN",
+      "description": "Refah Kargaran receipts",
+      "included": true,
+      "verification": "local Latin-token OCR co-occurrence on 10 unique images (13 files), crosses F04/F05/F11/F15; bank identity candidate only",
+      "bank": "unverified-candidate",
+      "form": "mixed-digital/paper-candidate",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval"
+      ]
+    },
+    {
+      "anchor": "ANCHOR-MASKAN",
+      "description": "Bank Maskan receipts",
+      "included": true,
+      "verification": "documented visual triage (single reviewer), not re-verified locally",
+      "bank": "unverified-candidate",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval",
+        "per-image-family-membership"
+      ]
+    },
+    {
+      "anchor": "ANCHOR-H-LOGO",
+      "description": "H-logo bank receipts",
+      "included": true,
+      "verification": "documented visual triage (single reviewer), not re-verified locally; bank inference from logo alone is prohibited (OCR-NO-11)",
+      "bank": "unknown",
+      "form": "unknown",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval",
+        "per-image-family-membership",
+        "owner-approved-bank-identification"
+      ]
+    },
+    {
+      "anchor": "ANCHOR-PAPER-SLIPS",
+      "description": "Paper slips from several banks",
+      "included": true,
+      "verification": "documented visual triage (single reviewer), not re-verified locally; bank count/names unknown",
+      "bank": "unknown",
+      "form": "paper-slip",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval",
+        "per-image-family-membership",
+        "bank-inventory-of-paper-slips"
+      ]
+    },
+    {
+      "anchor": "ANCHOR-SMS-FAMILY",
+      "description": "Iranian bank SMS-text receipts (included per OQ-8; visual triage ~9 unique images)",
+      "included": true,
+      "verification": "documented visual triage (single reviewer); local tools cannot isolate SMS images (no Persian OCR; text-only white-bg candidate F15 has 49 unique images)",
+      "bank": "unknown",
+      "form": "sms",
+      "version": "unknown",
+      "trackingRule": "unsupported-unknown-no-rule",
+      "missingEvidence": [
+        "approved-bank-id",
+        "approved-method",
+        "approved-form",
+        "approved-version",
+        "printed-field-label-matching-RuleKey(Label)",
+        "field(tracking|reference|transaction)",
+        "digit-pattern-confirmed-on-labels",
+        "double-labeled-adjudicated-truth",
+        "owner-G0-approval",
+        "per-image-SMS-membership",
+        "per-image-family-membership"
+      ]
+    }
+  ],
+  "excludedOrOutOfScope": [
+    {
+      "anchor": "ANCHOR-FOREIGN-REMITTANCE",
+      "included": false,
+      "excludedBy": "OQ-8",
+      "description": "Foreign-currency remittances are excluded from OCR support",
+      "verification": "documented visual triage (single reviewer, ~2 unique images); local tools cannot isolate them; must never receive a rule or auto-pass",
+      "trackingRule": "excluded-no-rule"
+    },
+    {
+      "anchor": "ANCHOR-NON-RECEIPT-BANK-DOCS",
+      "included": false,
+      "excludedBy": "scope (not receipts)",
+      "description": "Non-receipt bank documents (documented visual triage ~5 unique images)",
+      "verification": "documented visual triage only; not isolated locally",
+      "trackingRule": "not-a-receipt-no-rule"
+    },
+    {
+      "anchor": "ANCHOR-UNRELATED",
+      "included": false,
+      "excludedBy": "scope (unrelated images)",
+      "description": "Unrelated images (documented visual triage ~24 unique images)",
+      "verification": "documented visual triage only; not isolated locally",
+      "trackingRule": "not-a-receipt-no-rule"
+    },
+    {
+      "anchor": "ANCHOR-UNCLEAR",
+      "included": false,
+      "excludedBy": "pending human classification",
+      "description": "Unclear images (documented visual triage ~4 unique images)",
+      "verification": "documented visual triage only; not isolated locally",
+      "trackingRule": "unsupported-unknown-no-rule"
+    }
+  ],
+  "gaps": [
+    "No Persian-script OCR available locally (Tesseract 5.4.0 eng+osd only; Windows OCR en-US only): printed Persian labels, tracking-number labels and Persian-digit runs cannot be read in this card; OCR-03 fas toolchain and/or human double-label review are required before any TrackingRule record can be proposed.",
+    "Local Latin-token OCR is weak/noisy: allowlisted label keywords found in at most 2 unique images (tracking 2, transaction 2, reference 0) and 0 images with a tracking/reference/transaction token plus an >=8-digit run; no tracking pattern is evidenced.",
+    "No per-image ground-truth labels exist yet (OCR-01 label tasks are unlabeled: 401 opaque task rows, 0 labels); double-label + adjudication (S11 rule) and human visual review are required to assign bank/form/version and tracking labels.",
+    "Structural families are measurable feature clusters (background whiteness + dominant accent hue), not ground truth: bank/form/version remain unknown for all 16 families.",
+    "SMS family (included per OQ-8) cannot be isolated locally; text-only white-bg candidate F15 contains 49 unique images vs ~9 SMS in the single-reviewer visual triage.",
+    "Foreign-currency remittance (excluded per OQ-8), non-receipt bank documents, unrelated and unclear images cannot be isolated locally from receipt images; they remain out of scope/unsupported pending human classification and must never receive a rule or auto-pass.",
+    "Owner G0 approval of the filled bank/template registry and TrackingRule records is not granted; final closure and any auto-pass remain blocked on owner review."
+  ],
+  "syntheticSchemaFixtures": [
+    {
+      "bank": "SYNTHETIC BANK A",
+      "method": "PAYA",
+      "form": "transfer",
+      "version": "synthetic-v1",
+      "field": "tracking",
+      "label": "tracking",
+      "pattern": "[0-9]{6}"
+    },
+    {
+      "bank": "SYNTHETIC BANK B",
+      "method": "SATNA",
+      "form": "web-print",
+      "version": "synthetic-v2",
+      "field": "reference",
+      "label": "reference",
+      "pattern": "[0-9]{8}"
+    },
+    {
+      "bank": "SYNTHETIC BANK C",
+      "method": "PAYA",
+      "form": "paper-slip",
+      "version": "synthetic-v3",
+      "field": "transaction",
+      "label": "transaction",
+      "pattern": "[0-9]{10,16}"
+    }
+  ],
+  "syntheticFixtureNote": "SYNTHETIC ONLY. These 3 records are invented test fixtures (not derived from the corpus, not proposed rules, never to be loaded into configuration) used only to exercise the TrackingRule schema and pattern contract in the validation script.",
+  "syntheticValidationCases": [
+    {
+      "fixture": 1,
+      "match": [
+        "000123",
+        "123456"
+      ],
+      "reject": [
+        "12345",
+        "1234567",
+        "ABCDEF",
+        "12 3456"
+      ]
+    },
+    {
+      "fixture": 2,
+      "match": [
+        "00123456"
+      ],
+      "reject": [
+        "1234567",
+        "123456789",
+        "ABCDEF"
+      ]
+    },
+    {
+      "fixture": 3,
+      "match": [
+        "0000000000",
+        "1234567890123456"
+      ],
+      "reject": [
+        "123456789",
+        "12345678901234567",
+        "ABCDEF"
+      ]
+    }
+  ]
+}
