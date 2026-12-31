@@ -9346,7 +9346,7 @@
         "OCR-03"
       ],
       "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB: OCR-05 split approved; E07 + OCR-03 dependencies are DONE (E07 published done on origin/main), status ready (reconciled). Existing owner decisions OQ-1..OQ-9 (§X) and §AA/§AB apply. Bank-agnostic: no bank-specific TrackingRule values, templates, default threshold or auto-pass flag; no private values; no OCR business logic. Model claude-sonnet-5-6, effort high.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -9363,39 +9363,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-05A.md",
-      "commitSha": null,
+      "commitSha": "62cda9dde3937c71c92e2b03ec529722e0704d9a",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner/UI gate satisfied: revision 4.9 APPROVED 2026-12-31 (OWNER-DECISIONS §AB; revisionApproval approved=true; OCR-05A in requiredFor); dependencies E07 + OCR-03 done; owner limited acceptance 2026-12-31 18:26 Tehran (reply Sentinel_377d862422708191819ef2465c6cfff9 to Sentinel_3f0cc4ea01948191b9144a82233f1c49) recorded for corrected ce761ed and handoff 9bfc2c0; designated sole OCR-05A integration steward; genuine own ocr-service + exclusive tracker lease (pid 9576, lane A, branch plan/rev4.9/OCR-05A; tracker acquired atomically wx 2026-12-31T15:30:33.574Z after D07A released tracker/task-D07A); V10 checker ALLOW exit 0 against latest primary tracker; mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; no bank-specific rules/provider/business OCR/auto-approval; no DB/config change."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Accepted corrected revision ce761ed44480cda7bd9a8d65b4a1008266ee5e37 (review-corrected; byte-identical rebased 62cda9dde3937c71c92e2b03ec529722e0704d9a; all 6 changed files blob-identical BAD=0): dotnet build ocr-service/GoldSettle.Ocr.sln --nologo -> Build succeeded, 0 Warning(s), 0 Error(s), exit 0 (1.79 s; evidence %TEMP%/gs-evidence/A/OCR-05A/ocr05a-reviewfix-20261231/g1-build-fix-final.log); 9 skeleton projects + contract test project compiled, tests not executed. Build clean recorded by owner limited acceptance; not rerun on rebased tree because code blobs are identical and no source/test edit occurred."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a - contract-only skeleton has no executable host, HTTP API endpoint, service authentication implementation, PostgreSQL ocr schema/store yet; no real host/API/PostgreSQL E2E surface exists or was run and no server/app DB was touched; static OpenAPI/JSON Schema validation PASS (13 examples / 7 operations) is not host/API E2E; actual runnable HTTP API E2E is required in OCR-06A (explicit acceptance gap, deferred there; no fake PASS)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a - no screen, browser UI, user journey, API host or PostgreSQL behavior changed or implemented in this contract-only skeleton card; no browser or L3-real E2E run."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN - explicit owner-approved temporary E2E-only execution scope, recorded as n/a (never PASS; no full backend/unit results claimed; omitted tests are not erased and remain part of the card; planner reconciles plan/tests later). Owner temporary policy 2026-12-31 15:46-15:47 Tehran (E07 precedent; messages Sentinel_1ceed6af8ac08191b7a90c12bb76c515 / Sentinel_1e874fef557881919f86a5c39ff12584) and owner limited acceptance 18:26 Tehran (Sentinel_377d862422708191819ef2465c6cfff9): do NOT run unit/focused/full backend suite; latest contract tests NOT RUN at corrected ce761ed (no xUnit rerun; test source updated for future runs; no test deleted/weakened); prior xUnit 2/2 (dotnet test tests/GoldSettle.Ocr.ContractTests --filter Category=Contract at original revision 465ecae only) is supplemental synthetic contract/schema evidence only, NOT actual host/API/PostgreSQL/browser E2E and NOT a G4/regression pass; existing tests untouched; no full backend suite, unit, focused or L3-real round run."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After normal rebase onto latest origin/main 32a31f8855bf0209792e7a07e112589cf3197d5d (D07A base) on frozen accepted code: python scripts/code_graph.py -> 3847 nodes, 16666 edges, 129 communities (180 files; pre-rebase OCR-05A 3835/16566/125/179 with source SHA256 ceaaca534ca19edf39feb862961cca92d5d47e9a4717296c745cb1bab8d58e5d remains historical for ce761ed); python scripts/code_graph.py --check -> exit 0, Graphify current: 180 files, source SHA256 4120b8601da33a28536eb828c01bd4058cf3d5af42ce3300abbea494d749cb26; accepted ce761ed files byte-identical at rebased 62cda9dd (blob identity BAD=0); affected callers none in application code (new standalone contract test project; no server/web symbol changed); graphify-out ignored, not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock safety: synthetic fixtures/examples only; static OpenAPI/JSON Schema/example validation PASS with negative checks and private-path/64-hex safety scan; no bank-specific rules/templates/tracking patterns/default threshold/auto-pass flag; no secrets, raw 64-hex Bearer literals, private corpus/labels, customer data or private paths in repo/diff; no network/provider/Kimia/Ganjineh/Telegram/payment traffic; no PostgreSQL connection/schema/migration/goldsettle_stage_local touch; no production writes; .claude/ untracked and never staged; graphify-out ignored; evidence outside repo under %TEMP%/gs-evidence/A/OCR-05A/."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "DONE - integrated and pushed as sole OCR-05A serial integration steward (designated next after D07A; owner limited acceptance 18:26 Tehran Sentinel_377d862422708191819ef2465c6cfff9 to Sentinel_3f0cc4ea01948191b9144a82233f1c49; owner-approved genuine exclusive tracker lease). Read-only waited for D07A release (tracker.json/task-D07A.json absent), verified origin/main 32a31f8855bf0209792e7a07e112589cf3197d5d has D07A done and closure preserved; own ocr-service lease valid and refreshed; acquired tracker.json atomically wx task OCR-05A lane A branch plan/rev4.9/OCR-05A pid 9576 acquiredAt 2026-12-31T15:30:33.574Z; V10 checker ALLOW exit 0 against latest primary tracker with own ocr-service + tracker leases; normal rebase of 5 commits onto 32a31f8 with zero conflicts; accepted ce761ed content rebased as 62cda9dde3937c71c92e2b03ec529722e0704d9a with byte-identical blobs (BAD=0), handoff 9bfc2c0->c9b7d8b, owner acceptance 185e745->96c3300; no source/test edit; no test/build rerun by steward; no fake G2/G3/G4 PASS (G2/G3 n/a; G4 NOT RUN owner-directed n/a; actual runnable HTTP API E2E in OCR-06A); tracked branch diff only 39 OCR-05A owned files; implementation 62cda9dd fast-forward pushed to origin/main; integration done commit (tracker OCR-05A done + commitSha + G0-G7 + handoff steward section) fast-forward pushed to origin/main; own ocr-service + tracker leases released via official release after verified publication; final remote SHA/tracker/handoff visibility and publication recorded in following docs-only SHA-record commit (E07/D07A precedent)."
         }
       },
       "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
