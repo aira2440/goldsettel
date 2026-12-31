@@ -1,20 +1,22 @@
 {
   "schema": "goldsettle-ocr-tracking-rules-proposal-v1",
-  "version": 1,
+  "version": 2,
   "generatedAt": "2026-12-31",
   "status": "PROPOSED_NOT_APPROVED",
   "privacy": {
     "aggregateCountsOnly": true,
     "containsPrivateValues": false,
     "containsSampleIds": false,
-    "containsRawImagesOrChat": false
+    "containsRawImagesOrChat": false,
+    "containsRawOcrText": false,
+    "containsFinancialValues": false
   },
   "ownerApproval": {
     "required": true,
     "granted": false,
     "gate": "G0",
     "scope": "Owner approval of the filled bank/template registry and TrackingRule records",
-    "statement": "Owner G0 approval is REQUIRED before any auto-pass rule is enabled and before final closure; it has NOT been granted. This file is a proposal for owner review only; nothing here is loaded into PaymentMatchingSettings, application configuration or any runtime path."
+    "statement": "Owner G0 approval is REQUIRED before any auto-pass rule is enabled and before final closure; it has NOT been granted. Owner approved only a same-branch local evidence/labeling continuation of OCR-04 on 2026-12-31 05:02 Tehran (not G0). This file is a proposal for owner review only: one candidate TrackingRule (F16, OCR-only evidence) plus two schema-shaped candidates pending human evidence; nothing here is loaded into PaymentMatchingSettings, application configuration or any runtime path; D13 feature flag stays OFF."
   },
   "trackingRuleContract": {
     "source": "server/PaymentMatching.cs:7 sealed record TrackingRule(string Bank, string Method, string Form, string Version, string Field, string Label, string Pattern)",
@@ -64,8 +66,202 @@
       "nonAsciiCharsInDerivedSummaryAndManifest": 0
     }
   },
-  "rules": [],
-  "unsupportedFamilies": [
+  "persianOcrEvidence": {
+    "toolchain": "OCR-03 isolated toolchain: system Tesseract 5.4.0.20240606 + tessdata_best fas/eng traineddata under local per-user directory; CPU only, OMP_THREAD_LIMIT=1 single thread; no GPU, no network, no paid provider, no install",
+    "method": [
+      "unique-SHA corpus images (342) mapped to structural families via OCR-01 manifest + private structural registry",
+      "grayscale autocontrast, max side 1600 px (tiny upscale 700 px); PIL in-memory PNG to Tesseract stdin",
+      "fas pass: TSV psm11; words grouped into visual rows by y-center; allowlisted phrases matched in both left-to-right and right-to-left word orders (RTL fix); digit words merged into spatial clusters",
+      "label linkage: same visual row cluster, else label-row crop re-OCR (fas+eng psm7, target height 220 px), else adjacent row above/below within 2.5 row heights with horizontal overlap",
+      "allowlisted tracking-label / category-form / bank token vocabulary on normalized Persian text (Arabic/Persian digits mapped to ASCII, letter variants and ZWNJ normalized); prior OCR-04 English keyword features reused for Latin tokens",
+      "raw OCR text was analyzed in memory and discarded; only opaque ids, allowlisted token codes and digit-cluster lengths were kept in the private ignored derived file"
+    ],
+    "totals": {
+      "uniqueImagesProcessed": 342,
+      "readableImagesCharsGe20": 335,
+      "imagesWithAnyTrackingLabelToken": 224,
+      "imagesWithSpecificTrackingLabelToken": 170,
+      "imagesWithTrackingLabelAndDigitLink": 125,
+      "imagesWithTrackingLabelAndDigitLinkGe6": 107,
+      "imagesWithAnyDigitClusterGe6": 247,
+      "imagesWithAnyDigitClusterGe8": 205,
+      "versionWordTokenImages": 3,
+      "looseSmsCandidateImages": 78,
+      "labelRows": 433,
+      "labelRowsWithPrimaryDigitLink": 188,
+      "primaryLinkSourceCounts": {
+        "same_row_4_5": 22,
+        "same_row": 80,
+        "above": 53,
+        "below": 25,
+        "crop_4_5": 2,
+        "crop": 6
+      },
+      "labelRowsWithMultipleSameRowBigClusters": 17
+    },
+    "topSpecificTrackingLabelTokens": {
+      "T_PEYGIRI_NUM": 127,
+      "T_PEYGIRI_CODE": 16,
+      "T_DEPOSIT_ID": 15,
+      "T_PAYMENT_ID": 14,
+      "T_RAHGIRI_NUM": 11,
+      "T_RAHGIRI_CODE": 7,
+      "T_SANAD_NUM": 4,
+      "T_REF_NUM": 3,
+      "T_TRANS_NUM": 2,
+      "T_ERJA_NUM": 1
+    },
+    "topBankTokenCandidates": {
+      "B_MELLAT": 56,
+      "B_MELLI": 26,
+      "B_QARZ": 25,
+      "BANK_GENERIC": 24,
+      "B_SADERAT": 23,
+      "B_KESHAVARZI": 18,
+      "B_MARKAZI": 11,
+      "B_DEY": 10,
+      "B_MEHRIRAN": 10,
+      "B_REFAH": 10,
+      "B_SAMAN": 6,
+      "B_TEJARAT": 5
+    },
+    "topCategoryFormTokens": {
+      "ACCOUNT": 187,
+      "BANK_GENERIC": 169,
+      "CAT_TRANSFER": 161,
+      "CUR_RIAL": 146,
+      "FORM_RECEIPT": 136,
+      "CAT_PAYMENT": 121,
+      "CAT_DEPOSIT": 117,
+      "FIELD_DATE": 116,
+      "FIELD_AMOUNT": 114,
+      "CAT_PURCHASE": 95,
+      "NET_PAYA": 90,
+      "SHA_IBAN": 81,
+      "CAT_WITHDRAW": 71,
+      "FROM_ACCOUNT": 68,
+      "STATUS_SUCCESS": 68,
+      "TO_ACCOUNT": 53,
+      "CAT_HAVALEH": 47,
+      "FIELD_TIME": 38
+    },
+    "provenanceAndUncertainty": [
+      "All Persian OCR label/token/pattern observations are OCR inferences, not adjudicated ground truth; no human labels exist yet (OCR-01 label tasks unlabeled).",
+      "Spatial adjacency heuristics can link a neighboring field's number; 17 of 188 linked label rows had multiple same-row big clusters; ambiguous links are not treated as confirmed values.",
+      "Digit recognition is noisy: cluster lengths vary within families; length 24-25 clusters are often IBAN/sheba-like and are not tracking evidence.",
+      "Identity fields (bank/method/form/version) are unverified placeholders; bank/category token counts are substring-based OCR candidates and can include false positives.",
+      "Version remains unknown for every family: a version-word token appeared in only 3/65 F05 images with no version identifier captured.",
+      "SMS family (included per OQ-8) cannot be isolated by local token heuristics (78 loose candidates vs visual triage ~9).",
+      "Foreign-currency remittance remains excluded per OQ-8 and receives no rule."
+    ],
+    "privateDerivedArtifacts": "per-image evidence and aggregates remain in git-ignored private derived/evidence locations; never committed"
+  },
+  "rules": [
+    {
+      "bank": "OCR-CANDIDATE-F16-BANK-UNVERIFIED",
+      "method": "OCR-UNVERIFIED-METHOD",
+      "form": "OCR-CANDIDATE-F16-FORM-UNVERIFIED",
+      "version": "OCR-UNVERIFIED-VERSION",
+      "field": "tracking",
+      "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+      "pattern": "[0-9]{9}"
+    }
+  ],
+  "rulesEvidence": [
+    {
+      "ruleId": "PROPOSED-CANDIDATE-F16-TRACKING-9D",
+      "family": "F16",
+      "structuralDefinition": "white-bg; orange-red accent",
+      "confidence": "moderate (OCR-only, unverified; human confirmation required)",
+      "labelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 13,
+        "linkedImages": 12,
+        "linkedDigitLengthHistogram": {
+          "6": 1,
+          "8": 1,
+          "9": 10
+        },
+        "linkSourceCounts": {
+          "above": 11,
+          "same_row": 1
+        }
+      },
+      "otherObservedLengths": {
+        "8": 1,
+        "6": 1
+      },
+      "interpretation": "In 17 unique images of structural family F16, the printed Persian tracking label token T_PEYGIRI_NUM was OCR-read in 13 images; an adjacent (one row above, horizontal overlap; 11 images) or same-row (1 image) digit cluster of length 9 was linked in 10 images, length 8 in 1 and length 6 in 1. 7 of 12 linked images had no other big (>=6-digit) cluster, reducing ambiguity. Identity fields (bank/method/form/version) are explicit UNVERIFIED placeholders; the printed label punctuation/colon and exact digit width require human confirmation on double-labeled samples.",
+      "provenance": "isolated Tesseract 5.4.0 fas (tessdata_best) TSV psm11 + label-row crop re-OCR; local single thread; no human labels yet",
+      "requiredBeforeEnablement": [
+        "human confirmation of family membership and printed raw label",
+        "double-labeled + adjudicated ground truth (OCR-01/S11)",
+        "owner-approved bank/method/form/version vocabulary",
+        "owner G0 approval of the TrackingRule record"
+      ]
+    }
+  ],
+  "candidateRulesPendingHumanEvidence": [
+    {
+      "ruleId": "CANDIDATE-PENDING-EVIDENCE-F12-TRACKING-9D",
+      "family": "F12",
+      "rule": {
+        "bank": "OCR-CANDIDATE-F12-BANK-UNVERIFIED",
+        "method": "OCR-UNVERIFIED-METHOD",
+        "form": "OCR-CANDIDATE-F12-FORM-UNVERIFIED",
+        "version": "OCR-UNVERIFIED-VERSION",
+        "field": "tracking",
+        "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "pattern": "[0-9]{9}"
+      },
+      "evidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 12,
+        "linkedImages": 6,
+        "linkedDigitLengthHistogram": {
+          "8": 1,
+          "9": 4,
+          "25": 1
+        },
+        "linkSourceCounts": {
+          "above": 6
+        }
+      },
+      "reasonNotProposedYet": "dominant 9-digit pattern in 4 of 6 linked observations (8 in 1, 25 in 1); label present in 12 of 37 family images; identity unverified; insufficient consistency for a proposed rule; retained as a candidate for human confirmation and further labeling"
+    },
+    {
+      "ruleId": "CANDIDATE-PENDING-EVIDENCE-F02-TRACKING-9D",
+      "family": "F02",
+      "rule": {
+        "bank": "OCR-CANDIDATE-F02-BANK-UNVERIFIED",
+        "method": "OCR-UNVERIFIED-METHOD",
+        "form": "OCR-CANDIDATE-F02-FORM-UNVERIFIED",
+        "version": "OCR-UNVERIFIED-VERSION",
+        "field": "tracking",
+        "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "pattern": "[0-9]{9}"
+      },
+      "evidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 7,
+        "linkedImages": 5,
+        "linkedDigitLengthHistogram": {
+          "8": 1,
+          "9": 2,
+          "15": 1,
+          "24": 1
+        },
+        "linkSourceCounts": {
+          "above": 5
+        }
+      },
+      "reasonNotProposedYet": "9-digit pattern in 2 of 5 linked observations (8, 15, 24 outliers); label present in 7 of 17 family images; identity unverified; insufficient consistency for a proposed rule; retained as a candidate for human confirmation and further labeling"
+    }
+  ],
+  "familyInventory": [
     {
       "family": "F01",
       "structuralDefinition": "background=dark-bg; accent=blue-violet",
@@ -79,19 +275,75 @@
       "medianRowBands": 1,
       "nearDuplicateClusters": 2,
       "exactDuplicateGroups": 3,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 21,
+        "trackingLabelAnyImages": 12,
+        "specificTrackingLabelImages": 12,
+        "trackingLabelWithDigitLinkImages": 9,
+        "trackingLabelWithDigitLinkGe6Images": 8,
+        "digitClusterGe6Images": 14,
+        "digitClusterGe8Images": 13,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 5,
+        "specificLabelTokenImageCounts": {
+          "T_PEYGIRI_CODE": 2,
+          "T_PEYGIRI_NUM": 7,
+          "T_REF_NUM": 3
+        },
+        "bankTokenCandidateImageCounts": {
+          "B_DEY": 1,
+          "B_MELLAT": 1,
+          "B_SADERAT": 1
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 7,
+          "BANK_GENERIC": 3,
+          "CAT_DEPOSIT": 3,
+          "CAT_HAVALEH": 1,
+          "CAT_PAYMENT": 4,
+          "CAT_PURCHASE": 3,
+          "CAT_TRANSFER": 15,
+          "CAT_WITHDRAW": 2,
+          "CUR_RIAL": 9,
+          "FIELD_AMOUNT": 6,
+          "FIELD_BALANCE": 1,
+          "FIELD_DATE": 3,
+          "FORM_RECEIPT": 10,
+          "FORM_SMS": 1,
+          "FROM_ACCOUNT": 1,
+          "NET_PAYA": 6,
+          "NET_SATNA": 1,
+          "SHA_IBAN": 1,
+          "STATUS_SUCCESS": 1,
+          "TO_ACCOUNT": 3
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 7,
+        "linkedImages": 3,
+        "linkedDigitLengthHistogram": {
+          "11": 1,
+          "22": 1,
+          "26": 1
+        },
+        "linkSourceCounts": {
+          "same_row": 1,
+          "above": 2
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -108,19 +360,77 @@
       "medianRowBands": 1,
       "nearDuplicateClusters": 2,
       "exactDuplicateGroups": 1,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 17,
+        "trackingLabelAnyImages": 13,
+        "specificTrackingLabelImages": 10,
+        "trackingLabelWithDigitLinkImages": 8,
+        "trackingLabelWithDigitLinkGe6Images": 8,
+        "digitClusterGe6Images": 15,
+        "digitClusterGe8Images": 14,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 3,
+        "specificLabelTokenImageCounts": {
+          "T_DEPOSIT_ID": 4,
+          "T_PEYGIRI_NUM": 7,
+          "T_RAHGIRI_CODE": 2
+        },
+        "bankTokenCandidateImageCounts": {
+          "BANK_GENERIC": 3,
+          "B_MELLAT": 1,
+          "B_MELLI": 2,
+          "B_SADERAT": 3,
+          "B_SAMAN": 1
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 6,
+          "BANK_GENERIC": 9,
+          "BRANCH": 1,
+          "CAT_DEPOSIT": 7,
+          "CAT_HAVALEH": 3,
+          "CAT_PAYMENT": 2,
+          "CAT_PURCHASE": 8,
+          "CAT_TRANSFER": 13,
+          "CAT_WITHDRAW": 1,
+          "CUR_RIAL": 3,
+          "CUR_TOMAN": 6,
+          "FIELD_AMOUNT": 7,
+          "FIELD_DATE": 8,
+          "FORM_RECEIPT": 10,
+          "NET_PAYA": 9,
+          "NET_SATNA": 2,
+          "SHA_IBAN": 2,
+          "STATUS_SUCCESS": 3,
+          "TO_ACCOUNT": 2
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
-      "trackingRule": "unsupported-unknown-no-rule",
+      "trackingRule": "candidate-pending-human-evidence-no-proposed-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 7,
+        "linkedImages": 5,
+        "linkedDigitLengthHistogram": {
+          "8": 1,
+          "9": 2,
+          "15": 1,
+          "24": 1
+        },
+        "linkSourceCounts": {
+          "above": 5
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "sufficient-consistent-digit-pattern-observations",
+        "human-confirmation-of-printed-label-and-pattern",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -138,19 +448,81 @@
       "medianRowBands": 2,
       "nearDuplicateClusters": 1,
       "exactDuplicateGroups": 6,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 14,
+        "trackingLabelAnyImages": 12,
+        "specificTrackingLabelImages": 11,
+        "trackingLabelWithDigitLinkImages": 8,
+        "trackingLabelWithDigitLinkGe6Images": 7,
+        "digitClusterGe6Images": 13,
+        "digitClusterGe8Images": 10,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 2,
+        "specificLabelTokenImageCounts": {
+          "T_DEPOSIT_ID": 3,
+          "T_PAYMENT_ID": 2,
+          "T_PEYGIRI_CODE": 1,
+          "T_PEYGIRI_NUM": 7
+        },
+        "bankTokenCandidateImageCounts": {
+          "BANK_GENERIC": 1,
+          "B_DEY": 1,
+          "B_KESHAVARZI": 1,
+          "B_MEHRIRAN": 2,
+          "B_MELLAT": 1,
+          "B_MELLI": 1,
+          "B_QARZ": 2
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 5,
+          "BANK_GENERIC": 6,
+          "BRANCH": 1,
+          "CAT_DEPOSIT": 8,
+          "CAT_INTERNET": 1,
+          "CAT_PAYMENT": 4,
+          "CAT_PURCHASE": 8,
+          "CAT_TRANSFER": 9,
+          "CAT_WITHDRAW": 3,
+          "CHANNEL_APP": 1,
+          "CUR_RIAL": 5,
+          "CUR_TOMAN": 2,
+          "FIELD_AMOUNT": 7,
+          "FIELD_DATE": 3,
+          "FORM_RECEIPT": 10,
+          "NET_PAYA": 4,
+          "SHA_IBAN": 5,
+          "TO_ACCOUNT": 1
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 7,
+        "linkedImages": 6,
+        "linkedDigitLengthHistogram": {
+          "4": 1,
+          "6": 1,
+          "11": 1,
+          "12": 1,
+          "16": 1,
+          "21": 1
+        },
+        "linkSourceCounts": {
+          "same_row": 5,
+          "same_row_4_5": 1
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -166,19 +538,52 @@
       "medianRowBands": 13,
       "nearDuplicateClusters": 0,
       "exactDuplicateGroups": 0,
-      "latinRefahKargaranImages": 2,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 5,
+        "trackingLabelAnyImages": 2,
+        "specificTrackingLabelImages": 0,
+        "trackingLabelWithDigitLinkImages": 1,
+        "trackingLabelWithDigitLinkGe6Images": 1,
+        "digitClusterGe6Images": 2,
+        "digitClusterGe8Images": 1,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 2,
+        "specificLabelTokenImageCounts": {},
+        "bankTokenCandidateImageCounts": {
+          "BANK_GENERIC": 1,
+          "B_MELLAT": 1,
+          "B_PARS_EN": 1,
+          "B_REFAH": 2,
+          "B_SADERAT": 1,
+          "B_TEJARAT": 1
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 2,
+          "BANK_GENERIC": 5,
+          "CAT_DEPOSIT": 2,
+          "CAT_HAVALEH": 2,
+          "CAT_PAYMENT": 2,
+          "CAT_WITHDRAW": 1,
+          "CUR_RIAL": 2,
+          "FIELD_DATE": 1,
+          "FROM_ACCOUNT": 1,
+          "NET_PAYA": 1,
+          "SHA_IBAN": 1,
+          "TO_ACCOUNT": 1
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": null,
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -196,19 +601,95 @@
       "medianRowBands": 7,
       "nearDuplicateClusters": 12,
       "exactDuplicateGroups": 14,
-      "latinRefahKargaranImages": 3,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 61,
+        "trackingLabelAnyImages": 33,
+        "specificTrackingLabelImages": 21,
+        "trackingLabelWithDigitLinkImages": 24,
+        "trackingLabelWithDigitLinkGe6Images": 21,
+        "digitClusterGe6Images": 49,
+        "digitClusterGe8Images": 42,
+        "versionWordTokenImages": 3,
+        "looseSmsCandidateImages": 18,
+        "specificLabelTokenImageCounts": {
+          "T_DEPOSIT_ID": 2,
+          "T_PAYMENT_ID": 7,
+          "T_PEYGIRI_CODE": 2,
+          "T_PEYGIRI_NUM": 13,
+          "T_RAHGIRI_CODE": 1
+        },
+        "bankTokenCandidateImageCounts": {
+          "BANK_GENERIC": 4,
+          "B_DEY": 3,
+          "B_GARDESHGARI": 2,
+          "B_KESHAVARZI": 2,
+          "B_MASKAN": 1,
+          "B_MEHR": 2,
+          "B_MELLAT": 3,
+          "B_MELLI": 2,
+          "B_QARZ": 1,
+          "B_REFAH": 3,
+          "B_RESALAT": 1,
+          "B_SADERAT": 2,
+          "B_SAMAN": 2,
+          "B_TOURISM_EN": 1
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 25,
+          "ATM": 1,
+          "BANK_GENERIC": 30,
+          "BRANCH": 11,
+          "CARD_NUM": 1,
+          "CAT_DEPOSIT": 22,
+          "CAT_HAVALEH": 5,
+          "CAT_INTERNET": 3,
+          "CAT_PAYMENT": 27,
+          "CAT_PURCHASE": 6,
+          "CAT_TRANSFER": 20,
+          "CAT_WITHDRAW": 13,
+          "CUR_RIAL": 16,
+          "CUR_TOMAN": 1,
+          "FIELD_AMOUNT": 18,
+          "FIELD_BALANCE": 9,
+          "FIELD_DATE": 25,
+          "FIELD_TIME": 8,
+          "FORM_RECEIPT": 16,
+          "FROM_ACCOUNT": 10,
+          "NET_PAYA": 5,
+          "NET_SATNA": 8,
+          "SHA_IBAN": 12,
+          "STATUS_SUCCESS": 3,
+          "TO_ACCOUNT": 9,
+          "VERSION_WORD": 3
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 13,
+        "linkedImages": 6,
+        "linkedDigitLengthHistogram": {
+          "8": 1,
+          "10": 2,
+          "12": 2,
+          "29": 1
+        },
+        "linkSourceCounts": {
+          "same_row": 5,
+          "above": 1
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -225,19 +706,90 @@
       "medianRowBands": 4,
       "nearDuplicateClusters": 5,
       "exactDuplicateGroups": 9,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 56,
+        "trackingLabelAnyImages": 27,
+        "specificTrackingLabelImages": 17,
+        "trackingLabelWithDigitLinkImages": 12,
+        "trackingLabelWithDigitLinkGe6Images": 8,
+        "digitClusterGe6Images": 38,
+        "digitClusterGe8Images": 33,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 5,
+        "specificLabelTokenImageCounts": {
+          "T_DEPOSIT_ID": 2,
+          "T_ERJA_NUM": 1,
+          "T_PAYMENT_ID": 4,
+          "T_PEYGIRI_NUM": 13,
+          "T_RAHGIRI_NUM": 5
+        },
+        "bankTokenCandidateImageCounts": {
+          "BANK_GENERIC": 5,
+          "B_DEY": 1,
+          "B_MARKAZI": 5,
+          "B_MASKAN": 1,
+          "B_MEHR": 1,
+          "B_MEHRIRAN": 3,
+          "B_MELLAT": 9,
+          "B_MELLI": 2,
+          "B_QARZ": 3,
+          "B_SADERAT": 1,
+          "B_SAMAN": 2,
+          "B_TEJARAT": 1
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 29,
+          "BANK_GENERIC": 25,
+          "BRANCH": 4,
+          "CAT_DEPOSIT": 11,
+          "CAT_HAVALEH": 10,
+          "CAT_PAYMENT": 26,
+          "CAT_PURCHASE": 7,
+          "CAT_TRANSFER": 10,
+          "CAT_WITHDRAW": 8,
+          "CHANNEL_APP": 2,
+          "CUR_RIAL": 9,
+          "CUR_TOMAN": 1,
+          "FIELD_AMOUNT": 15,
+          "FIELD_BALANCE": 2,
+          "FIELD_DATE": 9,
+          "FIELD_TIME": 1,
+          "FORM_RECEIPT": 22,
+          "FROM_ACCOUNT": 3,
+          "NET_PAYA": 16,
+          "NET_SATNA": 6,
+          "SHA_IBAN": 15,
+          "STATUS_SUCCESS": 2,
+          "TO_ACCOUNT": 6
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 13,
+        "linkedImages": 3,
+        "linkedDigitLengthHistogram": {
+          "5": 1,
+          "16": 2,
+          "21": 1
+        },
+        "linkSourceCounts": {
+          "below": 2,
+          "same_row": 1,
+          "same_row_4_5": 1
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -253,19 +805,34 @@
       "medianRowBands": 1,
       "nearDuplicateClusters": 0,
       "exactDuplicateGroups": 0,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 1,
+        "trackingLabelAnyImages": 1,
+        "specificTrackingLabelImages": 0,
+        "trackingLabelWithDigitLinkImages": 0,
+        "trackingLabelWithDigitLinkGe6Images": 0,
+        "digitClusterGe6Images": 1,
+        "digitClusterGe8Images": 1,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 0,
+        "specificLabelTokenImageCounts": {},
+        "bankTokenCandidateImageCounts": {},
+        "categoryFormTokenImageCounts": {
+          "FIELD_TIME": 1
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": null,
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -281,19 +848,32 @@
       "medianRowBands": 2,
       "nearDuplicateClusters": 0,
       "exactDuplicateGroups": 0,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 1,
+        "trackingLabelAnyImages": 0,
+        "specificTrackingLabelImages": 0,
+        "trackingLabelWithDigitLinkImages": 0,
+        "trackingLabelWithDigitLinkGe6Images": 0,
+        "digitClusterGe6Images": 1,
+        "digitClusterGe8Images": 1,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 0,
+        "specificLabelTokenImageCounts": {},
+        "bankTokenCandidateImageCounts": {},
+        "categoryFormTokenImageCounts": {}
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": null,
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -309,19 +889,68 @@
       "medianRowBands": 17,
       "nearDuplicateClusters": 1,
       "exactDuplicateGroups": 1,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 7,
+        "trackingLabelAnyImages": 5,
+        "specificTrackingLabelImages": 4,
+        "trackingLabelWithDigitLinkImages": 2,
+        "trackingLabelWithDigitLinkGe6Images": 1,
+        "digitClusterGe6Images": 3,
+        "digitClusterGe8Images": 3,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 1,
+        "specificLabelTokenImageCounts": {
+          "T_PEYGIRI_NUM": 4
+        },
+        "bankTokenCandidateImageCounts": {
+          "B_MELLAT": 3,
+          "B_MELLI": 1,
+          "B_SADERAT": 1
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 5,
+          "BANK_GENERIC": 4,
+          "CAT_DEPOSIT": 4,
+          "CAT_HAVALEH": 3,
+          "CAT_PURCHASE": 2,
+          "CAT_TRANSFER": 6,
+          "CAT_WITHDRAW": 1,
+          "CUR_RIAL": 1,
+          "FIELD_AMOUNT": 1,
+          "FIELD_BALANCE": 1,
+          "FIELD_DATE": 2,
+          "FORM_RECEIPT": 4,
+          "FROM_ACCOUNT": 1,
+          "NET_PAYA": 1,
+          "STATUS_SUCCESS": 1,
+          "TO_ACCOUNT": 4
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 4,
+        "linkedImages": 2,
+        "linkedDigitLengthHistogram": {
+          "5": 1,
+          "8": 1
+        },
+        "linkSourceCounts": {
+          "crop": 1,
+          "crop_4_5": 1
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -337,19 +966,54 @@
       "medianRowBands": 11,
       "nearDuplicateClusters": 0,
       "exactDuplicateGroups": 0,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 1,
+        "trackingLabelAnyImages": 1,
+        "specificTrackingLabelImages": 1,
+        "trackingLabelWithDigitLinkImages": 1,
+        "trackingLabelWithDigitLinkGe6Images": 1,
+        "digitClusterGe6Images": 1,
+        "digitClusterGe8Images": 1,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 0,
+        "specificLabelTokenImageCounts": {
+          "T_PEYGIRI_NUM": 1
+        },
+        "bankTokenCandidateImageCounts": {
+          "B_MELLI": 1
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 1,
+          "BANK_GENERIC": 1,
+          "CAT_PURCHASE": 1,
+          "CAT_TRANSFER": 1,
+          "FIELD_AMOUNT": 1,
+          "STATUS_SUCCESS": 1
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 1,
+        "linkedImages": 1,
+        "linkedDigitLengthHistogram": {
+          "9": 1
+        },
+        "linkSourceCounts": {
+          "above": 1
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -366,19 +1030,71 @@
       "medianRowBands": 8,
       "nearDuplicateClusters": 1,
       "exactDuplicateGroups": 2,
-      "latinRefahKargaranImages": 3,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 10,
+        "trackingLabelAnyImages": 9,
+        "specificTrackingLabelImages": 7,
+        "trackingLabelWithDigitLinkImages": 4,
+        "trackingLabelWithDigitLinkGe6Images": 4,
+        "digitClusterGe6Images": 10,
+        "digitClusterGe8Images": 9,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 0,
+        "specificLabelTokenImageCounts": {
+          "T_DEPOSIT_ID": 1,
+          "T_PEYGIRI_NUM": 6,
+          "T_RAHGIRI_NUM": 4
+        },
+        "bankTokenCandidateImageCounts": {
+          "BANK_GENERIC": 3,
+          "B_MARKAZI": 4,
+          "B_MELLI": 1,
+          "B_QARZ": 1,
+          "B_REFAH": 3,
+          "B_TEJARAT": 2
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 8,
+          "BANK_GENERIC": 8,
+          "CAT_DEPOSIT": 4,
+          "CAT_PAYMENT": 8,
+          "CAT_PURCHASE": 4,
+          "CAT_TRANSFER": 2,
+          "CAT_WITHDRAW": 1,
+          "CUR_RIAL": 6,
+          "FIELD_AMOUNT": 4,
+          "FIELD_DATE": 4,
+          "FIELD_TIME": 2,
+          "FORM_RECEIPT": 8,
+          "NET_PAYA": 6,
+          "NET_SATNA": 1,
+          "SHA_IBAN": 5,
+          "STATUS_SUCCESS": 3
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 6,
+        "linkedImages": 2,
+        "linkedDigitLengthHistogram": {
+          "4": 2
+        },
+        "linkSourceCounts": {
+          "same_row_4_5": 2
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -396,19 +1112,86 @@
       "medianRowBands": 4,
       "nearDuplicateClusters": 6,
       "exactDuplicateGroups": 5,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 37,
+        "trackingLabelAnyImages": 22,
+        "specificTrackingLabelImages": 16,
+        "trackingLabelWithDigitLinkImages": 13,
+        "trackingLabelWithDigitLinkGe6Images": 12,
+        "digitClusterGe6Images": 29,
+        "digitClusterGe8Images": 23,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 14,
+        "specificLabelTokenImageCounts": {
+          "T_PAYMENT_ID": 1,
+          "T_PEYGIRI_CODE": 2,
+          "T_PEYGIRI_NUM": 12,
+          "T_SANAD_NUM": 1
+        },
+        "bankTokenCandidateImageCounts": {
+          "BANK_GENERIC": 2,
+          "B_BLUBANK": 1,
+          "B_DEY": 2,
+          "B_KESHAVARZI": 4,
+          "B_MEHR": 1,
+          "B_MEHRIRAN": 5,
+          "B_MELLAT": 1,
+          "B_MELLI": 6,
+          "B_PASARGAD": 1,
+          "B_QARZ": 5,
+          "B_SADERAT": 2
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 23,
+          "BANK_BRAND_WORD": 1,
+          "BANK_GENERIC": 16,
+          "BRANCH": 1,
+          "CAT_DEPOSIT": 7,
+          "CAT_PAYMENT": 16,
+          "CAT_PURCHASE": 13,
+          "CAT_TRANSFER": 29,
+          "CAT_WITHDRAW": 2,
+          "CHANNEL_APP": 2,
+          "CUR_RIAL": 18,
+          "FIELD_AMOUNT": 14,
+          "FIELD_BALANCE": 1,
+          "FIELD_DATE": 9,
+          "FIELD_TIME": 8,
+          "FORM_RECEIPT": 12,
+          "FROM_ACCOUNT": 7,
+          "NET_PAYA": 12,
+          "NET_SATNA": 7,
+          "SHA_IBAN": 9,
+          "STATUS_SUCCESS": 15,
+          "TO_ACCOUNT": 3
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
-      "trackingRule": "unsupported-unknown-no-rule",
+      "trackingRule": "candidate-pending-human-evidence-no-proposed-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 12,
+        "linkedImages": 6,
+        "linkedDigitLengthHistogram": {
+          "8": 1,
+          "9": 4,
+          "25": 1
+        },
+        "linkSourceCounts": {
+          "above": 6
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "sufficient-consistent-digit-pattern-observations",
+        "human-confirmation-of-printed-label-and-pattern",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -424,19 +1207,72 @@
       "medianRowBands": 9,
       "nearDuplicateClusters": 3,
       "exactDuplicateGroups": 0,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 8,
+        "trackingLabelAnyImages": 7,
+        "specificTrackingLabelImages": 5,
+        "trackingLabelWithDigitLinkImages": 4,
+        "trackingLabelWithDigitLinkGe6Images": 4,
+        "digitClusterGe6Images": 7,
+        "digitClusterGe8Images": 6,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 2,
+        "specificLabelTokenImageCounts": {
+          "T_PEYGIRI_CODE": 1,
+          "T_PEYGIRI_NUM": 3,
+          "T_RAHGIRI_CODE": 1
+        },
+        "bankTokenCandidateImageCounts": {
+          "BANK_GENERIC": 1,
+          "B_MASKAN": 1,
+          "B_MELLAT": 1,
+          "B_POSTBANK": 2
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 5,
+          "BANK_GENERIC": 2,
+          "CAT_DEPOSIT": 1,
+          "CAT_HAVALEH": 2,
+          "CAT_PAYMENT": 4,
+          "CAT_PURCHASE": 2,
+          "CAT_TRANSFER": 6,
+          "CUR_RIAL": 4,
+          "CUR_TOMAN": 1,
+          "FIELD_AMOUNT": 5,
+          "FIELD_DATE": 1,
+          "FIELD_TIME": 1,
+          "FORM_RECEIPT": 4,
+          "FROM_ACCOUNT": 1,
+          "NET_PAYA": 3,
+          "SHA_IBAN": 2,
+          "TO_ACCOUNT": 1
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 3,
+        "linkedImages": 2,
+        "linkedDigitLengthHistogram": {
+          "6": 1,
+          "7": 1
+        },
+        "linkSourceCounts": {
+          "above": 1,
+          "same_row": 1
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -453,19 +1289,77 @@
       "medianRowBands": 4,
       "nearDuplicateClusters": 5,
       "exactDuplicateGroups": 7,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 30,
+        "trackingLabelAnyImages": 28,
+        "specificTrackingLabelImages": 17,
+        "trackingLabelWithDigitLinkImages": 7,
+        "trackingLabelWithDigitLinkGe6Images": 3,
+        "digitClusterGe6Images": 8,
+        "digitClusterGe8Images": 4,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 9,
+        "specificLabelTokenImageCounts": {
+          "T_DEPOSIT_ID": 1,
+          "T_PEYGIRI_CODE": 1,
+          "T_PEYGIRI_NUM": 15
+        },
+        "bankTokenCandidateImageCounts": {
+          "BANK_GENERIC": 1,
+          "B_KESHAVARZI": 1,
+          "B_MELLAT": 27,
+          "B_MELLI": 1,
+          "B_QARZ": 8,
+          "B_SADERAT": 3
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 29,
+          "BANK_GENERIC": 26,
+          "CARD_NUM": 1,
+          "CAT_DEPOSIT": 26,
+          "CAT_HAVALEH": 10,
+          "CAT_PAYMENT": 4,
+          "CAT_PURCHASE": 14,
+          "CAT_TRANSFER": 8,
+          "CAT_WITHDRAW": 27,
+          "CHANNEL_APP": 16,
+          "CUR_RIAL": 27,
+          "FIELD_AMOUNT": 11,
+          "FIELD_BALANCE": 12,
+          "FIELD_DATE": 23,
+          "FIELD_TIME": 1,
+          "FORM_C2C": 1,
+          "FORM_RECEIPT": 18,
+          "FROM_ACCOUNT": 22,
+          "NET_PAYA": 10,
+          "SHA_IBAN": 15,
+          "STATUS_SUCCESS": 14,
+          "TO_ACCOUNT": 12
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 15,
+        "linkedImages": 1,
+        "linkedDigitLengthHistogram": {
+          "6": 1
+        },
+        "linkSourceCounts": {
+          "above": 1
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -483,19 +1377,97 @@
       "medianRowBands": 10,
       "nearDuplicateClusters": 8,
       "exactDuplicateGroups": 1,
-      "latinRefahKargaranImages": 2,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 49,
+        "trackingLabelAnyImages": 37,
+        "specificTrackingLabelImages": 34,
+        "trackingLabelWithDigitLinkImages": 19,
+        "trackingLabelWithDigitLinkGe6Images": 16,
+        "digitClusterGe6Images": 39,
+        "digitClusterGe8Images": 27,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 15,
+        "specificLabelTokenImageCounts": {
+          "T_DEPOSIT_ID": 1,
+          "T_PEYGIRI_CODE": 5,
+          "T_PEYGIRI_NUM": 26,
+          "T_RAHGIRI_CODE": 1,
+          "T_SANAD_NUM": 3,
+          "T_TRANS_NUM": 2
+        },
+        "bankTokenCandidateImageCounts": {
+          "BANK_GENERIC": 3,
+          "B_DEY": 1,
+          "B_KESHAVARZI": 1,
+          "B_MELLAT": 8,
+          "B_MELLI": 2,
+          "B_QARZ": 5,
+          "B_REFAH": 2,
+          "B_RESALAT": 4,
+          "B_SADERAT": 7,
+          "B_SAMAN": 1,
+          "B_SHAHR": 1,
+          "B_TEJARAT": 1
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 27,
+          "BANK_BRAND_WORD": 1,
+          "BANK_GENERIC": 23,
+          "BRANCH": 3,
+          "CAT_DEPOSIT": 20,
+          "CAT_HAVALEH": 9,
+          "CAT_INTERNET": 2,
+          "CAT_PAYMENT": 15,
+          "CAT_PURCHASE": 20,
+          "CAT_SALARY": 1,
+          "CAT_TRANSFER": 31,
+          "CAT_WITHDRAW": 9,
+          "CHANNEL_APP": 4,
+          "CUR_RIAL": 33,
+          "FIELD_AMOUNT": 22,
+          "FIELD_BALANCE": 2,
+          "FIELD_DATE": 28,
+          "FIELD_TIME": 15,
+          "FORM_C2C": 1,
+          "FORM_RECEIPT": 14,
+          "FROM_ACCOUNT": 21,
+          "NET_PAYA": 11,
+          "NET_SATNA": 2,
+          "SHA_IBAN": 8,
+          "STATUS_SUCCESS": 14,
+          "TO_ACCOUNT": 10
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
       "trackingRule": "unsupported-unknown-no-rule",
+      "proposedRuleId": null,
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 26,
+        "linkedImages": 7,
+        "linkedDigitLengthHistogram": {
+          "6": 1,
+          "9": 1,
+          "14": 1,
+          "18": 1,
+          "20": 2,
+          "25": 1
+        },
+        "linkSourceCounts": {
+          "crop": 1,
+          "same_row": 3,
+          "above": 3
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "consistent-printed-field-label-and-digit-pattern-observations",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -512,19 +1484,78 @@
       "medianRowBands": 11,
       "nearDuplicateClusters": 3,
       "exactDuplicateGroups": 1,
-      "latinRefahKargaranImages": 0,
-      "bank": "unknown",
-      "form": "unknown",
+      "persianOcr": {
+        "readableImages": 17,
+        "trackingLabelAnyImages": 15,
+        "specificTrackingLabelImages": 15,
+        "trackingLabelWithDigitLinkImages": 13,
+        "trackingLabelWithDigitLinkGe6Images": 13,
+        "digitClusterGe6Images": 17,
+        "digitClusterGe8Images": 17,
+        "versionWordTokenImages": 0,
+        "looseSmsCandidateImages": 2,
+        "specificLabelTokenImageCounts": {
+          "T_DEPOSIT_ID": 1,
+          "T_PEYGIRI_CODE": 2,
+          "T_PEYGIRI_NUM": 13,
+          "T_RAHGIRI_CODE": 2,
+          "T_RAHGIRI_NUM": 2
+        },
+        "bankTokenCandidateImageCounts": {
+          "B_BMI": 1,
+          "B_DEY": 1,
+          "B_KESHAVARZI": 9,
+          "B_MARKAZI": 2,
+          "B_MELLI": 7,
+          "B_SADERAT": 2
+        },
+        "categoryFormTokenImageCounts": {
+          "ACCOUNT": 15,
+          "BANK_BRAND_WORD": 1,
+          "BANK_GENERIC": 11,
+          "CAT_DEPOSIT": 2,
+          "CAT_HAVALEH": 2,
+          "CAT_PAYMENT": 9,
+          "CAT_PURCHASE": 7,
+          "CAT_TRANSFER": 11,
+          "CAT_WITHDRAW": 3,
+          "CUR_RIAL": 13,
+          "FIELD_AMOUNT": 3,
+          "FIELD_TIME": 1,
+          "FORM_RECEIPT": 8,
+          "FROM_ACCOUNT": 1,
+          "NET_PAYA": 6,
+          "SHA_IBAN": 6,
+          "STATUS_SUCCESS": 11,
+          "TO_ACCOUNT": 1
+        }
+      },
+      "bank": "unverified",
+      "form": "unverified",
       "version": "unknown",
-      "trackingRule": "unsupported-unknown-no-rule",
+      "trackingRule": "proposed-candidate-unapproved",
+      "proposedRuleId": "PROPOSED-CANDIDATE-F16-TRACKING-9D",
+      "trackingLabelEvidence": {
+        "token": "T_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "labelRowImages": 13,
+        "linkedImages": 12,
+        "linkedDigitLengthHistogram": {
+          "6": 1,
+          "8": 1,
+          "9": 10
+        },
+        "linkSourceCounts": {
+          "above": 11,
+          "same_row": 1
+        }
+      },
       "missingEvidence": [
         "approved-bank-id",
         "approved-method",
         "approved-form",
         "approved-version",
-        "printed-field-label-matching-RuleKey(Label)",
-        "field(tracking|reference|transaction)",
-        "digit-pattern-confirmed-on-labels",
+        "human-confirmation-of-printed-label-punctuation-and-9-digit-pattern",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
       ]
@@ -551,7 +1582,8 @@
         "double-labeled-adjudicated-truth",
         "owner-G0-approval",
         "per-image-family-membership"
-      ]
+      ],
+      "persianOcrLocalCorroboration": "Persian OCR bank token candidate B_MELLAT in 56 unique images overall (largest concentration F14 27/30; also F06 9/58, F15 8/49); F14 category profile account=29/30, withdraw=27/30, deposit=26/30, rial=27/30, balance=12/30 (statement/account-activity-like candidate). Bank token is OCR-inference only; no tracking rule for F14 (label linked to digit >=6 in only 3/30 images, inconsistent lengths)."
     },
     {
       "anchor": "ANCHOR-SAMAN-FAMILY",
@@ -574,7 +1606,8 @@
         "owner-G0-approval",
         "per-image-family-membership",
         "subform-separation"
-      ]
+      ],
+      "persianOcrLocalCorroboration": "Persian OCR bank token candidate B_SAMAN in 6 unique images across families; subforms (app/btransfer/SMS) not separated; no rule."
     },
     {
       "anchor": "ANCHOR-BAMIR-ORANGE",
@@ -596,7 +1629,8 @@
         "double-labeled-adjudicated-truth",
         "owner-G0-approval",
         "per-image-family-membership"
-      ]
+      ],
+      "persianOcrLocalCorroboration": "F16 (white-bg orange-red, 17/18): Persian OCR bank token B_KESHAVARZI (includes bam/bam.ir token) in 9/17 and B_MELLI 7/17; printed tracking label token T_PEYGIRI_NUM in 13/17 with adjacent 9-digit cluster in 10 images; one proposed candidate TrackingRule (G0 pending, identity unverified)."
     },
     {
       "anchor": "ANCHOR-REFAH-KARGARAN",
@@ -617,7 +1651,8 @@
         "digit-pattern-confirmed-on-labels",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
-      ]
+      ],
+      "persianOcrLocalCorroboration": "Persian OCR bank token candidate B_REFAH in 10 unique images (F04 2/5, F11 3/10, F05 3/65, F15 2/49); identity unverified; no consistent tracking label+pattern; no rule."
     },
     {
       "anchor": "ANCHOR-MASKAN",
@@ -639,7 +1674,8 @@
         "double-labeled-adjudicated-truth",
         "owner-G0-approval",
         "per-image-family-membership"
-      ]
+      ],
+      "persianOcrLocalCorroboration": "Persian OCR bank token candidate B_MASKAN in 3 unique images; no tracking rule evidence; no rule."
     },
     {
       "anchor": "ANCHOR-H-LOGO",
@@ -662,7 +1698,8 @@
         "owner-G0-approval",
         "per-image-family-membership",
         "owner-approved-bank-identification"
-      ]
+      ],
+      "persianOcrLocalCorroboration": "No bank token evidence; logo-only identity remains prohibited; no rule."
     },
     {
       "anchor": "ANCHOR-PAPER-SLIPS",
@@ -685,7 +1722,8 @@
         "owner-G0-approval",
         "per-image-family-membership",
         "bank-inventory-of-paper-slips"
-      ]
+      ],
+      "persianOcrLocalCorroboration": "Dark/photo strata F01-F06 (181 unique): Persian tracking labels read but linked digit lengths inconsistent across images (e.g., F01 11/22/24, F03 6/11/12/16/21, F05 8/10/12/24, F06 16/21); no rule."
     },
     {
       "anchor": "ANCHOR-SMS-FAMILY",
@@ -708,7 +1746,8 @@
         "owner-G0-approval",
         "per-image-SMS-membership",
         "per-image-family-membership"
-      ]
+      ],
+      "persianOcrLocalCorroboration": "Included per OQ-8; local Persian OCR token heuristics cannot isolate SMS: loose candidate 78 images, stricter variants 26/18/6 (6 all in F14) vs visual triage ~9; no SMS membership or rule; human classification required."
     }
   ],
   "excludedOrOutOfScope": [
@@ -717,7 +1756,7 @@
       "included": false,
       "excludedBy": "OQ-8",
       "description": "Foreign-currency remittances are excluded from OCR support",
-      "verification": "documented visual triage (single reviewer, ~2 unique images); local tools cannot isolate them; must never receive a rule or auto-pass",
+      "verification": "documented visual triage (single reviewer, ~2 unique images); local Persian-OCR vocabulary did not isolate foreign-currency remittances; excluded by OQ-8 and never receives a rule or auto-pass; human classification required",
       "trackingRule": "excluded-no-rule"
     },
     {
@@ -746,12 +1785,14 @@
     }
   ],
   "gaps": [
-    "No Persian-script OCR available locally (Tesseract 5.4.0 eng+osd only; Windows OCR en-US only): printed Persian labels, tracking-number labels and Persian-digit runs cannot be read in this card; OCR-03 fas toolchain and/or human double-label review are required before any TrackingRule record can be proposed.",
-    "Local Latin-token OCR is weak/noisy: allowlisted label keywords found in at most 2 unique images (tracking 2, transaction 2, reference 0) and 0 images with a tracking/reference/transaction token plus an >=8-digit run; no tracking pattern is evidenced.",
-    "No per-image ground-truth labels exist yet (OCR-01 label tasks are unlabeled: 401 opaque task rows, 0 labels); double-label + adjudication (S11 rule) and human visual review are required to assign bank/form/version and tracking labels.",
-    "Structural families are measurable feature clusters (background whiteness + dominant accent hue), not ground truth: bank/form/version remain unknown for all 16 families.",
-    "SMS family (included per OQ-8) cannot be isolated locally; text-only white-bg candidate F15 contains 49 unique images vs ~9 SMS in the single-reviewer visual triage.",
-    "Foreign-currency remittance (excluded per OQ-8), non-receipt bank documents, unrelated and unclear images cannot be isolated locally from receipt images; they remain out of scope/unsupported pending human classification and must never receive a rule or auto-pass.",
+    "No ground-truth human labels yet (OCR-01 label tasks unlabeled: 401 rows, 0 labels); OCR-inferred labels/patterns must be confirmed by human double-label + adjudication (S11) before any rule can be enabled.",
+    "Owner-approved bank/method/form/version vocabulary does not exist yet; proposed rule identity fields are explicit UNVERIFIED placeholders and must be mapped by the owner.",
+    "Printed label punctuation (colon/spacing) and exact raw printed tracking label text are not confirmed (OCR normalization removes punctuation); Rule.Label must match the raw printed label under RuleKey.",
+    "Pattern length variation is OCR-noisy (F16 linked lengths 9x10, 8x1, 6x1; F12 9x4, 8x1, 25x1; F02 9x2, 8/15/24); exact digit width needs human confirmation.",
+    "Digit recognition quality limits linkage: 188/433 label rows had a primary digit link; crop re-OCR recovered values in few rows; 17 rows had multiple same-row big clusters.",
+    "Version remains unknown for every family; version-word token observed in only 3 images (F05) with no captured version string.",
+    "SMS family (included per OQ-8) is not isolable locally: loose heuristic 78 images vs visual triage ~9; stricter token variants 26/18/6 do not isolate; human classification required and no SMS rule exists.",
+    "Foreign-currency remittance (excluded per OQ-8), non-receipt bank documents, unrelated and unclear images are not isolable locally; they remain out of scope/unsupported and must never receive a rule or auto-pass.",
     "Owner G0 approval of the filled bank/template registry and TrackingRule records is not granted; final closure and any auto-pass remain blocked on owner review."
   ],
   "syntheticSchemaFixtures": [
