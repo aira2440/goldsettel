@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -792,5 +793,210 @@ public sealed partial class BaselineTests
         Fails(Entry(hash: Sha(OwnerToken), keyVersion: 1));                                   // collides with config key hash
         Fails(Entry(id: 101, role: StaffRole.Manager, customers: new[] { "12" }));            // supersedes Owner with non-owner role
         File.WriteAllText(path, original);
+    }
+
+    // C11J (A05, Q-37) E2E-C11J-1: a deactivated, role-changed or key-rotated manager actor fails
+    // closed everywhere — ManagerScopeFor returns null (an inactive directory entry still supersedes
+    // legacy config scope), IsCurrentActor is false, Preview/Confirm throw ScopeDenied with no state
+    // change, the sensitive-mutation wrappers reject the stale actor before mutate() and fresh HTTP
+    // requests return 401. Synthetic data only; real host/API + disposable PostgreSQL ([StageFact]);
+    // no financial effect.
+    [StageFact]
+    public async Task C11J_StaleManagerActorAfterDeactivationFailsClosed()
+    {
+        using var sandbox = new Sandbox(managerPolicy: new ManagerPolicySettings(PreviewSeconds: 20));
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var telegram = new FakeTelegram();
+        var clock = new TestClock { Now = DateTimeOffset.Parse("2026-01-15T10:00:00+03:30") };
+        using var host = sandbox.Host(telegram, new FakeModel(), approve: false, clock: clock);
+        using var owner = Client(host);
+        var approver = new StaffApprover(owner, telegram);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        var rule = new PolicyDraft(new("12", PolicyDay), PolicyAction.StopAllocation, clock.Now, clock.Now.AddHours(1));
+
+        await approver.Ok(HttpMethod.Post, "/api/staff", new { telegramUserId = "501", displayName = "مدیر یک", role = "manager", managerCustomers = new[] { "12" } });
+        var key = (await approver.Ok(HttpMethod.Post, "/api/staff/501/access-key/issue", new { expectedVersion = 1 })).GetProperty("accessKey").GetString()!;
+        var stale = pilot.AuthenticatePanel(SHA256.HashData(Encoding.UTF8.GetBytes(key)))!;
+        Assert.True(pilot.IsCurrentActor(stale));
+        Assert.Equal(new[] { "12" }, pilot.ManagerScopeFor(501)!.Customers);
+        using var manager = StaffClient(host, key);
+        Assert.Equal(HttpStatusCode.OK, (await manager.GetAsync("/api/dashboard?customer=12")).StatusCode);
+
+        // In-flight preview issued while the actor was current, then the manager is deactivated.
+        var preview = pilot.PreviewPolicy(stale, rule);
+        var deactivated = await approver.Ok(HttpMethod.Post, "/api/staff/501/deactivate", new { expectedVersion = 2 });
+        Assert.False(deactivated.GetProperty("active").GetBoolean());
+        Assert.Null(pilot.ManagerScopeFor(501));
+        Assert.False(pilot.IsCurrentActor(stale));
+        Assert.Throws<ScopeDenied>(() => pilot.PreviewPolicy(stale, rule));
+        Assert.Throws<ScopeDenied>(() => pilot.ConfirmPolicy(stale, preview.Preview));
+        Assert.Empty(pilot.Snapshot().Policies);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await manager.GetAsync("/api/state")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await manager.GetAsync("/api/dashboard?customer=12")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await manager.GetAsync("/api/manager-reports")).StatusCode);
+
+        // Sensitive-mutation wrappers revalidate the captured actor under lock(gate) before mutate();
+        // missing actor identity fails closed as well.
+        var mutated = false;
+        var staleContext = new DefaultHttpContext();
+        staleContext.Items[typeof(StaffAccount)] = stale;
+        Assert.Throws<ScopeDenied>(() => pilot.WithPanelApproval(staleContext, () => { mutated = true; }));
+        Assert.Throws<ScopeDenied>(() => pilot.WithCustomerApproval(staleContext, Guid.NewGuid(), () => { mutated = true; return true; }));
+        var anonymous = new DefaultHttpContext();
+        Assert.Throws<ScopeDenied>(() => pilot.WithPanelApproval(anonymous, () => { mutated = true; }));
+        Assert.Throws<ScopeDenied>(() => pilot.WithCustomerApproval(anonymous, Guid.NewGuid(), () => { mutated = true; return true; }));
+        Assert.False(mutated);
+        Assert.Empty(pilot.Snapshot().Policies);
+        Assert.Empty(pilot.Snapshot().Orders);
+        Assert.Empty(pilot.Snapshot().Entries);
+
+        // Role change: the captured Manager actor is stale even though the entry is active again.
+        await approver.Ok(HttpMethod.Post, "/api/staff/501/reactivate", new { expectedVersion = 3 });
+        var key2 = (await approver.Ok(HttpMethod.Post, "/api/staff/501/access-key/issue", new { expectedVersion = 4 })).GetProperty("accessKey").GetString()!;
+        var active = pilot.AuthenticatePanel(SHA256.HashData(Encoding.UTF8.GetBytes(key2)))!;
+        Assert.True(pilot.IsCurrentActor(active));
+        Assert.NotNull(pilot.ManagerScopeFor(501));
+        var preview2 = pilot.PreviewPolicy(active, rule);
+        var demoted = await approver.Ok(HttpMethod.Put, "/api/staff/501", new { role = "support", expectedVersion = 5 });
+        Assert.Equal("support", demoted.GetProperty("roleKey").GetString());
+        Assert.Null(pilot.ManagerScopeFor(501));
+        Assert.False(pilot.IsCurrentActor(active));
+        Assert.Throws<ScopeDenied>(() => pilot.PreviewPolicy(active, rule));
+        Assert.Throws<ScopeDenied>(() => pilot.ConfirmPolicy(active, preview2.Preview));
+        Assert.Empty(pilot.Snapshot().Policies);
+        var demotedContext = new DefaultHttpContext();
+        demotedContext.Items[typeof(StaffAccount)] = active;
+        Assert.Throws<ScopeDenied>(() => pilot.WithPanelApproval(demotedContext, () => { mutated = true; }));
+        Assert.Throws<ScopeDenied>(() => pilot.WithCustomerApproval(demotedContext, Guid.NewGuid(), () => { mutated = true; return true; }));
+        Assert.False(mutated);
+        using var support = StaffClient(host, key2);
+        Assert.Equal("support", (await support.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("role").GetString());
+        Assert.True(pilot.IsCurrentActor(pilot.AuthenticatePanel(SHA256.HashData(Encoding.UTF8.GetBytes(key2)))!));
+        Assert.Equal(HttpStatusCode.Forbidden, (await support.GetAsync("/api/manager-reports")).StatusCode);
+
+        // Key rotation: the previously captured actor is stale while the entry remains an active Manager.
+        await approver.Ok(HttpMethod.Put, "/api/staff/501", new { role = "manager", managerCustomers = new[] { "12" }, expectedVersion = 6 });
+        var managerKey = (await approver.Ok(HttpMethod.Post, "/api/staff/501/access-key/issue", new { expectedVersion = 7 })).GetProperty("accessKey").GetString()!;
+        var beforeRotation = pilot.AuthenticatePanel(SHA256.HashData(Encoding.UTF8.GetBytes(managerKey)))!;
+        Assert.True(pilot.IsCurrentActor(beforeRotation));
+        var rotatedKey = (await approver.Ok(HttpMethod.Post, "/api/staff/501/access-key/issue", new { expectedVersion = 8 })).GetProperty("accessKey").GetString()!;
+        Assert.False(pilot.IsCurrentActor(beforeRotation));
+        Assert.Equal(new[] { "12" }, pilot.ManagerScopeFor(501)!.Customers);
+        var rotationContext = new DefaultHttpContext();
+        rotationContext.Items[typeof(StaffAccount)] = beforeRotation;
+        Assert.Throws<ScopeDenied>(() => pilot.WithPanelApproval(rotationContext, () => { mutated = true; }));
+        Assert.Throws<ScopeDenied>(() => pilot.WithCustomerApproval(rotationContext, Guid.NewGuid(), () => { mutated = true; return true; }));
+        Assert.False(mutated);
+        using var rotated = StaffClient(host, rotatedKey);
+        Assert.Equal(HttpStatusCode.OK, (await rotated.GetAsync("/api/state")).StatusCode);
+        using var oldKeyClient = StaffClient(host, managerKey);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await oldKeyClient.GetAsync("/api/state")).StatusCode);
+        Assert.Empty(pilot.Snapshot().Orders);
+        Assert.Empty(pilot.Snapshot().Entries);
+    }
+
+    // C11J (A05, Q-37) E2E-C11J-2: active manager and active operator/accountant flows are unchanged
+    // for directory and legacy config accounts; an inactive directory entry supersedes the legacy
+    // config Manager scope (no fallback to managerSettings.Scopes) and its config token fails closed.
+    // Synthetic data only; real host/API + disposable PostgreSQL ([StageFact]).
+    [StageFact]
+    public async Task C11J_ActiveManagerAndLegacyConfigFlowsUnchanged()
+    {
+        var managerPolicy = new ManagerPolicySettings(20, 60, 2, new() { [StaffConfigManager.TelegramId] = new(["12"]) });
+        using var sandbox = new Sandbox(additionalStaff: [StaffConfigOperator, StaffConfigAccountant, StaffConfigManager, StaffConfigSupport], managerPolicy: managerPolicy);
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var telegram = new FakeTelegram();
+        var clock = new TestClock { Now = DateTimeOffset.Parse("2026-01-15T10:00:00+03:30") };
+        using var host = sandbox.Host(telegram, new FakeModel(), approve: false, clock: clock);
+        using var owner = Client(host);
+        var approver = new StaffApprover(owner, telegram);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+
+        // Legacy config accounts are current actors; a wrong role, wrong hash or unknown id is not.
+        Assert.True(pilot.IsCurrentActor(StaffConfigManager));
+        Assert.True(pilot.IsCurrentActor(StaffConfigOperator));
+        Assert.True(pilot.IsCurrentActor(StaffConfigAccountant));
+        Assert.True(pilot.IsCurrentActor(StaffConfigSupport));
+        Assert.False(pilot.IsCurrentActor(Account(StaffConfigManager.TelegramId, StaffRole.Operator, new string('d', 64))));
+        Assert.False(pilot.IsCurrentActor(Account(StaffConfigManager.TelegramId, StaffRole.Manager, new string('e', 64))));
+        Assert.False(pilot.IsCurrentActor(Account(999, StaffRole.Manager, new string('d', 64))));
+        Assert.Equal(new[] { "12" }, pilot.ManagerScopeFor(StaffConfigManager.TelegramId)!.Customers);
+
+        // Existing config staff HTTP flows unchanged.
+        using (var op = StaffClient(host, new string('b', 64)))
+        {
+            Assert.Equal("operator", (await op.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("role").GetString());
+            Assert.Equal(HttpStatusCode.OK, (await op.GetAsync("/api/review/queue")).StatusCode);
+        }
+        using (var acc = StaffClient(host, new string('c', 64)))
+            Assert.Equal("accountant", (await acc.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("role").GetString());
+        using (var mgr = StaffClient(host, new string('d', 64)))
+        {
+            Assert.Equal("manager", (await mgr.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("role").GetString());
+            Assert.Equal(HttpStatusCode.OK, (await mgr.GetAsync("/api/dashboard?customer=12")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await mgr.GetAsync("/api/dashboard?customer=21")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await mgr.GetAsync("/api/policies?customer=12&due=2026-01-15")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await mgr.GetAsync("/api/policies?customer=21&due=2026-01-15")).StatusCode);
+        }
+        using (var supportClient = StaffClient(host, new string('e', 64)))
+            Assert.Equal("support", (await supportClient.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("role").GetString());
+
+        // Legacy config Manager policy preview/confirm stays unchanged.
+        var legacyRule = new PolicyDraft(new("12", PolicyDay), PolicyAction.StopPosting, clock.Now, clock.Now.AddHours(1));
+        var legacyPreview = pilot.PreviewPolicy(StaffConfigManager, legacyRule);
+        Assert.Equal(1L, pilot.ConfirmPolicy(StaffConfigManager, legacyPreview.Preview).Version);
+
+        // Active directory Manager: current actor, scope from directory, policy flow and active wrappers work.
+        await approver.Ok(HttpMethod.Post, "/api/staff", new { telegramUserId = "501", displayName = "مدیر دایرکتوری", role = "manager", managerCustomers = new[] { "12" } });
+        var managerKey = (await approver.Ok(HttpMethod.Post, "/api/staff/501/access-key/issue", new { expectedVersion = 1 })).GetProperty("accessKey").GetString()!;
+        var current = pilot.AuthenticatePanel(SHA256.HashData(Encoding.UTF8.GetBytes(managerKey)))!;
+        Assert.True(pilot.IsCurrentActor(current));
+        Assert.Equal(new[] { "12" }, pilot.ManagerScopeFor(501)!.Customers);
+        using (var directoryManager = StaffClient(host, managerKey))
+        {
+            Assert.Equal("manager", (await directoryManager.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("role").GetString());
+            Assert.Equal(HttpStatusCode.OK, (await directoryManager.GetAsync("/api/dashboard?customer=12")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await directoryManager.GetAsync("/api/dashboard?customer=21")).StatusCode);
+        }
+        var rule = new PolicyDraft(new("12", PolicyDay), PolicyAction.StopAllocation, clock.Now, clock.Now.AddHours(1));
+        var preview = pilot.PreviewPolicy(current, rule);
+        Assert.Equal(2L, pilot.ConfirmPolicy(current, preview.Preview).Version);
+        var activeContext = new DefaultHttpContext();
+        activeContext.Items[typeof(StaffAccount)] = current;
+        Assert.Equal(42, pilot.WithPanelApproval(activeContext, () => 42));
+        Assert.Equal(43, pilot.WithCustomerApproval(activeContext, Guid.NewGuid(), () => 43));
+        var legacyContext = new DefaultHttpContext();
+        legacyContext.Items[typeof(StaffAccount)] = StaffConfigOperator;
+        Assert.Equal(44, pilot.WithPanelApproval(legacyContext, () => 44));
+        Assert.Equal(45, pilot.WithCustomerApproval(legacyContext, Guid.NewGuid(), () => 45));
+
+        // Active directory operator/accountant flows unchanged.
+        await approver.Ok(HttpMethod.Post, "/api/staff", new { telegramUserId = "502", displayName = "اپراتور دایرکتوری", role = "operator" });
+        var operatorKey = (await approver.Ok(HttpMethod.Post, "/api/staff/502/access-key/issue", new { expectedVersion = 1 })).GetProperty("accessKey").GetString()!;
+        using (var directoryOperator = StaffClient(host, operatorKey))
+            Assert.Equal("operator", (await directoryOperator.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("role").GetString());
+        await approver.Ok(HttpMethod.Post, "/api/staff", new { telegramUserId = "503", displayName = "حساب‌دار دایرکتوری", role = "accountant" });
+        var accountantKey = (await approver.Ok(HttpMethod.Post, "/api/staff/503/access-key/issue", new { expectedVersion = 1 })).GetProperty("accessKey").GetString()!;
+        using (var directoryAccountant = StaffClient(host, accountantKey))
+            Assert.Equal("accountant", (await directoryAccountant.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("role").GetString());
+
+        // Deactivating the legacy config Manager creates an inactive directory entry that supersedes
+        // the configured scope: no fallback to managerSettings.Scopes and the config token fails closed.
+        var legacyDeactivated = await approver.Ok(HttpMethod.Post, $"/api/staff/{StaffConfigManager.TelegramId}/deactivate", new { expectedVersion = 0 });
+        Assert.False(legacyDeactivated.GetProperty("active").GetBoolean());
+        Assert.Null(pilot.ManagerScopeFor(StaffConfigManager.TelegramId));
+        Assert.False(pilot.IsCurrentActor(StaffConfigManager));
+        Assert.Throws<ScopeDenied>(() => pilot.PreviewPolicy(StaffConfigManager, legacyRule));
+        using (var legacy = StaffClient(host, new string('d', 64)))
+            Assert.Equal(HttpStatusCode.Unauthorized, (await legacy.GetAsync("/api/state")).StatusCode);
+        Assert.True(pilot.IsCurrentActor(StaffConfigOperator));
+        Assert.True(pilot.IsCurrentActor(StaffConfigAccountant));
+        Assert.True(pilot.IsCurrentActor(StaffConfigSupport));
+        using (var op = StaffClient(host, new string('b', 64)))
+            Assert.Equal("operator", (await op.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("role").GetString());
+        Assert.Empty(pilot.Snapshot().Orders);
+        Assert.Empty(pilot.Snapshot().Entries);
     }
 }

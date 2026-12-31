@@ -363,6 +363,10 @@ sealed partial class Pilot
     {
         lock (gate)
         {
+            // C11J: the actor authenticated for this request must still be current (active directory
+            // entry or unsuperseded legacy config account) before any sensitive mutation.
+            if (context.Items[typeof(StaffAccount)] is not StaffAccount actor || !IsCurrentActor(actor))
+                throw new ScopeDenied();
             if (context.Items.TryGetValue(typeof(CustomerApprovalReceipt), out var value) &&
                 (value is not CustomerApprovalReceipt receipt ||
                  receipt.Stamp != ApprovalStamp(Guid.Empty, CustomerApprovalAction.Panel))) throw new CustomerConflict();
@@ -374,6 +378,10 @@ sealed partial class Pilot
     {
         lock (gate)
         {
+            // C11J: the actor authenticated for this request must still be current (active directory
+            // entry or unsuperseded legacy config account) before any sensitive mutation.
+            if (context.Items[typeof(StaffAccount)] is not StaffAccount actor || !IsCurrentActor(actor))
+                throw new ScopeDenied();
             // The production adapter consumptively authorizes the exact body in middleware;
             // this second check closes the race between middleware and resource mutation.
             if (context.Items.TryGetValue(typeof(CustomerApprovalReceipt), out var value) &&

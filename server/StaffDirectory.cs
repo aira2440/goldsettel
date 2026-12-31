@@ -76,13 +76,32 @@ sealed partial class Pilot
 
     // Manager scope comes from the directory entry when one exists (any role), otherwise from the
     // legacy configured scopes by Telegram id. A manager without scope fails closed.
+    // C11J: an inactive directory entry yields no scope and still supersedes legacy config scope
+    // (no fallback to managerSettings.Scopes for ids that have a directory entry).
     internal ManagerScope? ManagerScopeFor(long telegramId)
     {
         lock (gate)
         {
             if ((state.StaffDirectory ?? []).FirstOrDefault(entry => entry.TelegramUserId == telegramId) is { } entry)
-                return entry.Role == StaffRole.Manager ? new ManagerScope(entry.ManagerCustomers ?? [], entry.ManagerGlobalEmergency) : null;
+                return entry.Role == StaffRole.Manager && entry.Active
+                    ? new ManagerScope(entry.ManagerCustomers ?? [], entry.ManagerGlobalEmergency) : null;
             return managerSettings.Scopes?.GetValueOrDefault(telegramId);
+        }
+    }
+
+    // C11J — an actor captured at request start must still be the current panel account before any
+    // sensitive mutation: an active directory entry with the same role and key hash, or a legacy
+    // config account not superseded by a directory entry. Deactivated, role-changed or key-rotated
+    // actors fail closed.
+    internal bool IsCurrentActor(StaffAccount actor)
+    {
+        lock (gate)
+        {
+            if (DirectoryEntry(actor.TelegramId) is { } entry)
+                return entry.Active && entry.Role == actor.Role &&
+                    string.Equals(entry.TokenSha256, actor.TokenSha256, StringComparison.OrdinalIgnoreCase);
+            return settings.Staff.Any(account => account.TelegramId == actor.TelegramId && account.Role == actor.Role &&
+                string.Equals(account.TokenSha256, actor.TokenSha256, StringComparison.OrdinalIgnoreCase));
         }
     }
 
