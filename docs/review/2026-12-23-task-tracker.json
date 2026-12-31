@@ -4267,8 +4267,8 @@
       "dependsOn": [
         "OCR-06A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
-      "status": "blocked-prereq",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Readiness reconciliation (2027-01-01, docs-only steward): E07 acceptance satisfied (E07 published done on origin/main; G4 n/a recorded as explicit owner-approved temporary E2E-only scope, never PASS); sole dependency OCR-06A is DONE (implementation commit 942a00729a62466d3aa91afd371314f9a921ef18; complete G0-G7 gate evidence; published on origin/main); existing owner decisions OQ-1..OQ-9 (§X), 2026-12-30 approvals (§Y/§AA) and revision 4.10 approved plan satisfied; no additional owner gate or policy invented; status ready (reconciled). Requires concurrency ALLOW and exclusive ocr-service lock.",
+      "status": "ready",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "SEQUENTIAL",
@@ -5892,8 +5892,8 @@
       "dependsOn": [
         "OCR-16A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). OQ-6: no external transfer/paid usage before documented provider terms + owner approval.",
-      "status": "blocked-prereq",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). OQ-6: no external transfer/paid usage before documented provider terms + owner approval. Readiness reconciliation (2027-01-01, docs-only steward): E07 acceptance satisfied (E07 published done on origin/main; G4 n/a recorded as explicit owner-approved temporary E2E-only scope, never PASS); sole dependency OCR-16A is DONE (implementation commit dc919583302c25ffc21427a42299158dac475110; complete G0-G7 gate evidence; published on origin/main); existing owner decisions OQ-1..OQ-9 (§X), 2026-12-30 approvals (§Y/§AA) and revision 4.10 approved plan satisfied; no additional owner gate or policy invented; status ready (reconciled) for local-only candidate evaluation only (no external transfer or paid usage without documented provider terms + owner approval per OQ-6; owner G0 selection still required before closure).",
+      "status": "ready",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "SEQUENTIAL",
@@ -8222,8 +8222,8 @@
         "D07A",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-11) + Q-11 APPROVED 2026-12-25 (§J); no open owner gate.",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-11) + Q-11 APPROVED 2026-12-25 (§J); no open owner gate. Readiness reconciliation (2027-01-01, docs-only steward): dependencies D07A (done; implementation commit 9038f737ebd19b7ea76b10b2546d3aa8b61bf6d0) and E01 (done; implementation commit 8c84709ed87e942b066d69f292f0df04bdf8af78) are DONE with complete gate evidence; existing owner gate (Q-17 UI S-11 + Q-11) satisfied; no additional owner gate invented; status ready (reconciled).",
+      "status": "ready",
       "handoff": "handoffs/D07U.md",
       "commitSha": null,
       "gates": {
@@ -8429,8 +8429,8 @@
         "D09B",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-12) + Q-14 APPROVED 2026-12-25 (§J); no open owner gate.",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-12) + Q-14 APPROVED 2026-12-25 (§J); no open owner gate. Readiness reconciliation (2027-01-01, docs-only steward): dependencies D09B (done; implementation commit 1ee0061d52e59c9a4d8228c5ff794dceb0dfddf0) and E01 (done; implementation commit 8c84709ed87e942b066d69f292f0df04bdf8af78) are DONE with complete gate evidence; existing owner gate (Q-17 UI S-12 + Q-14) satisfied; no additional owner gate invented; status ready (reconciled).",
+      "status": "ready",
       "handoff": "handoffs/D09U.md",
       "commitSha": null,
       "gates": {
