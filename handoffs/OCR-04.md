@@ -192,3 +192,10 @@ No `server/`, `web/`, `tests/`, existing script, tracker, `progress.json`, `task
 
 - Implementation: `9b6dcd8d07ef329df762bc19095df41f200655e0` (parent `b23d89f`; `docs/review/ocr-bank-inventory.md` + `scripts/ocr-corpus/rules-proposal.json`; +168/−2). Local only; **not pushed, not merged**.
 - Handoff commit (docs-only) recorded in the final branch-ready record below; a docs-only SHA-record commit follows; the SHA-record commit is the final branch HEAD reported in the session result. Integration steward to review/merge; keep G0 pending; do not enable any rule; release lease after integration.
+
+## Branch-ready record (annotation continuation)
+
+- Branch `plan/rev4.8/OCR-04`, worktree `D:/Project/goldsettel-wt/OCR-04`; starting HEAD `b23d89fed01441e3b87ff0d91341e0fbd61a3a6d`.
+- Commits: `9b6dcd8d07ef329df762bc19095df41f200655e0` (implementation: `docs/review/ocr-bank-inventory.md` + `scripts/ocr-corpus/rules-proposal.json`), `f1978c84bb07b1c4446493a2e6c64c5acd47bd08` (annotation handoff, docs-only), then this docs-only SHA-record commit.
+- Frozen-file checks after `9b6dcd8` (no source/test edits after): `validate_rules_v3.py` PASS 420/0; `validate_queue.py` PASS 1759/0; prior `consistency_check.py` PASS 1391/0; existing Python tests 48/48; guard ALLOW (`preflight-final.json`); lease `ocr-prep-rules` active pid 6172; `git status` tracked-clean except untracked `.claude/` (never staged); `git ls-files sample` = 0; no tracker/main edit, no push, no merge.
+- **G0 remains PENDING — NOT GRANTED**; **0 human labels**; 35-sample private annotation queue + blank worksheet staged for human double-labeling/adjudication; nothing enabled; lease `ocr-prep-rules` retained for steward/owner decision; stop; no next card started.
