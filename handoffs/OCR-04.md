@@ -90,5 +90,5 @@ No `server/`, `web/`, `tests/`, existing script, tracker, `progress.json`, `task
 ## Commit and publication
 
 - Implementation commit: `b7bab8a620f23df400bd3db5fd0c8baa3077324b` (branch `plan/rev4.8/OCR-04`, parent `7b37fb200813bc9e0813c440e30bfb35b0492203`, exactly `docs/review/ocr-bank-inventory.md` + `scripts/ocr-corpus/rules-proposal.json`, +991 lines). Local only; **not pushed, not merged**.
-- Handoff commit: this file (docs-only commit on `plan/rev4.8/OCR-04`); a docs-only SHA-record line follows to record the handoff commit SHA (same pattern as OCR-01/OCR-02).
+- Handoff commit: `4d45c885bbc27dbf964748ea24cce0a6488fc4cc` (docs-only commit on `plan/rev4.8/OCR-04`; `handoffs/OCR-04.md` only); a final docs-only SHA-record commit follows to record this handoff commit SHA (same pattern as OCR-01/OCR-02).
 - Integration steward: review/merge branch `plan/rev4.8/OCR-04` per lane protocol; keep **G0 pending** until owner approval is recorded in `OWNER-DECISIONS.md` and this handoff; do not enable any rule; release lease after integration. This session stops after OCR-04 and does not start another card.
