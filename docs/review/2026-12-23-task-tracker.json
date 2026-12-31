@@ -3305,41 +3305,41 @@
         "C11E"
       ],
       "ownerGate": "Q-38 APPROVED 2026-12-30 (OWNER-DECISIONS §W): reject operations that would create a new prohibited identity conflict; preserve existing explicit resolution paths; validate the proposed final identity state; do not silently remove or merge identities. Revision 4.7 approved 2026-12-30 (finding A06 confirmed). dependsOn C11D + C11E done; status ready.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/C11I.md",
-      "commitSha": null,
+      "commitSha": "8e8fd96d0a29080d0fa647cd6901b54f630c3632",
       "gates": {
         "G0": {
           "status": "pass",
           "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W) + Q-38 APPROVED (reject operations that would create a new prohibited identity conflict; preserve existing explicit resolution paths; validate the proposed final identity state; no silent removal/merge) — finding A06 confirmed. dependsOn C11D, C11E — all done at reconciliation. planApproved true; revisionApproval 4.7 approved=true (2026-12-30, OWNER-DECISIONS §W). Sonnet 5.6 Medium compatible (recommendedModel claude-sonnet-5-6). Mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Verified revision 8e8fd96d0a29080d0fa647cd6901b54f630c3632 (base 7e285a8e902fe759fd17b92a426f171e4980cd99; owner-approved limited test exception 2026-12-31 04:17 Tehran, Sentinel_9bcc4fd18f3081918a0734d21b2d0c8a -> Sentinel_0d44b59e0f488191bcf9d7f97c5584ce): dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s) (record 20261231T021221103Z-c11i-g1-build-server-final-5c2fc1.json, 8,865 ms); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded, 0 Error(s), 2 pre-existing xUnit warnings (BaselineTests.cs:152 xUnit2031, MultiObligationTests.cs:255 xUnit2013; record 20261231T021230136Z-c11i-g1-build-tests-final-074214.json, 13,358 ms). No web/ source change. Records fingerprint head 8e8fd96d..., trackedDirty false, graphify SHA 382ba5ff...."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Focused filter FullyQualifiedName~C11D_|FullyQualifiedName~C11E_|FullyQualifiedName~TMEM_|FullyQualifiedName~C11B_|FullyQualifiedName~CustomerManagement|FullyQualifiedName~CustomerApproval on frozen 8e8fd96d0a29080d0fa647cd6901b54f630c3632 with disposable PostgreSQL container gs-c11i-test-pg (V01 task DB lane GOLDSETTLE_TEST_DB_TASK=c11i GOLDSETTLE_TEST_DB_LANE=l1 GOLDSETTLE_TEST_DB_RUN=c11i-g2f) -> 32 passed / 0 failed / 0 skipped (53 s; record 20261231T021243664Z-c11i-g2-focused-final-fc1f47.json, 55,677 ms; fingerprint head 8e8fd96d..., trackedDirty false): new StageFact C11E_IdentityTransitionsRejectNewConflicts (E2E-C11I-1/2) + adapted C11E conflict tests (legacy persisted seeds in store.json) + adapted C10B test (owner-approved exception) + C11D/C11B/CustomerManagement/CustomerApproval regressions. Phase A history: c11i-a1 28/3 (pre-adaptation), c11i-a2 31/1, c11i-a3 32/32."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full L3-real regression set via V03 runner on frozen 8e8fd96d0a29080d0fa647cd6901b54f630c3632: node tests/e2e-real/run-round.cjs --all --lanes 1 --report-dir %TEMP%/gs-c11i/e2e-round-final2 -> round 20261231t021449zb343 passed 15/15, exit 0, duration 836,099 ms (record 836,192 ms; record 20261231T021449428Z-c11i-g3-l3real-final-97fc83.json, fingerprint head 8e8fd96d..., trackedDirty false), publishCount 1, 7 templates, 15 clones, cleanup dropped 22 DBs, leftovers 0; counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 40 11/11, 41 10/10, 42 11/11, 46 9/9; 0 goldsettle_stage_v03_* DBs remain. Earlier attempt on ace5e41 (round 20261231t013627z3782) 14/15: 41-member-access all 10 steps passed and the final real-loopback-api-zero-interception step flagged the new expected 400 via harness assertClean; fixed in 8e8fd96 (only the single verified conflict-rejection 400 with exact API_CONFLICT_MESSAGE is excluded; count asserted 1; existing 403 exclusions unchanged); leftover v03 DB dropped via --cleanup-round. Owner-approved limited adaptation of tests/e2e-real/41-member-access.cjs (assert 400 rejection then seed persisted legacy conflict through the test-only env-gated host control; existing conflict-blocked/operator assertions unchanged)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite via V04 runner on frozen 8e8fd96d0a29080d0fa647cd6901b54f630c3632: node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-c11i/backend-g4 with GOLDSETTLE_TEST_DB_TASK=c11i GOLDSETTLE_TEST_DB_RUN=c11i-g4 -> discovered 423 tests (1 + 422; baseline 422 + 1 new C11I StageFact); lane l1 1/1 passed 122,685 ms; lane l2 422 = 420 passed / 2 skipped / 0 failed 563,886 ms; merged 423 = 421 passed / 2 skipped / 0 failed; coverage ok (missing 0, unexpected 0, duplicates 0, crossLaneDuplicates 0, countersConsistent true); exit 0; total 565,420 ms (record 20261231T023227694Z-c11i-g4-full-suite-4970e2.json, 565,489 ms, fingerprint head 8e8fd96d..., trackedDirty false). Skips are pre-existing tool-gated S09RealPdfAndLocalOcrSmoke and S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend. V01 cleanup helper task c11i lanes l1/l2 1/1 each -> only empty goldsettle_stage_local remains in the throwaway container; container removed at close. Pre-adaptation diagnostics (not final): c11i-diag 419/2/2 (non-owned C10B blocker + V06 infra flake whose isolated rerun passed 1/1 in 9 s; both resolved/re-passed in final G4)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After final source/test edits on 8e8fd96d0a29080d0fa647cd6901b54f630c3632: python scripts/code_graph.py -> 3746 nodes, 16307 edges (176 files; pre-edit 3728/16207/122/175; OCR-03 main additions after rebase); python scripts/code_graph.py --check -> Graphify current: 176 files, source SHA256 382ba5ff882067b1c9788a0761f772ebfc8d163f78845325b7a1620bf8059af2 (record 20261231T024344137Z-c11i-g5-graphify-check-9f016c.json); graphify-out ignored, not committed. Impact: Pilot.IdentityConflictFor (new shared helper, Q-38 post-state) <- ValidProfile (Customers.cs), ValidRepresentative/ChangeRepresentativeAccess/RecordLegacyRepresentative (CustomerRepresentatives.cs), SetCustomerSender (Pilot.cs), StaffIdentityConflict (CreateStaff, unchanged behaviour); test-only env-gated /__test/legacy-identity-conflict control on RealE2EPolicyHost; no UI consumer change. No source edit after final graphify."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: FakeTelegram, FakeModel, TestClock, synthetic ids (777500/777501, 880xxx, 102/103, fixture ids incl. legacy seed 777003); disposable PostgreSQL only on throwaway container gs-c11i-test-pg (V01 goldsettle_stage_task_c11i_*, V03 goldsettle_stage_v03_*, V01 negative tests; all dropped; container removed); shared gs-local-pg/goldsettle_stage_local never connected to or modified; no production writes, no real Telegram/Kimia/Ganjineh traffic, no private receipts/docs/labels/secrets in repo; secret and private-file scan of diff clean; no schema change (CurrentSchemaVersion 21); no new permission/access; no financial effects (asserted); exact approved diff: owned files server/Customers.cs, server/CustomerRepresentatives.cs, server/Pilot.cs, server/StaffDirectory.cs, tests/GoldSettle.Tests/MemberAccessTests.cs, handoffs/C11I.md + owner-approved limited test exception tests/GoldSettle.Tests/GroupMemberTests.cs, tests/GoldSettle.Tests/RealE2EPolicyHost.cs, tests/e2e-real/41-member-access.cjs only; unrelated untracked .claude/ preserved and not committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Sole integration steward for C11I only (owner instruction 2026-12-31): verified revision 8e8fd96d0a29080d0fa647cd6901b54f630c3632 (base 7e285a8e902fe759fd17b92a426f171e4980cd99); exact approved diff (9 files) and genuine evidence records (all trackedDirty false, fingerprint head 8e8fd96d..., graphify 382ba5ff...) reviewed; secret/private-file scan clean; no other Gold development/verification/merge active. Integration commit (tracker C11I done + commitSha + G0-G7 evidence + handoffs/C11I.md) fast-forward pushed to origin/main; remote SHA verified with git ls-remote origin refs/heads/main (recorded in the following docs-only SHA-record commit); handoffs/C11I.md and the tracker visible on origin/main; own leases (core-schema, telegram-owners C11I lane A pid 7584) released after verified publication; disposable container gs-c11i-test-pg removed."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 C11I",
