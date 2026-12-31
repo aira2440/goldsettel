@@ -3486,41 +3486,41 @@
         "V03"
       ],
       "ownerGate": "APPROVED 2026-12-30 — revision 4.7 approved (OWNER-DECISIONS §W) (review finding T04 confirmed; test-harness fail-fast only, no app change)",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/V09.md",
-      "commitSha": null,
+      "commitSha": "b4fba9a41087a2729439590202eca13c33da2a47",
       "gates": {
         "G0": {
           "status": "pass",
           "evidence": "Owner/UI gate satisfied: owner approval of revision 4.7 2026-12-30 (OWNER-DECISIONS §W; finding T04 confirmed) — test-harness fail-fast only, no app change. dependsOn V03 — all done at reconciliation. planApproved true; revisionApproval 4.7 approved=true (2026-12-30, OWNER-DECISIONS §W). Sonnet 5.6 Medium compatible (recommendedModel claude-sonnet-5-6). Mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; G0–G7 and V01–V05 verification tooling preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Verified revision b4fba9a41087a2729439590202eca13c33da2a47 (base a9abd0bc6dda20bae62fbab5789c7bf0513efe3d): dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s), exit 0, 11,345 ms (record 20261231T083746200Z-v09-final-g1-build-server-94b0aa.json); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded, 0 Error(s), 2 pre-existing xUnit warnings (record 20261231T083757747Z-v09-final-g1-build-tests-129da7.json, 14,256 ms); node --check tests/e2e-real/lib/harness.cjs exit 0, 104 ms (v09-final-g1-node-check-harness-428f64.json); node --check tests/e2e-real/run-round.cjs exit 0, 81 ms (v09-final-g1-node-check-run-round-748b3b.json). No web/ source change (web/dist rebuilt locally as gitignored L3-real harness input). Records fingerprint head b4fba9a, trackedDirty false, graphify 9157b840..."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Frozen b4fba9a boundary probes via scripts/verify.mjs (scratch probes in job temp dir, synthetic env on throwaway PG gs-v09-test-pg): v09-final-g2-preflight-boundaries (16 assertions, exit 0, 1,525 ms; record 20261231T083937165Z-v09-final-g2-preflight-boundaries-084713.json) and v09-final-g2-round-boundaries-final (22 assertions, exit 0, 2,308 ms; record 20261231T084105905Z-v09-final-g2-round-boundaries-final-1b733b.json), both head b4fba9a trackedDirty false. preflight() valid env passes; missing/blank GOLDSETTLE_TEST_PG, GOLDSETTLE_TEST_PG=goldsettle_stage_local (sentinel password never printed), missing playwright/NODE_PATH, missing CHROMIUM_PATH file, CHROMIUM_PATH directory, missing web/dist/index.html, missing dotnet --version, and aggregate of four missing items each refused with one explicit multi-line message listing every item. run-round --scripts 01 exits 2 before report dir / round temp dir / publish / templates for every missing item; 9 existing CLI guards unchanged (unknown option, lanes 3, missing value, all+scripts, script not found, duplicate selector, invalid selector, report-dir inside repo, cleanup-round PG/missing file guards); createEnvironment() missing NODE_PATH rejects with preflight message and leaves no fixture temp dir. Initial probe run v09-final-g2-round-boundaries failed one assertion from a scratch-probe argument-order bug; probe fixed, final passed."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Frozen b4fba9a, real Chromium -> real compiled panel -> real API -> disposable PostgreSQL on throwaway container gs-v09-test-pg (postgres:18-alpine, 127.0.0.1:25445; zero /api/** interception asserted by unchanged scripts): standalone 01 8/8 exit 0, 100,155 ms (record 20261231T092537128Z-v09-final-g3-standalone-01-rebuilt-dist-19406e.json); V03 full round --all --lanes 1 round 20261231t092755z2eb3 passed 15/15, exit 0, duration 1,815,054 ms (record 1,815,265 ms; 20261231T092754961Z-v09-final-g3-round-rebuilt-dist-e57942.json, head b4fba9a, trackedDirty false), publish 1, 7 templates, 15 clones, cleanup dropped 22 DBs, leftovers 0; counts 01 8/8, 15 10/10, 20 6/6, 21 7/7, 22 9/9, 23 14/14, 30 6/6, 31 7/7, 32 6/6, 33 11/11, 34 6/6, 40 11/11, 41 10/10, 42 11/11, 46 9/9. Earlier round 20261231t084819z3f19 (14/15, 40-group-access 2/3) and isolated rerun failed because web/dist copied from the main checkout was stale (pre-C11U3; bundle lacked data-inventory/groups/inventory); rebuilt web/dist from current worktree web/src (gitignored input, graphify sources unchanged): isolated 40 passed 11/11 (record 20261231T092111947Z-v09-g3-round-40-rerun-after-dist-rebuild-acf99a.json) then final round 15/15. Stale-dist records retained as superseded history; 0 goldsettle_stage_v03_* DBs remain."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Full backend suite via V04 runner on frozen b4fba9a: node scripts/run-backend-suite.mjs --no-build --report-dir %TEMP%/gs-v09/backend-g4b with GOLDSETTLE_TEST_DB_TASK=v09 GOLDSETTLE_TEST_DB_RUN=v09-g4 (record 20261231T101753975Z-v09-final-g4-full-suite-2-7d0199.json, 1,276,955 ms, head b4fba9a, trackedDirty false): discovered 425; lane l1 1/1 passed 122,583 ms; lane l2 424 = 422 passed / 2 skipped / 0 failed 1,275,227 ms; merged 425 = 423 passed / 2 skipped / 0 failed; coverage ok (missing 0, unexpected 0, duplicates 0, crossLaneDuplicates 0, countersConsistent true); exit 0. Skips are pre-existing tool-gated S09RealPdfAndLocalOcrSmoke and S24EncryptedColdBackupRestoresPendingBoundaryPartialPairAndUnknownSend. V01 cleanup helper task v09 lanes l1/l2 passed 1/1 each (v09-final-v01-cleanup-l1/l2) -> throwaway container DB list only goldsettle_stage_local. Attempt 1 v09-final-g4-full-suite (exit 1) merged 421 pass / 2 fail / 2 skip: two TaskTestDatabaseTests failed only because the fresh throwaway container lacked role goldsettle_app and the empty goldsettle_stage_local existence-check DB; added both in the throwaway container only, then rerun passed. No web/ source change -> no tests/ui-*.cjs / L1 run required."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After final source edits on b4fba9a: python scripts/code_graph.py -> 3750 nodes, 16370 edges, 124 communities (176 files; pre-edit 3749/16366/122/176); python scripts/code_graph.py --check -> Graphify current: 176 files, source SHA256 9157b84087bc2175009aef7f8f9d80712a938c1f8ee23344ff45ca874ebfe09e (records v09-final-g5-graphify-refresh 16,412 ms, v09-final-g5-graphify-check 2,119 ms); graphify-out ignored, not committed. Impact: harness.preflight (new export) <- run-round.cjs runRound (first statement) and harness.createEnvironment (called by unchanged L3-real scripts); no server/web symbol changed. No source edit after final graphify (later commits docs-only)."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: exact diff a9abd0b..b4fba9a = tests/e2e-real/lib/harness.cjs, tests/e2e-real/run-round.cjs only (+73 lines); no server/web/tests/GoldSettle.Tests/scripts/run-backend-suite.mjs/existing test change; secret scan of diff clean (no 64-hex, Password=, Bearer, sentinel); preflight never echoes GOLDSETTLE_TEST_PG (sentinel assertions); disposable PostgreSQL only on throwaway container gs-v09-test-pg (round goldsettle_stage_v03_* and V01 task db goldsettle_stage_task_v09_* dropped; only empty existence-check goldsettle_stage_local remains inside throwaway container; container removed at close); shared gs-local-pg/goldsettle_stage_local never connected to or modified; no production writes; no real Telegram/Kimia/Ganjineh traffic; no schema change; no private files added; unrelated untracked .claude/ preserved and not committed; web/dist and node_modules junction gitignored never staged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Sole integration steward for V09 only (owner instruction; V10 checker ALLOW with own active fixture lease pid 11980; origin/main verified a9abd0bc6dda20bae62fbab5789c7bf0513efe3d unchanged immediately before integration; no competing Gold writer; OCR-04 ocr-prep-rules lease disjoint). Verified revision b4fba9a41087a2729439590202eca13c33da2a47 (base a9abd0bc6dda20bae62fbab5789c7bf0513efe3d = verified origin/main); exact owned-file diff (2 files) reviewed; G1-G6 records genuine on frozen b4fba9a (trackedDirty false, graphify 9157b840...); no source/test change after b4fba9a. Implementation commit b4fba9a and this done commit (parent b4fba9a; docs-only: handoffs/V09.md + tracker V09 done + commitSha + G0-G7 evidence) fast-forward pushed to origin/main; remote SHA verified with git ls-remote origin refs/heads/main; handoffs/V09.md and tracker V09 done visible on origin/main; own fixture lease released and throwaway container gs-v09-test-pg removed after verified publication; following docs-only SHA-record commit records the verified publication; final remote SHA verified after push."
         }
       },
       "designRef": "docs/review/2026-12-30-review-findings-validation-and-rev4.7-replan.md §3 V09",
