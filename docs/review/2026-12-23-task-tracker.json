@@ -6513,41 +6513,41 @@
         "E01"
       ],
       "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-05) + Q-22 APPROVED 2026-12-25 (§J); no open owner gate.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D05U.md",
-      "commitSha": null,
+      "commitSha": "71ee373319ac368ccdc3880d5978ef0e83d04cff",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "D05U ready; dependsOn D05A2 + E01 both done; owner gate Q-17 approved 2026-12-24 (S-05; OWNER-DECISIONS §G) + Q-22 approved 2026-12-25 (§J; closest outstanding obligation by amount, recalculate remaining receipt each step, apply only up to outstanding, equal distance older obligation; 300/500/200 + 600 -> 500 then 100 on 200); planApproved true; revisionApproval rev 4.10 active (tracker 138 tasks); V10-MERGED checkpoint reached; pre-edit V10 guard ALLOW with genuine own ui lease (task D05U lane C branch plan/rev4.9/D05U pid 31112; resumed session own-lease refreshed pid 22992); mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; no open owner gate for D05U."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Rebased implementation 71ee373319ac368ccdc3880d5978ef0e83d04cff (parent 972f06f; final base origin/main f9aa143ae635f7ad06d2431405cb550d632cb19c; reviewed/frozen implementation d60a065dacf5eedfe9757f9229cce7d09ed679e1 on base 32a31f8; D05U source/test blobs identical across rebases: git diff 2155840/71ee373 on D05U files empty). Final revision: dotnet build server/GoldSettle.csproj --nologo -> Build succeeded 0 Warning(s) 0 Error(s); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded 0 Error(s) (2 pre-existing xUnit warnings in untouched BaselineTests.cs(152,20) and MultiObligationTests.cs(255,9)); node --check tests/e2e-real/04-multi-obligation.cjs and tests/e2e-real/run-round.cjs pass; node web/node_modules/vite/bin/vite.js build web pass (gitignored web/dist from worktree sources). Records <job-tmp>/d05u-final/verify/20261231T212137883Z-d05u-final2-g1-build-server-8af5f7.json, 20261231T212143326Z-d05u-final2-g1-build-tests-863e23.json, 20261231T212148703Z-d05u-final2-g1-node-check-04-e5edd1.json, 20261231T212148979Z-d05u-final2-g1-node-check-runner-1188fd.json, 20261231T212149219Z-d05u-final2-g1-web-build-9f5839.json."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN - explicit owner-approved temporary E2E-only execution scope, recorded as n/a (never PASS; no unit/focused/full backend results claimed; omitted tests not erased and remain part of the card). Owner decision 2026-12-31 15:46-15:47 Tehran: run only required actual E2E, no unit/focused/full backend suite. Focused L2 filter (FullyQualifiedName~D05A1_|FullyQualifiedName~D05A2_) not executed; D05A1/D05A2 behavior is exercised inside the real browser->API->PG E2E-D05U-1..4 and remains part of the backend suite for planner reconciliation; no test/assertion/scenario removed, skipped or weakened."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual L3-real browser->API->PG E2E on final rebased revision (base f9aa143; implementation 71ee373; head 82122b4 same source tree): tests/e2e-real/04-multi-obligation.cjs E2E-D05U-1..4 passed via run-round --scripts 01,04,34 --lanes 1 (round 20261231t212227z1020, 265,915 ms, exit 0; 3/3 scripts: 01 default 8/8 12,205 ms, 04 d05u 9/9 51,284 ms, 34 uxc5 6/6 14,859 ms; 3 templates manifestOk default/d05u/uxc5; cleanup dropped 6 DBs, 0 leftovers; verify record 20261231T212227815Z-d05u-final2-g3-l3real-targeted-round-f575f1.json). E2E-D05U-1: 300/500/200M + 600M -> shares 500M then 100M on 200M, sharesTotalIrr=600000000, sharesSumMatchesGross=true from real API/PG, subpanel above PostingReview; E2E-D05U-2: posting once (one Kimia pair/submit, obligations o500 0/v2, o200 100000000/v2, o300 300000000/v1, idempotent primary delegated recheck, existing review controls/labels preserved); E2E-D05U-3: over-total 1,200M split ordinary 400M/extra 800M -> shares total 400M vs gross 1,200M mismatch blocks primary (no request), existing split approve preserved; manager hidden + 403 on queue/payment-shares/POST routes, anonymous/invalid key 401; E2E-D05U-4: 16 dark/mobile/desktop checks zero overflow/no console errors/zero interception. Changed source vs prior base evaluated: D09B merged (server/ReviewQueue.cs, Pilot.cs, Authorization.cs, Program.cs, RuntimeStore.cs, TransactionalStore.cs) + OCR-05A/16A/06A (ocr-service/scripts/ocr-bench/tests/ocr/docs only); targeted 01/04/34 re-run on final rebased code; preserved prior full round on pre-D09B base 32a31f8+d60a065: round 20261231t203436z5e32 17/17 scripts passed (record 20261231T203436625Z-d05u-final-g3-l3real-round-f93af6.json). No unit/focused/full backend suite run."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN - explicit owner-approved temporary E2E-only execution scope, recorded as n/a (never PASS; no full/unit/focused backend results claimed; omitted tests not erased and remain part of the card). Owner decision 2026-12-31 15:46-15:47 Tehran: no unit/focused/full backend suite; required actual E2E only. Full backend suite/scripts/run-backend-suite.mjs not launched; affected L1 tests/ui-*.cjs and tests/e2e/run-all.cjs not run and not claimed (shares panel does not render for L1 synthetic fixtures - no shares/obligationShares fields - so manifest/control inventory unchanged); existing L3-real regression covered by the targeted round on final rebased code and preserved full round 17/17 on prior base; no test/assertion/scenario removed, skipped or weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "python scripts/code_graph.py on final source (HEAD 82122b4; source/test tree identical to implementation 71ee373; base f9aa143) -> 4093 nodes, 17540 edges, 123 communities (188 files); python scripts/code_graph.py --check -> Graphify current: 188 files, source SHA256 9b16e94a2df4a443f53c03464199d27f4bf6d592fed784453af1c856dd4d284d, exit 0; graphify-out ignored, not committed. Records 20261231T212151189Z-d05u-final2-g5-graphify-refresh-1b9fa8.json / 20261231T212204314Z-d05u-final2-g5-graphify-check-a14a40.json. Impact: ReviewQueue renders MultiObligationShares above PostingReview; component uses existing Table/Button/tradeObligationSide/formatPersianDate helpers. Historical pre-D09B base 32a31f8 refresh preserved (179 files, source SHA256 568169a150708cc2a44ebfa286a944a33940f4c6c08596f7a53d3514995b46d4)."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: synthetic obligations 20260115-0000-0000-0000-000000000300/000500/000200, synthetic receipt readings messages 5/6 (tracking AB-1005/AB-1006) built by the real ReceiptReader fixture path; fixture-only tokens; mock FakeKimia journal in fixture temp; throwaway container gs-d05u-test-pg removed; shared gs-local-pg/goldsettle_stage_local and other lane containers never touched; no real Kimia/Telegram/bank/customer data; no new endpoint or financial bypass (primary delegates existing approved POST /api/review/queue/{id} recheck; worker applies shares once); D05U fixture variant env-gated GOLDSETTLE_REAL_E2E_D05U=1 off by default; no schema change (CurrentSchemaVersion unchanged); no secrets in diff/logs/report; .claude untracked not staged; no test/assertion/scenario removed/skipped/weakened."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "DONE - sole D05U serial integration steward (appointed 2026-12-31 after OCR-06A published and released, origin/main f9aa143ae635f7ad06d2431405cb550d632cb19c verified; V11 prep-tooling and OCR-08 ocr-service active with disjoint leases). Genuine exclusive tracker mutex acquired only via documented atomic wx integration-steward procedure (%TEMP%/gs-lane-locks/tracker.json, resource tracker, task D05U, lane C, branch plan/rev4.9/D05U, pid 22992, acquired/heartbeat 2026-12-31T21:43:12.171Z, expires 22:43:12.171Z, ttlSeconds 3600; no existing tracker.json); actual V10 guard ALLOW exit 0 with own ui+tracker leases before tracker edits (OCR-08 ocr-service and V11 prep-tooling disjoint) against rev 4.10 tracker. Normal zero-conflict rebase of own commits onto exact origin/main f9aa143 (frozen d60a065/4c63a7d -> rebased 71ee373319ac368ccdc3880d5978ef0e83d04cff/82122b43ac1390640c8c1901ed7363eb628c0866; D05U source/test blobs identical). Tracker only D05U changed ready->done, commitSha 71ee373319ac368ccdc3880d5978ef0e83d04cff, G0-G7 (G2/G4 n/a NOT RUN owner-directed); integration commit fast-forward pushed to origin/main (normal push, no force); remote SHA/tracker/handoff verified; own ui+tracker leases released via official release after verified publication; following docs-only SHA-record commit records verified publication."
         }
       },
       "designRef": "docs/review/2026-12-23-ui-specs.md §7 (S-05) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §6; design pack screen shares",
