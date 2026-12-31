@@ -4553,7 +4553,7 @@
         "OCR-05A"
       ],
       "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 split (2026-12-31): OCR-05 replaced by OCR-05A + OCR-05B; this card depends on OCR-05A. Revision 4.9 readiness reconciliation (2026-12-31): sole dependency OCR-05A is DONE (published on origin/main e7a58b9; commitSha 62cda9dde3937c71c92e2b03ec529722e0704d9a; complete G0-G7 gate evidence); E07 checkpoint reached; planApproved true and revisionApproval 4.9 approved; existing owner gate (E07 acceptance; OQ-1..OQ-9 §X and 2026-12-30 approvals §Y/§AA; revision 4.9 §AB) satisfied; no additional owner gate or policy invented; status ready (reconciled).",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -4568,39 +4568,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-08.md",
-      "commitSha": null,
+      "commitSha": "a26b65a021d8eab57e26cf36c646a131fec08983",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "OCR-08 ready in rev 4.10 tracker; dependsOn OCR-05A done (published e7a58b9); E07 checkpoint reached; owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y/§AA) apply; revision 4.10 approved; no additional owner/UI gate invented; coordinator ocr-service lane B lease PID 32388 verified live before edits/build/tests; official V10/V11 guard ALLOW at start and after E07-addendum tracker lease; no policy invented."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Rebased implementation a26b65a021d8eab57e26cf36c646a131fec08983 (parent f9904581238532e786db18c74f84adf7943e5543 = verified origin/main; frozen pre-rebase cb0f84fb77973e9527cb7942b280d8294eaf7738; owned blobs identical across zero-conflict rebase: 8 files only). dotnet build ocr-service/GoldSettle.Ocr.sln --nologo on rebased revision -> Build succeeded, 0 Warning(s), 0 Error(s), exit 0. No unit/focused/full suite executed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual executable E2E on rebased revision a26b65a: dotnet run tests/ocr/SegmentationTests.cs -> SEGMENTATION_E2E: PASS passed=17 failed=0 skipped=0, exit 0. Real built GoldSettle.Ocr.Segmentation.dll invoked as --request process with procedural synthetic P6 PPM fixtures (no private data): explicit parentImageId provenance, single slip, two slips one parent, determinism, overlapping ambiguous -> review and no merged slip, unresolved-separator ambiguous -> separate slips review, duplicate across slips via regionDigest/duplicateGroups, multipage provenance/page sorting, blank fail-closed review, 8 invalid-input fail-closed cases. PostgreSQL/store n/a (no DB in OCR-08 scope; none touched); no browser; no provider/bank rules/approval/financial action. Evidence %TEMP%/gs-evidence/B/OCR-08/20261231T215555Z-ocr08 and publication-run g2-e2e-rebased.log."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a - no changed screen, UI, browser journey, app API or database surface; standalone OCR segmentation library/CLI and executable CLI E2E only."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a - NOT RUN - explicit owner-approved temporary E2E-only execution scope (user directive 2027-01-01 serial publication: NO unit/focused/full suite; original delivery directive: no unit/focused/full suite, do not pretend unit passes; never PASS; no full backend/unit results claimed; omitted tests remain part of card; planner reconciles later). dotnet test tests/ocr --filter \"FullyQualifiedName~Segmentation\" NOT RUN; existing S09 test filter dotnet test tests/GoldSettle.Tests --filter FullyQualifiedName~S09 NOT RUN; tests/GoldSettle.Ocr.ContractTests NOT RUN; full backend suite NOT RUN. S09 existing tests green is not claimed; local multi-slip contract shape (two slip IDs + one parent) verified in actual E2E only. No test/assertion/scenario/gate removed, skipped or weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After rebase onto origin/main f990458 and final source/test (190 files): python scripts/code_graph.py -> 4228 nodes, 17905 edges, 114 communities (g5-graphify-fresh-rebased.log); python scripts/code_graph.py --check -> Graphify current: 190 files, source SHA256 16cac28fea4fadeaa9fa359c12054d6b885bb22eef6ceaf6751fd3d1efd12698, exit 0. Historical pre-rebase: baseline 4058/17446/127 (187 files), frozen final 4099/17567/131 (188 files, source SHA256 49a7fced43562c7ca56c12a4fe2a931b10e5f74eb385511ac448f3747a114b5f). ocr-service/src/Segmentation/** is outside graphify tracked input set; new tests/ocr/SegmentationTests.cs indexed after staging; graphify-out ignored/not committed; no source edit after final regeneration."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock safety review: ownership only ocr-service/src/Segmentation/** + tests/ocr/SegmentationTests.cs (+ handoff/tracker closure); procedural synthetic P6 PPM fixtures generated at runtime, no real data/secrets/private paths/DB/network/paid provider/Kimia/Telegram/bank rules/approval/autoApprovalEligible/financial action; static forbidden scan 0 matches; invalid input fails closed with no raw/base64/path echo; no PostgreSQL connection/schema/goldsettle_stage_local; .claude/ untracked not staged; evidence outside repo; graphify-out ignored; git diff --cached --check clean."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "DONE - sole OCR-08 serial publication author appointed 2026-12-31 after V11 published. Verified V11 final SHA-record push: origin/main f9904581238532e786db18c74f84adf7943e5543 (V11 integration b441dda5a52866cb47e52635954d2f5ba55c63ee, V11 tracker done/commitSha 454dbdac0f08579a9fc112202522fe30562426ee/G0-G7 and handoffs/V11.md visible); prep-tooling.json and tracker.json absent (V11 leases released); remaining active leases only OCR-08 ocr-service lane B PID 32388 and D08A1 core-schema lane C PID 25444 (preserved untouched). Fetched origin/main f990458. Official E07-addendum steward/tracker lease acquired via atomic wx %TEMP%/gs-lane-locks/tracker.json (schema goldsettle-lane-lease-v1, resource tracker, task OCR-08, lane B, branch plan/rev4.10/OCR-08, pid 32388 alive, acquiredAt/heartbeatAt 2026-12-31T22:09:12.787Z, expiresAt 2026-12-31T23:09:12.787Z, ttlSeconds 3600; no existing tracker.json); own ocr-service lease heartbeated 2026-12-31T22:09:12.664Z (expires 23:09:12.664Z); official latest V11 guard ALLOW exit 0 with own ocr-service+tracker leases (D08A1 core-schema disjoint). Normal zero-conflict rebase of frozen OCR-08 implementation cb0f84fb77973e9527cb7942b280d8294eaf7738 + handoff 1b954ff63da7866e2dac4f29b64bac168df72f7b onto exact origin/main f990458 -> rebased implementation a26b65a021d8eab57e26cf36c646a131fec08983 (parent f990458) + handoff 1caa72d5ebb0e1cd1cb2409839f2a1804742d972; all 8 owned code/test blobs byte-identical; no shared/policy/D08A1 file touched. Re-validated on rebased revision: G1 build 0 warnings/0 errors exit 0, actual executable E2E 17/17 pass 0 fail 0 skip exit 0, graphify 4228/17905/114 source SHA256 16cac28fea4fadeaa9fa359c12054d6b885bb22eef6ceaf6751fd3d1efd12698 exit 0; static safety scan 0 matches; no unit/focused/full suite (G4 n/a NOT RUN). Tracker only OCR-08 changed ready->done, commitSha a26b65a021d8eab57e26cf36c646a131fec08983, G0-G7 evidence; adaptiveHostAdmissionPolicy retained approved-pending-activation, parallelPlan.maxLanes 3 unchanged, D08A1 and every other task/order/dependency/policy untouched. Integration closure commit fast-forward pushed to origin/main (normal push, no force); remote SHA/tracker/handoff verified; own tracker and ocr-service leases released via official release after verified publication; following docs-only SHA-record commit records exact verified remote SHA and release."
         }
       },
       "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
