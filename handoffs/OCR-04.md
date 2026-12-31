@@ -115,3 +115,80 @@ No `server/`, `web/`, `tests/`, existing script, tracker, `progress.json`, `task
 - Commits: `b7bab8a` (first-pass impl), `4d45c88` (first-pass handoff), `1308429` (first-pass SHA record), `d9381b348b15b3a895f3e2c4031a877ede7ebcb4` (continuation impl: `docs/review/ocr-bank-inventory.md` + `scripts/ocr-corpus/rules-proposal.json`), `556c759501104372a6ec8358d318336afa00f912` (continuation handoff, docs-only), then this docs-only SHA-record commit.
 - Frozen-file checks after `d9381b3` (no source/test edits after): validator PASS 406/0, consistency PASS 1391/0, existing Python tests 48/48, preflight ALLOW (`preflight-final.json`), lease active pid 12156, `git status` tracked-clean except owned files; no tracker/main edit, no push, no merge.
 - **G0 remains PENDING — NOT GRANTED**; 1 candidate rule (F16) + 2 pending-evidence candidates (F12, F02) for owner review; nothing enabled; lease `ocr-prep-rules` retained for steward/owner decision; stop; no next card started.
+## Annotation workflow continuation (2026-12-31, same branch — local private packet only)
+
+- **Owner instruction (2026-12-31):** owner approved local OCR-04 labeling/rules completion acceleration within the same preparatory scope: local-only human-assisted double-labeling and adjudication workflow, CPU-light only, no product/tracker/main/push, **NOT G0 approval**, no auto rule and no financial activation. Starting HEAD `b23d89fed01441e3b87ff0d91341e0fbd61a3a6d`.
+
+### concurrencyPreflight (annotation continuation)
+
+| Check | Evidence |
+|---|---|
+| Lease identity (own) | Coordinator-acquired `%TEMP%/gs-lane-locks/ocr-prep-rules.json`: task OCR-04, lane C, branch `plan/rev4.8/OCR-04`, pid **6172**, acquired `2026-12-31T09:32:18.132Z`, ttl 3600. Win32_Process verified PID 6172 is this session's Claude process: `claude.exe --session-id bff15eff-bce6-45a9-afb2-8b39efca8271 --name "GoldSettle OCR-04 local annotation prep" --model claude-sonnet-5-6 --effort high` (matches job dir `bff15eff`). No lease invented or bypassed. |
+| Runtime check (start, saved) | `node scripts/concurrency-check.mjs --task OCR-04 --lane C --branch plan/rev4.8/OCR-04 --json` → **ALLOW**, exit 0, `now 2026-12-31T09:33:15.893Z`: taskStatus `ready`, wave `W0`, class `SEQUENTIAL`, resources `["ocr-prep-rules"]`, requiredLocks `["ocr-prep-rules"]`, ownedPaths `["docs/review/ocr-bank-inventory.md","scripts/ocr-corpus/rules-proposal.json"]`, checkpoints `V10-MERGED reached true`, `blockers: []`, warning `own lease active (... pid 6172)`, `branchCheck.checked: true`. Saved `preflight-check.json`; final preflight re-run at `2026-12-31T10:00:27.827Z` → **ALLOW**, blockers `[]` (`preflight-final.json`). |
+| Heartbeats (own lease, explicit) | `heartbeat --task OCR-04 --lane C --branch plan/rev4.8/OCR-04 --pid 6172 --ttl-seconds 3600 --json` → exit 0: `heartbeat-1.json` (`heartbeatAt 2026-12-31T09:40:57.716Z`, expiry `10:40:57.716Z`), `heartbeat-2.json` (`heartbeatAt 2026-12-31T10:00:28.386Z`, expiry `11:00:28.386Z`), `heartbeat-final.json` recorded at end before expiry. |
+| Other active leases | `fixture.json` — task `V09`, lane A, branch `plan/rev4.8/V09`, pid 11980, heartbeat `2026-12-31T09:27:49.749Z`, expires `10:27:49.749Z` — disjoint resource/files; NOT touched (no fixture, DB, API, runtime, GPU, model or other worktree interaction). |
+| Dependencies / approval | planApproved true; rev 4.8 approved; OCR-01 done; card `status: ready`; V10 checkpoint reached; preparatory owner gate permits local/private prep parallel with C11G..E07 when guard ALLOW. |
+| Workload/safety constraints | CPU-light only; existing private `persian-ocr-evidence.json` reused read-only (no new OCR/model pass over images); no GPU/Ollama/network/hosted model/paid call/install; no DB/server/UI/browser/Telegram/Kimia; no raw image/private receipt value printed or committed; no destructive cleanup. |
+| Decision | **ALLOW — work performed only after own-PID lease and guard ALLOW were confirmed.** Lease retained at end for steward/owner decision; not released by this lane. |
+
+### Scope and changed files (annotation continuation)
+
+| File | Change |
+|---|---|
+| `docs/review/ocr-bank-inventory.md` (modified) | New section "Human-assisted double-labeling and adjudication workflow (staged locally; 2026-12-31; 0 labels)" (queue composition table, per-sample fields, adjudication protocol, evidence gaps, 11 owner questions, verification table, private packet list) + "Annotation continuation record (2026-12-31, same branch)". Aggregate counts only; no private ids/values/paths of corpus files. |
+| `scripts/ocr-corpus/rules-proposal.json` (modified; additive) | New top-level `annotationWorkflow` section (`goldsettle-ocr-annotation-workflow-v1`): status `PENDING_HUMAN_LABELS`, `labelsPresent 0`, `labelsFabricated false`, `ocrCandidateIsTruth false`, `ocrCandidateIsRule false`, queue counts, required annotation fields, review protocol, review status (pending 35), evidence gaps, 11 owner questions. Existing v2 content unchanged (`version 2`, `status PROPOSED_NOT_APPROVED`, `ownerApproval.granted false`); file ASCII-only; no ids/digests/paths. |
+| `handoffs/OCR-04.md` (this section; docs-only commit) | Redacted handoff for the annotation continuation. |
+| Private derived packet (ignored, NOT committed) | `sample/derived/ocr-annotation-queue/`: `ocr04-annotation-queue.jsonl` (35 rows; compatible with `label.py --tasks`), `ocr04-annotation-worksheet.jsonl` (35 blank rows), `ocr04-labels.jsonl` (empty, 0 records), `ocr04-annotation-queue-summary.json`, `ocr04-annotation-status.json` (all pending), `ocr04-annotation-instructions.md`, `ocr04-open-sample.py` (opaque-id resolver; stores no paths), `ocr04-queue-status.py` (status reporter; no bytecode writes). All ignored under `.git/info/exclude:9:/sample/`; `git ls-files sample` = 0. Local evidence scripts: `%TEMP%/gs-evidence/c/OCR-04/ocr04-annotation-20261231/` (`build_queue.py`, `patch_proposal.py`, `validate_rules_v3.py`, `validate_queue.py`, `preflight-check.json`, `heartbeat-*.json`, `rules-validation-v3.json`, `queue-validation.json`, `rules-proposal.v2.bak.json`). |
+
+No `server/`, `web/`, `tests/`, existing script, tracker, `progress.json`, `tasks/` or other docs edited. `.claude/` untracked, never staged.
+
+### Queue and workflow facts (exact counts)
+
+- **Queue: 35 unique samples** — `F16-core` 17 (umbrella; F16 unique images = 17; manifest file entries = 18; 1 exact-duplicate alias pair shares one SHA-256), F16 subgroups `F16-labeled-9digit` 10, `F16-labeled-width8` 1, `F16-labeled-width6` 1, `F16-label-no-digit-link` 3, `F16-missing-tracking-label` 2 (10+1+1+3+2 = 17); lookalikes `lookalike-9digit` 8 (F12 4, F02 2, F15 1, F10 1), `lookalike-width8` 2 (F12 1, F02 1), `lookalike-label-no-link` 8 (F12 6, F02 2). By family: F16 17, F12 11, F02 5, F15 1, F10 1.
+- **Labels: 0** — private label store 0 records; OCR-01 label tasks 401 rows / 0 labeled; all 35 samples `r1 pending`, `r2 pending`, `final pending`; `truth = null`; OCR candidate context marked `unverifiedOcrCandidateNotTruth: true`, `ocrCandidateIsRule: false`.
+- **Worksheet fields (blank):** `identity.bank`, `identity.form`, `identity.version`; `value.printed_label_raw`, `value.printed_label_colon`, `value.tracking_value_exact`, `value.tracking_digit_width`, `value.value_location` (free-text row/position or normalized bbox `x0,y0,x1,y1` in [0,1]), `value.amount_exact`, `value.unit`; `classification.quality`/`channel`/`supported`/`duplicate`/`eligible`; per-sample `review.{r1,r2,adjudication,final}`.
+- **Adjudication path:** `label.py label` (two independent distinct reviewers) → `label.py adjudicate` (agree auto-resolves; disagreement pending) → third distinct adjudicator `label.py resolve --reason` → `adjudicate` again; `ocr04-queue-status.py` reports aggregate/per-group/per-sample status without printing label values; `label.py` unchanged and requires non-empty trimmed text fields (owner asked to confirm `NONE`/`UNKNOWN` sentinel convention).
+- **Evidence gaps:** F16 T_PEYGIRI_NUM label 13, linked 12 (9 ×10, 8 ×1, 6 ×1; above-row 11, same-row 1), label-no-link 3, no-label 2; row/value association spatial-only unverified; F12 label 12 / linked 6 (9×4, 8×1, 25×1); F02 label 7 / linked 5 (9×2, 8×1, 15×1, 24×1); 13/16 families no rule; bank/form/version unverified all families; version unknown all (version token 3 images F05); SMS not isolable (loose 78 vs visual ≈9); foreign remittance excluded OQ-8; printed label punctuation/width unconfirmed.
+- **Owner questions: 11** (registry vocabulary; printed label punctuation; width policy 9 vs 8/6; consolidation across F16/F12/F02/F15/F10 vs per bank/form/version; queue scope; reviewer/adjudicator identities; `value_location` format; duplicate alias handling; SMS/remittance policy unchanged; absent/unknown sentinel convention; G0 approval format). Stored in the private summary and `annotationWorkflow.ownerQuestions`. **G0 remains PENDING (not granted).**
+
+### Commands and observed outputs (final, frozen files)
+
+- `python -I <evidence>/build_queue.py` → exit 0; `queueSamples 35`, groups `F16-core 17, F16-labeled-9digit 10, F16-labeled-width8 1, F16-labeled-width6 1, F16-label-no-digit-link 3, F16-missing-tracking-label 2, lookalike-9digit 8, lookalike-width8 2, lookalike-label-no-link 8`; `f16Unique 17`, `f16FileEntries 18`, `f16AliasPairs 1`.
+- `python -I sample/derived/ocr-annotation-queue/ocr04-queue-status.py` → exit 0; `queueSamples 35`, `labelRecords 0`, `adjudicationRecords 0`, `samplesPendingFinal 35`; wrote `ocr04-annotation-status.json` (all pending).
+- `python -I <evidence>/validate_rules_v3.py scripts/ocr-corpus/rules-proposal.json` → exit 0, **PASS 420 checks / 0 failed** (prior 406 checks preserved + 14 `annotationWorkflow` checks; privacy scan: no opaque ids, no 64-hex, no path literals, ASCII-only) — `rules-validation-v3.json`.
+- `python -I <evidence>/validate_queue.py` → exit 0, **PASS 1759 checks / 0 failed** (`queue-validation.json`): queue 35 = recomputed union; group counts exact; F16 17/18/1; truth null; statuses pending; worksheet blank; labels store empty; `label.py load_tasks` accepts queue (35) and `load_jsonl` reads 0 records; context equals private evidence; proposal `annotationWorkflow` mirrors summary; packet ASCII/no-path/privacy checks.
+- Prior validators unchanged: `validate_rules_v2.py` → PASS 406/0; `consistency_check.py` → PASS 1391/0 (corpus 401/342, evidence 342, registry 16/401).
+- `python -B -m unittest tests.test_ocr_manifest tests.test_receipt_eval tests.test_sandbox` → **48 tests, 48 passed, 0 failed, 0 skipped** (5.055 s).
+- `node scripts/concurrency-check.mjs --task OCR-04 --lane C --branch plan/rev4.8/OCR-04 --json` → ALLOW exit 0 (`preflight-check.json`, `preflight-final.json`); heartbeat → exit 0 (`heartbeat-1/2/final.json`).
+- `git ls-files -- sample` → 0; `git diff --check` → clean; `git status --short` before commits → only the 2 owned files modified (`?? .claude/` never staged; an accidental `scripts/ocr-corpus/__pycache__/` bytecode artifact from a helper import was removed and the helper now sets `sys.dont_write_bytecode`).
+- Graphify: **N/A (recorded)** — only Markdown + JSON changed; no code/test source changed; documentation-only edits do not require regeneration; `graphify-out` never committed.
+
+### Gates (annotation continuation)
+
+| Gate | Status | Evidence |
+|---|---|---|
+| G0 owner/UI gate | **pending — NOT granted** | Local prep only under owner 2026-12-31 instruction and rev 4.8 §AA; owner approval of the filled registry and `TrackingRule` records remains required; 0 labels; queue/worksheet staged for human review only; nothing enabled. |
+| G1 build | n/a (recorded) | Docs + JSON proposal only; no product/web/test build. |
+| G2 L2 focused | pass (local validation) | `validate_rules_v3.py` PASS 420/0; `validate_queue.py` PASS 1759/0; `queue-status` 35 pending / 0 labels; prior `consistency_check.py` PASS 1391/0; no host API/PostgreSQL (local prep). |
+| G3 real browser→API→PostgreSQL E2E | n/a (recorded) | No screen, API, app or DB changed. |
+| G4 regression | pass (card scope) | Existing Python tests 48/48; full backend suite/L3-real round not applicable to a docs/JSON prep card and not run. No test/assertion/gate removed or weakened. |
+| G5 graphify | n/a (recorded) | No source/test change; docs + JSON only. |
+| G6 synthetic/mock safety | pass | Aggregate-only repo content; private packet under ignored `sample/derived/` (opaque ids/codes/lengths only; no raw OCR text, paths or receipt values); no new OCR/model/network/GPU; `git ls-files sample` = 0; `.claude/` untracked; no DB/server/UI/browser/Telegram/Kimia; no other worktree touched. |
+| G7 handoff + commit + push | **partial — branch-only local commits (per instruction)** | Implementation commit `9b6dcd8d07ef329df762bc19095df41f200655e0` (doc + proposal); handoff commit follows; docs-only SHA-record commit follows. **Not pushed, not merged, tracker NOT edited**; lease `ocr-prep-rules` retained. |
+
+### Unresolved, data gaps and owner review (annotation continuation)
+
+- **0 human labels exist**; the packet is staged and pending. Independent human double-labeling (2 distinct reviewers) + third-distinct-adjudicator tie-break have not been performed; no label was fabricated and no OCR candidate was promoted to truth or rule.
+- **G0 owner approval PENDING (not granted):** owner must answer the 11 questions and approve the filled bank/template registry and concrete `TrackingRule` records before any rule may be enabled; feature flag stays OFF until a separate activation decision.
+- **Next step for humans:** follow `sample/derived/ocr-annotation-queue/ocr04-annotation-instructions.md` (open images with `ocr04-open-sample.py`; fill worksheet; submit via `label.py label`; adjudicate; report status via `ocr04-queue-status.py`).
+- **Steward handover:** branch `plan/rev4.8/OCR-04` left local (not pushed); tracker untouched; lease retained for steward/owner decision; no next card started.
+
+### Database / config / rollback (annotation continuation)
+
+- **DB affected:** No. No schema change, no application DB connection, no migration, no config/credential change; app not started/stopped.
+- **Rollback:** revert implementation commit `9b6dcd8d07ef329df762bc19095df41f200655e0` (two owned files only); optional: delete the private ignored packet `sample/derived/ocr-annotation-queue/` (no other artifact depends on it); backup `rules-proposal.v2.bak.json` in the evidence dir.
+
+### Commit and publication (annotation continuation)
+
+- Implementation: `9b6dcd8d07ef329df762bc19095df41f200655e0` (parent `b23d89f`; `docs/review/ocr-bank-inventory.md` + `scripts/ocr-corpus/rules-proposal.json`; +168/−2). Local only; **not pushed, not merged**.
+- Handoff commit (docs-only) recorded in the final branch-ready record below; a docs-only SHA-record commit follows; the SHA-record commit is the final branch HEAD reported in the session result. Integration steward to review/merge; keep G0 pending; do not enable any rule; release lease after integration.
