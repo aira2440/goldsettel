@@ -1,0 +1,1927 @@
+{
+  "schema": "goldsettle-tracker-amendment-v1",
+  "created": "2026-12-31",
+  "status": "APPLIED 2026-12-31 — revision 4.9 approved by owner 2026-12-31 (§AB) and applied documentation-only; no product/test/config/DB/network change",
+  "designDoc": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md",
+  "baseline": {
+    "revision": "4.8",
+    "commit": "2d765e59b7154c8e9814cf47b75b7099b11ffde5",
+    "tracker": "docs/review/2026-12-23-task-tracker.json",
+    "taskCount": 125,
+    "counts": {
+      "done": 55,
+      "ready": 9,
+      "blockedPrereq": 40,
+      "blockedOwner": 0,
+      "blockedExternal": 1,
+      "deferred": 20
+    },
+    "note": "Verified before apply; E07 published done (G7 pass), OCR-01/02/03 done, OCR-04 ready, OCR-05 blocked-prereq."
+  },
+  "ownerDecisionsRecorded": {
+    "section": "OWNER-DECISIONS §AB",
+    "approvals": [
+      {
+        "date": "2026-12-31",
+        "timeTehran": "14:18",
+        "summary": "KG-12/KG-13/KG-15 planning direction; mock-only Kimia; authentication after OCR"
+      },
+      {
+        "date": "2026-12-31",
+        "timeTehran": "14:48",
+        "summary": "«اصلاح کنه و سریع شروع کن» for corrected base mock/auth plan"
+      },
+      {
+        "date": "2026-12-31",
+        "timeTehran": "15:22",
+        "summary": "selected option «تأیید تفکیک و شروع بعد از E07» (Sentinel_429acf95984481918eaed010211e464f) approving OCR-05 split and start only after E07"
+      }
+    ],
+    "notAnswered": [
+      "KG-12/13/15 business values",
+      "Q-AUTH-1..9",
+      "Q-KIM-1..2",
+      "revised S-17/S-16 visual gates"
+    ],
+    "noOperationalAuthorization": "P01/D10 remain blocked; no real activation; feature flags OFF; no real financial/data side effects."
+  },
+  "newRevision": "4.9",
+  "order": {
+    "replaceInPlace": {
+      "OCR-05": [
+        "OCR-05A",
+        "OCR-05B"
+      ]
+    },
+    "insertAfter": {
+      "OCR-17": [
+        "AUTH-01",
+        "AUTH-02",
+        "AUTH-03",
+        "AUTH-04",
+        "AUTH-05",
+        "AUTH-06",
+        "AUTH-07",
+        "KIM-01",
+        "KIM-02",
+        "KIM-03",
+        "KIM-04"
+      ]
+    },
+    "serialDefault": "OCR chain → AUTH-01..AUTH-07 → KIM-01..KIM-04; KIM optional only after E07 when runtime guard ALLOW, core-schema free, no OCR/AUTH delay; E07 remains next eligible.",
+    "note": "Existing E07/OCR/D13 order, statuses, evidence and deferred cards preserved."
+  },
+  "tasks": [
+    {
+      "id": "OCR-05A",
+      "title": "OCR service contract freeze — bank-agnostic generic contract + project skeleton (split OCR-05 part 1/2)",
+      "dependsOn": [
+        "E07",
+        "OCR-03"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB: OCR-05 split approved; E07 + OCR-03 dependencies are DONE (E07 published done on origin/main), status ready (reconciled). Existing owner decisions OQ-1..OQ-9 (§X) and §AA/§AB apply. Bank-agnostic: no bank-specific TrackingRule values, templates, default threshold or auto-pass flag; no private values; no OCR business logic. Model claude-sonnet-5-6, effort high.",
+      "status": "ready",
+      "preparatory": false,
+      "wave": "W3",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "ocr-service"
+      ],
+      "ownedFiles": [
+        "ocr-service/contracts/** (generic OpenAPI, ReceiptReadingV2 JSON schema)",
+        "ocr-service/ skeleton solution/projects/folders (disjoint ownership folders)",
+        "docs/review/ocr-service-contract.md",
+        "tests/GoldSettle.Ocr.ContractTests/** (new)"
+      ],
+      "estimatedDays": 1.0,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/OCR-05A.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "contract tests pass; versioning/auth/idempotency/error classes documented; generic contract keeps bank-specific rules out; no private values; downstream cards can own disjoint folders without editing shared csproj"
+      ],
+      "verification": [
+        "dotnet build ocr-service/GoldSettle.Ocr.sln --nologo",
+        "dotnet test tests/GoldSettle.Ocr.ContractTests --filter \"Category=Contract\"",
+        "G1-G5; graphify fresh + --check"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Write generic OpenAPI + JSON schema + synthetic examples with no private values and no bank-specific rules",
+          "Create project skeleton with folder ownership (Host/Auth/Jobs/Segmentation/Extraction/Parsing/Confidence/Retention/Observability)",
+          "Contract tests validating synthetic fixtures; no business logic yet"
+        ],
+        "ownedFiles": [
+          "ocr-service/contracts/** (generic OpenAPI, ReceiptReadingV2 JSON schema)",
+          "ocr-service/ skeleton solution/projects/folders (disjoint ownership folders)",
+          "docs/review/ocr-service-contract.md",
+          "tests/GoldSettle.Ocr.ContractTests/** (new)"
+        ],
+        "acceptance": [
+          "contract tests pass; versioning/auth/idempotency/error classes documented; generic contract keeps bank-specific rules out; no private values; downstream cards can own disjoint folders without editing shared csproj"
+        ],
+        "verification": [
+          "dotnet build ocr-service/GoldSettle.Ocr.sln --nologo",
+          "dotnet test tests/GoldSettle.Ocr.ContractTests --filter \"Category=Contract\"",
+          "G1-G5; graphify fresh + --check"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "OCR-05B",
+      "title": "Bank-specific inventory/rules acceptance and approved registry verification (split OCR-05 part 2/2)",
+      "dependsOn": [
+        "OCR-04",
+        "OCR-05A"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB: depends OCR-04 + OCR-05A; no rule auto-enabled. Owner G0 approval of the OCR-04 bank/template registry and TrackingRule records is NOT granted by revision 4.9 and remains required; preserve OCR-04 independent human labels, 3,000-unique-payment locked gate, hard blockers, flag OFF; no fabricated rules; synthetic/aggregate metadata only. Model claude-sonnet-5-6, effort high.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "wave": "W3",
+      "parallelClass": "SEQUENTIAL",
+      "resources": [
+        "ocr-service"
+      ],
+      "ownedFiles": [
+        "scripts/ocr-corpus/approved-rules.json (copy only of Owner-approved OCR-04 proposals; no invented rules)",
+        "docs/review/ocr-bank-inventory-acceptance.md (aggregate/approval evidence only)",
+        "tests/ocr/ApprovedRulesTests.cs (new)"
+      ],
+      "estimatedDays": 0.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/OCR-05B.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "approved-only registry; schema validation passes; unknown/unsupported family fails closed; no auto-pass rule enabled; owner G0 and OCR-04 independent human-label provenance recorded; no private values; existing tests unchanged"
+      ],
+      "verification": [
+        "python -I validation script over approved-rules.json",
+        "schema/approved-rule tests",
+        "G1-G5; graphify fresh + --check"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Validate schema-valid approved TrackingRule fixtures copied only from Owner-approved OCR-04 proposals",
+          "Record owner G0 approval evidence and OCR-04 independent human-label provenance; unknown/unsupported family fails closed; no auto-pass flag",
+          "Keep OCR-05A contract frozen or stop/escalate if incompatible"
+        ],
+        "ownedFiles": [
+          "scripts/ocr-corpus/approved-rules.json (copy only of Owner-approved OCR-04 proposals; no invented rules)",
+          "docs/review/ocr-bank-inventory-acceptance.md (aggregate/approval evidence only)",
+          "tests/ocr/ApprovedRulesTests.cs (new)"
+        ],
+        "acceptance": [
+          "approved-only registry; schema validation passes; unknown/unsupported family fails closed; no auto-pass rule enabled; owner G0 and OCR-04 independent human-label provenance recorded; no private values; existing tests unchanged"
+        ],
+        "verification": [
+          "python -I validation script over approved-rules.json",
+          "schema/approved-rule tests",
+          "G1-G5; graphify fresh + --check"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-01",
+      "title": "Auth schema v+1: PanelCredential and StaffAdditionalRole storage/validation — backend only",
+      "dependsOn": [
+        "OCR-17"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/Authorization.cs",
+        "server/RuntimeStore.cs",
+        "server/TransactionalStore.cs",
+        "tests/GoldSettle.Tests/PanelCredentialStoreTests.cs"
+      ],
+      "estimatedDays": 1.0,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Schema upgrade/restart/roundtrip tests pass (JSON + disposable PG)",
+        "Invalid credential/role data fails closed; old states load empty",
+        "Existing StaffManagement/Baseline/access-key behaviour green; no plaintext secret; local PG policy evidence recorded"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build server/GoldSettle.csproj --nologo",
+        "focused dotnet test filter PanelCredentialStore|StaffManagement|Stage",
+        "G3 existing L3-real 01,30,42,46 regressions",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add PanelCredential and StaffAdditionalRole records and trailing optional SecurityProjection lists; bump CurrentSchemaVersion from actual version at session start; idempotent forward upgrade; restore/save/LegacyStage preserve; validation rules; no routes/UI"
+        ],
+        "ownedFiles": [
+          "server/Authorization.cs",
+          "server/RuntimeStore.cs",
+          "server/TransactionalStore.cs",
+          "tests/GoldSettle.Tests/PanelCredentialStoreTests.cs"
+        ],
+        "acceptance": [
+          "Schema upgrade/restart/roundtrip tests pass (JSON + disposable PG)",
+          "Invalid credential/role data fails closed; old states load empty",
+          "Existing StaffManagement/Baseline/access-key behaviour green; no plaintext secret; local PG policy evidence recorded"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build server/GoldSettle.csproj --nologo",
+          "focused dotnet test filter PanelCredentialStore|StaffManagement|Stage",
+          "G3 existing L3-real 01,30,42,46 regressions",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-02",
+      "title": "Username/password login, role-selection challenge, in-memory sessions and password-change backend core",
+      "dependsOn": [
+        "AUTH-01"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/PanelAuth.cs",
+        "server/Program.cs",
+        "tests/GoldSettle.Tests/PanelAuthLoginTests.cs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-02.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Single-role auto session; multi-role requires server-issued selection",
+        "Role outside server set or tampered/expired/reused challenge rejected",
+        "5x failure lock 15m generic 401; restart clears sessions",
+        "Password change revokes other sessions; no secret in API/audit; existing auth tests green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter PanelAuthLogin|StaffManagement|Baseline",
+        "G3 existing L3-real 01,30,42,46 regressions",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Implement credential verification/lockout and server-authoritative role set",
+          "Implement single-use role-selection challenge, in-memory session registry (SHA-256 only), logout/session/password change",
+          "Wire endpoints and audit without secrets; no admin routes/UI"
+        ],
+        "ownedFiles": [
+          "server/PanelAuth.cs",
+          "server/Program.cs",
+          "tests/GoldSettle.Tests/PanelAuthLoginTests.cs"
+        ],
+        "acceptance": [
+          "Single-role auto session; multi-role requires server-issued selection",
+          "Role outside server set or tampered/expired/reused challenge rejected",
+          "5x failure lock 15m generic 401; restart clears sessions",
+          "Password change revokes other sessions; no secret in API/audit; existing auth tests green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter PanelAuthLogin|StaffManagement|Baseline",
+          "G3 existing L3-real 01,30,42,46 regressions",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-03",
+      "title": "Owner-approved credential lifecycle and additional-role admin backend (issue/reset/disable, access-key conflict guard)",
+      "dependsOn": [
+        "AUTH-02"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/StaffDirectory.cs",
+        "server/Program.cs",
+        "tests/GoldSettle.Tests/PanelCredentialAdminTests.cs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-03.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Temp password shown once; only hash stored; old directory key 401 immediately",
+        "Reset invalidates sessions/old password; disable ends login without auto key",
+        "Non-owner/unauthorized 403; missing/replayed approval no state change",
+        "Additional roles never Owner/primary/owner-entry; no secrets in view/audit; existing 42/E08 workflows green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter PanelCredentialAdmin|StaffManagement|MemberAccess",
+        "G3 existing L3-real 42-staff-users.cjs and 46-staff-access-keys.cjs",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add credential/additional-role helpers and atomic directory access-key revocation on credential issue",
+          "Wire Owner-only ownerSensitive routes through existing Telegram approval and audit; reset/disable/additional roles; reject access-key issue while credential active",
+          "Extend staff view with username/login status/additionalRoles only (no hashes/secrets)"
+        ],
+        "ownedFiles": [
+          "server/StaffDirectory.cs",
+          "server/Program.cs",
+          "tests/GoldSettle.Tests/PanelCredentialAdminTests.cs"
+        ],
+        "acceptance": [
+          "Temp password shown once; only hash stored; old directory key 401 immediately",
+          "Reset invalidates sessions/old password; disable ends login without auto key",
+          "Non-owner/unauthorized 403; missing/replayed approval no state change",
+          "Additional roles never Owner/primary/owner-entry; no secrets in view/audit; existing 42/E08 workflows green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter PanelCredentialAdmin|StaffManagement|MemberAccess",
+          "G3 existing L3-real 42-staff-users.cjs and 46-staff-access-keys.cjs",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-04",
+      "title": "Session role authorization, middleware integration, immediate revocation and legacy access-key fallback",
+      "dependsOn": [
+        "AUTH-03"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/Authorization.cs",
+        "server/Program.cs",
+        "server/Pilot.cs",
+        "tests/GoldSettle.Tests/PanelSessionAuthorizationTests.cs"
+      ],
+      "estimatedDays": 1.0,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-04.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Lower-role session denied higher-role routes; selected role never union",
+        "Role removed/deactivated/reset/restart -> 401 immediately",
+        "MustChangePassword allows only password/logout/session; legacy keys non-migrated 200/migrated 401",
+        "Existing role/authorization tests and full suite green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter PanelSessionAuthorization|PanelAuthLogin|StaffManagement|Baseline",
+        "G3 existing L3-real 01,30,42,46",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Session-first authentication then existing access-key path unchanged; actor carries selected role only",
+          "Per-request active staff/credential/version/role-authorized checks; immediate revocation; MustChangePassword gate; current-actor guard updated; no UI"
+        ],
+        "ownedFiles": [
+          "server/Authorization.cs",
+          "server/Program.cs",
+          "server/Pilot.cs",
+          "tests/GoldSettle.Tests/PanelSessionAuthorizationTests.cs"
+        ],
+        "acceptance": [
+          "Lower-role session denied higher-role routes; selected role never union",
+          "Role removed/deactivated/reset/restart -> 401 immediately",
+          "MustChangePassword allows only password/logout/session; legacy keys non-migrated 200/migrated 401",
+          "Existing role/authorization tests and full suite green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter PanelSessionAuthorization|PanelAuthLogin|StaffManagement|Baseline",
+          "G3 existing L3-real 01,30,42,46",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-05",
+      "title": "S-17 login UI: username/password, server-authorized role picker, forced change, logout and access-key fallback",
+      "dependsOn": [
+        "AUTH-04"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval and revised S-17/S-16 visual approval (Q-AUTH-8) is NOT granted; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "ui",
+        "fixture"
+      ],
+      "ownedFiles": [
+        "web/src/main.jsx",
+        "web/src/style.css",
+        "tests/e2e-real/48-login-role.cjs",
+        "tests/e2e-real/lib/harness.cjs",
+        "tests/GoldSettle.Tests/RealE2EFixture.cs",
+        "tests/e2e/manifest.cjs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-05.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Real browser->compiled panel->real API->disposable PG, zero /api/** interception",
+        "Role list exactly server-issued; unavailable role cannot be selected",
+        "Forced change unblocks only after password change; logout revokes",
+        "Access-key fallback works only for unmigrated account; no token/password in DOM/localStorage/logs; responsive/dark/mobile/no console errors; existing login/access regressions green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build + cd web && npm run build",
+        "focused L3-real 48-login-role.cjs",
+        "regressions 01-baseline,30-login-access-states,42-staff-users,46-staff-access-keys",
+        "L1 manifest/UI scripts",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Implement revised S-17 username/password, server-issued role picker only, forced-change, logout, access-key fallback",
+          "Add additive synthetic credential/role fixture seed and harness helper; real-browser E2E 48-login-role.cjs; update additive manifest/UI selectors without weakening old assertions"
+        ],
+        "ownedFiles": [
+          "web/src/main.jsx",
+          "web/src/style.css",
+          "tests/e2e-real/48-login-role.cjs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/e2e/manifest.cjs"
+        ],
+        "acceptance": [
+          "Real browser->compiled panel->real API->disposable PG, zero /api/** interception",
+          "Role list exactly server-issued; unavailable role cannot be selected",
+          "Forced change unblocks only after password change; logout revokes",
+          "Access-key fallback works only for unmigrated account; no token/password in DOM/localStorage/logs; responsive/dark/mobile/no console errors; existing login/access regressions green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build + cd web && npm run build",
+          "focused L3-real 48-login-role.cjs",
+          "regressions 01-baseline,30-login-access-states,42-staff-users,46-staff-access-keys",
+          "L1 manifest/UI scripts",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-06",
+      "title": "S-16 staff management UI: username credential issue/reset/disable and additional roles",
+      "dependsOn": [
+        "AUTH-05"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval and revised S-17/S-16 visual approval (Q-AUTH-8) is NOT granted; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "ui",
+        "fixture"
+      ],
+      "ownedFiles": [
+        "web/src/main.jsx",
+        "web/src/style.css",
+        "tests/e2e-real/49-staff-login-controls.cjs",
+        "tests/e2e-real/lib/harness.cjs",
+        "tests/GoldSettle.Tests/RealE2EFixture.cs",
+        "tests/e2e/manifest.cjs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-06.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Temp password shown once, absent from DOM after close",
+        "Issue revokes old directory key; disable ends login; additional roles server-authorized",
+        "Owner row lacks credential/additional-role controls; non-owner no controls/API 403",
+        "No secrets in DOM/audit; existing 42/E08 workflows green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build + cd web && npm run build",
+        "focused L3-real 49-staff-login-controls.cjs",
+        "regressions 42,46,01,30",
+        "L1 manifest/UI scripts",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add S-16 username/login status, credential issue/reset/disable one-time temp-password dialog, additional roles never Owner; existing Telegram approval flow",
+          "Add additive fixture/manifest and real-browser E2E 49-staff-login-controls.cjs; preserve existing 42/46/01/30 regressions"
+        ],
+        "ownedFiles": [
+          "web/src/main.jsx",
+          "web/src/style.css",
+          "tests/e2e-real/49-staff-login-controls.cjs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/e2e/manifest.cjs"
+        ],
+        "acceptance": [
+          "Temp password shown once, absent from DOM after close",
+          "Issue revokes old directory key; disable ends login; additional roles server-authorized",
+          "Owner row lacks credential/additional-role controls; non-owner no controls/API 403",
+          "No secrets in DOM/audit; existing 42/E08 workflows green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build + cd web && npm run build",
+          "focused L3-real 49-staff-login-controls.cjs",
+          "regressions 42,46,01,30",
+          "L1 manifest/UI scripts",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-07",
+      "title": "Real browser auth acceptance: role non-elevation, immediate revocation, migration fallback, negative matrix",
+      "dependsOn": [
+        "AUTH-06"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "fixture"
+      ],
+      "ownedFiles": [
+        "tests/e2e-real/50-auth-role-negative.cjs",
+        "tests/e2e-real/lib/harness.cjs",
+        "tests/e2e-real/lib/fixtures.cjs",
+        "tests/GoldSettle.Tests/RealE2EFixture.cs",
+        "tests/e2e/manifest.cjs"
+      ],
+      "estimatedDays": 1.0,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-07.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "All negative/positive paths pass real browser->compiled panel->real API->disposable PG",
+        "Zero /api/** interception; no real Telegram",
+        "No secret in DOM/logs/audit",
+        "Full L3-real round and backend suite green; no skipped/weakened assertions"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build + cd web && npm run build if web changed",
+        "focused L3-real 50-auth-role-negative.cjs",
+        "full L3-real round",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add additive synthetic multi-role/credential fixtures; write real-browser positive/negative journey 50",
+          "Run full L3-real round and full backend suite"
+        ],
+        "ownedFiles": [
+          "tests/e2e-real/50-auth-role-negative.cjs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/e2e-real/lib/fixtures.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/e2e/manifest.cjs"
+        ],
+        "acceptance": [
+          "All negative/positive paths pass real browser->compiled panel->real API->disposable PG",
+          "Zero /api/** interception; no real Telegram",
+          "No secret in DOM/logs/audit",
+          "Full L3-real round and backend suite green; no skipped/weakened assertions"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build + cd web && npm run build if web changed",
+          "focused L3-real 50-auth-role-negative.cjs",
+          "full L3-real round",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "KIM-01",
+      "title": "Approved mock-Kimia additive record/link model for synthetic failure coverage (mock only)",
+      "dependsOn": [
+        "E07"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (mock-only planning direction): blocked-owner — Q-KIM-1 and Q-KIM-2 are NOT answered by this approval and must be recorded before start; E07 dependency also pending. P01/D10 remain blocked; no real transport/network/credentials; no DELETE; no false vendor guarantees; use existing core-schema lock conservatively (no new lock names); model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-KIM",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/Kimia.cs",
+        "server/FakeKimia.cs",
+        "tests/GoldSettle.Tests/KimiaVendorModelTests.cs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/KIM-01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Existing S23/Kimia/PaymentPosting/Trade tests unchanged and green",
+        "New tests cover record fields, one-sided linked record, request-id precedence, 409 prior id, 404 ambiguity, restart",
+        "No DELETE or network member; mock-only helpers clearly labelled; no private vendor docs/secrets/data"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build server/GoldSettle.csproj --nologo",
+        "focused dotnet test filter KimiaVendorModel|S23KimiaContract|KimiaTests",
+        "G3 existing L3-real 15-trade-registry.cjs regression (no screen change)",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add additive internal mock record/link model covering book/account/voucher/record identifiers, request identifier, one-level linked-record readback, action 2/4, amount/weight/currency, Tehran vs UTC date fields, lookup precedence, account transactions paged view, 200 record id, 409 prior id, 404 ambiguity",
+          "Preserve all existing interfaces/constructors/tests; label mock-only helpers as synthetic; no transport"
+        ],
+        "ownedFiles": [
+          "server/Kimia.cs",
+          "server/FakeKimia.cs",
+          "tests/GoldSettle.Tests/KimiaVendorModelTests.cs"
+        ],
+        "acceptance": [
+          "Existing S23/Kimia/PaymentPosting/Trade tests unchanged and green",
+          "New tests cover record fields, one-sided linked record, request-id precedence, 409 prior id, 404 ambiguity, restart",
+          "No DELETE or network member; mock-only helpers clearly labelled; no private vendor docs/secrets/data"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build server/GoldSettle.csproj --nologo",
+          "focused dotnet test filter KimiaVendorModel|S23KimiaContract|KimiaTests",
+          "G3 existing L3-real 15-trade-registry.cjs regression (no screen change)",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "KIM-02",
+      "title": "Mock posting request-identifier/duplicate conflict reconciliation and readback hardening (mock only)",
+      "dependsOn": [
+        "KIM-01"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (mock-only planning direction): blocked-owner — Q-KIM-1 and Q-KIM-2 are NOT answered by this approval and must be recorded before start; E07 dependency also pending. P01/D10 remain blocked; no real transport/network/credentials; no DELETE; no false vendor guarantees; use existing core-schema lock conservatively (no new lock names); model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-KIM",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/PaymentPosting.cs",
+        "server/Trades.cs",
+        "tests/GoldSettle.Tests/KimiaDuplicateConflictReconcileTests.cs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/KIM-02.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Same-payload duplicate with prior id reconciles without second submit",
+        "Changed-payload same identifier stops as conflict",
+        "Malformed/empty conflict stops unknown; 404 not treated as proof of absence",
+        "Existing posting/trade tests green; no retry storm; synthetic only"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter KimiaDuplicateConflictReconcile|MultiObligationPosting|TradeObligation|PaymentPosting",
+        "G3 existing L3-real 15-trade-registry.cjs + 04-multi-obligation.cjs regressions",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Treat duplicate/409 prior-id as already-exists and reconcile via stored lookup/readback and intent match before any resubmit",
+          "Malformed/conflicting/mismatched responses fail closed; preserve lookup-before-submit, key+both-ref readback, partial retention, correction guard, no DELETE, no acknowledgement-as-evidence; no schema"
+        ],
+        "ownedFiles": [
+          "server/PaymentPosting.cs",
+          "server/Trades.cs",
+          "tests/GoldSettle.Tests/KimiaDuplicateConflictReconcileTests.cs"
+        ],
+        "acceptance": [
+          "Same-payload duplicate with prior id reconciles without second submit",
+          "Changed-payload same identifier stops as conflict",
+          "Malformed/empty conflict stops unknown; 404 not treated as proof of absence",
+          "Existing posting/trade tests green; no retry storm; synthetic only"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter KimiaDuplicateConflictReconcile|MultiObligationPosting|TradeObligation|PaymentPosting",
+          "G3 existing L3-real 15-trade-registry.cjs + 04-multi-obligation.cjs regressions",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "KIM-03",
+      "title": "Synthetic mock-Kimia failure and partial-pair matrix with readback discrepancies (mock only)",
+      "dependsOn": [
+        "KIM-01",
+        "KIM-02"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (mock-only planning direction): blocked-owner — Q-KIM-1 and Q-KIM-2 are NOT answered by this approval and must be recorded before start; E07 dependency also pending. P01/D10 remain blocked; no real transport/network/credentials; no DELETE; no false vendor guarantees; use existing core-schema lock conservatively (no new lock names); model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-KIM",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/FakeKimia.cs",
+        "tests/GoldSettle.Tests/KimiaFailureMatrixTests.cs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/KIM-03.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Every named scenario has deterministic synthetic test",
+        "Restart covered at each boundary",
+        "App never resubmits on uncertainty or falsely marks VerifiedPair",
+        "No DELETE; existing tests green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter KimiaFailureMatrix|S23KimiaContract|PaymentPosting|TradeObligation",
+        "G3 existing L3-real 15-trade-registry.cjs regression",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Extend one-shot synthetic fault injectors and tests for pre-commit, first-side-only partial, both-committed-ack-lost, lookup timeout/5xx/malformed, 404-then-transactions proof, malformed/empty conflict, duplicate same/changed payload, readback field mismatches, asymmetric/missing reverse link, restart per boundary, partial completion ack lost",
+          "Assert fail-closed Partial/Unknown/correctiveReview/failed and no resubmit/false VerifiedPair/DELETE"
+        ],
+        "ownedFiles": [
+          "server/FakeKimia.cs",
+          "tests/GoldSettle.Tests/KimiaFailureMatrixTests.cs"
+        ],
+        "acceptance": [
+          "Every named scenario has deterministic synthetic test",
+          "Restart covered at each boundary",
+          "App never resubmits on uncertainty or falsely marks VerifiedPair",
+          "No DELETE; existing tests green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter KimiaFailureMatrix|S23KimiaContract|PaymentPosting|TradeObligation",
+          "G3 existing L3-real 15-trade-registry.cjs regression",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "KIM-04",
+      "title": "Mock-Kimia correction boundary, no-DELETE guard and non-private vendor-gap note (mock only)",
+      "dependsOn": [
+        "KIM-03"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (mock-only planning direction): blocked-owner — Q-KIM-1 and Q-KIM-2 are NOT answered by this approval and must be recorded before start; E07 dependency also pending. P01/D10 remain blocked; no real transport/network/credentials; no DELETE; no false vendor guarantees; use existing core-schema lock conservatively (no new lock names); model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-KIM",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "tests/GoldSettle.Tests/KimiaCorrectionBoundaryTests.cs",
+        "docs/review/kimia-mock-contract-boundary.md"
+      ],
+      "estimatedDays": 0.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/KIM-04.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Guard tests pass",
+        "Notes contain no private vendor docs/secrets/receipt values",
+        "Existing tests unchanged"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter KimiaCorrectionBoundary|S23KimiaContract",
+        "G3 existing L3-real 15-trade-registry.cjs regression or N/A-with-existing-round evidence",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add guard tests against existing interfaces/mock: no DELETE path; local Correct preserving original only; adjustment never reversal; no vendor atomicity/404/correction guarantee",
+          "Write short non-private boundary note listing unresolved vendor questions without URLs/credentials/data"
+        ],
+        "ownedFiles": [
+          "tests/GoldSettle.Tests/KimiaCorrectionBoundaryTests.cs",
+          "docs/review/kimia-mock-contract-boundary.md"
+        ],
+        "acceptance": [
+          "Guard tests pass",
+          "Notes contain no private vendor docs/secrets/receipt values",
+          "Existing tests unchanged"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter KimiaCorrectionBoundary|S23KimiaContract",
+          "G3 existing L3-real 15-trade-registry.cjs regression or N/A-with-existing-round evidence",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    }
+  ],
+  "taskUpdates": {
+    "OCR-06A": {
+      "dependsOn": [
+        "OCR-05A"
+      ],
+      "reason": "split: generic contract/skeleton part"
+    },
+    "OCR-08": {
+      "dependsOn": [
+        "OCR-05A"
+      ],
+      "reason": "split: generic contract/skeleton part"
+    },
+    "OCR-09A": {
+      "dependsOn": [
+        "OCR-05B",
+        "OCR-03",
+        "OCR-04"
+      ],
+      "reason": "split: bank-specific rules acceptance part; existing prerequisites preserved"
+    },
+    "OCR-10A": {
+      "dependsOn": [
+        "OCR-05A",
+        "OCR-09B"
+      ],
+      "reason": "split: generic contract/skeleton part; existing OCR-09B preserved"
+    },
+    "OCR-04": {
+      "dependsOn": [
+        "OCR-01"
+      ],
+      "unchanged": true
+    },
+    "OCR-16A": {
+      "dependsOn": [
+        "OCR-01",
+        "OCR-02",
+        "OCR-03",
+        "E07"
+      ],
+      "unchanged": true,
+      "status": "ready",
+      "reason": "All declared dependencies done after E07 publication; existing owner gate satisfied; OCR-04/OCR-05 independence preserved"
+    },
+    "modelConstraint": {
+      "scope": "all active development cards (ready/blocked-prereq/blocked-owner)",
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "doneAndDeferred": "historical metadata unchanged"
+    }
+  },
+  "removedTaskIds": [
+    "OCR-05"
+  ],
+  "revisionApproval": {
+    "revision": "4.9",
+    "approved": true,
+    "date": "2026-12-31",
+    "approvedAt": "2026-12-31 15:22 Asia/Tehran",
+    "requiredFor": [
+      "OCR-05A",
+      "OCR-05B",
+      "OCR-06A",
+      "OCR-08",
+      "OCR-09A",
+      "OCR-10A",
+      "AUTH-01",
+      "AUTH-02",
+      "AUTH-03",
+      "AUTH-04",
+      "AUTH-05",
+      "AUTH-06",
+      "AUTH-07",
+      "KIM-01",
+      "KIM-02",
+      "KIM-03",
+      "KIM-04"
+    ],
+    "designDoc": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md",
+    "quote": "Owner decisions recorded 2026-12-31: 14:18 Tehran KG-12/KG-13/KG-15 planning direction, mock-only Kimia, authentication after OCR; 14:48 «اصلاح کنه و سریع شروع کن» for corrected base mock/auth plan; 15:22 Tehran selected option «تأیید تفکیک و شروع بعد از E07» (Sentinel_429acf95984481918eaed010211e464f) approving OCR-05 split and start only after E07. This approval does NOT answer KG-12/13/15 business values, 9 AUTH questions, 2 KIM questions, or revised S-17/S-16 visual gates; those remain blocked-owner gates. No new operational authorization.",
+    "note": "Applied documentation-only as revision 4.9 on baseline tracker 4.8 at origin/main commit 2d765e59b7154c8e9814cf47b75b7099b11ffde5 (E07 published done; 125 tasks). 137 tasks = done 55, ready 11, blocked-owner 11, blocked-prereq 39, blocked-external 1, deferred 20. OCR-05 replaced by OCR-05A/OCR-05B; AUTH-01..07 and KIM-01..04 added. OCR-05A and OCR-16A reconciled ready after E07 done; OCR-04 human-label gate and OCR-05B remain; KIM/AUTH blocked-owner; all active development cards Sonnet 5.6 High; KIM uses existing core-schema; no new locks; e2e-real-run steward/manual."
+  },
+  "countsAfterApply": {
+    "relativeTo": 125,
+    "total": 137,
+    "done": 55,
+    "ready": 11,
+    "blockedOwner": 11,
+    "blockedPrereq": 39,
+    "blockedExternal": 1,
+    "deferred": 20,
+    "nextEligible": "OCR-04",
+    "readyList": [
+      "OCR-04",
+      "OCR-05A",
+      "OCR-16A",
+      "D05U",
+      "D08A1",
+      "D02A",
+      "D03A1",
+      "D06A1",
+      "D06B1",
+      "D07A",
+      "D09B"
+    ],
+    "note": "OCR-05A and OCR-16A reconciled to ready after E07 published done and all their declared dependencies completed; OCR-04 human-label gate and OCR-05B remain blocked-prereq."
+  },
+  "dependencyGraph": {
+    "newEdges": [
+      [
+        "E07",
+        "KIM-01"
+      ],
+      [
+        "KIM-01",
+        "KIM-02"
+      ],
+      [
+        "KIM-02",
+        "KIM-03"
+      ],
+      [
+        "KIM-03",
+        "KIM-04"
+      ],
+      [
+        "OCR-17",
+        "AUTH-01"
+      ],
+      [
+        "AUTH-01",
+        "AUTH-02"
+      ],
+      [
+        "AUTH-02",
+        "AUTH-03"
+      ],
+      [
+        "AUTH-03",
+        "AUTH-04"
+      ],
+      [
+        "AUTH-04",
+        "AUTH-05"
+      ],
+      [
+        "AUTH-05",
+        "AUTH-06"
+      ],
+      [
+        "AUTH-06",
+        "AUTH-07"
+      ],
+      [
+        "E07",
+        "OCR-05A"
+      ],
+      [
+        "OCR-03",
+        "OCR-05A"
+      ],
+      [
+        "OCR-04",
+        "OCR-05B"
+      ],
+      [
+        "OCR-05A",
+        "OCR-05B"
+      ],
+      [
+        "OCR-05A",
+        "OCR-06A"
+      ],
+      [
+        "OCR-05A",
+        "OCR-08"
+      ],
+      [
+        "OCR-05B",
+        "OCR-09A"
+      ],
+      [
+        "OCR-05A",
+        "OCR-10A"
+      ]
+    ],
+    "preservedEdges": {
+      "OCR-04": [
+        "OCR-01"
+      ],
+      "OCR-16A": [
+        "OCR-01",
+        "OCR-02",
+        "OCR-03",
+        "E07"
+      ],
+      "OCR-09A_extra": [
+        "OCR-03",
+        "OCR-04"
+      ],
+      "OCR-10A_extra": [
+        "OCR-09B"
+      ]
+    },
+    "cycleCheck": "selector DFS passed"
+  },
+  "lockAudit": {
+    "newLockNamesUsed": [],
+    "kimCardsResource": "core-schema (existing)",
+    "e2eRealRun": "steward/manual serial; not V10-enforced per card",
+    "notes": "KIM-02 overlaps D06A1/D08A2/D08B1 PaymentPosting/Trades; all core-schema tasks serialized. AUTH fixture overlaps existing fixture tasks; full L3-real rounds manual/steward serial. E07 fixture lease/worktree untouched."
+  },
+  "pendingOwnerQuestions": [
+    {
+      "id": "Q-K12-1",
+      "scope": "KG-12",
+      "question": "Which exact company settlement book/account identifiers apply, and which accounts are allowed for company-to-customer and customer-to-company?",
+      "proposedDefault": "None; accountant/owner input required"
+    },
+    {
+      "id": "Q-K12-2",
+      "scope": "KG-12",
+      "question": "For each direction, which document path/type, amount/weight, currency/coin, action convention and comment/tag convention apply?",
+      "proposedDefault": "None"
+    },
+    {
+      "id": "Q-K12-3",
+      "scope": "KG-12",
+      "question": "Which bank/internal accounts are involved and how are accounts provisioned given account API type restrictions?",
+      "proposedDefault": "None"
+    },
+    {
+      "id": "Q-K12-4",
+      "scope": "KG-12",
+      "question": "Which accountant note/description/approval evidence is required per path and who authorizes it?",
+      "proposedDefault": "None"
+    },
+    {
+      "id": "Q-K12-5",
+      "scope": "KG-12",
+      "question": "Is the synthetic mock placeholder MockTradeCompany=\"company\" acceptable only as synthetic until accountant defines real paths?",
+      "proposedDefault": "Yes, synthetic placeholder only"
+    },
+    {
+      "id": "Q-K13-1",
+      "scope": "KG-13",
+      "question": "Exact rounding rule/scale for weight and money (input precision, decimal places, tie rule, per asset/coin/fineness)?",
+      "proposedDefault": "Retain Q-21 unchanged until evidence and explicit decision"
+    },
+    {
+      "id": "Q-K13-2",
+      "scope": "KG-13",
+      "question": "Exact weight-750 formula and inputs (fineness, cent, gold unit)?",
+      "proposedDefault": "None; vendor/accountant input required"
+    },
+    {
+      "id": "Q-K13-3",
+      "scope": "KG-13",
+      "question": "Does Q-21 Definition B remain unchanged or is a change explicitly requested?",
+      "proposedDefault": "Unchanged"
+    },
+    {
+      "id": "Q-K13-4",
+      "scope": "KG-13",
+      "question": "What read-only sandbox evidence and accountant sign-off are required to prove vendor rule?",
+      "proposedDefault": "Written vendor/sandbox evidence + accountant rule + explicit owner decision"
+    },
+    {
+      "id": "Q-K15-1",
+      "scope": "KG-15",
+      "question": "Confirm fixed C-03 18:00 Asia/Tehran remains in force until explicit change?",
+      "proposedDefault": "Yes"
+    },
+    {
+      "id": "Q-K15-2",
+      "scope": "KG-15",
+      "question": "If dynamic deadlines are wanted, exact levels/offsets/grace/end-of-minute/calendar/after-cutoff/effective date/config authority/audit?",
+      "proposedDefault": "None; no new value chosen"
+    },
+    {
+      "id": "Q-K15-3",
+      "scope": "KG-15",
+      "question": "Which flows use each deadline level?",
+      "proposedDefault": "None"
+    },
+    {
+      "id": "Q-K15-4",
+      "scope": "KG-15",
+      "question": "What customer notice/transition period is required?",
+      "proposedDefault": "None"
+    },
+    {
+      "id": "Q-AUTH-1",
+      "scope": "AUTH",
+      "question": "Confirm account may hold primary role plus additional non-Owner roles assigned by Owner, and login selects exactly one authorized role (fixed session, no union, logout/re-login to switch)?",
+      "proposedDefault": "Yes"
+    },
+    {
+      "id": "Q-AUTH-2",
+      "scope": "AUTH",
+      "question": "Confirm only Owner via existing Telegram approval may add/remove additional roles; Owner role never assignable; Owner account has only Owner?",
+      "proposedDefault": "Yes"
+    },
+    {
+      "id": "Q-AUTH-3",
+      "scope": "AUTH",
+      "question": "May Owner account get username/password before Owner recovery/break-glass is separately approved?",
+      "proposedDefault": "No; Owner remains 64-char access key in this phase"
+    },
+    {
+      "id": "Q-AUTH-4",
+      "scope": "AUTH",
+      "question": "Must every username/password account have existing positive Telegram id, or are panel-only accounts required?",
+      "proposedDefault": "Existing positive Telegram id only; negative/local actor ids deferred"
+    },
+    {
+      "id": "Q-AUTH-5",
+      "scope": "AUTH",
+      "question": "Confirm Owner issues server-generated one-time temporary passwords shown once, forced change on first login, current session continues after change?",
+      "proposedDefault": "Yes, shown once, forced change, session continues if role authorized"
+    },
+    {
+      "id": "Q-AUTH-6",
+      "scope": "AUTH",
+      "question": "Confirm issuing username/password immediately revokes actor 64-char access key (no dual login), unmigrated accounts keep access keys unchanged?",
+      "proposedDefault": "Yes, immediate cutover at issuance; no dual login"
+    },
+    {
+      "id": "Q-AUTH-7",
+      "scope": "AUTH",
+      "question": "Confirm absolute 12h session, no sliding refresh, restart invalidates sessions, reset/role-removal/deactivation immediate?",
+      "proposedDefault": "Yes"
+    },
+    {
+      "id": "Q-AUTH-8",
+      "scope": "AUTH",
+      "question": "Owner visual approval of revised S-17 login (username/password, role picker, forced change, logout, access-key fallback) and revised S-16 additive credential/additional-role controls including RTL/Persian copy?",
+      "proposedDefault": "Required before AUTH-05/AUTH-06"
+    },
+    {
+      "id": "Q-AUTH-9",
+      "scope": "AUTH",
+      "question": "Confirm Owner-only reset via existing Telegram approval is sufficient; no self-service forgot-password/Owner recovery in scope?",
+      "proposedDefault": "Yes; Owner reset of Owner out of scope"
+    },
+    {
+      "id": "Q-KIM-1",
+      "scope": "KIM",
+      "question": "Confirm mock-only scope may extend FakeKimia/Kimia port additively preserving existing interfaces/tests, with no transport/HTTP/credential handling?",
+      "proposedDefault": "Yes"
+    },
+    {
+      "id": "Q-KIM-2",
+      "scope": "KIM",
+      "question": "Confirm no DELETE path and no vendor atomicity/404-means-absent/correction-by-reference guarantee may be encoded; mock-only helpers labelled synthetic?",
+      "proposedDefault": "Yes"
+    }
+  ],
+  "applied": {
+    "date": "2026-12-31",
+    "trackerRevision": "4.9",
+    "taskCount": 137,
+    "nextEligible": "OCR-04",
+    "documentationOnly": true,
+    "productTestsConfigDbLiveChanged": false
+  },
+  "notes": [
+    "Sanitized public amendment record; no private vendor reports, proposal source, PDFs, videos, Swagger, sample or secrets referenced.",
+    "E07 published done on origin/main 2d765e5 (G7 pass; a4b04ff); status/evidence preserved; fixture/tracker leases released before this integration.",
+    "OCR-05A and OCR-16A reconciled ready after E07 published done and all declared dependencies completed; OCR-04 human-label gate and OCR-05B remain blocked-prereq.",
+    "Exclusive tracker lease acquired by REV49-DOCS for docs-only publication; release after verified push."
+  ],
+  "verification": {
+    "selectorCommand": "node scripts/next-review.mjs",
+    "selectorResult": {
+      "revision": "4.9",
+      "taskCount": 137,
+      "counts": {
+        "done": 55,
+        "ready": 11,
+        "blocked-owner": 11,
+        "blocked-prereq": 39,
+        "blocked-external": 1,
+        "deferred": 20
+      },
+      "eligible": [
+        "OCR-04",
+        "OCR-05A",
+        "OCR-16A",
+        "D05U",
+        "D08A1",
+        "D02A",
+        "D03A1",
+        "D06A1",
+        "D06B1",
+        "D07A",
+        "D09B"
+      ],
+      "nextEligible": "OCR-04",
+      "blockedOwner": [
+        "AUTH-01",
+        "AUTH-02",
+        "AUTH-03",
+        "AUTH-04",
+        "AUTH-05",
+        "AUTH-06",
+        "AUTH-07",
+        "KIM-01",
+        "KIM-02",
+        "KIM-03",
+        "KIM-04"
+      ]
+    },
+    "jsonParse": "OK (tracker + amendment)",
+    "dependencyCheck": "scripts/next-review.mjs passed: all dependsOn ids exist, no self-dependency, no duplicate order ids, order length == tasks length, DFS cycle check passed",
+    "ownedFileResourceGuardCheck": {
+      "method": "read-only import of requiredLocks/extractOwnedPaths/overlapPathSets from scripts/concurrency-check.mjs",
+      "result": "OCR-05A/B lock ocr-service; KIM-01..04 lock core-schema and overlap D06A1/D08A2/D08B1 PaymentPosting/Trades plus core-schema queue; AUTH-01..04 lock core-schema (+telegram-owners AUTH-03); AUTH-05/06 lock ui+fixture; AUTH-07 locks fixture; no new lock names; no V10 implicit mapping assumed for e2e-real-run. All overlaps are serialized by declared existing locks."
+    },
+    "diffCheck": "git diff --check clean",
+    "privateFilesStaged": false,
+    "published": true,
+    "publicationBlocker": "Cleared: E07 published done on origin/main 2d765e5 and leases released; tracker lease acquired by REV49-DOCS."
+  }
+}

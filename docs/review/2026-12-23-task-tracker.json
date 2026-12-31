@@ -86,7 +86,8 @@
     "OCR-02",
     "OCR-03",
     "OCR-04",
-    "OCR-05",
+    "OCR-05A",
+    "OCR-05B",
     "OCR-06A",
     "OCR-06B",
     "OCR-07A",
@@ -107,6 +108,17 @@
     "OCR-16A",
     "OCR-16B",
     "OCR-17",
+    "AUTH-01",
+    "AUTH-02",
+    "AUTH-03",
+    "AUTH-04",
+    "AUTH-05",
+    "AUTH-06",
+    "AUTH-07",
+    "KIM-01",
+    "KIM-02",
+    "KIM-03",
+    "KIM-04",
     "C11A",
     "C11S",
     "C11U1",
@@ -3639,7 +3651,7 @@
         "stopConditions": "any dependency not done; a required journey needs an unapproved policy; any attempt to include deferred authentication scope (username/password, recovery, WebAuthn/Passkey) in this card; second active group or dropped/archived-without-snapshot channel found; revision 4.4 not approved; no test run -> no success claim",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/45-cross-access-planes.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-E07-1 existing static-key staff logins (owner/operator/accountant/manager as configured) work unchanged; deferred auth scope (username/password, recovery codes, WebAuthn/Passkey) is not exercised",
@@ -3657,7 +3669,7 @@
       "lane": "fixture",
       "ownedFiles": "tests/e2e-real/45-cross-access-planes.cjs (new; or numbered 45), test-only fixture/harness additive seed, handoffs/E07.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "OCR-01",
@@ -3961,7 +3973,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-04.md",
       "commitSha": null,
       "gates": {
@@ -4008,7 +4020,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Enumerate every bank/form/version represented in the corpus (SMS family included; foreign remittance excluded)",
           "Propose explicit tracking-number rules per family as schema-valid TrackingRule records for Owner approval",
@@ -4035,111 +4047,12 @@
       }
     },
     {
-      "id": "OCR-05",
-      "title": "OCR service contract freeze: versioned OpenAPI/JSON schema, auth/idempotency/error contract, project skeleton",
-      "dependsOn": [
-        "E07",
-        "OCR-03",
-        "OCR-04"
-      ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Must be merged before any dependent OCR card starts (contract freeze).",
-      "status": "blocked-prereq",
-      "preparatory": false,
-      "wave": "W3",
-      "parallelClass": "EXCLUSIVE",
-      "resources": [
-        "ocr-service"
-      ],
-      "ownedFiles": [
-        "ocr-service/contracts/** (OpenAPI, ReceiptReadingV2 JSON schema)",
-        "ocr-service/ skeleton solution/projects/folders (disjoint ownership folders)",
-        "docs/review/ocr-service-contract.md"
-      ],
-      "estimatedDays": 1.5,
-      "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
-      "handoff": "handoffs/OCR-05.md",
-      "commitSha": null,
-      "gates": {
-        "G0": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G1": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G2": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G3": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G4": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G5": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G6": {
-          "status": "not-run",
-          "evidence": ""
-        },
-        "G7": {
-          "status": "not-run",
-          "evidence": ""
-        }
-      },
-      "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
-      "acceptanceCriteria": [
-        "contract tests pass; versioning/auth/idempotency/error classes documented; downstream cards can own disjoint folders without editing shared csproj"
-      ],
-      "verification": [
-        "dotnet build ocr-service/GoldSettle.Ocr.sln --nologo",
-        "dotnet test tests/GoldSettle.Ocr.ContractTests --filter \"Category=Contract\"",
-        "G1-G5; graphify fresh + --check"
-      ],
-      "implementation": {
-        "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
-        "steps": [
-          "Write OpenAPI + JSON schema + synthetic examples (no private values)",
-          "Create project skeleton with folder ownership (Host/Auth/Jobs/Segmentation/Extraction/Parsing/Confidence/Retention/Observability)",
-          "Contract tests validating synthetic fixtures; no business logic yet"
-        ],
-        "ownedFiles": [
-          "ocr-service/contracts/** (OpenAPI, ReceiptReadingV2 JSON schema)",
-          "ocr-service/ skeleton solution/projects/folders (disjoint ownership folders)",
-          "docs/review/ocr-service-contract.md"
-        ],
-        "acceptance": [
-          "contract tests pass; versioning/auth/idempotency/error classes documented; downstream cards can own disjoint folders without editing shared csproj"
-        ],
-        "verification": [
-          "dotnet build ocr-service/GoldSettle.Ocr.sln --nologo",
-          "dotnet test tests/GoldSettle.Ocr.ContractTests --filter \"Category=Contract\"",
-          "G1-G5; graphify fresh + --check"
-        ],
-        "evidenceRequired": [
-          "G0..G7 gate evidence",
-          "commands + pass/fail/skip counts",
-          "graphify fingerprint and --check",
-          "no private values in repo",
-          "concurrency preflight output recorded"
-        ]
-      }
-    },
-    {
       "id": "OCR-06A",
       "title": "OCR service host, service-key auth, health/metrics (split OCR-06 part 1/2)",
       "dependsOn": [
-        "OCR-05"
+        "OCR-05A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 split (2026-12-31): OCR-05 replaced by OCR-05A + OCR-05B; this card depends on OCR-05A.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -4154,7 +4067,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-06A.md",
       "commitSha": null,
       "gates": {
@@ -4202,7 +4115,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Host executable with /health/live and /health/ready and /metrics endpoint (PII-free counters)",
           "Service-to-service Bearer auth with hash-only key storage; 401/403; request size limits",
@@ -4236,7 +4149,7 @@
       "dependsOn": [
         "OCR-06A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -4251,7 +4164,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-06B.md",
       "commitSha": null,
       "gates": {
@@ -4299,7 +4212,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Idempotent CREATE SCHEMA/TABLE/INDEX IF NOT EXISTS migration for ocr schema",
           "Readiness reports store unavailable; config limits (queue, timeouts, page/byte caps)",
@@ -4333,7 +4246,7 @@
       "dependsOn": [
         "OCR-06B"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -4347,7 +4260,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-07A.md",
       "commitSha": null,
       "gates": {
@@ -4394,7 +4307,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Persist jobs (queued/running/succeeded/failed), idempotency key uniqueness, lease/heartbeat/expiry",
           "Enqueue returns existing job for duplicate key; restart requeue of expired running jobs",
@@ -4426,7 +4339,7 @@
       "dependsOn": [
         "OCR-07A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -4441,7 +4354,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-07B.md",
       "commitSha": null,
       "gates": {
@@ -4488,7 +4401,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Worker loop with concurrency semaphore, per-job timeout/cancel killing child processes, bounded queue backpressure rejection",
           "Retries: transient ≤2 with backoff; permanent no retry; failureClass recorded",
@@ -4519,9 +4432,9 @@
       "id": "OCR-08",
       "title": "Multi-receipt automatic segmentation with parent provenance and ambiguous→review",
       "dependsOn": [
-        "OCR-05"
+        "OCR-05A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 split (2026-12-31): OCR-05 replaced by OCR-05A + OCR-05B; this card depends on OCR-05A.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -4535,7 +4448,7 @@
       ],
       "estimatedDays": 1.5,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-08.md",
       "commitSha": null,
       "gates": {
@@ -4583,7 +4496,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Detect receipt regions (>=2 slips in one image) with parent image provenance and per-slip identity",
           "Ambiguous segmentation sets ambiguous=true -> review; never merge slips",
@@ -4614,11 +4527,11 @@
       "id": "OCR-09A",
       "title": "Preprocessing variants: rotation, perspective, contrast, colored-ink isolation, upscale (split OCR-09 part 1/2)",
       "dependsOn": [
-        "OCR-05",
+        "OCR-05B",
         "OCR-03",
         "OCR-04"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 split (2026-12-31): OCR-05 replaced by OCR-05A + OCR-05B; this card depends on OCR-05B.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -4632,7 +4545,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-09A.md",
       "commitSha": null,
       "gates": {
@@ -4679,7 +4592,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Implement deterministic preprocessing variants with limits (rotation 90/180/270 score by label count, deskew, rectification, contrast/threshold, colored-ink, upscale)",
           "Synthetic image fixtures; run via CLI/engine adapter",
@@ -4711,7 +4624,7 @@
       "dependsOn": [
         "OCR-09A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -4726,7 +4639,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-09B.md",
       "commitSha": null,
       "gates": {
@@ -4773,7 +4686,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Classify bank/form/version only from approved registry; unknown -> unsupported/review (no logo guessing)",
           "Integrate approved TrackingRule per family (SMS family included; foreign-currency excluded)",
@@ -4804,10 +4717,10 @@
       "id": "OCR-10A",
       "title": "Field parsers and normalization (split OCR-10 part 1/2)",
       "dependsOn": [
-        "OCR-05",
+        "OCR-05A",
         "OCR-09B"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 split (2026-12-31): OCR-05 replaced by OCR-05A + OCR-05B; this card depends on OCR-05A.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -4821,7 +4734,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-10A.md",
       "commitSha": null,
       "gates": {
@@ -4868,7 +4781,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Implement label mapping dictionary (approved bank labels), money/unit to integer IRR, amount-in-words vs digits, identifier strings retaining leading zeros, date/time",
           "Return FieldEvidence with raw/normalized/bounds/method/confidence/source",
@@ -4900,7 +4813,7 @@
       "dependsOn": [
         "OCR-10A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -4914,7 +4827,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-10B.md",
       "commitSha": null,
       "gates": {
@@ -4961,7 +4874,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Compute value/unknown/conflict/uncertain per field; conflicts (printed vs printed, words vs digits, handwriting, QR) force null",
           "Stamp/colored-ink overlap -> uncertain; non-printed never fills missing printed field",
@@ -4994,7 +4907,7 @@
         "OCR-10B",
         "OCR-02"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -5009,7 +4922,7 @@
       ],
       "estimatedDays": 1.5,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-11.md",
       "commitSha": null,
       "gates": {
@@ -5057,7 +4970,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Calibration pipeline/versioned config (reliability/ECE/Brier on tune split)",
           "Per-field calibrated confidence; criticalConfidence=min over critical fields; eligible only if strictly > configured threshold and policy explicitly set",
@@ -5108,7 +5021,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/D13A.md",
       "commitSha": null,
       "gates": {
@@ -5156,7 +5069,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Define policy record (threshold, scope, policyVersion, author, effectiveAt) with explicit validation — absent/disabled policy = manual only",
           "Implement evaluation: criticalConfidence=min(applicable critical fields), eligible only if strictly greater than threshold and no hard blocker flag",
@@ -5207,7 +5120,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/D13B.md",
       "commitSha": null,
       "gates": {
@@ -5255,7 +5168,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Expose the same approval transition as the operator recheck path but executed by system actor system:auto-approval only when D13A returns eligible and all existing CheckPaymentMatch/ReviewQueue guards pass",
           "Record audit (actor, policy version, reading version, evidence, reasons); idempotent and concurrency-safe; respect release state/quarantine/cutoff/eligibility",
@@ -5295,7 +5208,7 @@
         "OCR-06B",
         "OCR-11"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved.",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -5310,7 +5223,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-12.md",
       "commitSha": null,
       "gates": {
@@ -5358,7 +5271,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Add service client calls (create job / poll result / get reading) behind config feature flag default off",
           "Wire reading ingestion → policy evaluation → D13B decision; manual fallback on unavailable/timeout/review",
@@ -5392,7 +5305,7 @@
       "dependsOn": [
         "OCR-12"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved.",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -5405,7 +5318,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-13A.md",
       "commitSha": null,
       "gates": {
@@ -5452,7 +5365,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Test matrix: eligible auto-approve on mock flow; each hard blocker prevents; equality -> review; min aggregation; threshold change; duplicate; pending PAYA/SATNA semantics; flag-off manual; read-back/reconciliation; no collection proof",
           "Synthetic/mock financial flows only; no production code changes"
@@ -5482,7 +5395,7 @@
       "dependsOn": [
         "OCR-13A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved.",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -5496,7 +5409,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-13B.md",
       "commitSha": null,
       "gates": {
@@ -5544,7 +5457,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Run real Chromium→API→PostgreSQL flow: reading with confidence above threshold -> auto-approved payment (mock posting only); below/equal/blocker -> review",
           "Verify audit, idempotency, no duplicate payment, no live posting",
@@ -5577,7 +5490,7 @@
       "dependsOn": [
         "OCR-07B"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). OQ-7a approved: derived artifacts only.",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). OQ-7a approved: derived artifacts only.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -5592,7 +5505,7 @@
       ],
       "estimatedDays": 1.5,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-14.md",
       "commitSha": null,
       "gates": {
@@ -5639,7 +5552,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Set retention_start/expires_at at terminal state; daily idempotent cleanup job deleting expired ocr.Artifacts/Annotations/Reports/Readings/Jobs only",
           "Write CleanupRuns ledger; backup/rotation documentation; access control; sizing formula",
@@ -5673,7 +5586,7 @@
         "OCR-06B",
         "OCR-07B"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -5687,7 +5600,7 @@
       ],
       "estimatedDays": 1.5,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-15.md",
       "commitSha": null,
       "gates": {
@@ -5734,7 +5647,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Implement counters/histograms (queue depth, job age, p50/p95, outcomes, failure classes, second-pass/review rates) without PII",
           "Failure isolation: tool crash, model unavailable, store down, cancellation; cold/warm; concurrency burst harness",
@@ -5769,8 +5682,8 @@
         "OCR-03",
         "E07"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
-      "status": "blocked-prereq",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 reconciliation (2026-12-31): dependencies OCR-01, OCR-02, OCR-03 and E07 are DONE; existing owner gate satisfied; status ready. OCR-04/OCR-05 independence preserved.",
+      "status": "ready",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -5783,7 +5696,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-16A.md",
       "commitSha": null,
       "gates": {
@@ -5830,7 +5743,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Harness: read locked tune/test split by payment group; run candidate config on identical inputs/truth; leakage check refuses overlapping groups; resource/latency sampling; aggregate-only output",
           "Synthetic smoke dataset committed; run manifest (versions/hashes/config/date/hardware)"
@@ -5861,7 +5774,7 @@
       "dependsOn": [
         "OCR-16A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). OQ-6: no external transfer/paid usage before documented provider terms + owner approval.",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). OQ-6: no external transfer/paid usage before documented provider terms + owner approval.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -5874,7 +5787,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-16B.md",
       "commitSha": null,
       "gates": {
@@ -5921,7 +5834,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Run candidates on tune split: current receipt-v1, Tesseract fas+eng, templates, local vision models, training/fine-tuning experiments, hybrid cascades (external/paid only if governance gate approved)",
           "Select by measured accuracy → coverage → speed → cost → reliability → privacy; record run manifest; owner selection gate G0",
@@ -5960,7 +5873,7 @@
         "OCR-15",
         "OCR-16B"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort medium. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). G0 owner activation decision for D13. Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved.",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). G0 owner activation decision for D13. Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W4",
@@ -5974,7 +5887,7 @@
       ],
       "estimatedDays": 1.5,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/OCR-17.md",
       "commitSha": null,
       "gates": {
@@ -6023,7 +5936,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Run integrated E2E: OCR service → GoldSettle → auto-approval (mock) / manual review paths; retention cleanup check; concurrency burst",
           "Produce aggregate acceptance report against documented targets and §2 proposals; collection-gap report; D13 activation checklist",
@@ -6526,7 +6439,7 @@
         "stopConditions": "dependency not done; design/API contract conflict -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/04-multi-obligation.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/04-multi-obligation.cjs; affected L1 payment/review scripts; backend smoke FullyQualifiedName~D05A1_|FullyQualifiedName~D05A2_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D05U-1 300/500/200 + 600 renders shares 500 then 100 on 200 with total = gross from real API/PG",
@@ -6543,7 +6456,7 @@
       "lane": "ui",
       "ownedFiles": "review/posting screen components (web/src/ReviewQueue/PaymentMatch components in main.jsx), tests/e2e-real/04-multi-obligation.cjs, existing UI tests, handoffs/D05U.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D08A1",
@@ -6617,7 +6530,7 @@
         "stopConditions": "dependency not done; EDGE-Q03-1 blocks role decision (staff availability undeterminable) -> stop/report; required stale-balance rule not in existing code -> stop/report; never treat unknown as 0/unlimited; never replace Kimia with internal ledger; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D08A1_|FullyQualifiedName~S13. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D08A1-1 set ceiling via approved flow and read back",
@@ -6637,7 +6550,7 @@
       "lane": "core-schema",
       "ownedFiles": "new server/Credit.cs; server/ManagerPolicies.cs (reuse ReadBalance); server/Authorization.cs + RuntimeStore/TransactionalStore/LegacyStage.Import/PilotState trailing optional lists; server/Program.cs; tests/GoldSettle.Tests/CreditTests.cs; handoffs/D08A1.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D08A2",
@@ -6700,7 +6613,7 @@
         "stopConditions": "classification B-02 conflict, unknown auto-approve, or any bypass of shared ceiling controls -> stop; confirmation must never re-apply financial effect.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D08A2_|FullyQualifiedName~S18|FullyQualifiedName~S14|FullyQualifiedName~TRD_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D08A2-1 over-ceiling new debt blocked/review per B-02",
@@ -6717,7 +6630,7 @@
       "lane": "core-schema",
       "ownedFiles": "server/Credit.cs, server/Allocations.cs, server/Trades.cs/obligation and debt-increasing posting paths, server/Netting.cs/PaymentPosting.cs only for classification hooks, tests CreditTests.cs, handoffs/D08A2.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D08AU",
@@ -6771,7 +6684,7 @@
         "stopConditions": "dependency not done; design/API contract conflict; never render unknown as 0/unlimited; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/02-credit-dossier.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/02-credit-dossier.cjs; L1 tests/ui-partner-dossier.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D08AU-1 set ceiling via real UI->API->PG with preview/approval",
@@ -6788,7 +6701,7 @@
       "lane": "ui",
       "ownedFiles": "web/src/PartnerDossier.jsx (or approved credit screen), tests/e2e-real/02-credit-dossier.cjs, existing UI tests, handoffs/D08AU.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D08B1",
@@ -6853,7 +6766,7 @@
         "stopConditions": "dependency not done; free-portion formula or approval authority conflict -> stop/report; never require separate agreement document (Q-12); never auto-net overpayment; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D08B1_|FullyQualifiedName~S18|FullyQualifiedName~S14|FullyQualifiedName~D05A2_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D08B1-1 introduced 400M + active instruction 250M -> only 150M free",
@@ -6871,7 +6784,7 @@
       "lane": "core-schema",
       "ownedFiles": "new server/Netting.cs; schema trailing optional projection list; server/Program.cs; tests/NettingTests.cs; handoffs/D08B1.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D08BU",
@@ -6925,7 +6838,7 @@
         "stopConditions": "dependency not done; design/API contract conflict; do not add separate agreement-document UI (Q-12); no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/03-netting.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/03-netting.cjs; affected L1. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D08BU-1 proposal->payment-slip reference->approval->applied via real UI->API->PG",
@@ -6942,7 +6855,7 @@
       "lane": "ui",
       "ownedFiles": "new screen per approved spec (likely web/src/Netting.jsx + nav), tests/e2e-real/03-netting.cjs, handoffs/D08BU.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D02A",
@@ -7018,7 +6931,7 @@
         "stopConditions": "dependency not done; request for numerical limits beyond existing ReceiveLimits or creditworthiness score -> stop/report (Q-07/Q-24); criteria/tie-break conflict -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D02A_|FullyQualifiedName~S14. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D02A-1 settings approved/versioned and audit",
@@ -7036,7 +6949,7 @@
       "lane": "core-schema",
       "ownedFiles": "new server/AllocationSettings.cs; server/Allocations.cs; Program.cs; schema; tests/AllocationCriteriaTests.cs; handoffs/D02A.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D02B1A",
@@ -7058,7 +6971,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/D02B1A.md",
       "commitSha": null,
       "gates": {
@@ -7107,7 +7020,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Read D02A contracts and existing server/Allocations.cs greedy path",
           "Implement pure bipartite planner honoring CriteriaOrder (EarlierDueDate, Urgency, MinimumNumberOfPayments), capacities, slots and existing tie-breaks in new AllocationPlanner.cs",
@@ -7157,7 +7070,7 @@
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium",
+      "recommendedEffort": "high",
       "handoff": "handoffs/D02B1B.md",
       "commitSha": null,
       "gates": {
@@ -7206,7 +7119,7 @@
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium",
+        "recommendedEffort": "high",
         "steps": [
           "Wire AllocationPlanner into the existing proposal computation behind existing endpoints only when approved settings exist (no invented default order)",
           "Preserve existing response contracts and reason strings; regression tests",
@@ -7296,7 +7209,7 @@
         "stopConditions": "dependency not done; edit semantics conflict with approved criteria or unapproved new limit requested -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D02B2_|FullyQualifiedName~D02B1B_|FullyQualifiedName~D02B1A_|FullyQualifiedName~S14. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D02B2-1 edit valid shares with audit/version",
@@ -7315,7 +7228,7 @@
       "lane": "core-schema",
       "ownedFiles": "server/Allocations.cs, Program.cs, tests, handoffs/D02B2.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D02BU",
@@ -7369,7 +7282,7 @@
         "stopConditions": "dependency not done; design/API contract conflict -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/05-allocation-preview.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/05-allocation-preview.cjs; L1 tests/ui-allocations.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D02BU-1 criteria-order panel + preview reasons/remaining from real API/PG",
@@ -7387,7 +7300,7 @@
       "lane": "ui",
       "ownedFiles": "allocation UI components in web/src/, tests/e2e-real/05-allocation-preview.cjs, existing tests/ui-allocations.cjs, handoffs/D02BU.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D03A1",
@@ -7456,7 +7369,7 @@
         "stopConditions": "dependency not done; requested behavior resets/erases original overdue/due/history (contradicts Q-25) -> stop/report; cutoff/close-day change -> stop (C-03); no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D03A1_|FullyQualifiedName~S16|FullyQualifiedName~S14. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D03A1-1 full/partial selection totals and remainder stays today",
@@ -7474,7 +7387,7 @@
       "lane": "core-schema",
       "ownedFiles": "new server/CarryOver.cs; schema trailing optional lists; Program.cs; tests/CarryOverTests.cs; handoffs/D03A1.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D03A2",
@@ -7537,7 +7450,7 @@
         "stopConditions": "dependency not done; deficit/surplus needed -> defer D03A3; requested reset of original overdue -> stop (Q-25); no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D03A2_|FullyQualifiedName~D03A1_|FullyQualifiedName~D02B1B_|FullyQualifiedName~D02B1A_|FullyQualifiedName~S14|FullyQualifiedName~S16. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D03A2-1 next-day run excludes carried part and is idempotent",
@@ -7554,7 +7467,7 @@
       "lane": "core-schema",
       "ownedFiles": "server/CarryOver.cs/Allocations.cs integration, Program.cs, tests, handoffs/D03A2.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D03U",
@@ -7608,7 +7521,7 @@
         "stopConditions": "dependency not done; design/API conflict or any UI behavior resetting overdue status -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/06-carry-over.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/06-carry-over.cjs; L1 tests/ui-settlement-day.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D03U-1 partial/full selection with Persian digits persists",
@@ -7625,7 +7538,7 @@
       "lane": "ui",
       "ownedFiles": "settlement-day screen component, tests/e2e-real/06-carry-over.cjs, existing tests/ui-settlement-day.cjs, handoffs/D03U.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D04A",
@@ -7847,7 +7760,7 @@
         "stopConditions": "dependency not done; EDGE-Q09-1/EDGE-Q09-2 requires new policy -> flag/route review and stop/report; existing correction mechanism cannot support case -> stop/report; never add second financial effect or assume confirmed bank collection from slip; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D06A1_|FullyQualifiedName~S18|FullyQualifiedName~S19|FullyQualifiedName~S17. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D06A1-1 valid group slip is payment via existing validation; Operator on-time non-collection report queues existing Correct once with no second financial effect",
@@ -7866,7 +7779,7 @@
       "lane": "core-schema",
       "ownedFiles": "server/PaymentPosting.cs, server/Program.cs, server/Authorization.cs + stores only if trailing optional fields/lists needed, tests/CollectionTests.cs, handoffs/D06A1.md. Do not rewrite working non-payment/correction code; extend and verify.",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D06AU",
@@ -7920,7 +7833,7 @@
         "stopConditions": "dependency not done; design/API conflict or any positive-collection-confirmation/objection-period UI contradicting Q-09 -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/08-non-collection.cjs; affected L1 payment scripts. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D06AU-1 Operator reports non-collection via real UI->API->PG and existing correction queued once",
@@ -7938,7 +7851,7 @@
       "lane": "ui",
       "ownedFiles": "screen per spec, tests/e2e-real/08-non-collection.cjs (or approved script name recorded in handoff), handoffs/D06AU.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D06B1",
@@ -8011,7 +7924,7 @@
         "stopConditions": "dependency not done; request for automatic netting/refund/disposition/ceiling change -> stop/report (Q-10 excludes); Accountant approval cannot be enforced -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D06B1_|FullyQualifiedName~Split|FullyQualifiedName~S18|FullyQualifiedName~D05A2_. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D06B1-1 500M debt + 550M payment -> 500M applied and 50M creditor balance approved by Accountant with audit",
@@ -8029,7 +7942,7 @@
       "lane": "core-schema",
       "ownedFiles": "server/PaymentSplits.cs, new server/CreditorBalance.cs (or PaymentSplits), schema, Program.cs, tests/CreditorBalanceTests.cs, handoffs/D06B1.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D06BU",
@@ -8083,7 +7996,7 @@
         "stopConditions": "dependency not done; design/API conflict or any netting/refund/ceiling UI contradicting Q-10 -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/09-creditor-balance.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/09-creditor-balance.cjs; L1 tests/ui-payment-split.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D06BU-1 500M debt + 550M payment -> 50M creditor balance approved by Accountant via real UI->API->PG",
@@ -8100,7 +8013,7 @@
       "lane": "ui",
       "ownedFiles": "surplus/creditor-balance screen, tests/e2e-real/09-creditor-balance.cjs, handoffs/D06BU.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D07A",
@@ -8167,7 +8080,7 @@
         "stopConditions": "existing behavior conflicts with six-field allowlist and fix needs new policy -> stop/report; owner requests cumulative/remaining without reversing C-01 -> stop; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D07A_|FullyQualifiedName~S19|FullyQualifiedName~S18. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D07A-1 recipient copy contains exactly the six fields with synthetic posting data",
@@ -8182,7 +8095,7 @@
       "lane": "core-parallel",
       "ownedFiles": "server/SettlementSummary.cs, tests/GoldSettle.Tests/SummaryMaskingTests.cs, handoffs/D07A.md. No new policy selector/settings route; verify and harden working code rather than rewriting.",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D07U",
@@ -8236,7 +8149,7 @@
         "stopConditions": "dependency not done; design/API conflict or any policy-selector/cumulative/remaining UI contradicting Q-11/C-01 -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real new creditor-copy-preview script (card name 15-creditor-copy-preview; choose next free NN on collision and record in handoff); affected L1. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D07U-1 preview renders exactly six approved fields from real API/PG",
@@ -8253,7 +8166,7 @@
       "lane": "ui",
       "ownedFiles": "settings/preview screen, tests/e2e-real/15-creditor-copy-preview.cjs (or approved script name recorded in handoff), handoffs/D07U.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D09A",
@@ -8372,7 +8285,7 @@
         "stopConditions": "existing queue semantics conflict with advisory warning and no approved policy -> stop/report; request to add monetary ceilings/value-based approvals -> stop (Q-14); no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D09B_|FullyQualifiedName~S10|FullyQualifiedName~F0. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D09B-1 Manager configures duration via approved flow and reads back/versioned",
@@ -8389,7 +8302,7 @@
       "lane": "core-schema",
       "ownedFiles": "server/ReviewQueue.cs, settings/schema trailing optional, server/Program.cs, tests/ReviewQueueTests.cs, handoffs/D09B.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D09U",
@@ -8443,7 +8356,7 @@
         "stopConditions": "dependency not done; design/API conflict or any authority-ceiling/value-based-approval UI contradicting Q-14 -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real new queue-warning script (record exact file in handoff); affected L1. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "E2E-D09U-1 Manager configures warning duration via real UI->API->PG (preview/confirm/version)",
@@ -8460,7 +8373,7 @@
       "lane": "ui",
       "ownedFiles": "settings/queue screens, real-browser E2E script (record exact file in handoff), handoffs/D09U.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D10",
@@ -8580,7 +8493,7 @@
         "stopConditions": "missing prerequisite UI approval/feature; defect found -> record, do not patch product here; no real Kimia/real payment.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/10-cross-trade-credit-settlement.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "XE2E-01 full journey via tests/e2e-real/10-cross-trade-credit-settlement.cjs real browser->API->PG"
@@ -8594,7 +8507,7 @@
       "lane": "fixture-e2e",
       "ownedFiles": "tests/e2e-real/10-cross-trade-credit-settlement.cjs, report fixture, handoffs/E02.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "E03",
@@ -8647,7 +8560,7 @@
         "stopConditions": "classification missing -> blocked; defect found -> record, do not patch product here.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/11-cross-over-ceiling-repayment.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "XE2E-02 via tests/e2e-real/11-cross-over-ceiling-repayment.cjs real browser->API->PG"
@@ -8661,7 +8574,7 @@
       "lane": "fixture-e2e",
       "ownedFiles": "tests/e2e-real/11-cross-over-ceiling-repayment.cjs, handoffs/E03.md",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "E04",
@@ -8717,7 +8630,7 @@
         "stopConditions": "prerequisite blocked; request to test reallocation to another debtor -> stop (Q-08 retired); defect found -> record, do not patch product here.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/12-cross-allocation-carry.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "XE2E-03 allocation->same-debtor carry-over via tests/e2e-real/12-cross-allocation-carry.cjs; no reallocation scenario or assertions"
@@ -8731,7 +8644,7 @@
       "lane": "fixture-e2e",
       "ownedFiles": "tests/e2e-real/12-cross-allocation-carry.cjs (replace old reallocation script; no reallocation scenario), handoff",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "E05",
@@ -8791,7 +8704,7 @@
         "stopConditions": "prerequisite blocked; defect found -> record, do not patch product here.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "XE2E-04 via tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs real browser->API->PG"
@@ -8805,7 +8718,7 @@
       "lane": "fixture-e2e",
       "ownedFiles": "tests/e2e-real/13-cross-receipt-collection-surplus-masking.cjs, handoff",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "E06",
@@ -8859,7 +8772,7 @@
         "stopConditions": "prerequisite/dependency defect or request for value-based authority gate (retired — do not implement); defect found -> record, do not patch product here.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/14-cross-queue-release.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
-        "recommendedEffort": "medium"
+        "recommendedEffort": "high"
       },
       "e2eScenarios": [
         "XE2E-05 via tests/e2e-real/14-cross-queue-release.cjs; no above-ceiling second-approval scenario"
@@ -8873,7 +8786,7 @@
       "lane": "fixture-e2e",
       "ownedFiles": "tests/e2e-real/14-cross-queue-release.cjs, handoff",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "medium"
+      "recommendedEffort": "high"
     },
     {
       "id": "D03A3",
@@ -9424,10 +9337,1436 @@
         "proposalRequired": "A separate Product Analytics design and implementation proposal is required before development: intended purpose and scope, event/data model and sources, instrumentation boundaries, aggregation/pseudonymisation/redaction, privacy impact, retention and deletion, access roles and audit, configuration/kill switch, UI/UX screen specification (Q-17), L2 and L3-real E2E plan, rollout and rollback, and explicit owner approval. PENDING/DEFERRED 2026-12-26 (revision 4.3, OWNER-DECISIONS.md §O) — do not start."
       },
       "e2eScenarios": []
+    },
+    {
+      "id": "OCR-05A",
+      "title": "OCR service contract freeze — bank-agnostic generic contract + project skeleton (split OCR-05 part 1/2)",
+      "dependsOn": [
+        "E07",
+        "OCR-03"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB: OCR-05 split approved; E07 + OCR-03 dependencies are DONE (E07 published done on origin/main), status ready (reconciled). Existing owner decisions OQ-1..OQ-9 (§X) and §AA/§AB apply. Bank-agnostic: no bank-specific TrackingRule values, templates, default threshold or auto-pass flag; no private values; no OCR business logic. Model claude-sonnet-5-6, effort high.",
+      "status": "ready",
+      "preparatory": false,
+      "wave": "W3",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "ocr-service"
+      ],
+      "ownedFiles": [
+        "ocr-service/contracts/** (generic OpenAPI, ReceiptReadingV2 JSON schema)",
+        "ocr-service/ skeleton solution/projects/folders (disjoint ownership folders)",
+        "docs/review/ocr-service-contract.md",
+        "tests/GoldSettle.Ocr.ContractTests/** (new)"
+      ],
+      "estimatedDays": 1.0,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/OCR-05A.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "contract tests pass; versioning/auth/idempotency/error classes documented; generic contract keeps bank-specific rules out; no private values; downstream cards can own disjoint folders without editing shared csproj"
+      ],
+      "verification": [
+        "dotnet build ocr-service/GoldSettle.Ocr.sln --nologo",
+        "dotnet test tests/GoldSettle.Ocr.ContractTests --filter \"Category=Contract\"",
+        "G1-G5; graphify fresh + --check"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Write generic OpenAPI + JSON schema + synthetic examples with no private values and no bank-specific rules",
+          "Create project skeleton with folder ownership (Host/Auth/Jobs/Segmentation/Extraction/Parsing/Confidence/Retention/Observability)",
+          "Contract tests validating synthetic fixtures; no business logic yet"
+        ],
+        "ownedFiles": [
+          "ocr-service/contracts/** (generic OpenAPI, ReceiptReadingV2 JSON schema)",
+          "ocr-service/ skeleton solution/projects/folders (disjoint ownership folders)",
+          "docs/review/ocr-service-contract.md",
+          "tests/GoldSettle.Ocr.ContractTests/** (new)"
+        ],
+        "acceptance": [
+          "contract tests pass; versioning/auth/idempotency/error classes documented; generic contract keeps bank-specific rules out; no private values; downstream cards can own disjoint folders without editing shared csproj"
+        ],
+        "verification": [
+          "dotnet build ocr-service/GoldSettle.Ocr.sln --nologo",
+          "dotnet test tests/GoldSettle.Ocr.ContractTests --filter \"Category=Contract\"",
+          "G1-G5; graphify fresh + --check"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "OCR-05B",
+      "title": "Bank-specific inventory/rules acceptance and approved registry verification (split OCR-05 part 2/2)",
+      "dependsOn": [
+        "OCR-04",
+        "OCR-05A"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB: depends OCR-04 + OCR-05A; no rule auto-enabled. Owner G0 approval of the OCR-04 bank/template registry and TrackingRule records is NOT granted by revision 4.9 and remains required; preserve OCR-04 independent human labels, 3,000-unique-payment locked gate, hard blockers, flag OFF; no fabricated rules; synthetic/aggregate metadata only. Model claude-sonnet-5-6, effort high.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "wave": "W3",
+      "parallelClass": "SEQUENTIAL",
+      "resources": [
+        "ocr-service"
+      ],
+      "ownedFiles": [
+        "scripts/ocr-corpus/approved-rules.json (copy only of Owner-approved OCR-04 proposals; no invented rules)",
+        "docs/review/ocr-bank-inventory-acceptance.md (aggregate/approval evidence only)",
+        "tests/ocr/ApprovedRulesTests.cs (new)"
+      ],
+      "estimatedDays": 0.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/OCR-05B.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "approved-only registry; schema validation passes; unknown/unsupported family fails closed; no auto-pass rule enabled; owner G0 and OCR-04 independent human-label provenance recorded; no private values; existing tests unchanged"
+      ],
+      "verification": [
+        "python -I validation script over approved-rules.json",
+        "schema/approved-rule tests",
+        "G1-G5; graphify fresh + --check"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Validate schema-valid approved TrackingRule fixtures copied only from Owner-approved OCR-04 proposals",
+          "Record owner G0 approval evidence and OCR-04 independent human-label provenance; unknown/unsupported family fails closed; no auto-pass flag",
+          "Keep OCR-05A contract frozen or stop/escalate if incompatible"
+        ],
+        "ownedFiles": [
+          "scripts/ocr-corpus/approved-rules.json (copy only of Owner-approved OCR-04 proposals; no invented rules)",
+          "docs/review/ocr-bank-inventory-acceptance.md (aggregate/approval evidence only)",
+          "tests/ocr/ApprovedRulesTests.cs (new)"
+        ],
+        "acceptance": [
+          "approved-only registry; schema validation passes; unknown/unsupported family fails closed; no auto-pass rule enabled; owner G0 and OCR-04 independent human-label provenance recorded; no private values; existing tests unchanged"
+        ],
+        "verification": [
+          "python -I validation script over approved-rules.json",
+          "schema/approved-rule tests",
+          "G1-G5; graphify fresh + --check"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-01",
+      "title": "Auth schema v+1: PanelCredential and StaffAdditionalRole storage/validation — backend only",
+      "dependsOn": [
+        "OCR-17"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/Authorization.cs",
+        "server/RuntimeStore.cs",
+        "server/TransactionalStore.cs",
+        "tests/GoldSettle.Tests/PanelCredentialStoreTests.cs"
+      ],
+      "estimatedDays": 1.0,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Schema upgrade/restart/roundtrip tests pass (JSON + disposable PG)",
+        "Invalid credential/role data fails closed; old states load empty",
+        "Existing StaffManagement/Baseline/access-key behaviour green; no plaintext secret; local PG policy evidence recorded"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build server/GoldSettle.csproj --nologo",
+        "focused dotnet test filter PanelCredentialStore|StaffManagement|Stage",
+        "G3 existing L3-real 01,30,42,46 regressions",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add PanelCredential and StaffAdditionalRole records and trailing optional SecurityProjection lists; bump CurrentSchemaVersion from actual version at session start; idempotent forward upgrade; restore/save/LegacyStage preserve; validation rules; no routes/UI"
+        ],
+        "ownedFiles": [
+          "server/Authorization.cs",
+          "server/RuntimeStore.cs",
+          "server/TransactionalStore.cs",
+          "tests/GoldSettle.Tests/PanelCredentialStoreTests.cs"
+        ],
+        "acceptance": [
+          "Schema upgrade/restart/roundtrip tests pass (JSON + disposable PG)",
+          "Invalid credential/role data fails closed; old states load empty",
+          "Existing StaffManagement/Baseline/access-key behaviour green; no plaintext secret; local PG policy evidence recorded"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build server/GoldSettle.csproj --nologo",
+          "focused dotnet test filter PanelCredentialStore|StaffManagement|Stage",
+          "G3 existing L3-real 01,30,42,46 regressions",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-02",
+      "title": "Username/password login, role-selection challenge, in-memory sessions and password-change backend core",
+      "dependsOn": [
+        "AUTH-01"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/PanelAuth.cs",
+        "server/Program.cs",
+        "tests/GoldSettle.Tests/PanelAuthLoginTests.cs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-02.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Single-role auto session; multi-role requires server-issued selection",
+        "Role outside server set or tampered/expired/reused challenge rejected",
+        "5x failure lock 15m generic 401; restart clears sessions",
+        "Password change revokes other sessions; no secret in API/audit; existing auth tests green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter PanelAuthLogin|StaffManagement|Baseline",
+        "G3 existing L3-real 01,30,42,46 regressions",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Implement credential verification/lockout and server-authoritative role set",
+          "Implement single-use role-selection challenge, in-memory session registry (SHA-256 only), logout/session/password change",
+          "Wire endpoints and audit without secrets; no admin routes/UI"
+        ],
+        "ownedFiles": [
+          "server/PanelAuth.cs",
+          "server/Program.cs",
+          "tests/GoldSettle.Tests/PanelAuthLoginTests.cs"
+        ],
+        "acceptance": [
+          "Single-role auto session; multi-role requires server-issued selection",
+          "Role outside server set or tampered/expired/reused challenge rejected",
+          "5x failure lock 15m generic 401; restart clears sessions",
+          "Password change revokes other sessions; no secret in API/audit; existing auth tests green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter PanelAuthLogin|StaffManagement|Baseline",
+          "G3 existing L3-real 01,30,42,46 regressions",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-03",
+      "title": "Owner-approved credential lifecycle and additional-role admin backend (issue/reset/disable, access-key conflict guard)",
+      "dependsOn": [
+        "AUTH-02"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/StaffDirectory.cs",
+        "server/Program.cs",
+        "tests/GoldSettle.Tests/PanelCredentialAdminTests.cs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-03.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Temp password shown once; only hash stored; old directory key 401 immediately",
+        "Reset invalidates sessions/old password; disable ends login without auto key",
+        "Non-owner/unauthorized 403; missing/replayed approval no state change",
+        "Additional roles never Owner/primary/owner-entry; no secrets in view/audit; existing 42/E08 workflows green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter PanelCredentialAdmin|StaffManagement|MemberAccess",
+        "G3 existing L3-real 42-staff-users.cjs and 46-staff-access-keys.cjs",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add credential/additional-role helpers and atomic directory access-key revocation on credential issue",
+          "Wire Owner-only ownerSensitive routes through existing Telegram approval and audit; reset/disable/additional roles; reject access-key issue while credential active",
+          "Extend staff view with username/login status/additionalRoles only (no hashes/secrets)"
+        ],
+        "ownedFiles": [
+          "server/StaffDirectory.cs",
+          "server/Program.cs",
+          "tests/GoldSettle.Tests/PanelCredentialAdminTests.cs"
+        ],
+        "acceptance": [
+          "Temp password shown once; only hash stored; old directory key 401 immediately",
+          "Reset invalidates sessions/old password; disable ends login without auto key",
+          "Non-owner/unauthorized 403; missing/replayed approval no state change",
+          "Additional roles never Owner/primary/owner-entry; no secrets in view/audit; existing 42/E08 workflows green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter PanelCredentialAdmin|StaffManagement|MemberAccess",
+          "G3 existing L3-real 42-staff-users.cjs and 46-staff-access-keys.cjs",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-04",
+      "title": "Session role authorization, middleware integration, immediate revocation and legacy access-key fallback",
+      "dependsOn": [
+        "AUTH-03"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/Authorization.cs",
+        "server/Program.cs",
+        "server/Pilot.cs",
+        "tests/GoldSettle.Tests/PanelSessionAuthorizationTests.cs"
+      ],
+      "estimatedDays": 1.0,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-04.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Lower-role session denied higher-role routes; selected role never union",
+        "Role removed/deactivated/reset/restart -> 401 immediately",
+        "MustChangePassword allows only password/logout/session; legacy keys non-migrated 200/migrated 401",
+        "Existing role/authorization tests and full suite green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter PanelSessionAuthorization|PanelAuthLogin|StaffManagement|Baseline",
+        "G3 existing L3-real 01,30,42,46",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Session-first authentication then existing access-key path unchanged; actor carries selected role only",
+          "Per-request active staff/credential/version/role-authorized checks; immediate revocation; MustChangePassword gate; current-actor guard updated; no UI"
+        ],
+        "ownedFiles": [
+          "server/Authorization.cs",
+          "server/Program.cs",
+          "server/Pilot.cs",
+          "tests/GoldSettle.Tests/PanelSessionAuthorizationTests.cs"
+        ],
+        "acceptance": [
+          "Lower-role session denied higher-role routes; selected role never union",
+          "Role removed/deactivated/reset/restart -> 401 immediately",
+          "MustChangePassword allows only password/logout/session; legacy keys non-migrated 200/migrated 401",
+          "Existing role/authorization tests and full suite green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter PanelSessionAuthorization|PanelAuthLogin|StaffManagement|Baseline",
+          "G3 existing L3-real 01,30,42,46",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-05",
+      "title": "S-17 login UI: username/password, server-authorized role picker, forced change, logout and access-key fallback",
+      "dependsOn": [
+        "AUTH-04"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval and revised S-17/S-16 visual approval (Q-AUTH-8) is NOT granted; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "ui",
+        "fixture"
+      ],
+      "ownedFiles": [
+        "web/src/main.jsx",
+        "web/src/style.css",
+        "tests/e2e-real/48-login-role.cjs",
+        "tests/e2e-real/lib/harness.cjs",
+        "tests/GoldSettle.Tests/RealE2EFixture.cs",
+        "tests/e2e/manifest.cjs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-05.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Real browser->compiled panel->real API->disposable PG, zero /api/** interception",
+        "Role list exactly server-issued; unavailable role cannot be selected",
+        "Forced change unblocks only after password change; logout revokes",
+        "Access-key fallback works only for unmigrated account; no token/password in DOM/localStorage/logs; responsive/dark/mobile/no console errors; existing login/access regressions green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build + cd web && npm run build",
+        "focused L3-real 48-login-role.cjs",
+        "regressions 01-baseline,30-login-access-states,42-staff-users,46-staff-access-keys",
+        "L1 manifest/UI scripts",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Implement revised S-17 username/password, server-issued role picker only, forced-change, logout, access-key fallback",
+          "Add additive synthetic credential/role fixture seed and harness helper; real-browser E2E 48-login-role.cjs; update additive manifest/UI selectors without weakening old assertions"
+        ],
+        "ownedFiles": [
+          "web/src/main.jsx",
+          "web/src/style.css",
+          "tests/e2e-real/48-login-role.cjs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/e2e/manifest.cjs"
+        ],
+        "acceptance": [
+          "Real browser->compiled panel->real API->disposable PG, zero /api/** interception",
+          "Role list exactly server-issued; unavailable role cannot be selected",
+          "Forced change unblocks only after password change; logout revokes",
+          "Access-key fallback works only for unmigrated account; no token/password in DOM/localStorage/logs; responsive/dark/mobile/no console errors; existing login/access regressions green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build + cd web && npm run build",
+          "focused L3-real 48-login-role.cjs",
+          "regressions 01-baseline,30-login-access-states,42-staff-users,46-staff-access-keys",
+          "L1 manifest/UI scripts",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-06",
+      "title": "S-16 staff management UI: username credential issue/reset/disable and additional roles",
+      "dependsOn": [
+        "AUTH-05"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval and revised S-17/S-16 visual approval (Q-AUTH-8) is NOT granted; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "ui",
+        "fixture"
+      ],
+      "ownedFiles": [
+        "web/src/main.jsx",
+        "web/src/style.css",
+        "tests/e2e-real/49-staff-login-controls.cjs",
+        "tests/e2e-real/lib/harness.cjs",
+        "tests/GoldSettle.Tests/RealE2EFixture.cs",
+        "tests/e2e/manifest.cjs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-06.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Temp password shown once, absent from DOM after close",
+        "Issue revokes old directory key; disable ends login; additional roles server-authorized",
+        "Owner row lacks credential/additional-role controls; non-owner no controls/API 403",
+        "No secrets in DOM/audit; existing 42/E08 workflows green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build + cd web && npm run build",
+        "focused L3-real 49-staff-login-controls.cjs",
+        "regressions 42,46,01,30",
+        "L1 manifest/UI scripts",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add S-16 username/login status, credential issue/reset/disable one-time temp-password dialog, additional roles never Owner; existing Telegram approval flow",
+          "Add additive fixture/manifest and real-browser E2E 49-staff-login-controls.cjs; preserve existing 42/46/01/30 regressions"
+        ],
+        "ownedFiles": [
+          "web/src/main.jsx",
+          "web/src/style.css",
+          "tests/e2e-real/49-staff-login-controls.cjs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/e2e/manifest.cjs"
+        ],
+        "acceptance": [
+          "Temp password shown once, absent from DOM after close",
+          "Issue revokes old directory key; disable ends login; additional roles server-authorized",
+          "Owner row lacks credential/additional-role controls; non-owner no controls/API 403",
+          "No secrets in DOM/audit; existing 42/E08 workflows green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build + cd web && npm run build",
+          "focused L3-real 49-staff-login-controls.cjs",
+          "regressions 42,46,01,30",
+          "L1 manifest/UI scripts",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-07",
+      "title": "Real browser auth acceptance: role non-elevation, immediate revocation, migration fallback, negative matrix",
+      "dependsOn": [
+        "AUTH-06"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "fixture"
+      ],
+      "ownedFiles": [
+        "tests/e2e-real/50-auth-role-negative.cjs",
+        "tests/e2e-real/lib/harness.cjs",
+        "tests/e2e-real/lib/fixtures.cjs",
+        "tests/GoldSettle.Tests/RealE2EFixture.cs",
+        "tests/e2e/manifest.cjs"
+      ],
+      "estimatedDays": 1.0,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-07.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "All negative/positive paths pass real browser->compiled panel->real API->disposable PG",
+        "Zero /api/** interception; no real Telegram",
+        "No secret in DOM/logs/audit",
+        "Full L3-real round and backend suite green; no skipped/weakened assertions"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build + cd web && npm run build if web changed",
+        "focused L3-real 50-auth-role-negative.cjs",
+        "full L3-real round",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add additive synthetic multi-role/credential fixtures; write real-browser positive/negative journey 50",
+          "Run full L3-real round and full backend suite"
+        ],
+        "ownedFiles": [
+          "tests/e2e-real/50-auth-role-negative.cjs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/e2e-real/lib/fixtures.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/e2e/manifest.cjs"
+        ],
+        "acceptance": [
+          "All negative/positive paths pass real browser->compiled panel->real API->disposable PG",
+          "Zero /api/** interception; no real Telegram",
+          "No secret in DOM/logs/audit",
+          "Full L3-real round and backend suite green; no skipped/weakened assertions"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build + cd web && npm run build if web changed",
+          "focused L3-real 50-auth-role-negative.cjs",
+          "full L3-real round",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "KIM-01",
+      "title": "Approved mock-Kimia additive record/link model for synthetic failure coverage (mock only)",
+      "dependsOn": [
+        "E07"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (mock-only planning direction): blocked-owner — Q-KIM-1 and Q-KIM-2 are NOT answered by this approval and must be recorded before start; E07 dependency also pending. P01/D10 remain blocked; no real transport/network/credentials; no DELETE; no false vendor guarantees; use existing core-schema lock conservatively (no new lock names); model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-KIM",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/Kimia.cs",
+        "server/FakeKimia.cs",
+        "tests/GoldSettle.Tests/KimiaVendorModelTests.cs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/KIM-01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Existing S23/Kimia/PaymentPosting/Trade tests unchanged and green",
+        "New tests cover record fields, one-sided linked record, request-id precedence, 409 prior id, 404 ambiguity, restart",
+        "No DELETE or network member; mock-only helpers clearly labelled; no private vendor docs/secrets/data"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build server/GoldSettle.csproj --nologo",
+        "focused dotnet test filter KimiaVendorModel|S23KimiaContract|KimiaTests",
+        "G3 existing L3-real 15-trade-registry.cjs regression (no screen change)",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add additive internal mock record/link model covering book/account/voucher/record identifiers, request identifier, one-level linked-record readback, action 2/4, amount/weight/currency, Tehran vs UTC date fields, lookup precedence, account transactions paged view, 200 record id, 409 prior id, 404 ambiguity",
+          "Preserve all existing interfaces/constructors/tests; label mock-only helpers as synthetic; no transport"
+        ],
+        "ownedFiles": [
+          "server/Kimia.cs",
+          "server/FakeKimia.cs",
+          "tests/GoldSettle.Tests/KimiaVendorModelTests.cs"
+        ],
+        "acceptance": [
+          "Existing S23/Kimia/PaymentPosting/Trade tests unchanged and green",
+          "New tests cover record fields, one-sided linked record, request-id precedence, 409 prior id, 404 ambiguity, restart",
+          "No DELETE or network member; mock-only helpers clearly labelled; no private vendor docs/secrets/data"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build server/GoldSettle.csproj --nologo",
+          "focused dotnet test filter KimiaVendorModel|S23KimiaContract|KimiaTests",
+          "G3 existing L3-real 15-trade-registry.cjs regression (no screen change)",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "KIM-02",
+      "title": "Mock posting request-identifier/duplicate conflict reconciliation and readback hardening (mock only)",
+      "dependsOn": [
+        "KIM-01"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (mock-only planning direction): blocked-owner — Q-KIM-1 and Q-KIM-2 are NOT answered by this approval and must be recorded before start; E07 dependency also pending. P01/D10 remain blocked; no real transport/network/credentials; no DELETE; no false vendor guarantees; use existing core-schema lock conservatively (no new lock names); model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-KIM",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/PaymentPosting.cs",
+        "server/Trades.cs",
+        "tests/GoldSettle.Tests/KimiaDuplicateConflictReconcileTests.cs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/KIM-02.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Same-payload duplicate with prior id reconciles without second submit",
+        "Changed-payload same identifier stops as conflict",
+        "Malformed/empty conflict stops unknown; 404 not treated as proof of absence",
+        "Existing posting/trade tests green; no retry storm; synthetic only"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter KimiaDuplicateConflictReconcile|MultiObligationPosting|TradeObligation|PaymentPosting",
+        "G3 existing L3-real 15-trade-registry.cjs + 04-multi-obligation.cjs regressions",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Treat duplicate/409 prior-id as already-exists and reconcile via stored lookup/readback and intent match before any resubmit",
+          "Malformed/conflicting/mismatched responses fail closed; preserve lookup-before-submit, key+both-ref readback, partial retention, correction guard, no DELETE, no acknowledgement-as-evidence; no schema"
+        ],
+        "ownedFiles": [
+          "server/PaymentPosting.cs",
+          "server/Trades.cs",
+          "tests/GoldSettle.Tests/KimiaDuplicateConflictReconcileTests.cs"
+        ],
+        "acceptance": [
+          "Same-payload duplicate with prior id reconciles without second submit",
+          "Changed-payload same identifier stops as conflict",
+          "Malformed/empty conflict stops unknown; 404 not treated as proof of absence",
+          "Existing posting/trade tests green; no retry storm; synthetic only"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter KimiaDuplicateConflictReconcile|MultiObligationPosting|TradeObligation|PaymentPosting",
+          "G3 existing L3-real 15-trade-registry.cjs + 04-multi-obligation.cjs regressions",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "KIM-03",
+      "title": "Synthetic mock-Kimia failure and partial-pair matrix with readback discrepancies (mock only)",
+      "dependsOn": [
+        "KIM-01",
+        "KIM-02"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (mock-only planning direction): blocked-owner — Q-KIM-1 and Q-KIM-2 are NOT answered by this approval and must be recorded before start; E07 dependency also pending. P01/D10 remain blocked; no real transport/network/credentials; no DELETE; no false vendor guarantees; use existing core-schema lock conservatively (no new lock names); model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-KIM",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/FakeKimia.cs",
+        "tests/GoldSettle.Tests/KimiaFailureMatrixTests.cs"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/KIM-03.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Every named scenario has deterministic synthetic test",
+        "Restart covered at each boundary",
+        "App never resubmits on uncertainty or falsely marks VerifiedPair",
+        "No DELETE; existing tests green"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter KimiaFailureMatrix|S23KimiaContract|PaymentPosting|TradeObligation",
+        "G3 existing L3-real 15-trade-registry.cjs regression",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Extend one-shot synthetic fault injectors and tests for pre-commit, first-side-only partial, both-committed-ack-lost, lookup timeout/5xx/malformed, 404-then-transactions proof, malformed/empty conflict, duplicate same/changed payload, readback field mismatches, asymmetric/missing reverse link, restart per boundary, partial completion ack lost",
+          "Assert fail-closed Partial/Unknown/correctiveReview/failed and no resubmit/false VerifiedPair/DELETE"
+        ],
+        "ownedFiles": [
+          "server/FakeKimia.cs",
+          "tests/GoldSettle.Tests/KimiaFailureMatrixTests.cs"
+        ],
+        "acceptance": [
+          "Every named scenario has deterministic synthetic test",
+          "Restart covered at each boundary",
+          "App never resubmits on uncertainty or falsely marks VerifiedPair",
+          "No DELETE; existing tests green"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter KimiaFailureMatrix|S23KimiaContract|PaymentPosting|TradeObligation",
+          "G3 existing L3-real 15-trade-registry.cjs regression",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
+    },
+    {
+      "id": "KIM-04",
+      "title": "Mock-Kimia correction boundary, no-DELETE guard and non-private vendor-gap note (mock only)",
+      "dependsOn": [
+        "KIM-03"
+      ],
+      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (mock-only planning direction): blocked-owner — Q-KIM-1 and Q-KIM-2 are NOT answered by this approval and must be recorded before start; E07 dependency also pending. P01/D10 remain blocked; no real transport/network/credentials; no DELETE; no false vendor guarantees; use existing core-schema lock conservatively (no new lock names); model claude-sonnet-5-6, effort high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-KIM",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "tests/GoldSettle.Tests/KimiaCorrectionBoundaryTests.cs",
+        "docs/review/kimia-mock-contract-boundary.md"
+      ],
+      "estimatedDays": 0.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/KIM-04.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Guard tests pass",
+        "Notes contain no private vendor docs/secrets/receipt values",
+        "Existing tests unchanged"
+      ],
+      "verification": [
+        "python scripts/code_graph.py before/after and --check",
+        "dotnet build",
+        "focused dotnet test filter KimiaCorrectionBoundary|S23KimiaContract",
+        "G3 existing L3-real 15-trade-registry.cjs regression or N/A-with-existing-round evidence",
+        "G4 full backend suite",
+        "G5 graphify",
+        "G0-G7"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add guard tests against existing interfaces/mock: no DELETE path; local Correct preserving original only; adjustment never reversal; no vendor atomicity/404/correction guarantee",
+          "Write short non-private boundary note listing unresolved vendor questions without URLs/credentials/data"
+        ],
+        "ownedFiles": [
+          "tests/GoldSettle.Tests/KimiaCorrectionBoundaryTests.cs",
+          "docs/review/kimia-mock-contract-boundary.md"
+        ],
+        "acceptance": [
+          "Guard tests pass",
+          "Notes contain no private vendor docs/secrets/receipt values",
+          "Existing tests unchanged"
+        ],
+        "verification": [
+          "python scripts/code_graph.py before/after and --check",
+          "dotnet build",
+          "focused dotnet test filter KimiaCorrectionBoundary|S23KimiaContract",
+          "G3 existing L3-real 15-trade-registry.cjs regression or N/A-with-existing-round evidence",
+          "G4 full backend suite",
+          "G5 graphify",
+          "G0-G7"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      }
     }
   ],
   "updated": "2026-12-31",
-  "revision": "4.8",
+  "revision": "4.9",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -9601,6 +10940,11 @@
       "ref": "E07 readiness reconciliation — stale blocked-prereq → ready",
       "summary": "E07 (XE2E-06 group/member three-plane access journey + regressions; re-scoped revision 4.3) reconciled: dependsOn C11U3, C11U4, E01, C11F, C11G, C11H, C11I, C11J are all done with complete G0-G7 gate evidence; owner-gate dependencies D05A1, D05A2, C11B, C11U2, E08 are done; V09 is done (commitSha b4fba9a41087a2729439590202eca13c33da2a47) and ordered immediately before E07; planApproved true and revisionApproval 4.8 approved (E07 not in requiredFor; revisions 4.4/4.7/4.8 approvals recorded; no new policy). No other blocker: openOwnerGates Q-15/Q-26 apply to D10 only; handoff handoffs/E07.md not yet created (starts when the task runs); gates G0-G7 remain not-run (no E07 gate passed or pre-filled). Status blocked-prereq → ready; ownerGate wording updated with the factual readiness note; updated=2026-12-31. Counts: 125 tasks — done 54, ready 10 (E07, OCR-04, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B), blocked-owner 0, blocked-prereq 40, blocked-external 1 (D10), deferred 20; next eligible E07 (tracker order index 51). Documentation-only correction; no dependency graph, acceptance, source, test, other card or gate changed; MVP progress.json untouched; V09 evidence preserved.",
       "scope": "planning-docs-only; no implementation"
+    },
+    {
+      "date": "2026-12-31",
+      "ref": "revision 4.9 (OWNER-DECISIONS §AB)",
+      "summary": "Applied corrected revision 4.9 docs-only on top of E07-done origin/main 2d765e5 (rev 4.8, 125 tasks): OCR-05 replaced in place by OCR-05A (bank-agnostic contract/skeleton, deps E07+OCR-03) + OCR-05B (bank-specific rules acceptance, deps OCR-04+OCR-05A); OCR-06A/08/10A depend OCR-05A, OCR-09A depends OCR-05B keeping OCR-03+OCR-04; OCR-04 (only OCR-01) and OCR-16A (OCR-01/02/03/E07) preserved; added KIM-01..04 (blocked-owner Q-KIM-1/2; existing core-schema lock) and AUTH-01..07 (blocked-owner Q-AUTH-1..9 + visual gates; after OCR-17); serial order AUTH then KIM; all active development cards Sonnet 5.6 High; OCR-05A and OCR-16A reconciled to ready once E07 published done and dependencies complete; OCR-04 human-label gate and OCR-05B remain blocked-prereq; 137 tasks = done 55, ready 11, blocked-owner 11, blocked-prereq 39, blocked-external 1, deferred 20; E07 evidence/status and all historical records unchanged."
     }
   ],
   "uiDesignPack": {
@@ -9695,47 +11039,50 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.8",
+    "revision": "4.9",
     "approved": true,
-    "date": "2026-12-30",
-    "approvedAt": "2026-12-30 21:53 Asia/Tehran",
+    "date": "2026-12-31",
+    "approvedAt": "2026-12-31 15:22 Asia/Tehran",
     "requiredFor": [
-      "D02B1A",
-      "D02B1B",
-      "D13A",
-      "D13B",
-      "OCR-01",
-      "OCR-02",
-      "OCR-03",
-      "OCR-04",
-      "V10",
-      "OCR-05",
+      "OCR-05A",
+      "OCR-05B",
       "OCR-06A",
-      "OCR-06B",
-      "OCR-07A",
-      "OCR-07B",
       "OCR-08",
       "OCR-09A",
-      "OCR-09B",
       "OCR-10A",
-      "OCR-10B",
-      "OCR-11",
-      "OCR-12",
-      "OCR-13A",
-      "OCR-13B",
-      "OCR-14",
-      "OCR-15",
-      "OCR-16A",
-      "OCR-16B",
-      "OCR-17"
+      "AUTH-01",
+      "AUTH-02",
+      "AUTH-03",
+      "AUTH-04",
+      "AUTH-05",
+      "AUTH-06",
+      "AUTH-07",
+      "KIM-01",
+      "KIM-02",
+      "KIM-03",
+      "KIM-04"
     ],
-    "designDoc": "docs/review/2026-12-30-parallel-development-plan.md",
-    "quote": "Owner Alireza approved the revision 4.8 parallel plan with the proposed conditions on 2026-12-30 at 21:53 Tehran (owner reply: «تأیید با شروط پیشنهادی»). Conditions: maximum 3 development sessions; every development card is Claude Sonnet 5.6 Medium, Opus only as planner; V10 concurrency checker is first and until V10 is merged no parallel development is permitted; after V10, 2 heavy lanes and an optional third light/OCR lane only when dependencies, exclusive resource locks, isolated worktrees, ports, per-task DBs/evidence and workstation capacity are verified; no unsafe concurrent launch and no weakening of G0–G7; keep the Telegram chain through V09/E07, then OCR priority; independent OCR preparatory work only under the approved guards; 26–30 working days is an estimate requiring actual measurement, not guaranteed; Q-A and P-1..P-8 numeric targets are recorded as evaluation/benchmark targets only, not authorization for real auto-payment or replacement of binding acceptance requirements; the original S25 capacity waiver for load acceptance is kept and no new binding accuracy, latency, coverage, cold-start, resource, queue or calibration threshold is inferred beyond existing documented requirements; retain zero critical errors, zero false auto-approvals, 3,000 unique payment locked validation, strict min-calibrated confidence > manager threshold, all hard blockers, feature flag OFF until a separate acceptance/activation decision, derived-only 30-day retention; no paid provider or external receipt transfer unless separately approved. This is approval to reconcile, apply and publish the planning amendment only — not to implement product code or activate real transactions.",
-    "note": "Revision 4.8 APPROVED 2026-12-30 21:53 Tehran (§AA) and amendment APPLIED to the current tracker (which includes C11G done 2026-12-30, 46 done before amendment). 125 tasks: done 46, ready 16 (C11H, C11I, C11J, V09, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B, OCR-01, OCR-02, OCR-03, V10), blocked-prereq 42 (OCR-04 reconciled to blocked-prereq on OCR-01), blocked-external 1 (D10), deferred 20. Selector next eligible: V10. D13 replaced by D13A/D13B (implementation once); OCR-12 integration only. No live activation; flag off; S25 capacity waiver preserved; Q-A/P-1..P-8 recorded as evaluation/benchmark targets only."
+    "designDoc": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md",
+    "quote": "Owner decisions recorded 2026-12-31: 14:18 Tehran KG-12/KG-13/KG-15 planning direction, mock-only Kimia, authentication after OCR; 14:48 «اصلاح کنه و سریع شروع کن» for corrected base mock/auth plan; 15:22 Tehran selected option «تأیید تفکیک و شروع بعد از E07» (Sentinel_429acf95984481918eaed010211e464f) approving OCR-05 split and start only after E07. This approval does NOT answer KG-12/13/15 business values, 9 AUTH questions, 2 KIM questions, or revised S-17/S-16 visual gates; those remain blocked-owner gates. No new operational authorization.",
+    "note": "Applied documentation-only as revision 4.9 on baseline tracker 4.8 at origin/main commit 2d765e59b7154c8e9814cf47b75b7099b11ffde5 (E07 published done; 125 tasks). 137 tasks = done 55, ready 11, blocked-owner 11, blocked-prereq 39, blocked-external 1, deferred 20. OCR-05 replaced by OCR-05A/OCR-05B; AUTH-01..07 and KIM-01..04 added. OCR-05A and OCR-16A reconciled ready after E07 done; OCR-04 human-label gate and OCR-05B remain; KIM/AUTH blocked-owner; all active development cards Sonnet 5.6 High; KIM uses existing core-schema; no new locks; e2e-real-run steward/manual."
   },
   "openOwnerGates": [
     "Q-15",
-    "Q-26"
+    "Q-26",
+    "Q-KIM-1",
+    "Q-KIM-2",
+    "Q-AUTH-1",
+    "Q-AUTH-2",
+    "Q-AUTH-3",
+    "Q-AUTH-4",
+    "Q-AUTH-5",
+    "Q-AUTH-6",
+    "Q-AUTH-7",
+    "Q-AUTH-8",
+    "Q-AUTH-9",
+    "KG-12",
+    "KG-13",
+    "KG-15"
   ],
   "ownerReviewFlags": [
     {
@@ -9751,6 +11098,43 @@
         "C11U4"
       ],
       "summary": "Group binding/disconnect/conflict resolution and member representative actions keep using the existing Telegram-based independent approval challenge (WithPanelApproval / WithCustomerApproval; Telegram /approve); the deferred in-panel approval channel (C11S/C11U5) is not implemented. The panel-only-without-Telegram goal is deferred with the authentication workstream. Plan approval of revision 4.4 recorded 2026-12-26 (§Q)."
+    },
+    {
+      "id": "KIM-Q",
+      "date": "2026-12-31",
+      "status": "owner-answer-required",
+      "subject": "Mock-only Kimia questions",
+      "tasks": [
+        "KIM-01",
+        "KIM-02",
+        "KIM-03",
+        "KIM-04"
+      ],
+      "summary": "Q-KIM-1 and Q-KIM-2 were not answered by the 2026-12-31 revision 4.9 approval; KIM cards blocked-owner until recorded."
+    },
+    {
+      "id": "AUTH-Q",
+      "date": "2026-12-31",
+      "status": "owner-answer-required",
+      "subject": "Username/password + role-selection questions and visual gates",
+      "tasks": [
+        "AUTH-01",
+        "AUTH-02",
+        "AUTH-03",
+        "AUTH-04",
+        "AUTH-05",
+        "AUTH-06",
+        "AUTH-07"
+      ],
+      "summary": "Q-AUTH-1..9 and revised S-17/S-16 visual approval (Q-AUTH-8) were not answered by the 2026-12-31 revision 4.9 approval; AUTH cards blocked-owner until recorded."
+    },
+    {
+      "id": "KG-12/13/15-VALUES",
+      "date": "2026-12-31",
+      "status": "owner-answer-required",
+      "subject": "Business values for approved KG-12/13/15 scope direction",
+      "tasks": [],
+      "summary": "Planning direction approved; no company accounts/paths, rounding/Weight750 values or dynamic deadline values chosen. Q-21 and fixed 18:00 Tehran remain unchanged until explicit answers."
     }
   ],
   "deferredWorkstreams": [
@@ -9769,7 +11153,7 @@
         "S-17",
         "S-18"
       ],
-      "note": "Authentication REDESIGN (username/password login, sessions, Owner recovery codes and passkey login — C11A, C11S, C11U1, C11U5; screens S-17/S-18) deferred — not done, not cancelled. Existing 64-char static access-key authentication, authorization and Telegram-based independent approval are preserved. Revision 4.4 split: staff directory, role/scope management and existing-format access-key issue/revoke are now ACTIVE (C11B/C11U2/E08; S-16 re-scoped); AUTH-DEP-1 is closed. AUTH-DEP-2: active sensitive actions keep the existing Telegram approval channel."
+      "note": "Authentication REDESIGN (username/password login, sessions, Owner recovery codes and passkey login — C11A, C11S, C11U1, C11U5; screens S-17/S-18) deferred — not done, not cancelled. Existing 64-char static access-key authentication, authorization and Telegram-based independent approval are preserved. Revision 4.4 split: staff directory, role/scope management and existing-format access-key issue/revoke are now ACTIVE (C11B/C11U2/E08; S-16 re-scoped); AUTH-DEP-1 is closed. AUTH-DEP-2: active sensitive actions keep the existing Telegram approval channel. Revision 4.9 (2026-12-31 §AB): C11A/C11S/C11U1/C11U5 remain deferred. New AUTH-01..07 cover only approved future username/password + role-selection subset, blocked-owner pending Q-AUTH-1..9 and visual gates; Owner recovery, WebAuthn/Passkey and S-18 remain deferred/excluded."
     },
     {
       "id": "product-analytics",
@@ -9865,6 +11249,45 @@
       "quote": "Revision 4.6 is approved, with two additional safeguards: 1. V01 must enforce exclusive test-database ownership using a run-specific identifier and an exclusive lease or equivalent concurrency-safe mechanism before resetting any database. Never reset a database belonging to another session. 2. Fallback must handle infrastructure/reset failures only; never hide a failed test assertion. Keep V02 G4 pending until V01 produces genuine passing full-suite regression evidence, clearly attributed to the actual verified revision. Record the approval, reconcile the tracker and documentation, commit, push, and verify the remote SHA. Preserve the existing application database and all acceptance gates. Do not start implementation in this planning session. The next fresh session must select V01.",
       "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#U",
       "note": "Revision 4.6 APPROVED by the owner 2026-12-28 with two additional safeguards. Order: V05 done → V02 done → V01 done → V04 done → V03 done → C11C (next eligible). V03 implemented (306aae9): tests/e2e-real/run-round.cjs publishes panel once per round, lazily generates one template per distinct (lane, fixture variant) actually required (owner approval 2026-12-29 §V Option C / amended E2E-V03-2; 6 variants; 1-lane full round 6 templates, 2-lane round-robin 8), clones per-script goldsettle_stage_v03_<round>_<script>_l<lane> DBs via env-gated C# Npgsql RealE2ERoundDatabases helper, rewrites only config/fixture paths+port+DB, runs unchanged scripts, cleans up with --cleanup-round retry. Evidence on frozen 306aae9: four full 13-script rounds 13/13 identical counts (1-lane 491.6/491.7 s, 2-lane 317.2/321.8 s vs V04 baseline 541.5 s; ~50 s/round 1-lane, ~222 s/round 2-lane faster), focused small/2-lane/failure/cleanup/guard checks pass, full backend suite 399 = 397 pass / 2 skip / 0 fail, cleanup no leftovers, graphify 3322/14711/106/165 SHA256 20edebfc…. Counts: 90 tasks — done 36 (V05, V02, V01, V04, V03 incl.), ready 10 (C11C, C11D, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B), blocked-owner 0, blocked-prereq 22, blocked-external 1 (D10), deferred 21; next eligible C11C."
+    },
+    {
+      "revision": "4.8",
+      "approved": true,
+      "date": "2026-12-30",
+      "approvedAt": "2026-12-30 21:53 Asia/Tehran",
+      "requiredFor": [
+        "D02B1A",
+        "D02B1B",
+        "D13A",
+        "D13B",
+        "OCR-01",
+        "OCR-02",
+        "OCR-03",
+        "OCR-04",
+        "V10",
+        "OCR-05",
+        "OCR-06A",
+        "OCR-06B",
+        "OCR-07A",
+        "OCR-07B",
+        "OCR-08",
+        "OCR-09A",
+        "OCR-09B",
+        "OCR-10A",
+        "OCR-10B",
+        "OCR-11",
+        "OCR-12",
+        "OCR-13A",
+        "OCR-13B",
+        "OCR-14",
+        "OCR-15",
+        "OCR-16A",
+        "OCR-16B",
+        "OCR-17"
+      ],
+      "designDoc": "docs/review/2026-12-30-parallel-development-plan.md",
+      "quote": "Owner Alireza approved the revision 4.8 parallel plan with the proposed conditions on 2026-12-30 at 21:53 Tehran (owner reply: «تأیید با شروط پیشنهادی»). Conditions: maximum 3 development sessions; every development card is Claude Sonnet 5.6 Medium, Opus only as planner; V10 concurrency checker is first and until V10 is merged no parallel development is permitted; after V10, 2 heavy lanes and an optional third light/OCR lane only when dependencies, exclusive resource locks, isolated worktrees, ports, per-task DBs/evidence and workstation capacity are verified; no unsafe concurrent launch and no weakening of G0–G7; keep the Telegram chain through V09/E07, then OCR priority; independent OCR preparatory work only under the approved guards; 26–30 working days is an estimate requiring actual measurement, not guaranteed; Q-A and P-1..P-8 numeric targets are recorded as evaluation/benchmark targets only, not authorization for real auto-payment or replacement of binding acceptance requirements; the original S25 capacity waiver for load acceptance is kept and no new binding accuracy, latency, coverage, cold-start, resource, queue or calibration threshold is inferred beyond existing documented requirements; retain zero critical errors, zero false auto-approvals, 3,000 unique payment locked validation, strict min-calibrated confidence > manager threshold, all hard blockers, feature flag OFF until a separate acceptance/activation decision, derived-only 30-day retention; no paid provider or external receipt transfer unless separately approved. This is approval to reconcile, apply and publish the planning amendment only — not to implement product code or activate real transactions.",
+      "note": "Revision 4.8 APPROVED 2026-12-30 21:53 Tehran (§AA) and amendment APPLIED to the current tracker (which includes C11G done 2026-12-30, 46 done before amendment). 125 tasks: done 46, ready 16 (C11H, C11I, C11J, V09, D05U, D08A1, D02A, D03A1, D06A1, D06B1, D07A, D09B, OCR-01, OCR-02, OCR-03, V10), blocked-prereq 42 (OCR-04 reconciled to blocked-prereq on OCR-01), blocked-external 1 (D10), deferred 20. Selector next eligible: V10. D13 replaced by D13A/D13B (implementation once); OCR-12 integration only. No live activation; flag off; S25 capacity waiver preserved; Q-A/P-1..P-8 recorded as evaluation/benchmark targets only."
     }
   ],
   "concurrencySafetyRule": "Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates. If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified. Mark such tasks explicitly as SEQUENTIAL or EXCLUSIVE in the plan. This check must be enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.",
@@ -9931,6 +11354,156 @@
     "ownerConditions": "Owner Alireza approved the revision 4.8 parallel plan with the proposed conditions on 2026-12-30 at 21:53 Tehran (owner reply: «تأیید با شروط پیشنهادی»). Conditions: maximum 3 development sessions; every development card is Claude Sonnet 5.6 Medium, Opus only as planner; V10 concurrency checker is first and until V10 is merged no parallel development is permitted; after V10, 2 heavy lanes and an optional third light/OCR lane only when dependencies, exclusive resource locks, isolated worktrees, ports, per-task DBs/evidence and workstation capacity are verified; no unsafe concurrent launch and no weakening of G0–G7; keep the Telegram chain through V09/E07, then OCR priority; independent OCR preparatory work only under the approved guards; 26–30 working days is an estimate requiring actual measurement, not guaranteed; Q-A and P-1..P-8 numeric targets are recorded as evaluation/benchmark targets only, not authorization for real auto-payment or replacement of binding acceptance requirements; the original S25 capacity waiver for load acceptance is kept and no new binding accuracy, latency, coverage, cold-start, resource, queue or calibration threshold is inferred beyond existing documented requirements; retain zero critical errors, zero false auto-approvals, 3,000 unique payment locked validation, strict min-calibrated confidence > manager threshold, all hard blockers, feature flag OFF until a separate acceptance/activation decision, derived-only 30-day retention; no paid provider or external receipt transfer unless separately approved. This is approval to reconcile, apply and publish the planning amendment only — not to implement product code or activate real transactions.",
     "amendmentDoc": "docs/review/2026-12-30-rev4.8-parallel-tracker-amendment.json",
     "amendmentApplied": true,
-    "appliedDate": "2026-12-30"
-  }
+    "appliedDate": "2026-12-30",
+    "revision49PlanDoc": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md",
+    "revision49AmendmentDoc": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-tracker-amendment.json",
+    "revision49AppliedDate": "2026-12-31",
+    "revision49ModelConstraint": "claude-sonnet-5-6 effort high for active development cards (owner 2026-12-31); historical done/deferred records unchanged"
+  },
+  "pendingOwnerQuestions": [
+    {
+      "id": "Q-K12-1",
+      "scope": "KG-12",
+      "question": "Which exact company settlement book/account identifiers apply, and which accounts are allowed for company-to-customer and customer-to-company?",
+      "proposedDefault": "None; accountant/owner input required"
+    },
+    {
+      "id": "Q-K12-2",
+      "scope": "KG-12",
+      "question": "For each direction, which document path/type, amount/weight, currency/coin, action convention and comment/tag convention apply?",
+      "proposedDefault": "None"
+    },
+    {
+      "id": "Q-K12-3",
+      "scope": "KG-12",
+      "question": "Which bank/internal accounts are involved and how are accounts provisioned given account API type restrictions?",
+      "proposedDefault": "None"
+    },
+    {
+      "id": "Q-K12-4",
+      "scope": "KG-12",
+      "question": "Which accountant note/description/approval evidence is required per path and who authorizes it?",
+      "proposedDefault": "None"
+    },
+    {
+      "id": "Q-K12-5",
+      "scope": "KG-12",
+      "question": "Is the synthetic mock placeholder MockTradeCompany=\"company\" acceptable only as synthetic until accountant defines real paths?",
+      "proposedDefault": "Yes, synthetic placeholder only"
+    },
+    {
+      "id": "Q-K13-1",
+      "scope": "KG-13",
+      "question": "Exact rounding rule/scale for weight and money (input precision, decimal places, tie rule, per asset/coin/fineness)?",
+      "proposedDefault": "Retain Q-21 unchanged until evidence and explicit decision"
+    },
+    {
+      "id": "Q-K13-2",
+      "scope": "KG-13",
+      "question": "Exact weight-750 formula and inputs (fineness, cent, gold unit)?",
+      "proposedDefault": "None; vendor/accountant input required"
+    },
+    {
+      "id": "Q-K13-3",
+      "scope": "KG-13",
+      "question": "Does Q-21 Definition B remain unchanged or is a change explicitly requested?",
+      "proposedDefault": "Unchanged"
+    },
+    {
+      "id": "Q-K13-4",
+      "scope": "KG-13",
+      "question": "What read-only sandbox evidence and accountant sign-off are required to prove vendor rule?",
+      "proposedDefault": "Written vendor/sandbox evidence + accountant rule + explicit owner decision"
+    },
+    {
+      "id": "Q-K15-1",
+      "scope": "KG-15",
+      "question": "Confirm fixed C-03 18:00 Asia/Tehran remains in force until explicit change?",
+      "proposedDefault": "Yes"
+    },
+    {
+      "id": "Q-K15-2",
+      "scope": "KG-15",
+      "question": "If dynamic deadlines are wanted, exact levels/offsets/grace/end-of-minute/calendar/after-cutoff/effective date/config authority/audit?",
+      "proposedDefault": "None; no new value chosen"
+    },
+    {
+      "id": "Q-K15-3",
+      "scope": "KG-15",
+      "question": "Which flows use each deadline level?",
+      "proposedDefault": "None"
+    },
+    {
+      "id": "Q-K15-4",
+      "scope": "KG-15",
+      "question": "What customer notice/transition period is required?",
+      "proposedDefault": "None"
+    },
+    {
+      "id": "Q-AUTH-1",
+      "scope": "AUTH",
+      "question": "Confirm account may hold primary role plus additional non-Owner roles assigned by Owner, and login selects exactly one authorized role (fixed session, no union, logout/re-login to switch)?",
+      "proposedDefault": "Yes"
+    },
+    {
+      "id": "Q-AUTH-2",
+      "scope": "AUTH",
+      "question": "Confirm only Owner via existing Telegram approval may add/remove additional roles; Owner role never assignable; Owner account has only Owner?",
+      "proposedDefault": "Yes"
+    },
+    {
+      "id": "Q-AUTH-3",
+      "scope": "AUTH",
+      "question": "May Owner account get username/password before Owner recovery/break-glass is separately approved?",
+      "proposedDefault": "No; Owner remains 64-char access key in this phase"
+    },
+    {
+      "id": "Q-AUTH-4",
+      "scope": "AUTH",
+      "question": "Must every username/password account have existing positive Telegram id, or are panel-only accounts required?",
+      "proposedDefault": "Existing positive Telegram id only; negative/local actor ids deferred"
+    },
+    {
+      "id": "Q-AUTH-5",
+      "scope": "AUTH",
+      "question": "Confirm Owner issues server-generated one-time temporary passwords shown once, forced change on first login, current session continues after change?",
+      "proposedDefault": "Yes, shown once, forced change, session continues if role authorized"
+    },
+    {
+      "id": "Q-AUTH-6",
+      "scope": "AUTH",
+      "question": "Confirm issuing username/password immediately revokes actor 64-char access key (no dual login), unmigrated accounts keep access keys unchanged?",
+      "proposedDefault": "Yes, immediate cutover at issuance; no dual login"
+    },
+    {
+      "id": "Q-AUTH-7",
+      "scope": "AUTH",
+      "question": "Confirm absolute 12h session, no sliding refresh, restart invalidates sessions, reset/role-removal/deactivation immediate?",
+      "proposedDefault": "Yes"
+    },
+    {
+      "id": "Q-AUTH-8",
+      "scope": "AUTH",
+      "question": "Owner visual approval of revised S-17 login (username/password, role picker, forced change, logout, access-key fallback) and revised S-16 additive credential/additional-role controls including RTL/Persian copy?",
+      "proposedDefault": "Required before AUTH-05/AUTH-06"
+    },
+    {
+      "id": "Q-AUTH-9",
+      "scope": "AUTH",
+      "question": "Confirm Owner-only reset via existing Telegram approval is sufficient; no self-service forgot-password/Owner recovery in scope?",
+      "proposedDefault": "Yes; Owner reset of Owner out of scope"
+    },
+    {
+      "id": "Q-KIM-1",
+      "scope": "KIM",
+      "question": "Confirm mock-only scope may extend FakeKimia/Kimia port additively preserving existing interfaces/tests, with no transport/HTTP/credential handling?",
+      "proposedDefault": "Yes"
+    },
+    {
+      "id": "Q-KIM-2",
+      "scope": "KIM",
+      "question": "Confirm no DELETE path and no vendor atomicity/404-means-absent/correction-by-reference guarantee may be encoded; mock-only helpers labelled synthetic?",
+      "proposedDefault": "Yes"
+    }
+  ]
 }

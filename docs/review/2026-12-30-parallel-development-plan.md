@@ -367,3 +367,13 @@ Pre-existing owner gates remain **Q-15** and **Q-26** (external `D10`); real Kim
 - `docs/review/discovery-v0.9/OWNER-DECISIONS.md` §AA (exact approval 2026-12-30 21:53 Tehran «تأیید با شروط پیشنهادی» + binding conditions)
 - `AGENTS.md` (review section + concurrency rule updated to rev 4.8 applied), `docs/review/2026-12-23-kickoff-prompt.md`, `docs/review/2026-12-23-decision-list.md`, `docs/review/2026-12-23-consolidated-development-replan.md`, `docs/review/2026-12-23-task-breakdown.md` (rev 4.8 notes)
 - No application/test source, no DB change, no paid call, no private sample committed, no real transaction activated.
+
+---
+
+## 14. Revision 4.9 amendment (2026-12-31, APPROVED §AB and APPLIED — documentation only)
+
+Revision 4.9 supersedes the affected OCR-05/dependency/order entries for planning purposes while preserving the revision 4.8 plan and all historical evidence. Sanitized authoritative spec: `docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md`; applied amendment: `docs/review/2026-12-31-rev4.9-kimia-mock-auth-tracker-amendment.json`; tracker rev 4.9: **137 tasks = done 55, ready 11, blocked-owner 11, blocked-prereq 39, blocked-external 1, deferred 20; next eligible OCR-04**.
+
+- `OCR-05` replaced in place by `OCR-05A` (bank-agnostic contract/skeleton; deps `E07`, `OCR-03`; ready after E07 published done) and `OCR-05B` (bank-specific inventory/rules acceptance; deps `OCR-04`, `OCR-05A`; blocked-prereq; owner G0 for registry/rules still required). `OCR-06A`/`OCR-08`/`OCR-10A`→`OCR-05A`; `OCR-09A`→`OCR-05B` (keeps `OCR-03`, `OCR-04`). `OCR-04` remains only `OCR-01`; `OCR-16A` remains `OCR-01`, `OCR-02`, `OCR-03`, `E07` only.
+- Added `AUTH-01..AUTH-07` (future username/password + role selection; blocked-owner pending Q-AUTH-1..9 and visual gates) and `KIM-01..KIM-04` (mock-only; blocked-owner pending Q-KIM-1/2); order after `OCR-17`: AUTH first, KIM after. KIM uses existing `core-schema` lock; no new lock names; `e2e-real-run` remains manual/steward serial. All active development cards recorded Sonnet 5.6 High.
+- KG-12/KG-13/KG-15 planning direction approved without business values (Q-21/C-03 retained); 13 KG questions + 9 AUTH + 2 KIM questions remain open. P01/D10 blocked; no real activation; all security/safety/3,000-unique-payment/zero-false-auto-approval/flag-OFF gates unchanged. E07 published done on origin/main 2d765e5 and status/evidence preserved; OCR-05A/16A ready; OCR-04 human-label gate and OCR-05B remain.
