@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using GoldSettle.Ocr.Auth;
+using GoldSettle.Ocr.Storage;
 using Microsoft.Net.Http.Headers;
 
 namespace GoldSettle.Ocr.Host;
@@ -39,10 +40,18 @@ public static class OcrHostApp
         builder.Services.AddSingleton(settings.ServiceKeys);
         builder.Services.AddSingleton(new ServiceKeyAuthenticator(settings.ServiceKeys));
         builder.Services.AddSingleton(new MetricsRegistry());
-        builder.Services.AddSingleton<IReadinessProbe[]>(new IReadinessProbe[]
+        var readinessProbes = new List<IReadinessProbe>
         {
             new ServiceKeyReadinessProbe(settings.ServiceKeys),
-        });
+        };
+        if (settings.Storage is not null)
+        {
+            // OCR-06B approved wiring: when the storage section is configured, /health/ready also requires the
+            // OCR store (fresh connection + migrated ocr schema); any store outage fails closed with 503 not-ready.
+            readinessProbes.Add(new StoreReadinessProbeAdapter(new OcrStoreReadinessProbe(settings.Storage)));
+        }
+
+        builder.Services.AddSingleton<IReadinessProbe[]>(readinessProbes.ToArray());
 
         var app = builder.Build();
 
@@ -260,6 +269,29 @@ public static class OcrHostApp
         }
 
         return string.Equals(parsed.MediaType.Value, "application/json", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Adapts the Storage readiness probe to the Host readiness contract (fail closed on any exception).</summary>
+    private sealed class StoreReadinessProbeAdapter : IReadinessProbe
+    {
+        private readonly OcrStoreReadinessProbe _probe;
+
+        public StoreReadinessProbeAdapter(OcrStoreReadinessProbe probe)
+        {
+            _probe = probe;
+        }
+
+        public bool IsReady()
+        {
+            try
+            {
+                return _probe.IsReady();
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
     }
 
     private static string FormatUrl(IPAddress address, int port)

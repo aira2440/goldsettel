@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using GoldSettle.Ocr.Auth;
+using GoldSettle.Ocr.Storage;
 
 namespace GoldSettle.Ocr.Host;
 
@@ -17,7 +18,12 @@ public sealed class OcrHostSettings
 
     private static readonly string[] AllowedTopLevelProperties =
     {
-        "bindAddress", "port", "maxRequestBodyBytes", "serviceKeys",
+        "bindAddress", "port", "maxRequestBodyBytes", "serviceKeys", "storage",
+    };
+
+    private static readonly string[] AllowedStorageProperties =
+    {
+        "connectionString", "connectTimeoutSeconds", "commandTimeoutSeconds", "limits",
     };
 
     public IPAddress BindAddress { get; }
@@ -25,12 +31,20 @@ public sealed class OcrHostSettings
     public int MaxRequestBodyBytes { get; }
     public ServiceKeySet ServiceKeys { get; }
 
-    private OcrHostSettings(IPAddress bindAddress, int port, int maxRequestBodyBytes, ServiceKeySet serviceKeys)
+    /// <summary>
+    /// Optional OCR store settings (OCR-06B): when the <c>storage</c> section is present and valid the store
+    /// readiness probe participates in <c>/health/ready</c>; when absent the host keeps the OCR-06A behaviour.
+    /// Connection string values are never echoed or logged.
+    /// </summary>
+    public OcrStorageSettings? Storage { get; }
+
+    private OcrHostSettings(IPAddress bindAddress, int port, int maxRequestBodyBytes, ServiceKeySet serviceKeys, OcrStorageSettings? storage)
     {
         BindAddress = bindAddress;
         Port = port;
         MaxRequestBodyBytes = maxRequestBodyBytes;
         ServiceKeys = serviceKeys;
+        Storage = storage;
     }
 
     /// <summary>
@@ -91,6 +105,7 @@ public sealed class OcrHostSettings
             var maxRequestBodyBytes = DefaultMaxRequestBodyBytes;
             ServiceKeySet? serviceKeys = null;
             var serviceKeysPresent = false;
+            OcrStorageSettings? storage = null;
             var seen = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (var property in root.EnumerateObject())
@@ -150,6 +165,19 @@ public sealed class OcrHostSettings
 
                         break;
 
+                    case "storage":
+                        if (TryParseStorageSection(property.Value, out var parsedStorage, out var storageErrors)
+                            && parsedStorage is not null)
+                        {
+                            storage = parsedStorage;
+                        }
+                        else
+                        {
+                            issues.AddRange(storageErrors);
+                        }
+
+                        break;
+
                     case "serviceKeys":
                         serviceKeysPresent = true;
                         if (ServiceKeySet.TryParse(property.Value, out var parsedKeys, out var keyErrors)
@@ -180,10 +208,105 @@ public sealed class OcrHostSettings
                 return false;
             }
 
-            settings = new OcrHostSettings(bindAddress, port, maxRequestBodyBytes, serviceKeys);
+            settings = new OcrHostSettings(bindAddress, port, maxRequestBodyBytes, serviceKeys, storage);
             errors = Array.Empty<string>();
             return true;
         }
+    }
+
+    /// <summary>
+    /// Parses the optional Host <c>storage</c> section strictly (OCR-06B approved wiring): allowed keys are
+    /// <c>connectionString</c>, <c>connectTimeoutSeconds</c>, <c>commandTimeoutSeconds</c> and <c>limits</c>;
+    /// the values are validated by <see cref="OcrStorageSettings"/> (same fail-closed rules and structural-only
+    /// error messages; configured values are never echoed).
+    /// </summary>
+    private static bool TryParseStorageSection(JsonElement element, out OcrStorageSettings? storage, out IReadOnlyList<string> errors)
+    {
+        storage = null;
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            errors = new[] { "config.storage: expected an object" };
+            return false;
+        }
+
+        var hostIssues = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var storeParts = new List<string>();
+        string? limitsRaw = null;
+
+        foreach (var property in element.EnumerateObject())
+        {
+            if (!seen.Add(property.Name))
+            {
+                hostIssues.Add("config.storage: duplicate property");
+                continue;
+            }
+
+            if (!AllowedStorageProperties.Contains(property.Name, StringComparer.Ordinal))
+            {
+                hostIssues.Add("config.storage: unknown property");
+                continue;
+            }
+
+            if (property.Name == "limits")
+            {
+                limitsRaw = property.Value.GetRawText();
+            }
+            else
+            {
+                storeParts.Add($"\"{property.Name}\":{property.Value.GetRawText()}");
+            }
+        }
+
+        if (hostIssues.Count > 0)
+        {
+            errors = hostIssues;
+            return false;
+        }
+
+        var normalized = "{\"store\":{" + string.Join(",", storeParts) + "}" +
+            (limitsRaw is null ? string.Empty : ",\"limits\":" + limitsRaw) + "}";
+        if (!OcrStorageSettings.TryParseJson(normalized, out storage, out var storageErrors) || storage is null)
+        {
+            var mapped = new List<string>(storageErrors.Count);
+            foreach (var error in storageErrors)
+            {
+                mapped.Add(MapStorageError(error));
+            }
+
+            errors = mapped;
+            return false;
+        }
+
+        errors = Array.Empty<string>();
+        return true;
+    }
+
+    private static string MapStorageError(string error)
+    {
+        const string StorePrefix = "storage-config.store.";
+        const string LimitsPrefix = "storage-config.limits.";
+        if (error.StartsWith(StorePrefix, StringComparison.Ordinal))
+        {
+            return "config.storage." + error[StorePrefix.Length..];
+        }
+
+        if (error.StartsWith(LimitsPrefix, StringComparison.Ordinal))
+        {
+            return "config.storage.limits." + error[LimitsPrefix.Length..];
+        }
+
+        if (error.StartsWith("storage-config.", StringComparison.Ordinal))
+        {
+            return "config.storage." + error["storage-config.".Length..];
+        }
+
+        if (error.StartsWith("storage-config:", StringComparison.Ordinal))
+        {
+            return "config.storage:" + error["storage-config:".Length..];
+        }
+
+        return "config.storage: " + error;
     }
 
     private static bool TryGetJsonInteger(JsonElement element, out long value)

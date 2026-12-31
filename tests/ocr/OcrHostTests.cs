@@ -1,3 +1,6 @@
+#:package Npgsql@10.0.4
+#:project ../../ocr-service/src/Storage/GoldSettle.Ocr.Storage.csproj
+
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -11,6 +14,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using GoldSettle.Ocr.Storage;
+using Npgsql;
 
 // OCR-06A runnable HTTP API E2E (synthetic data only; loopback host; no database/provider).
 // Single owned file: run with `dotnet run tests/ocr/OcrHostTests.cs`.
@@ -856,10 +861,376 @@ internal static class OcrHostE2E
             Check.True(!missingFile.Output.Contains("listening on", StringComparison.Ordinal), "missing config file must not listen");
         });
 
+        await RunStoreReadinessChecksAsync(hostDll, tempDir, runner, engineAuth, engineKey, allSecrets, marker);
+
         var failed = runner.Failed;
         var passed = runner.Passed;
         Console.WriteLine($"OCR_HOST_E2E: {(failed == 0 ? "PASS" : "FAIL")} passed={passed} failed={failed} skipped=0");
         return failed == 0 ? 0 : 1;
+    }
+
+    private sealed class HostStoreState
+    {
+        public bool ContainerStarted;
+        public bool ContainerRemoved;
+        public int Port;
+        public string AdminConnectionString = string.Empty;
+        public string TargetConnectionString = string.Empty;
+        public HostProcess? Host;
+    }
+
+    // OCR-06B approved Host wiring E2E: real Host process with a `storage` section against an isolated
+    // disposable PostgreSQL container: healthy (/health/ready 204 after migration) -> PostgreSQL outage
+    // (fail-closed 503 not-ready, /health/live stays 204, readiness gauge 0) -> recovery (204 again).
+    private static async Task RunStoreReadinessChecksAsync(
+        string hostDll,
+        string tempDir,
+        CheckRunner runner,
+        string engineAuth,
+        string engineKey,
+        string[] allSecrets,
+        string marker)
+    {
+        var containerName = "gs-ocr06b-host-e2e-" + Guid.NewGuid().ToString("N")[..10];
+        var disposablePassword = RandomKey();
+        var secrets = allSecrets.Append(disposablePassword).ToArray();
+        var targetDbName = "goldsettle_ocr_test_ocr06b";
+        var hostConfigPath = Path.Combine(tempDir, "host3-storage.json");
+        var state = new HostStoreState();
+
+        await using var containerGuard = new DisposableContainerGuard(containerName, tempDir, state);
+
+        await runner.RunAsync("host3-store-setup-disposable-db", async () =>
+        {
+            // Fixed free loopback host port: Docker Desktop reassigns an ephemeral host port on
+            // container restart, so outage -> recovery requires a fixed published host port.
+            var probeListener = new TcpListener(IPAddress.Loopback, 0);
+            probeListener.Start();
+            var storePort = ((IPEndPoint)probeListener.LocalEndpoint).Port;
+            probeListener.Stop();
+
+            var run = await RunProcessAsync(
+                "docker",
+                new[]
+                {
+                    "run", "-d", "--name", containerName,
+                    "-e", "POSTGRES_USER=ocr_test_admin",
+                    "-e", "POSTGRES_PASSWORD=" + disposablePassword,
+                    "-e", "POSTGRES_DB=postgres",
+                    "-p", $"127.0.0.1:{storePort}:5432",
+                    "postgres:18-alpine",
+                },
+                tempDir,
+                120);
+            Check.Equal(0, run.ExitCode, "disposable PostgreSQL container start exit code");
+            state.ContainerStarted = true;
+
+            var portResult = await RunProcessAsync("docker", new[] { "port", containerName, "5432/tcp" }, tempDir, 30);
+            Check.Equal(0, portResult.ExitCode, "disposable PostgreSQL port lookup exit code");
+            Check.True(portResult.Output.Contains($":{storePort}", StringComparison.Ordinal), "disposable PostgreSQL publishes the fixed loopback port");
+            state.Port = storePort;
+
+            // Wait for the real server: the first "ready to accept connections" log belongs to the
+            // init temp server (socket only); the TCP server logs it a second time.
+            var deadline = DateTime.UtcNow.AddSeconds(300);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (await CountReadyLogsAsync(containerName, tempDir) >= 2)
+                {
+                    break;
+                }
+
+                await Task.Delay(500);
+            }
+
+            Check.True(await CountReadyLogsAsync(containerName, tempDir) >= 2, "disposable PostgreSQL is accepting TCP connections");
+
+            state.AdminConnectionString = $"Host=127.0.0.1;Port={state.Port};Database=postgres;Username=ocr_test_admin;Password={disposablePassword};Timeout=10;Pooling=false";
+            state.TargetConnectionString = $"Host=127.0.0.1;Port={state.Port};Database={targetDbName};Username=ocr_test_admin;Password={disposablePassword};Timeout=5;Pooling=false";
+
+            await using var admin = new NpgsqlConnection(state.AdminConnectionString);
+            await admin.OpenAsync();
+            Check.Equal("postgres", (string?)await new NpgsqlCommand("SELECT current_database()", admin).ExecuteScalarAsync(), "disposable admin database");
+            await new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{targetDbName}\" WITH (FORCE)", admin) { CommandTimeout = 120 }.ExecuteNonQueryAsync();
+            await new NpgsqlCommand($"CREATE DATABASE \"{targetDbName}\"", admin) { CommandTimeout = 120 }.ExecuteNonQueryAsync();
+        });
+
+        await runner.RunAsync("host3-store-config-hash-only", async () =>
+        {
+            Check.True(state.TargetConnectionString.Length > 0, "host3 store setup did not complete");
+            var config = BuildHost3Config(state.TargetConnectionString, engineKey);
+            await File.WriteAllTextAsync(hostConfigPath, config);
+            var stored = await File.ReadAllTextAsync(hostConfigPath);
+            Check.True(stored.Contains(Sha256Hex(engineKey), StringComparison.Ordinal), "host3 config stores only the engine key hash");
+            Check.NoLeak(stored, "host3 config file", new[] { engineKey });
+            Check.True(stored.Contains("\"storage\"", StringComparison.Ordinal), "host3 config carries the storage section");
+        });
+
+        await runner.RunAsync("host3-store-ready-fails-before-migration", async () =>
+        {
+            Check.True(File.Exists(hostConfigPath), "host3 config missing");
+            state.Host = HostProcess.Start(hostDll, hostConfigPath);
+            await state.Host.WaitForListeningAsync();
+            Console.WriteLine($"Host3 listening on loopback port {state.Host.Port}");
+            using var api3 = new ApiClient(state.Host.Port);
+
+            var ready = await api3.GetAsync("/health/ready");
+            AssertProblem(ready, 503, "not-ready");
+            Check.NoLeak(ready.Body, "host3 not-ready body", secrets);
+            Check.True(!ready.Body.Contains($"{state.Port}", StringComparison.Ordinal), "not-ready body does not echo the store port");
+
+            var live = await api3.GetAsync("/health/live");
+            Check.Equal(204, live.Status, "host3 /health/live");
+
+            var metrics = await api3.GetAsync("/metrics", engineAuth);
+            Check.Equal(200, metrics.Status, "host3 /metrics authorized");
+            Check.Equal(0L, MetricValue(metrics.Body, "goldsettle_ocr_ready"), "readiness gauge 0 before migration");
+            Check.NoLeak(metrics.Body, "host3 metrics", secrets);
+        });
+
+        await runner.RunAsync("host3-store-migration-then-healthy", async () =>
+        {
+            Check.True(state.TargetConnectionString.Length > 0 && state.Host is not null, "host3 not started");
+            var storageOnly = BuildStorageOnlySettingsJson(state.TargetConnectionString, 1, 2);
+            Check.True(OcrStorageSettings.TryParseJson(storageOnly, out var settings, out var errors) && settings is not null, $"storage settings parse for migration ({string.Join("|", errors)})");
+            var migration = await OcrSchemaMigration.ApplyInitAsync(settings!);
+            Check.Equal(33, migration.StatementCount, "host3 migration statement count");
+
+            using var api3 = new ApiClient(state.Host!.Port);
+            var ready = await api3.GetAsync("/health/ready");
+            Check.Equal(204, ready.Status, "host3 /health/ready after migration");
+            Check.Equal(string.Empty, ready.Body, "host3 /health/ready body");
+
+            var live = await api3.GetAsync("/health/live");
+            Check.Equal(204, live.Status, "host3 /health/live after migration");
+
+            var metrics = await api3.GetAsync("/metrics", engineAuth);
+            Check.Equal(200, metrics.Status, "host3 /metrics authorized after migration");
+            Check.Equal(1L, MetricValue(metrics.Body, "goldsettle_ocr_ready"), "readiness gauge 1 after migration");
+
+            // Existing limits/auth/v1 contracts remain unchanged with storage configured.
+            var metricsNoAuth = await api3.GetAsync("/metrics");
+            AssertProblem(metricsNoAuth, 401, "unauthorized", expectWwwAuthenticate: true);
+
+            var oversized = BuildCreateJobJson(marker) + new string(' ', MaxRequestBodyBytes);
+            var tooLarge = await api3.PostJsonAsync("/v1/jobs", oversized, engineAuth, "synthetic-ocr-job-9001-r3-v1");
+            AssertProblem(tooLarge, 413, "payload-too-large");
+            Check.NoLeak(tooLarge.Body, "host3 413 body", secrets);
+
+            var chunked = await api3.PostChunkedJsonAsync("/v1/jobs", Encoding.UTF8.GetBytes(oversized), engineAuth);
+            AssertProblem(chunked, 413, "payload-too-large");
+
+            var validJob = await api3.PostJsonAsync("/v1/jobs", BuildCreateJobJson(marker), engineAuth, "synthetic-ocr-job-9001-r3-v1");
+            AssertProblem(validJob, 503, "service-unavailable");
+            Check.NoLeak(validJob.Body, "host3 503 body", secrets);
+
+            var invalidJobId = await api3.GetAsync("/v1/jobs/not-a-job-id", engineAuth);
+            AssertProblem(invalidJobId, 400, "validation-failed");
+        });
+
+        await runner.RunAsync("host3-store-outage-fail-closed", async () =>
+        {
+            Check.True(state.ContainerStarted && state.Host is not null, "host3 not started");
+            var stop = await RunProcessAsync("docker", new[] { "stop", containerName }, tempDir, 60);
+            Check.Equal(0, stop.ExitCode, "disposable PostgreSQL stop exit code");
+
+            using var api3 = new ApiClient(state.Host!.Port);
+            var stopwatch = Stopwatch.StartNew();
+            var ready = await api3.GetAsync("/health/ready");
+            stopwatch.Stop();
+            AssertProblem(ready, 503, "not-ready");
+            Check.NoLeak(ready.Body, "host3 outage not-ready body", secrets);
+            Check.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), "outage readiness fails closed within the configured timeout");
+
+            var live = await api3.GetAsync("/health/live");
+            Check.Equal(204, live.Status, "host3 /health/live during store outage");
+
+            var metrics = await api3.GetAsync("/metrics", engineAuth);
+            Check.Equal(200, metrics.Status, "host3 /metrics authorized during outage");
+            Check.Equal(0L, MetricValue(metrics.Body, "goldsettle_ocr_ready"), "readiness gauge 0 during outage");
+            Check.NoLeak(metrics.Body, "host3 outage metrics", secrets);
+
+            var validJob = await api3.PostJsonAsync("/v1/jobs", BuildCreateJobJson(marker), engineAuth, "synthetic-ocr-job-9001-r3-v1");
+            AssertProblem(validJob, 503, "service-unavailable");
+
+            var liveAgain = await api3.GetAsync("/health/live");
+            Check.Equal(204, liveAgain.Status, "host3 still alive after outage probe");
+        });
+
+        await runner.RunAsync("host3-store-recovery-ready", async () =>
+        {
+            Check.True(state.ContainerStarted && state.Host is not null, "host3 not started");
+            var start = await RunProcessAsync("docker", new[] { "start", containerName }, tempDir, 60);
+            Check.Equal(0, start.ExitCode, "disposable PostgreSQL start exit code");
+
+            using var api3 = new ApiClient(state.Host!.Port);
+            ApiResponse? ready = null;
+            var lastStatus = 0;
+            var deadline = DateTime.UtcNow.AddSeconds(180);
+            while (DateTime.UtcNow < deadline)
+            {
+                var probe = await api3.GetAsync("/health/ready");
+                lastStatus = probe.Status;
+                if (probe.Status == 204)
+                {
+                    ready = probe;
+                    break;
+                }
+
+                await Task.Delay(500);
+            }
+
+            if (ready is null)
+            {
+                var ps = await RunProcessAsync("docker", new[] { "ps", "-a", "--filter", "name=" + containerName, "--format", "{{.Status}}" }, tempDir, 30);
+                var published = await RunProcessAsync("docker", new[] { "port", containerName, "5432/tcp" }, tempDir, 30);
+                var direct = "n/a";
+                try
+                {
+                    await using var c = new NpgsqlConnection(state.TargetConnectionString);
+                    await c.OpenAsync();
+                    direct = "connect-ok";
+                }
+                catch (Exception ex)
+                {
+                    direct = ex.GetType().Name;
+                }
+
+                throw new CheckFailure($"host3 /health/ready after store recovery (last status {lastStatus}, ps={ps.Output.Trim()}, port={published.Output.Trim()}, direct={direct})");
+            }
+
+            Check.True(ready is not null, "host3 /health/ready after store recovery");
+            Check.Equal(204, ready!.Status, "host3 /health/ready after store recovery");
+            Check.Equal(string.Empty, ready.Body, "host3 /health/ready recovery body");
+
+            var metrics = await api3.GetAsync("/metrics", engineAuth);
+            Check.Equal(200, metrics.Status, "host3 /metrics authorized after recovery");
+            Check.Equal(1L, MetricValue(metrics.Body, "goldsettle_ocr_ready"), "readiness gauge 1 after recovery");
+
+            await using var conn = new NpgsqlConnection(state.TargetConnectionString);
+            await conn.OpenAsync();
+            var tables = (int)(await new NpgsqlCommand("SELECT count(*)::int FROM information_schema.tables WHERE table_schema = 'ocr'", conn).ExecuteScalarAsync() ?? -1);
+            Check.Equal(7, tables, "ocr schema tables persisted across the disposable PostgreSQL outage");
+        });
+
+        await runner.RunAsync("host3-store-invalid-config-fails-closed", async () =>
+        {
+            var storageMarker = "SYNTH-STORAGE-MARKER-9001";
+            var validConn = state.TargetConnectionString;
+            var cases = new (string Label, string Json)[]
+            {
+                ("storage-unknown-property", BuildRawHost3Config($"{{" +
+                    $"\"connectionString\":\"{validConn}\",\"connectTimeoutSeconds\":1,\"commandTimeoutSeconds\":2," +
+                    $"\"limits\":{{\"maxQueueDepth\":500,\"jobTimeoutSeconds\":20,\"maxPages\":8,\"maxImageDimensionPx\":2400,\"maxInputBytes\":1048576,\"maxArtifactBytes\":16777216}}," +
+                    $"\"extra\":\"{storageMarker}\"}}", engineKey)),
+                ("storage-invalid-connection-string", BuildRawHost3Config($"{{" +
+                    $"\"connectionString\":\"Host=127.0.0.1;Password={storageMarker};NotAKeyword=1\",\"connectTimeoutSeconds\":1,\"commandTimeoutSeconds\":2," +
+                    $"\"limits\":{{\"maxQueueDepth\":500,\"jobTimeoutSeconds\":20,\"maxPages\":8,\"maxImageDimensionPx\":2400,\"maxInputBytes\":1048576,\"maxArtifactBytes\":16777216}}}}", engineKey)),
+                ("storage-limit-out-of-range", BuildHost3Config(validConn, engineKey, limitsOverride: "\"maxPages\":0")),
+                ("storage-not-object", BuildRawHost3Config($"\"{storageMarker}\"", engineKey)),
+                ("storage-missing-connection-string", BuildRawHost3Config($"{{" +
+                    $"\"connectTimeoutSeconds\":1,\"commandTimeoutSeconds\":2," +
+                    $"\"limits\":{{\"maxQueueDepth\":500,\"jobTimeoutSeconds\":20,\"maxPages\":8,\"maxImageDimensionPx\":2400,\"maxInputBytes\":1048576,\"maxArtifactBytes\":16777216}}}}", engineKey)),
+                ("storage-duplicate-property", BuildRawHost3Config($"{{" +
+                    $"\"connectionString\":\"{validConn}\",\"connectionString\":\"{validConn}\",\"connectTimeoutSeconds\":1,\"commandTimeoutSeconds\":2," +
+                    $"\"limits\":{{\"maxQueueDepth\":500,\"jobTimeoutSeconds\":20,\"maxPages\":8,\"maxImageDimensionPx\":2400,\"maxInputBytes\":1048576,\"maxArtifactBytes\":16777216}}}}", engineKey)),
+            };
+
+            foreach (var (label, json) in cases)
+            {
+                var path = Path.Combine(tempDir, $"host3-bad-{label}.json");
+                await File.WriteAllTextAsync(path, json);
+                var result = await RunProcessAsync("dotnet", new[] { hostDll, "--config", path }, tempDir, 30);
+                Check.Equal(2, result.ExitCode, $"invalid storage config '{label}' exit code");
+                Check.True(!result.Output.Contains("listening on", StringComparison.Ordinal), $"invalid storage config '{label}' must not listen");
+                Check.True(result.Output.Contains("configuration error", StringComparison.Ordinal), $"invalid storage config '{label}' reports configuration error");
+                Check.NoLeak(result.Output, $"invalid storage config '{label}' output", secrets);
+                Check.NoLeak(result.Output, $"invalid storage config '{label}' output", new[] { storageMarker, engineKey, validConn });
+            }
+        });
+
+        await runner.RunAsync("host3-store-cleanup-and-logs", async () =>
+        {
+            Check.True(state.Host is not null, "host3 not started");
+            var stopped = await state.Host!.StopAsync();
+            Check.True(stopped, "host3 exited after stop");
+            var combined = state.Host.StdoutText + "\n" + state.Host.StderrText;
+            Check.NoLeak(combined, "host3 logs", secrets);
+            Check.NoLeak(combined, "host3 logs", new[] { state.TargetConnectionString, state.AdminConnectionString, engineKey });
+            Check.True(state.Host.StdoutLines.Count == 1 && state.Host.StdoutLines[0].StartsWith("ocr-host: listening on http://127.0.0.1:", StringComparison.Ordinal), "host3 stdout contains only the listening line");
+            Check.Equal(0, state.Host.StderrLines.Count, "host3 stderr empty");
+            await state.Host.DisposeAsync();
+            state.Host = null;
+
+            var remove = await RunProcessAsync("docker", new[] { "rm", "-f", containerName }, tempDir, 60);
+            Check.Equal(0, remove.ExitCode, "disposable PostgreSQL remove exit code");
+            state.ContainerRemoved = true;
+            var inspect = await RunProcessAsync("docker", new[] { "inspect", containerName }, tempDir, 30);
+            Check.True(inspect.ExitCode != 0, "disposable PostgreSQL container removed");
+        });
+    }
+
+    private static async Task<int> CountReadyLogsAsync(string containerName, string tempDir)
+    {
+        var logs = await RunProcessAsync("docker", new[] { "logs", containerName }, tempDir, 30);
+        return Regex.Matches(logs.Output, "database system is ready to accept connections").Count;
+    }
+
+    private static string BuildStorageOnlySettingsJson(string connectionString, int connectTimeoutSeconds, int commandTimeoutSeconds) =>
+        "{\"store\":{\"connectionString\":\"" + connectionString + "\",\"connectTimeoutSeconds\":" + connectTimeoutSeconds.ToString(CultureInfo.InvariantCulture) +
+        ",\"commandTimeoutSeconds\":" + commandTimeoutSeconds.ToString(CultureInfo.InvariantCulture) +
+        "},\"limits\":{\"maxQueueDepth\":500,\"jobTimeoutSeconds\":20,\"maxPages\":8,\"maxImageDimensionPx\":2400,\"maxInputBytes\":1048576,\"maxArtifactBytes\":16777216}}";
+
+    private static string BuildHost3Config(string connectionString, string engineKey, string? limitsOverride = null) =>
+        BuildRawHost3Config(
+            "{\"connectionString\":\"" + connectionString + "\",\"connectTimeoutSeconds\":1,\"commandTimeoutSeconds\":2," +
+            "\"limits\":{" +
+            (limitsOverride ?? "\"maxQueueDepth\":500,\"jobTimeoutSeconds\":20,\"maxPages\":8,\"maxImageDimensionPx\":2400,\"maxInputBytes\":1048576,\"maxArtifactBytes\":16777216") +
+            "}}",
+            engineKey);
+
+    private static string BuildRawHost3Config(string storageJson, string engineKey) =>
+        "{\"bindAddress\":\"127.0.0.1\",\"port\":0,\"maxRequestBodyBytes\":" + MaxRequestBodyBytes.ToString(CultureInfo.InvariantCulture) +
+        ",\"serviceKeys\":[{\"id\":\"synthetic-engine\",\"sha256\":\"" + Sha256Hex(engineKey) + "\",\"scopes\":[\"goldsettle-engine\"],\"enabled\":true}]," +
+        "\"storage\":" + storageJson + "}";
+
+    private sealed class DisposableContainerGuard : IAsyncDisposable
+    {
+        private readonly string _containerName;
+        private readonly string _tempDir;
+        private readonly HostStoreState _state;
+
+        public DisposableContainerGuard(string containerName, string tempDir, HostStoreState state)
+        {
+            _containerName = containerName;
+            _tempDir = tempDir;
+            _state = state;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_state.Host is not null)
+            {
+                try
+                {
+                    await _state.Host.DisposeAsync();
+                }
+                catch (Exception)
+                {
+                }
+            }
+
+            if (_state.ContainerStarted && !_state.ContainerRemoved)
+            {
+                try
+                {
+                    await RunProcessAsync("docker", new[] { "rm", "-f", _containerName }, _tempDir, 60);
+                }
+                catch (Exception)
+                {
+                }
+            }
+        }
     }
 
     private static string BuildCreateJobJson(string marker, bool includeIdempotencyKey = true)
