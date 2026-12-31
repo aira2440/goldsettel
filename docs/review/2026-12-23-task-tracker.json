@@ -5683,7 +5683,7 @@
         "E07"
       ],
       "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Revision 4.9 reconciliation (2026-12-31): dependencies OCR-01, OCR-02, OCR-03 and E07 are DONE; existing owner gate satisfied; status ready. OCR-04/OCR-05 independence preserved.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -5698,39 +5698,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-16A.md",
-      "commitSha": null,
+      "commitSha": "dc919583302c25ffc21427a42299158dac475110",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gate satisfied: revision 4.9 APPROVED 2026-12-31 (OWNER-DECISIONS §AB; tracker revisionApproval approved=true; planApproved true); dependencies OCR-01, OCR-02, OCR-03 and E07 are DONE with complete G0-G7 gate evidence; V10-MERGED and E07-MERGED checkpoints reached; no separate UI/selection gate for OCR-16A (OCR-16B owner selection remains gated; no real data/model/provider/benchmark activation invented). Sole integration steward for OCR-16A after OCR-05A publication d32c1a4; genuine exclusive tracker lease (resource tracker, task OCR-16A, lane B, branch plan/rev4.9/OCR-16A, pid 21468, acquired atomically wx 2026-12-31T15:57:36.435Z) plus own gpu-model lease; V10 checker ALLOW exit 0; mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; 3,000-unique-payment/zero-false-auto-approval policy unchanged; no business logic or real dataset executed."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Static/build checks on frozen corrected revision: node --check scripts/ocr-bench/run.mjs, check-e2e.mjs, lib/common.mjs, lib/split.mjs, lib/harness.mjs -> PASS 5/5 exit 0; no .NET/web/product build required (new standalone Node harness only; no product source changed); locked split manifest rebuild byte-identical sha 16367f27e81b432fc01337278602a9b183ca54f26b399202d882a580cb94ff4f. Reviewed implementation 91d295200298336cf64dad709a64cf0a246e08fd / handoff 6521042748b946c1b43278ca14e626393c8a9313; normal rebase onto origin/main d32c1a437ecd19ce8961d6f170805425a3df3d3e preserved byte-identical scripts/ocr-bench blobs (BAD=0, 20/20 entries) and handoff blob ae2613bc3834e98fc7f3f5eed30ddc0ebd8d790f; rebased implementation dc919583302c25ffc21427a42299158dac475110."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Applicable synthetic E2E CLI checks on frozen corrected source (independent review fcecad17 READY, 8/8): node scripts/ocr-bench/check-e2e.mjs -> PASS 8 passed / 0 failed / 0 skipped (evidence %TEMP%/gs-evidence/B/OCR-16A/ocr16a-review-fix-e2e.json; output %TEMP%/gs-ocr-bench-e2e-AyJA1R): split-manifest-reproducible; synthetic-dry-run-pass (PASS/DRY_RUN_OK/MEASURED, n=5, auto=3, false_accept=0, receipt_correct=3 synthetic only); aggregate-attestation-and-no-raw-values (checked truthValues 27, predictionRows 9, predictionValues 26, identifiers 35); run-manifest-identity-reproducible; overlapping-group-refusal exit 2 LEAK_PAYMENT_GROUP_OVERLAP no output; path-guard-and-overwrite-refusals incl. junction containment/invalid lane/existing dir; self-verify-refusals output=locked refused/failed verify writes nothing; unlocked-manifest-refusal SPLIT_MANIFEST_NOT_REPRODUCIBLE no output. Exact dry-run node scripts/ocr-bench/run.mjs --dataset synthetic --dry-run -> exit 0 PASS/DRY_RUN_OK, report sha 0e6e8cb2568aee1232b416caacc5715d433b8b8195526a005f5f383b225c4972, manifest sha 71f96f9e9c2b4d766bb99eb9c9ad13306a81a44cff67d6b2a4f457a9f40c3a03, identity fcc9d12256ecc62d27843a179879fe37341c18ab66f305ac2f7a3351abd9b25c, privacy aggregateOnly true. Synthetic smoke only; no real host/API/PostgreSQL surface exists in this standalone harness (n/a for DB/server mode); no real model/GPU/provider call and no true accuracy claim."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a - no changed screen, browser UI, user journey or application API/DB surface; standalone scripts/ocr-bench harness only; applicable CLI E2E checks executed in G2; not a browser E2E PASS."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN - explicit owner-approved temporary E2E-only execution scope, recorded as n/a (never PASS; no full backend/unit results claimed; omitted tests not erased and remain part of the card; planner reconciles later). Owner temporary policy 2026-12-31 (E07 precedent; messages Sentinel_1ceed6af8ac08191b7a90c12bb76c515 / Sentinel_1e874fef557881919f86a5c39ff12584) and standing instruction for OCR-16A: no unit/focused/full backend suite; only applicable synthetic E2E CLI checks and static/build/graph checks ran. No existing product/test surface changed; no test/assertion/scenario removed, skipped or weakened; full-suite pass NOT claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After normal rebase onto latest origin/main d32c1a437ecd19ce8961d6f170805425a3df3d3e and confirming reviewed source identity (scripts/ocr-bench blobs BAD=0 vs reviewed 91d2952; handoff blob ae2613bc3834e98fc7f3f5eed30ddc0ebd8d790f identical): python scripts/code_graph.py -> 3944 nodes, 16997 edges, 123 communities (185 files; pre-edit historical 3794/16446/122/177; corrected pre-rebase 3891/16777/120/182); python scripts/code_graph.py --check -> exit 0, Graphify current: 185 files, source SHA256 8b69cd43c4346603c9d9571a2a495f1b5b2ab20548abded06571100f89227a71; graphify-out ignored, not committed; affected callers none in application code (new standalone scripts only; no server/web symbol changed)."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock safety: exact branch diff d32c1a4..HEAD = only scripts/ocr-bench/** (20 new files: harness, E2E check, README, committed generated synthetic PNG fixtures, synthetic dataset/predictions/candidates/locked-split/leakage-overlap) + handoffs/OCR-16A.md; no server/, web/, tests/, DB/config/secret changes; synthetic PNGs/text prefixed SYN-*; no real receipts, bank rules, external/paid provider, network, model/GPU run, private corpus/labels/customer data/keys or production writes; outputs outside repo and aggregate-only guard enforced (no raw truth/prediction/identifiers); real dataset remains REAL_DATASET_LOCKED; real aggregate minimum-cell governance explicitly not defined/gated; no 3,000-payment/accuracy claim; .claude/ untracked never staged; graphify-out ignored; evidence under %TEMP%/gs-evidence/B/OCR-16A/."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "DONE - integrated and pushed as sole OCR-16A serial integration steward (coordinator assignment after OCR-05A publication d32c1a4; independent review fcecad17 READY corrected source 91d2952/6521042; owner standing authorization normal per-card push; reviewed readiness correction published d32c1a4). origin/main verified d32c1a437ecd19ce8961d6f170805425a3df3d3e; genuine exclusive tracker lease acquired atomically wx task OCR-16A lane B branch plan/rev4.9/OCR-16A pid 21468 at 2026-12-31T15:57:36.435Z plus own gpu-model lease; V10 checker ALLOW exit 0; normal rebase of 4 branch commits onto d32c1a4 zero conflicts, reviewed scripts/ocr-bench blobs BAD=0 (91d2952->dc919583) and handoff blob identical (6521042->ebd7da1); implementation dc919583302c25ffc21427a42299158dac475110 and this integration done closure are fast-forward pushed to origin/main; remote verification and final publication SHA recorded by following docs-only SHA-record commit; own gpu-model and tracker leases released after verified publication."
         }
       },
       "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
