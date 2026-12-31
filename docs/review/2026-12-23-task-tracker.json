@@ -8340,41 +8340,41 @@
       "title": "Queue inactivity warning duration backend",
       "dependsOn": [],
       "ownerGate": "Q-14 APPROVED 2026-12-25 (§J): \"Do not introduce monetary authority ceilings or additional approvals solely because of transaction value. Existing role permissions, independent approvals and security controls remain intact. A valid group payment slip is sufficient as payment evidence. The Manager can configure the queue inactivity warning duration.\" B-11 queue rules remain approved. No open owner gate.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D09B.md",
-      "commitSha": null,
+      "commitSha": "1ee0061d52e59c9a4d8228c5ff794dceb0dfddf0",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "D09B ready; dependsOn empty; Q-14 APPROVED 2026-12-25 (§J); planApproved true and revision approval active; V10-MERGED checkpoint reached; pre-edit V10 guard ALLOW with genuine own core-schema lease (task D09B lane A branch plan/rev4.9/D09B pid 32380) before edits/tests; rev 4.10 docs-only base dbeb024 preserved; no open owner gate; mock-only (P01 real Kimia blocked); 18:00 Tehran cutoff unchanged; no monetary ceilings/value-based approvals."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Rebased implementation 1ee0061d52e59c9a4d8228c5ff794dceb0dfddf0 (parent dbeb024b2c92127691781dc65f03262ae385cc61 after normal zero-conflict rebase; reviewed/frozen 679f9aaa97722f8b62ee31e154d60c9f7533ccb1; server/tests blobs identical, git diff empty): dotnet build server/GoldSettle.csproj --nologo -> Build succeeded, 0 Warning(s), 0 Error(s); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded, 0 Error(s), 2 pre-existing xUnit warnings in untouched BaselineTests.cs(152,20) and MultiObligationTests.cs(255,9). No web change -> web build not required."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual E2E only on exact frozen source (rebased implementation 1ee0061d...; server/tests identical to tested 679f9aaa..., source drift e7a58b9..dbeb024 on server/tests empty; evidence valid and re-used without rerun): dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --no-build --filter FullyQualifiedName~D09B_ with disposable PostgreSQL container gs-d09b-test-pg (postgres:18-alpine 127.0.0.1:25449; V01 task DB goldsettle_stage_task_d09b_a; container removed) -> Passed! - Failed: 0, Passed: 4, Skipped: 0, Total: 4, Duration: 1 m 10 s, exit 0; verify record C:\\Users\\Zamaneh\\AppData\\Local\\Temp\\gs-verify\\20261231T203602668Z-d09b-e2e-phaseA-2-127b7d.json: D09B_1 ManagerConfiguresDurationViaApprovedFlowAndReadsBackVersioned (E2E-D09B-1), D09B_2 ClaimedCasePastThresholdWarnsOnceWithAudit (E2E-D09B-2), D09B_3 ActivityAndTransferResetClockAndNoDuplicateWarning (E2E-D09B-3), D09B_4 ReturnReleaseLetsAnotherClaimUnauthorized403AndRestartPersistence (E2E-D09B-4). Real host/API + disposable PG, synthetic data, zero /api interception; first Phase A setup-validation failure was test-only and fixed before final 4/4; no source/test edit after final E2E."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a - backend-only change; no web/screen/user-journey change and no L3-real browser script claimed; settings and queue API behavior verified in G2 actual E2E (real host/API + disposable PostgreSQL)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN - explicit owner-approved temporary E2E-only execution scope, recorded as n/a (never PASS; no full/unit/focused backend results claimed; omitted tests not erased and remain part of the card). Owner decision 2026-12-31 15:46-15:47 Tehran: run only required actual E2E, no unit/focused/full backend suite; existing review behavior covered inside E2E-D09B-4; no test/assertion/scenario removed, skipped or weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "After final source/test edit and staging: python scripts/code_graph.py -> 3891 nodes, 16939 edges, 123 communities (181 files; pre-edit 3847/16666/129/180); python scripts/code_graph.py --check -> Graphify current: 181 files, source SHA256 2f562d8f2c9e4da767e5b67ba1047b4715a88456ea9d111c7f52caafe02e8085, exit 0; graphify-out ignored, not committed. Rebase base dbeb024 is docs-only with no server/tests drift, so graphify remains current. Impact: new/changed Pilot.Queue/ReviewView/warning methods, Program settings routes, PilotState/SecurityProjection trailing lists and stores."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: FakeTelegram/FakeModel/TestClock/ApproveFixture, synthetic customers 12/21 and slips; throwaway PostgreSQL container gs-d09b-test-pg removed; shared gs-local-pg/goldsettle_stage_local and other lane containers never connected to or modified; no real Kimia/Telegram/Ganjineh/bank traffic; no production writes or customer messages; no secrets/64-hex literals in diff/output; untracked .claude/ never staged; no tracker/progress/acceptance edit before authorized steward step; no monetary ceilings/value-based approvals; no schema-version bump (CurrentSchemaVersion 21); no web/config change."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "DONE - sole D09B serial integration steward (appointed; rev 4.10 docs-only remote dbeb024b2c92127691781dc65f03262ae385cc61 verified via git ls-remote; V11 tracker mutex released; own core-schema lease active pid 32380 lane A). Genuine exclusive tracker mutex acquired only via documented atomic wx integration-steward procedure (%TEMP%/gs-lane-locks/tracker.json, resource tracker, task D09B, lane A, branch plan/rev4.9/D09B, pid 32380, acquired/heartbeat 2026-12-31T20:50:01.907Z, expires 21:50:01.907Z); actual V10 guard ALLOW exit 0 with own core-schema+tracker leases before tracker edits (OCR-06A ocr-service and D05U ui disjoint). Normal zero-conflict rebase of own commits onto exact origin/main dbeb024 (implementation 1ee0061d52e59c9a4d8228c5ff794dceb0dfddf0, handoff a0e16b414aa16b5eba2dad342199801fc299d12b; server/tests/handoff blobs identical, no source drift) -> G1-G6 evidence re-used exact source (no rerun). Tracker only D09B changed ready->done, commitSha 1ee0061d..., G0-G7; integration docs commit fast-forward pushed to origin/main (normal push, no force); remote SHA/tracker/handoff verified; own task+tracker leases released via official release after verified publication; following docs-only SHA-record commit records verified publication."
         }
       },
       "implementation": {
