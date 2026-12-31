@@ -1114,12 +1114,23 @@ async function closeAccessDialog(page, dialog) {
         assert.ok(pathResponses(ownerTrack, apiPath).some(entry => entry.status === 200), `approved request on ${apiPath} returned 200`);
       }
       const allowedChallenges = new Set(challengePaths.map(item => 'POST ' + item));
+      // Q-38/C11I: the conflicting representative registration in e2e-c11u4-4 is verified to fail
+      // closed with the exact identity-conflict message; only that single 400 is an expected failure.
+      const conflictRejectPath = `/api/groups/${groupId}/members/${manifest.customerLinkMemberId}/representative`;
+      const trackedRejected = pathResponses(ownerTrack, conflictRejectPath).filter(entry => entry.status === 400 &&
+        entry.body?.error === API_CONFLICT_MESSAGE);
+      assert.equal(trackedRejected.length, 1, 'exactly one verified Q-38 identity-conflict rejection 400');
       let excluded = 0;
+      let rejected = 0;
       for (const current of panels) {
         const before = current.failedResponses.length;
         current.failedResponses = current.failedResponses.filter(entry => !(
           entry.status === 403 && allowedChallenges.has(entry.method + ' ' + entry.path)));
         excluded += before - current.failedResponses.length;
+        const beforeRejected = current.failedResponses.length;
+        current.failedResponses = current.failedResponses.filter(entry => !(
+          entry.status === 400 && entry.method === 'POST' && entry.path === conflictRejectPath));
+        rejected += beforeRejected - current.failedResponses.length;
         h.assertClean(current);
         assert.equal(current.interceptCalls.length, 0, 'zero page.route interception registered');
         assert.ok(current.api.length > 0, 'browser issued real API calls');
@@ -1128,9 +1139,11 @@ async function closeAccessDialog(page, dialog) {
       }
       const trackedChallenges = ownerTrack.responses.filter(entry => entry.status === 403).length;
       assert.equal(excluded, trackedChallenges, 'only verified real approval-challenge 403s are excluded');
+      assert.equal(rejected, trackedRejected.length, 'only the verified Q-38 identity-conflict rejection 400 is excluded');
       record.api = {
         calls: panels.reduce((sum, current) => sum + current.api.length, 0),
         challenge403: excluded,
+        conflictRejected: rejected,
         approvalPrompts: dialogs.filter(entry => !entry.retryPrompt).length,
         panels: panels.length
       };
