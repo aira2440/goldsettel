@@ -109,3 +109,9 @@ Notes/discoveries:
 - Tracker `docs/review/2026-12-23-task-tracker.json` NOT modified by this lane (steward only): expected update `OCR-03` gates G0–G7 with this evidence, `commitSha` = implementation SHA `85616e9`, status `ready` → `done` only when verified by steward.
 - Branch `plan/rev4.8/OCR-03` is committed locally only (not pushed, not merged); remote push / main integration deferred to the single serialized integration steward as instructed. Lease `ocr-prep-toolchain` (task OCR-03 lane B pid 21864) retained for steward handover; steward to release after integration.
 - No next card started; selector/next-card decision is for a fresh orchestrator/steward. Do not start any other card from this session.
+
+## Branch-ready record
+
+- Implementation commit `85616e909a6f5ee9fa35db182f01294f8834f785` (parent `7b37fb200813bc9e0813c440e30bfb35b0492203`; 8 new files under `scripts/ocr-toolchain/`).
+- Handoff commit `ca6b98d3319b2c1617cf15ffc2ef0e841d0038a9` (parent `85616e9`; only `handoffs/OCR-03.md`).
+- This docs-only SHA-record commit follows `ca6b98d` and is the final branch HEAD reported in the session result. Nothing pushed; tracker/main untouched; lease `ocr-prep-toolchain` (task OCR-03 lane B, pid 21864) retained for the serialized integration steward. Branch is branch-ready for steward integration.
