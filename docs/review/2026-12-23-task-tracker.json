@@ -3229,7 +3229,7 @@
         "V10"
       ],
       "ownerGate": "Preparatory card approved 2026-12-31 19:45 Tehran (OWNER-DECISIONS §AC; Sentinel_e68664e581888191bc95401cbfdc1511; applied Sentinels f63d2c6d75dc8191a93ac20c55cccca6/e68664e581888191bc95401cbfdc1511): explicit ownership/tooling only (scripts/concurrency-check.mjs, new CLI E2E tests/e2e-real/47-adaptive-host-admission.cjs, handoffs/V11.md; no product/app/test-suite/config/DB/secret change). Sonnet 5.6 effort high. Admission only at measured relevant host utilization <=75% plus genuine concurrency risk; no arbitrary fixed session count, no 60% rule, no fixed core/GiB/worker floor; measure CPU/RAM/GPU/VRAM/disk throughput where applicable; no double-count of measured active load; add only defensible incremental/pending unreflected demand reservations; storage occupancy is not workload load — check actual free bytes against defensible projected writes (no arbitrary fixed disk floor); fail closed if any required measurement/demand/risk/lease/approval is unknown. Keep all business gates, true resource locks, single tracker, runtime/financial isolation; P01/D10 blocked; OCR-04 evidence-blocked (zero independent human labels, no duplicate prep); no OCR-08 partition until actual code paths/runtime independence and migration are proven. Pending activation: current live V10 guard and parallelPlan.maxLanes=3 remain unchanged until V11 code is tested and published; existing lanes/leases untouched. Cross-project contract reconciled: single shared root D:/PMCopilot-Parallel/host-admission/ and DTO pmcopilot-host-admission/1.0 (admission.lock; registry/<project>/<sessionId>.json; profiles/<project>/<class>.json; telemetry/<project>/*.jsonl; GoldSettle namespace goldsettle); no separate mutexes; foreign reservations read-only; corrupt/unknown DTO fails closed; no edits to other projects.",
-      "status": "ready",
+      "status": "done",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "EXCLUSIVE",
@@ -3245,39 +3245,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/V11.md",
-      "commitSha": null,
+      "commitSha": "454dbdac0f08579a9fc112202522fe30562426ee",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "V11 ready; dependsOn V10 done with complete G0-G7 evidence; owner approval recorded 2026-12-31 19:45 Tehran (OWNER-DECISIONS §AC; Sentinels Sentinel_e68664e581888191bc95401cbfdc1511 and Sentinel_f63d2c6d75dc8191a93ac20c55cccca6); revision 4.10 approved; planApproved true; V10-MERGED checkpoint reached; preparatory tooling scope only (scripts/concurrency-check.mjs, new tests/e2e-real/47-adaptive-host-admission.cjs, handoffs/V11.md); mock-only, P01/D10 blocked; no open owner gate for V11."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Rebased implementation 454dbdac0f08579a9fc112202522fe30562426ee (parent ad0583929c5a22f569769a6daecc62298b20f2c1 = origin/main; frozen local commit 36a2748336e849fc5129006f0aba6e9efd9ad185 on base 972f06f; owned file blobs identical across rebase: git diff 36a2748 454dbda -- scripts/concurrency-check.mjs tests/e2e-real/47-adaptive-host-admission.cjs handoffs/V11.md empty). node --check scripts/concurrency-check.mjs exit 0; node --check tests/e2e-real/47-adaptive-host-admission.cjs exit 0. No server/ or web/ change -> no dotnet/web build required."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual CLI E2E on final rebased revision 454dbda: node tests/e2e-real/47-adaptive-host-admission.cjs -> 11/11 passed, 0 failed, exit 0 (E2E-V11-1 75% headroom allow + exact 75% boundary; E2E-V11-2 CPU/RAM exceed refuse; E2E-V11-3 no double-count + pending counted once; E2E-V11-4 occupancy-not-load vs free bytes, no fixed floor; E2E-V11-5 unknown probe/demand/provenance/ambiguous fail closed + profile fallback; E2E-V11-6 dependency/file/resource/PG/fixture-L3real/GPU/financial/tracker conflicts; E2E-V11-7 duplicate lane/PID/task/branch + port/DB; E2E-V11-8 cross-project reservation/corrupt DTO/atomic admission.lock race exactly one ALLOW; E2E-V11-9 legacy lease compatibility, pending-activation legacy maxLanes=3, own-only heartbeat/release/recover-stale; E2E-V11-10 refusal leaves no lease/registry/telemetry/lock; live host probe real clock validated). Real-tracker legacy check ALLOW. Isolated temp fixtures only; real D:/PMCopilot-Parallel/host-admission/ root never created/touched."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "No changed screen, browser, API, app or database surface; standalone Node CLI/tooling and standalone CLI E2E script only (no panel/browser/PG/network)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN per explicit owner/lane directive (no unit/focused/full suite for V11). No product/server/web/existing-test/harness/fixture file changed; tests/test_concurrency_check.mjs (V10) untouched; legacy V10 code path preserved and exercised by CLI legacy scenarios in E2E-V11-9 and real-tracker legacy check (pending activation); no test/assertion/scenario/gate/lock removed, skipped or weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "python scripts/code_graph.py on final rebased source (HEAD 454dbda; base ad05839) -> 4187 nodes, 17784 edges; python scripts/code_graph.py --check -> Graphify current: 189 files, source SHA256 48f66c17bc68e1f3d77f6acca3ea0b7523f754d698006fa594f2be2f6d29df89, exit 0; graphify-out ignored, not committed. Impact: none in application code (standalone CLI/module + standalone CLI E2E script; no server/web symbol changed). Pre-edit 3988 nodes, 17270 edges, 122 communities."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock safety review: temp fixtures under os.tmpdir() only; synthetic trackers/leases/reservations/probes + one live read-only host probe (os.cpus/os.*mem/statfs; nvidia-smi only when GPU required; Windows CIM disk counter only when disk I/O required); no secrets/keys/customer data/private config; no network/DB/goldsettle_stage_local access; no product code, schema, financial/authorization/approval rule changed; foreign entries read-only and byte-identical; own namespace only written; admission.lock atomic wx token-verified own-only release; real D:/PMCopilot-Parallel/host-admission/ root untouched; .claude untracked not staged; graphify-out not committed; existing leases untouched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "DONE - sole V11 serial integration steward appointed 2026-12-31 after D05U published; origin/main ad0583929c5a22f569769a6daecc62298b20f2c1 verified. Genuine exclusive tracker mutex acquired only via documented atomic wx integration-steward procedure (%TEMP%/gs-lane-locks/tracker.json, resource tracker, task V11, lane integration, branch plan/rev4.10/V11, pid 19768 alive, acquiredAt/heartbeatAt 2026-12-31T21:59:56.424Z, expiresAt 2026-12-31T22:59:56.424Z, ttlSeconds 3600; no existing tracker.json). Official guard check ALLOW exit 0 with own tracker lease before tracker edits; existing active leases preserved untouched (OCR-08 ocr-service lane B branch plan/rev4.10/OCR-08; D08A1 core-schema lane C branch plan/rev4.10/D08A1). Normal zero-conflict rebase of V11 commit onto exact origin/main ad05839 (frozen 36a2748 -> rebased 454dbdac0f08579a9fc112202522fe30562426ee; owned blobs identical). Tracker only V11 changed ready->done, commitSha 454dbdac0f08579a9fc112202522fe30562426ee, G0-G7; adaptiveHostAdmissionPolicy retained approved-pending-activation (activation precondition NOT met: PM PROC-04 host-admission client is PROPOSED - NOT APPLIED, no D:/PMCopilot-Parallel/host-admission/ root, PM guard still T0/caps; no policy bypass; no change to adaptiveHostAdmissionPolicy or parallelPlan.maxLanes; published guard continues legacy V10 rules until both tools interoperable and approved). Integration commit fast-forward pushed to origin/main (normal push, no force); remote SHA/tracker/handoff verified; own tracker lease released via official release after verified publication; following docs-only SHA-record commit records verified publication."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md; docs/review/2027-01-01-rev4.10-adaptive-host-admission-tracker-amendment.json",
