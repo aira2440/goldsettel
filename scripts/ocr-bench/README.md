@@ -25,16 +25,21 @@ node scripts/ocr-bench/run.mjs check-leakage --dataset synthetic \
 node scripts/ocr-bench/run.mjs --dataset synthetic --dry-run \
   --split-manifest scripts/ocr-bench/synthetic/leakage-overlap.split.json
 
-# applicable E2E CLI checks (synthetic dry-run, manifest reproducibility, overlap refusal)
+# applicable E2E CLI checks (synthetic dry-run, manifest reproducibility,
+# overlap/unlocked/path/self-verify refusals, aggregate attestation, no output on refusal)
 node scripts/ocr-bench/check-e2e.mjs
 ```
 
 Exit codes: `0` PASS; `2` REFUSED/BLOCKED; `1` usage or unexpected error.
 
 Useful flags: `--split test|tune` (default `test`), `--candidate synthetic-dryrun`,
-`--split-manifest <file>` (override for negative leakage checks), `--out <dir>` (output directory;
-must be outside the repository or at a git-ignored path). Reports default to
-`%TEMP%/gs-evidence/<lane>/OCR-16A/<runId>/` and are never written to a tracked repository path.
+`--split-manifest <file>` (override; a scoring run still requires byte identity with the rebuilt locked
+manifest after leakage validation), `--out <dir>` (new output directory outside the repository after
+resolving symlinks/junctions, or at a git-ignored path; existing output is refused). `build-split --out`
+uses the same unconditional path guard; output equal to the locked manifest path is refused, and
+`--verify-locked` verifies before writing (no write on failed verification). Reports default to a unique
+`%TEMP%/gs-evidence/<lane>/OCR-16A/<runId>/` path (`GOLDSETTLE_LANE` must be a simple lane identifier;
+existing directories are refused) and stdout shows `%TEMP%/...` instead of local absolute user paths.
 
 ## Synthetic smoke dataset
 
@@ -52,7 +57,8 @@ Committed fixtures under `scripts/ocr-bench/synthetic/`:
 ## Locked split manifest and leakage rules
 
 The split algorithm (`stratified-payment-group-sha256-v1`) assigns **whole payment groups** to tune/test,
-stratified by `bank × form × quality`, using the fixed seed from `dataset.json`. The manifest records:
+stratified by `bank × form × quality`, using the fixed seed from `dataset.json`. Ordering is deterministic
+UTF-16 code-unit sort (not locale-dependent). The manifest records:
 
 - dataset id/version/hashes, label digest, input-set digest and truth digest;
 - split config (algorithm, seed, group key, strata, ratio), counts, groups and sample assignments;
@@ -68,6 +74,9 @@ run refuses with `SPLIT_MANIFEST_NOT_REPRODUCIBLE`. Leakage checks refuse when:
 - manifest identity/digests/counts do not match the dataset (`MANIFEST_INTEGRITY`).
 
 The leakage check runs **before** candidate execution and report writing; a refusal writes no report.
+After leakage passes, any scoring run (including one using `--split-manifest`) must also be byte-identical
+to the rebuilt locked manifest; otherwise it refuses with `SPLIT_MANIFEST_NOT_REPRODUCIBLE` and writes no
+report. `check-leakage` and negative overlap checks still use an override to exercise refusal.
 
 ## Identical inputs/truth and evaluation
 
@@ -79,27 +88,34 @@ locked-manifest leakage validation. The evaluator temp file lives outside the re
 
 ## Run manifest and aggregate-only report
 
-Each run writes `report.json` and `run-manifest.json` outside the tracked tree:
+Each run writes the `report.json` + `run-manifest.json` pair **atomically** (both temp files written first,
+then renamed; any failure removes both, leaving no partial report) into a new directory:
 
-- **Run manifest:** harness version/source hashes, Node version, OCR-01/02/03 contract hashes and pinned
-  toolchain component versions/hashes, dataset/split hashes, candidate id/version/config/config digest,
-  excluded candidates, mode flags, date, hardware (CPU/model/count, memory, OS, arch; GPU not probed),
-  latency/resource sampling method and aggregate measurements, plus a stable `identityDigest` (excludes
-  volatile date/measured values) and report hash.
+- **Run manifest:** harness version/LF-normalized text source hashes, Node version, OCR-01/02/03 contract
+  hashes (LF-normalized text) and pinned toolchain component versions/hashes, dataset/split hashes,
+  candidate id/version/config/config digest, fixture hashes (candidates + predictions), excluded
+  candidates, mode flags, date, hardware (CPU/model/count, memory, OS, arch; GPU not probed),
+  latency/resource sampling method and aggregate measurements, aggregate-check attestation, plus a stable
+  `identityDigest` (includes fixture hashes and excludes volatile date/measured values) and report hash.
 - **Report:** aggregate-only status, candidate/dataset/split summary, identical-input/truth verification,
   leakage check results, manifest-reproducibility result, aggregate latency (nearest-rank p50/p95 with
   denominator) and resource sampling (peak RSS/process max RSS/CPU totals), OCR-02 evaluator aggregate
-  metrics, privacy flags and explicit limitations.
+  metrics, truthful privacy attestation and explicit limitations.
 
 An aggregate-only guard rejects reports/manifests containing per-sample keys (`truth`, `prediction`,
-`rows`, `samples` arrays) or raw truth/input values. No per-sample predictions, truth values, private
-paths, keys or secrets are printed or written.
+`rows`, `samples` arrays) and scans **all** truth fields, prediction field values and per-sample
+identifiers/input paths for quoted raw values; the report's privacy attestation records the actual checked
+counts. No per-sample predictions, truth values, private paths, keys or secrets are printed or written.
 
 ## Real/private dataset and OCR-16B contract
 
 - The real labeled corpus stays locked and private outside the repository (or at a git-ignored path).
   Local dataset paths are refused unless outside the repository or git-ignored; OCR-16A `run` accepts
   only `dataset.synthetic === true`, and any non-synthetic dataset is refused with `REAL_DATASET_LOCKED`.
+- Synthetic singleton strata are harmless for this smoke fixture. Real aggregate output remains locked:
+  any real aggregate minimum-cell governance/non-disclosure policy must be explicitly specified and
+  owner-approved/gated before any real aggregate reporting; this card defines no new owner threshold and
+  produces no real-data output.
 - No private dataset, label, split manifest, report or receipt is committed. Only the synthetic fixtures
   above are committed.
 - OCR-16B (later card) will add actual candidate adapters on top of this contract. It must preserve the

@@ -6,6 +6,7 @@ import {
   SYNTHETIC_DIR,
   blocker,
   canonicalHash,
+  compareCodeUnits,
   isOutsideOrGitIgnored,
   readJsonFile,
   sha256Bytes,
@@ -166,7 +167,7 @@ export function validateDataset(dataset, datasetDir) {
       eligible: raw.eligible,
     });
   }
-  samples.sort((a, b) => a.id.localeCompare(b.id));
+  samples.sort((a, b) => compareCodeUnits(a.id, b.id));
   return samples;
 }
 
@@ -189,7 +190,7 @@ export function computeDatasetDigests(samples) {
 }
 
 function primaryStratum(groupSamples) {
-  const first = [...groupSamples].sort((a, b) => a.id.localeCompare(b.id))[0];
+  const first = [...groupSamples].sort((a, b) => compareCodeUnits(a.id, b.id))[0];
   return {
     bank: first.strata.bank,
     form: first.strata.form,
@@ -218,7 +219,7 @@ export function buildSplitManifest(dataset, samples, datasetHash) {
   const cycle = cfg.ratio.tune + cfg.ratio.test;
   for (const key of [...byStratum.keys()].sort()) {
     const { groups: stratumGroups } = byStratum.get(key);
-    stratumGroups.sort((a, b) => (a.digest === b.digest ? a.groupId.localeCompare(b.groupId) : a.digest.localeCompare(b.digest)));
+    stratumGroups.sort((a, b) => (a.digest === b.digest ? compareCodeUnits(a.groupId, b.groupId) : compareCodeUnits(a.digest, b.digest)));
     stratumGroups.forEach((entry, index) => {
       splitOfGroup.set(entry.groupId, index % cycle < cfg.ratio.tune ? 'tune' : 'test');
     });
@@ -228,10 +229,10 @@ export function buildSplitManifest(dataset, samples, datasetHash) {
     id: groupId,
     split: splitOfGroup.get(groupId),
     stratum: primaryStratum(groupSamples),
-    sampleIds: groupSamples.map((s) => s.id).sort((a, b) => a.localeCompare(b)),
+    sampleIds: groupSamples.map((s) => s.id).sort((a, b) => compareCodeUnits(a, b)),
     sampleCount: groupSamples.length,
     inputSha256s: [...new Set(groupSamples.map((s) => s.inputSha256))].sort(),
-  })).sort((a, b) => a.id.localeCompare(b.id));
+  })).sort((a, b) => compareCodeUnits(a.id, b.id));
 
   const manifestSamples = samples.map((s) => ({
     id: s.id,
@@ -242,7 +243,7 @@ export function buildSplitManifest(dataset, samples, datasetHash) {
     inputBytes: s.inputBytes,
     truthDigest: canonicalHash(s.truth),
     strata: { ...s.strata },
-  })).sort((a, b) => a.id.localeCompare(b.id));
+  })).sort((a, b) => compareCodeUnits(a.id, b.id));
 
   const countBy = (items, field, value) => items.filter((item) => item[field] === value).length;
   const counts = {
@@ -394,7 +395,7 @@ export function checkLeakage({ dataset, samples, datasetHash, manifest }) {
     for (const split of splits) groupSplits.get(groupId).add(split);
   }
 
-  for (const [groupId, splits] of [...groupSplits.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [groupId, splits] of [...groupSplits.entries()].sort(([a], [b]) => compareCodeUnits(a, b))) {
     if (splits.has('tune') && splits.has('test')) {
       blockers.push(blocker(
         'LEAK_PAYMENT_GROUP_OVERLAP',
@@ -403,7 +404,7 @@ export function checkLeakage({ dataset, samples, datasetHash, manifest }) {
       ));
     }
   }
-  for (const [sampleId, splits] of [...sampleSplitsById.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [sampleId, splits] of [...sampleSplitsById.entries()].sort(([a], [b]) => compareCodeUnits(a, b))) {
     if (splits.size > 1) {
       blockers.push(blocker('LEAK_SAMPLE_OVERLAP', 'sample appears in more than one split', { sample: sampleId }));
     }
@@ -465,7 +466,7 @@ export function selectSplitSamples(manifest, splitName) {
   }
   const selected = (manifest.samples || [])
     .filter((entry) => entry.split === splitName)
-    .sort((a, b) => a.id.localeCompare(b.id));
+    .sort((a, b) => compareCodeUnits(a.id, b.id));
   if (selected.length === 0) {
     throw new CliError('SPLIT_EMPTY', `locked split ${splitName} has no samples`);
   }
@@ -506,7 +507,7 @@ export function verifySelectedInputs(manifestSelected, datasetSamples, datasetDi
     records.push({ id: entry.id, inputSha256: entry.inputSha256 });
   }
   const truthRecords = [...truthById.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareCodeUnits(a, b))
     .map(([id, truth]) => ({ id, truth }));
   return {
     verifiedCount: records.length,

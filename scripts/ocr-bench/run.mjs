@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 // GoldSettle OCR-16A — independent benchmark harness, locked split manifest and leakage checks.
 // Synthetic smoke only: no model inference, no GPU, no external provider, no network, no real receipts.
-import fs from 'node:fs';
 import path from 'node:path';
 import {
   CliError,
   HARNESS_VERSION,
   assertOutputPathAllowed,
   defaultEvidenceDir,
+  displayPath,
+  randomHex,
   readJsonFile,
+  sameFilePath,
   sha256Text,
   stableStringify,
-  writeTextFile,
+  validateLane,
+  writeOutputPairAtomic,
+  writeTextFileAtomic,
 } from './lib/common.mjs';
 import {
   buildSplitManifest,
@@ -24,16 +28,17 @@ import {
   verifySelectedInputs,
 } from './lib/split.mjs';
 import {
-  assertAggregateOnly,
   buildIdentity,
   buildReport,
   buildRunManifest,
+  collectAggregateExposure,
   collectHarnessAndContracts,
   collectHardware,
   executeCandidate,
   loadSyntheticAssets,
   resolveCandidate,
   runEvaluator,
+  verifyAggregateOnly,
 } from './lib/harness.mjs';
 
 const CLI_SCHEMA = 'goldsettle-ocr-bench-cli-v1';
@@ -127,21 +132,26 @@ function runBuildSplit(opts) {
   const builtText = manifestToText(built);
   const builtSha256 = sha256Text(builtText);
   const digests = computeDatasetDigests(samples);
+  const lockedPath = opts.splitManifest
+    ? path.resolve(opts.splitManifest)
+    : path.join(loaded.datasetDir, 'locked-split.json');
 
+  let outPath = null;
   if (opts.out) {
-    const outPath = path.resolve(opts.out);
-    if (loaded.dataset.synthetic !== true) {
-      assertOutputPathAllowed(outPath, 'split manifest output');
+    outPath = assertOutputPathAllowed(opts.out, 'split manifest output');
+    if (sameFilePath(outPath, lockedPath)) {
+      throw new CliError('OUTPUT_PATH_IS_LOCKED_MANIFEST', 'split manifest output must not be the locked manifest path');
     }
-    writeTextFile(outPath, builtText);
   }
 
   if (opts.verifyLocked) {
-    const lockedPath = opts.splitManifest
-      ? path.resolve(opts.splitManifest)
-      : path.join(loaded.datasetDir, 'locked-split.json');
     const locked = readJsonFile(lockedPath, 'locked split manifest');
     const byteIdentical = locked.text === builtText;
+    let outWritten = false;
+    if (byteIdentical && outPath) {
+      writeTextFileAtomic(outPath, builtText);
+      outWritten = true;
+    }
     printJson({
       schema: CLI_SCHEMA,
       version: HARNESS_VERSION,
@@ -156,13 +166,14 @@ function runBuildSplit(opts) {
       builtSha256,
       lockedSha256: locked.sha256,
       counts: built.counts,
-      outWritten: Boolean(opts.out),
+      outWritten,
     });
     if (!byteIdentical) process.exitCode = 2;
     return;
   }
 
-  if (opts.out) {
+  if (outPath) {
+    writeTextFileAtomic(outPath, builtText);
     printJson({
       schema: CLI_SCHEMA,
       version: HARNESS_VERSION,
@@ -224,6 +235,7 @@ function runDryRun(opts) {
   if (!opts.dryRun) {
     throw new CliError('DRY_RUN_REQUIRED', 'OCR-16A executes only the synthetic dry-run; pass --dry-run');
   }
+  if (!opts.out) validateLane();
   const loaded = loadDataset(opts.dataset);
   const samples = validateDataset(loaded.dataset, loaded.datasetDir);
   if (loaded.dataset.synthetic !== true) {
@@ -244,21 +256,6 @@ function runDryRun(opts) {
   const rebuiltText = manifestToText(rebuilt);
   const rebuiltSha256 = sha256Text(rebuiltText);
 
-  if (!opts.splitManifest && manifestParsed.text !== rebuiltText) {
-    throw new CliError(
-      'SPLIT_MANIFEST_NOT_REPRODUCIBLE',
-      'locked split manifest is not byte-reproducible from the dataset and fixed split configuration',
-      {
-        blockers: [{
-          code: 'SPLIT_MANIFEST_NOT_REPRODUCIBLE',
-          message: 'locked split manifest is not byte-reproducible',
-          lockedSha256: manifestSha256,
-          rebuiltSha256,
-        }],
-      },
-    );
-  }
-
   const leakage = checkLeakage({
     dataset: loaded.dataset,
     samples,
@@ -276,6 +273,28 @@ function runDryRun(opts) {
       splitManifestSha256: manifestSha256,
       leakage,
       blockers: leakage.blockers,
+    }));
+    process.exitCode = 2;
+    return;
+  }
+
+  if (manifestParsed.text !== rebuiltText) {
+    printJson(refusalPayload('run', new CliError('SPLIT_MANIFEST_NOT_REPRODUCIBLE', 'locked split manifest is not byte-reproducible from the dataset and fixed split configuration', {
+      blockers: [{
+        code: 'SPLIT_MANIFEST_NOT_REPRODUCIBLE',
+        message: 'locked split manifest is not byte-reproducible',
+        lockedSha256: manifestSha256,
+        rebuiltSha256,
+      }],
+    }), {
+      stage: 'split-manifest',
+      dryRun: true,
+      synthetic: true,
+      dataset: datasetSummary(loaded.dataset),
+      splitManifestSha256: manifestSha256,
+      rebuiltManifestSha256: rebuiltSha256,
+      leakage,
+      reportWritten: false,
     }));
     process.exitCode = 2;
     return;
@@ -335,8 +354,13 @@ function runDryRun(opts) {
     splitRequested: selected.splitName,
     candidate,
     configDigest,
+    assets,
   });
 
+  const exposure = collectAggregateExposure({
+    datasetSamples: samples,
+    predictions: assets.predictions,
+  });
   const report = buildReport({
     dataset: loaded.dataset,
     manifest,
@@ -351,7 +375,22 @@ function runDryRun(opts) {
     evaluatorResult,
     leakage,
   });
-  assertAggregateOnly(report, samples, 'report');
+  const reportAttestation = verifyAggregateOnly(report, exposure, 'report');
+  report.privacy = {
+    aggregateOnly: reportAttestation.aggregateOnly,
+    perSampleRows: reportAttestation.perSampleRows,
+    rawTruthChecked: reportAttestation.rawTruthChecked,
+    rawPredictionChecked: reportAttestation.rawPredictionChecked,
+    identifiersChecked: reportAttestation.identifiersChecked,
+    privatePathsIncluded: false,
+    checked: {
+      truthValues: reportAttestation.truthValuesChecked,
+      predictionRows: reportAttestation.predictionRowsChecked,
+      predictionValues: reportAttestation.predictionValuesChecked,
+      identifiers: reportAttestation.identifierValuesChecked,
+    },
+  };
+  verifyAggregateOnly(report, exposure, 'report');
   const reportText = stableStringify(report, 2) + '\n';
   const reportSha256 = sha256Text(reportText);
 
@@ -373,19 +412,23 @@ function runDryRun(opts) {
     reportSha256,
     assets,
   });
-  assertAggregateOnly(runManifest, samples, 'run manifest');
+  const manifestAttestation = verifyAggregateOnly(runManifest, exposure, 'run manifest');
+  runManifest.aggregateCheck = manifestAttestation;
+  verifyAggregateOnly(runManifest, exposure, 'run manifest');
   const manifestText = stableStringify(runManifest, 2) + '\n';
   const manifestFileSha256 = sha256Text(manifestText);
 
-  const runId = `${runDate.replace(/[:.]/g, '').slice(0, 15)}Z-${identityDigest.slice(0, 8)}`;
+  const stamp = runDate.replace(/[-:.]/g, '');
+  const runId = `${stamp}-${identityDigest.slice(0, 8)}-${randomHex(4)}`;
   const outDir = opts.out
     ? assertOutputPathAllowed(opts.out, 'report output directory')
-    : defaultEvidenceDir(runId);
-  fs.mkdirSync(outDir, { recursive: true });
+    : assertOutputPathAllowed(defaultEvidenceDir(runId), 'report output directory');
   const reportFile = path.join(outDir, 'report.json');
   const manifestFile = path.join(outDir, 'run-manifest.json');
-  writeTextFile(reportFile, reportText);
-  writeTextFile(manifestFile, manifestText);
+  writeOutputPairAtomic(outDir, [
+    { name: 'run-manifest.json', text: manifestText },
+    { name: 'report.json', text: reportText },
+  ]);
 
   const passed = report.status === 'DRY_RUN_OK';
   const overall = evaluatorResult.overall || {};
@@ -402,8 +445,8 @@ function runDryRun(opts) {
       ? []
       : [{ code: evaluatorResult.status === 'BLOCKED' ? 'EVALUATOR_BLOCKED' : 'EVALUATOR_NOT_MEASURED', message: 'evaluator status is not MEASURED' }],
     reportWritten: true,
-    reportPath: reportFile,
-    manifestPath: manifestFile,
+    reportPath: displayPath(reportFile),
+    manifestPath: displayPath(manifestFile),
     reportSha256,
     manifestFileSha256,
     manifestIdentityDigest: identityDigest,

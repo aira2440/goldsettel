@@ -10,11 +10,12 @@ import {
   LIB_DIR,
   REPO_ROOT,
   canonicalHash,
+  compareCodeUnits,
   createTempDir,
   listFilesRecursive,
   readJsonFile,
   removeDir,
-  safeSha256File,
+  safeSha256TextFile,
   sha256Bytes,
   stableStringify,
 } from './common.mjs';
@@ -298,10 +299,10 @@ export function collectHarnessAndContracts() {
   const sourceFiles = [];
   for (const rel of ['run.mjs', 'check-e2e.mjs', ...listFilesRecursive(LIB_DIR).map((f) => `lib/${f}`)]) {
     const file = path.join(BENCH_DIR, rel);
-    const sha = safeSha256File(file);
+    const sha = safeSha256TextFile(file);
     if (sha) sourceFiles.push({ path: rel, sha256: sha });
   }
-  sourceFiles.sort((a, b) => a.path.localeCompare(b.path));
+  sourceFiles.sort((a, b) => compareCodeUnits(a.path, b.path));
   const harnessInfo = {
     version: HARNESS_VERSION,
     nodeVersion: process.version,
@@ -312,7 +313,7 @@ export function collectHarnessAndContracts() {
   const toolchainPath = path.join(REPO_ROOT, 'scripts', 'ocr-toolchain', 'manifest.json');
   const toolchainManifest = {
     path: 'scripts/ocr-toolchain/manifest.json',
-    sha256: safeSha256File(toolchainPath),
+    sha256: safeSha256TextFile(toolchainPath),
     components: [],
   };
   try {
@@ -332,15 +333,15 @@ export function collectHarnessAndContracts() {
   const contracts = {
     evaluator: {
       path: 'scripts/receipt_eval.py',
-      sha256: safeSha256File(EVALUATOR_PATH),
+      sha256: safeSha256TextFile(EVALUATOR_PATH),
     },
     corpusManifest: {
       path: 'scripts/ocr-corpus/manifest.py',
-      sha256: safeSha256File(path.join(REPO_ROOT, 'scripts', 'ocr-corpus', 'manifest.py')),
+      sha256: safeSha256TextFile(path.join(REPO_ROOT, 'scripts', 'ocr-corpus', 'manifest.py')),
     },
     corpusLabel: {
       path: 'scripts/ocr-corpus/label.py',
-      sha256: safeSha256File(path.join(REPO_ROOT, 'scripts', 'ocr-corpus', 'label.py')),
+      sha256: safeSha256TextFile(path.join(REPO_ROOT, 'scripts', 'ocr-corpus', 'label.py')),
     },
     toolchainManifest,
   };
@@ -363,7 +364,7 @@ export function collectHardware() {
   };
 }
 
-export function buildIdentity({ harnessInfo, contracts, datasetInfo, splitRequested, candidate, configDigest }) {
+export function buildIdentity({ harnessInfo, contracts, datasetInfo, splitRequested, candidate, configDigest, assets }) {
   return canonicalHash({
     schema: 'goldsettle-ocr-bench-run-identity-v1',
     harness: { version: harnessInfo.version, sourceDigest: harnessInfo.sourceDigest },
@@ -381,6 +382,10 @@ export function buildIdentity({ harnessInfo, contracts, datasetInfo, splitReques
       config: candidate.config ?? {},
       configDigest,
     },
+    fixtures: {
+      candidatesSha256: assets.candidatesSha256,
+      predictionsSha256: assets.predictionsSha256,
+    },
     mode: {
       dryRun: true,
       actualModelBenchmark: false,
@@ -389,7 +394,47 @@ export function buildIdentity({ harnessInfo, contracts, datasetInfo, splitReques
   });
 }
 
-export function assertAggregateOnly(value, datasetSamples, label) {
+export function collectAggregateExposure({ datasetSamples, predictions }) {
+  const rawValues = new Set();
+  const identifiers = new Set();
+  let truthValues = 0;
+  let predictionRows = 0;
+  let predictionValues = 0;
+  let identifierValues = 0;
+  for (const sample of datasetSamples) {
+    for (const value of [sample.id, sample.paymentGroup, sample.input, path.basename(sample.input)]) {
+      if (typeof value === 'string' && value.length > 0) identifiers.add(value);
+    }
+    for (const key of REQUIRED_FIELDS) {
+      const value = sample.truth ? sample.truth[key] : null;
+      if (typeof value === 'string' && value.length > 0) {
+        rawValues.add(value);
+        truthValues += 1;
+      }
+    }
+  }
+  const rows = predictions && predictions.rows && typeof predictions.rows === 'object' ? predictions.rows : {};
+  for (const row of Object.values(rows)) {
+    predictionRows += 1;
+    if (row && row.prediction && typeof row.prediction === 'object') {
+      for (const key of REQUIRED_FIELDS) {
+        const value = row.prediction[key];
+        if (typeof value === 'string' && value.length > 0) {
+          rawValues.add(value);
+          predictionValues += 1;
+        }
+      }
+    }
+  }
+  identifierValues = identifiers.size;
+  return {
+    rawValues: [...rawValues].sort(compareCodeUnits),
+    identifiers: [...identifiers].sort(compareCodeUnits),
+    counts: { truthValues, predictionRows, predictionValues, identifierValues },
+  };
+}
+
+export function verifyAggregateOnly(value, exposure, label) {
   const forbiddenKeys = new Set(['truth', 'prediction', 'predictions', 'rows']);
   const walk = (node, trail) => {
     if (Array.isArray(node)) {
@@ -406,19 +451,27 @@ export function assertAggregateOnly(value, datasetSamples, label) {
   };
   walk(value, '');
   const serialized = JSON.stringify(value);
-  const rawValues = new Set();
-  for (const sample of datasetSamples) {
-    for (const key of ['tracking', 'amount']) {
-      const raw = sample.truth[key];
-      if (typeof raw === 'string' && raw.length >= 4) rawValues.add(raw);
-    }
-    if (typeof sample.input === 'string') rawValues.add(sample.input);
-  }
-  for (const raw of rawValues) {
+  for (const raw of exposure.rawValues) {
     if (serialized.includes(JSON.stringify(raw))) {
-      throw new CliError('REPORT_NOT_AGGREGATE_ONLY', `${label} contains a raw per-sample value`);
+      throw new CliError('REPORT_NOT_AGGREGATE_ONLY', `${label} contains a raw per-sample truth or prediction value`);
     }
   }
+  for (const identifier of exposure.identifiers) {
+    if (serialized.includes(JSON.stringify(identifier))) {
+      throw new CliError('REPORT_NOT_AGGREGATE_ONLY', `${label} contains a per-sample identifier or input path`);
+    }
+  }
+  return {
+    aggregateOnly: true,
+    perSampleRows: 0,
+    truthValuesChecked: exposure.counts.truthValues,
+    predictionRowsChecked: exposure.counts.predictionRows,
+    predictionValuesChecked: exposure.counts.predictionValues,
+    identifierValuesChecked: exposure.counts.identifierValues,
+    rawTruthChecked: exposure.counts.truthValues > 0,
+    rawPredictionChecked: exposure.counts.predictionRows > 0,
+    identifiersChecked: exposure.counts.identifierValues > 0,
+  };
 }
 
 export function buildReport({
@@ -498,18 +551,13 @@ export function buildReport({
     latency: execution.latency,
     resources: execution.resources,
     metrics: evaluatorResult,
-    privacy: {
-      aggregateOnly: true,
-      perSampleRows: 0,
-      rawTruthChecked: true,
-      rawPredictionChecked: true,
-      privatePathsIncluded: false,
-    },
+    privacy: null,
     notes: [
       'Synthetic smoke only; not an actual model benchmark and not field performance evidence.',
       'Synthetic fixtures and aggregate metrics only; no real receipts, no bank rules, no external provider and no paid call.',
       'No accuracy target, auto-approval policy or 3,000-payment acceptance claim is made by this dry-run.',
-      'Selected locked split rows are submitted to the OCR-02 evaluator as its held-out test slice after locked-manifest leakage validation.',
+      'Real/private dataset remains locked; real aggregate minimum-cell governance is not defined here and must be explicitly approved/gated before any real aggregate output; synthetic singleton strata are harmless.',
+      'Selected locked split rows are submitted to the OCR-02 evaluator as its held-out test slice after locked-manifest leakage validation and byte-reproducibility verification.',
     ],
   };
 }
