@@ -1,0 +1,17 @@
+{
+  "type": "https://schemas.goldsettle.invalid/ocr/problems/validation-failed",
+  "title": "Request validation failed",
+  "status": 400,
+  "detail": "One or more request fields are missing or invalid.",
+  "instance": "/v1/jobs",
+  "code": "validation-failed",
+  "failureClass": null,
+  "traceId": "synthetic-trace-400",
+  "errors": [
+    {
+      "pointer": "/originalDigest",
+      "code": "pattern",
+      "detail": "Expected a sha256:<64 lowercase hex> digest."
+    }
+  ]
+}

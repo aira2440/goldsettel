@@ -1,0 +1,10 @@
+{
+  "type": "https://schemas.goldsettle.invalid/ocr/problems/backpressure",
+  "title": "Queue capacity exceeded",
+  "status": 429,
+  "detail": "The job was not accepted because the bounded queue is full; the original remains in manual review.",
+  "instance": "/v1/jobs",
+  "code": "backpressure",
+  "failureClass": null,
+  "traceId": "synthetic-trace-429"
+}

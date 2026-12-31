@@ -1,0 +1,10 @@
+{
+  "type": "https://schemas.goldsettle.invalid/ocr/problems/service-unavailable",
+  "title": "OCR service unavailable",
+  "status": 503,
+  "detail": "The service cannot process the request now; no result is fabricated.",
+  "instance": "/v1/readings/rr:9001:v4",
+  "code": "service-unavailable",
+  "failureClass": "tool-missing",
+  "traceId": "synthetic-trace-503"
+}

@@ -1,0 +1,10 @@
+{
+  "type": "https://schemas.goldsettle.invalid/ocr/problems/forbidden",
+  "title": "Insufficient service scope",
+  "status": 403,
+  "detail": "The service credential is not scoped for this operation.",
+  "instance": "/v1/jobs",
+  "code": "forbidden",
+  "failureClass": null,
+  "traceId": "synthetic-trace-403"
+}

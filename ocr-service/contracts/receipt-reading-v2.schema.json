@@ -1,0 +1,655 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.goldsettle.invalid/ocr/receipt-reading-v2.schema.json",
+  "title": "ReceiptReadingV2",
+  "description": "Bank-agnostic generic schema for immutable OCR receipt reading versions (schemaVersion 2, apiVersion v1). A reading is evidence only: it never authorizes payment, selects a recipient, fabricates digits or proves bank collection. Bank-specific labels, templates, tracking rules, default thresholds and auto-approval policy are intentionally absent; approved bank-specific rules come separately under OCR-05B. Failure states withhold values (value must be null unless state is 'value'). Synthetic examples only; no private receipt data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "readingId",
+    "jobId",
+    "attachmentId",
+    "originalDigest",
+    "sourceRevision",
+    "readingVersion",
+    "readerVersion",
+    "apiVersion",
+    "configVersion",
+    "engineVersions",
+    "outcome",
+    "failureClass",
+    "timings",
+    "segmentation",
+    "pages",
+    "unavailable",
+    "reviewRequired",
+    "autoApprovalEligible"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "readingId": {
+      "type": "string",
+      "pattern": "^rr:[A-Za-z0-9][A-Za-z0-9._-]*:v[1-9][0-9]*$"
+    },
+    "jobId": {
+      "type": "string",
+      "pattern": "^job:[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "attachmentId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "originalDigest": {
+      "$ref": "#/$defs/sha256Digest"
+    },
+    "sourceRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "readingVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "readerVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "apiVersion": {
+      "const": "v1"
+    },
+    "configVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policyVersion": {
+      "$ref": "#/$defs/nullableVersionString",
+      "description": "Optional version reference for a confidence policy snapshot when one applies; absent/null until OCR-11 provides the policy engine. Never a default threshold."
+    },
+    "engineVersions": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/nullableVersionString"
+      },
+      "required": [
+        "raster",
+        "ocr",
+        "vision",
+        "qr"
+      ],
+      "properties": {
+        "raster": {
+          "$ref": "#/$defs/nullableVersionString"
+        },
+        "ocr": {
+          "$ref": "#/$defs/nullableVersionString"
+        },
+        "vision": {
+          "$ref": "#/$defs/nullableVersionString"
+        },
+        "qr": {
+          "$ref": "#/$defs/nullableVersionString"
+        }
+      }
+    },
+    "outcome": {
+      "$ref": "#/$defs/outcome"
+    },
+    "failureClass": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/failureClass"
+        }
+      ]
+    },
+    "timings": {
+      "$ref": "#/$defs/timings"
+    },
+    "segmentation": {
+      "$ref": "#/$defs/segmentation"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/page"
+      }
+    },
+    "unavailable": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "reviewRequired": {
+      "type": "boolean"
+    },
+    "autoApprovalEligible": {
+      "type": "boolean",
+      "description": "Evidence flag only. Never approval, never proof of bank collection. True requires the strict min-calibrated-confidence rule and a manager-configured policy in the GoldSettle engine (D13); synthetic examples are always false and the feature flag stays OFF until separate acceptance."
+    }
+  },
+  "$defs": {
+    "sha256Digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "nullableVersionString": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "review",
+        "unavailable",
+        "unsupported",
+        "timeout",
+        "unreadable",
+        "disabled"
+      ]
+    },
+    "failureClass": {
+      "type": "string",
+      "enum": [
+        "tool-missing",
+        "tool-timeout",
+        "tool-crash",
+        "decode-failed",
+        "limits-exceeded",
+        "model-unavailable",
+        "model-timeout",
+        "internal"
+      ]
+    },
+    "timings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "queuedMs",
+        "readMs",
+        "passes"
+      ],
+      "properties": {
+        "queuedMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "readMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "segmentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parentImageId",
+        "method",
+        "slips",
+        "ambiguous"
+      ],
+      "properties": {
+        "parentImageId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Generic segmentation method label (for example detected or none). No bank-specific logic."
+        },
+        "slips": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous": {
+          "type": "boolean"
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "width",
+        "height",
+        "slips"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "slips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/slip"
+          }
+        }
+      }
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "w": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "w": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "template": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bank",
+            "form",
+            "version",
+            "source"
+          ],
+          "properties": {
+            "bank": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "description": "Opaque approved-registry key; no bank-specific list or rule lives in this generic contract."
+            },
+            "form": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "version": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "How classification was sourced, for example approved-registry, unmapped or synthetic-placeholder. Unmapped/unapproved templates cannot auto-pass."
+            }
+          }
+        }
+      ]
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/field"
+        },
+        "amountWords": {
+          "$ref": "#/$defs/field"
+        },
+        "fee": {
+          "$ref": "#/$defs/field"
+        },
+        "unit": {
+          "$ref": "#/$defs/field"
+        },
+        "bank": {
+          "$ref": "#/$defs/field"
+        },
+        "status": {
+          "$ref": "#/$defs/field"
+        },
+        "date": {
+          "$ref": "#/$defs/field"
+        },
+        "time": {
+          "$ref": "#/$defs/field"
+        },
+        "tracking": {
+          "$ref": "#/$defs/field"
+        },
+        "reference": {
+          "$ref": "#/$defs/field"
+        },
+        "transaction": {
+          "$ref": "#/$defs/field"
+        },
+        "form": {
+          "$ref": "#/$defs/field"
+        },
+        "request": {
+          "$ref": "#/$defs/field"
+        },
+        "formKind": {
+          "$ref": "#/$defs/field"
+        },
+        "depositor": {
+          "$ref": "#/$defs/field"
+        },
+        "accountOwner": {
+          "$ref": "#/$defs/field"
+        },
+        "clerk": {
+          "$ref": "#/$defs/field"
+        },
+        "destination": {
+          "$ref": "#/$defs/field"
+        },
+        "template": {
+          "$ref": "#/$defs/field"
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "value",
+            "unknown",
+            "conflict",
+            "uncertain"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "enum": [
+            "IRR",
+            null
+          ],
+          "description": "Normalized integer-IRR unit only when an amount/fee is normalized; toman x10 and rial x1. Missing or ambiguous unit means no normalized amount (state not 'value' and value withheld)."
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "calibrated": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "value"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidenceItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "raw",
+        "bounds",
+        "source",
+        "method",
+        "confidence",
+        "version"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "raw": {
+          "type": "string"
+        },
+        "normalized": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bounds": {
+          "$ref": "#/$defs/bounds"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "printed",
+            "handwriting-candidate",
+            "qr"
+          ]
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "confidenceBin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "calibrated": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "secondPass": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "used",
+        "reason",
+        "engine"
+      ],
+      "properties": {
+        "used": {
+          "type": "boolean"
+        },
+        "reason": {
+          "$ref": "#/$defs/nullableVersionString",
+          "description": "Opaque reason code when a bounded second pass was used."
+        },
+        "engine": {
+          "$ref": "#/$defs/nullableVersionString"
+        }
+      }
+    },
+    "slip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slipId",
+        "parentProvenance",
+        "region",
+        "rotation",
+        "template",
+        "fields",
+        "criticalConfidence",
+        "aggregation",
+        "evidence",
+        "uncertain",
+        "regionDigest",
+        "secondPass"
+      ],
+      "properties": {
+        "slipId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Per-slip identity; never merge slips from multi-slip images."
+        },
+        "parentProvenance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "rotation": {
+          "type": "integer",
+          "enum": [
+            0,
+            90,
+            180,
+            270
+          ]
+        },
+        "template": {
+          "$ref": "#/$defs/template"
+        },
+        "fields": {
+          "$ref": "#/$defs/fields"
+        },
+        "criticalConfidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Minimum calibrated confidence across applicable critical fields (weakest link; no averaging or multiplication). Below threshold or equal to threshold routes to manual review."
+        },
+        "aggregation": {
+          "const": "min"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidenceItem"
+          }
+        },
+        "uncertain": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "regionDigest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "secondPass": {
+          "$ref": "#/$defs/secondPass"
+        }
+      }
+    }
+  }
+}

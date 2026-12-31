@@ -1,0 +1,918 @@
+{
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "GoldSettle OCR Receipt Reading Service API",
+    "version": "1.0.0",
+    "description": "Generic, bank-agnostic contract v1 for the independently deployable GoldSettle OCR receipt reading service. The contract defines versioned asynchronous jobs, immutable receipt reading versions (ReceiptReadingV2), service-to-service auth, idempotency and RFC 9457 problem errors. It contains no bank-specific labels, templates, tracking rules, default thresholds or auto-approval flags; bank-specific rules are approved separately under OCR-05B. No real provider, payment network, credential or private receipt data is part of this contract."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:{port}",
+      "description": "Loopback development server; deployment host/port is configuration, not part of the frozen contract.",
+      "variables": {
+        "port": {
+          "default": "5192",
+          "description": "Local development port (configurable; lane/port assignment is operational)."
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "Jobs",
+      "description": "Idempotent asynchronous receipt-reading jobs."
+    },
+    {
+      "name": "Readings",
+      "description": "Immutable ReceiptReadingV2 versions and version lists."
+    },
+    {
+      "name": "Health",
+      "description": "Liveness and readiness for process supervision."
+    },
+    {
+      "name": "Metrics",
+      "description": "PII-free Prometheus-style operational metrics."
+    }
+  ],
+  "security": [
+    {
+      "serviceBearer": []
+    }
+  ],
+  "paths": {
+    "/v1/jobs": {
+      "post": {
+        "tags": [
+          "Jobs"
+        ],
+        "operationId": "createJob",
+        "summary": "Create an asynchronous receipt-reading job (idempotent)",
+        "description": "Accepts a stored-input reference tuple and creates a durable asynchronous job. Idempotency: provide Idempotency-Key header or request-body idempotencyKey (1..200 characters); if both are present they must be equal; at least one is required (otherwise 400 validation-failed). A new key + payload returns 202 with the queued job. Repeating the same key with an identical payload returns 200 with the existing job and creates no duplicate job. Reusing a key with a different payload returns 409 idempotency-conflict. Idempotency dimensions follow the service contract: (attachmentId, originalDigest, sourceRevision, readerVersion, configVersion); reading versions increment only on an explicit re-read or changed configVersion. When the bounded queue is full the request is rejected with 429 backpressure; the job is not dropped or silently accepted and the original stays in review. Synthetic examples: examples/create-job.request.json, examples/create-job.response.202.json, examples/create-job.response.200.json.",
+        "x-contract-examples": [
+          "examples/create-job.request.json",
+          "examples/create-job.response.202.json",
+          "examples/create-job.response.200.json"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "New job accepted and durably queued (or the service will process it asynchronously).",
+            "headers": {
+              "Location": {
+                "description": "Relative URL of the created job: /v1/jobs/{jobId}.",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateJobResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Duplicate idempotent request returned the existing job without creating another job.",
+            "headers": {
+              "Location": {
+                "description": "Relative URL of the existing job: /v1/jobs/{jobId}.",
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateJobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/IdempotencyConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/Backpressure"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/jobs/{jobId}": {
+      "get": {
+        "tags": [
+          "Jobs"
+        ],
+        "operationId": "getJob",
+        "summary": "Get a job's durable state",
+        "description": "Returns the durable job state (queued, running, succeeded or failed), attempts, failure class when failed and timings. Job failures are evidence only and never financial authorization. Synthetic example: examples/get-job.response.json.",
+        "x-contract-examples": [
+          "examples/get-job.response.json"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JobIdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current job state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/readings/{readingId}": {
+      "get": {
+        "tags": [
+          "Readings"
+        ],
+        "operationId": "getReading",
+        "summary": "Get an immutable ReceiptReadingV2 version",
+        "description": "Returns the immutable ReceiptReadingV2 document for a reading version. Receipt readings are evidence only: OCR never authorizes payment, selects a recipient, fabricates digits or performs financial side effects. autoApprovalEligible is an evidence flag only and never approval; the GoldSettle engine (D13 policy) owns any approval decision and remains OFF until separate acceptance. Synthetic examples: examples/receipt-reading-v2.review.json, examples/receipt-reading-v2.unavailable.json.",
+        "x-contract-examples": [
+          "examples/receipt-reading-v2.review.json",
+          "examples/receipt-reading-v2.unavailable.json"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ReadingIdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Immutable ReceiptReadingV2 document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./receipt-reading-v2.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/readings": {
+      "get": {
+        "tags": [
+          "Readings"
+        ],
+        "operationId": "listReadings",
+        "summary": "List reading versions for an input identity",
+        "description": "Lists immutable reading versions for the given attachmentId and originalDigest, newest readingVersion first. Both query parameters are required. Returns an empty array when no reading exists; the list itself exposes no raw field values. Synthetic example: examples/list-readings.response.json.",
+        "x-contract-examples": [
+          "examples/list-readings.response.json"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AttachmentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/OriginalDigestQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reading versions for the input identity (possibly empty).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "healthLive",
+        "summary": "Liveness probe",
+        "description": "Returns 204 when the service process is alive. Unauthenticated so process supervisors can probe it; no sensitive data is returned.",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Process is alive."
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "healthReady",
+        "summary": "Readiness probe",
+        "description": "Returns 204 when the store is reachable and required tools/models are available; returns 503 not-ready otherwise. Unauthenticated so supervisors can probe it; no sensitive data is returned.",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Store reachable and required tools/models available."
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "Metrics"
+        ],
+        "operationId": "metrics",
+        "summary": "PII-free Prometheus-style metrics",
+        "description": "Requires the service credential. Returns Prometheus text exposition v0.0.4 counters/histograms for queue depth, queue wait, read duration, outcomes, failure classes, second-pass/review rates and unavailable tools, without raw values, receipt content, identifiers or PII.",
+        "responses": {
+          "200": {
+            "description": "Prometheus text exposition.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "serviceBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "64-hex",
+        "description": "Service-to-service credential following the existing GoldSettle access-key convention: a raw 64-character lowercase hexadecimal key is issued once and only its SHA-256 hash is persisted; the raw key is never logged, audited or listed. Send Authorization: Bearer <64-hex>. Scope: goldsettle-engine. Missing or invalid credential -> 401 unauthorized; valid credential with wrong scope -> 403 forbidden. Panel users never call the OCR service directly; panel access stays behind GoldSettle auth. Optional mTLS may be added in deployment without changing this contract."
+      }
+    },
+    "parameters": {
+      "IdempotencyKeyHeader": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "description": "Opaque idempotency key (1..200 characters). Required here or as request-body idempotencyKey; if both are supplied they must match (mismatch -> 400 validation-failed). Repeating the same key with an identical payload returns the existing job with 200; reusing it for a different payload returns 409 idempotency-conflict.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "JobIdPath": {
+        "name": "jobId",
+        "in": "path",
+        "required": true,
+        "description": "Opaque job identifier (job:<token>).",
+        "schema": {
+          "$ref": "#/components/schemas/JobId"
+        }
+      },
+      "ReadingIdPath": {
+        "name": "readingId",
+        "in": "path",
+        "required": true,
+        "description": "Opaque reading version identifier (rr:<token>:v<version>).",
+        "schema": {
+          "$ref": "#/components/schemas/ReadingId"
+        }
+      },
+      "AttachmentIdQuery": {
+        "name": "attachmentId",
+        "in": "query",
+        "required": true,
+        "description": "Stored-input attachment identifier from the engine.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "OriginalDigestQuery": {
+        "name": "originalDigest",
+        "in": "query",
+        "required": true,
+        "description": "Immutable original-input digest (sha256:<64 lowercase hex>).",
+        "schema": {
+          "$ref": "#/components/schemas/Sha256Digest"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Request validation failed (missing/invalid field, identifier, query or idempotency-key argument). Raw input values are never echoed in the problem document.",
+        "x-contract-examples": [
+          "examples/error.400.validation.json"
+        ],
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid service credential.",
+        "headers": {
+          "WWW-Authenticate": {
+            "description": "Bearer challenge scheme.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "x-contract-examples": [
+          "examples/error.401.unauthorized.json"
+        ],
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Service credential is valid but lacks the required scope.",
+        "x-contract-examples": [
+          "examples/error.403.forbidden.json"
+        ],
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "The requested job or reading does not exist.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "IdempotencyConflict": {
+        "description": "The idempotency key was already used with a different request payload.",
+        "x-contract-examples": [
+          "examples/error.409.idempotency-conflict.json"
+        ],
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "Request exceeds configured byte/page/pixel limits.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Backpressure": {
+        "description": "The bounded queue is full; the job was not accepted and not silently dropped. The original stays in review.",
+        "x-contract-examples": [
+          "examples/error.429.backpressure.json"
+        ],
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "Store, required tool/model or other service dependency is unavailable; no result is fabricated.",
+        "x-contract-examples": [
+          "examples/error.503.unavailable.json"
+        ],
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "NotReady": {
+        "description": "Readiness failed: store unreachable or a required tool/model is missing.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Sha256Digest": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$",
+        "description": "SHA-256 digest of immutable bytes, lowercase hex with sha256: prefix."
+      },
+      "JobId": {
+        "type": "string",
+        "pattern": "^job:[A-Za-z0-9][A-Za-z0-9._-]*$",
+        "description": "Opaque job identifier."
+      },
+      "ReadingId": {
+        "type": "string",
+        "pattern": "^rr:[A-Za-z0-9][A-Za-z0-9._-]*:v[1-9][0-9]*$",
+        "description": "Opaque immutable reading version identifier."
+      },
+      "JobState": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed"
+        ],
+        "description": "Durable job state."
+      },
+      "FailureClass": {
+        "type": "string",
+        "enum": [
+          "tool-missing",
+          "tool-timeout",
+          "tool-crash",
+          "decode-failed",
+          "limits-exceeded",
+          "model-unavailable",
+          "model-timeout",
+          "internal"
+        ],
+        "description": "Bounded failure class for failed jobs/readings; never a financial outcome."
+      },
+      "Outcome": {
+        "type": "string",
+        "enum": [
+          "review",
+          "unavailable",
+          "unsupported",
+          "timeout",
+          "unreadable",
+          "disabled"
+        ],
+        "description": "Reading outcome. Anything other than review is still evidence-only and routes to manual review."
+      },
+      "CreateJobRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attachmentId",
+          "originalDigest",
+          "sourceRevision",
+          "mime",
+          "byteLength",
+          "configVersion"
+        ],
+        "properties": {
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Opaque idempotency key; alternative to the Idempotency-Key header. If both are supplied they must match."
+          },
+          "attachmentId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Stored-input attachment identifier from the engine."
+          },
+          "originalDigest": {
+            "$ref": "#/components/schemas/Sha256Digest"
+          },
+          "sourceRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Source revision number of the immutable attachment."
+          },
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/pdf"
+            ],
+            "description": "Declared MIME; the service must verify it against sniffed bytes. Unsupported input is an outcome, never a fabricated reading."
+          },
+          "byteLength": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Declared byte length; bounded by configured limits."
+          },
+          "associationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Optional engine-side association identifier."
+          },
+          "configVersion": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Version of the OCR service/config that will read the input; part of the idempotency dimensions."
+          },
+          "callbackUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "minLength": 1,
+            "description": "Reserved callback reference. Null in this phase; any external callback or transfer requires separate owner approval."
+          }
+        }
+      },
+      "CreateJobResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "jobId",
+          "state",
+          "idempotencyKey"
+        ],
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/JobId"
+          },
+          "state": {
+            "$ref": "#/components/schemas/JobState"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "JobTimings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "queuedMs",
+          "readMs",
+          "passes"
+        ],
+        "properties": {
+          "queuedMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "readMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "passes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "jobId",
+          "state",
+          "attempts",
+          "failureClass",
+          "timings",
+          "attachmentId",
+          "originalDigest",
+          "sourceRevision",
+          "configVersion"
+        ],
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/JobId"
+          },
+          "state": {
+            "$ref": "#/components/schemas/JobState"
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failureClass": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FailureClass"
+              }
+            ]
+          },
+          "timings": {
+            "$ref": "#/components/schemas/JobTimings"
+          },
+          "attachmentId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "originalDigest": {
+            "$ref": "#/components/schemas/Sha256Digest"
+          },
+          "sourceRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "configVersion": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "ReadingSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "readingId",
+          "jobId",
+          "attachmentId",
+          "originalDigest",
+          "sourceRevision",
+          "readingVersion",
+          "schemaVersion",
+          "readerVersion",
+          "apiVersion",
+          "configVersion",
+          "outcome",
+          "reviewRequired",
+          "autoApprovalEligible"
+        ],
+        "properties": {
+          "readingId": {
+            "$ref": "#/components/schemas/ReadingId"
+          },
+          "jobId": {
+            "$ref": "#/components/schemas/JobId"
+          },
+          "attachmentId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "originalDigest": {
+            "$ref": "#/components/schemas/Sha256Digest"
+          },
+          "sourceRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "readingVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "schemaVersion": {
+            "const": 2
+          },
+          "readerVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "apiVersion": {
+            "const": "v1"
+          },
+          "configVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "reviewRequired": {
+            "type": "boolean"
+          },
+          "autoApprovalEligible": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReadingListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "readings"
+        ],
+        "properties": {
+          "readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadingSummary"
+            }
+          }
+        }
+      },
+      "ValidationIssue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pointer",
+          "code"
+        ],
+        "properties": {
+          "pointer": {
+            "type": "string",
+            "minLength": 1,
+            "description": "JSON Pointer to the invalid request location; never a raw value echo."
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "format": "uri-reference",
+            "description": "Problem type URI reference."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Safe human-readable detail; never raw receipt values, credentials or PII."
+          },
+          "instance": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "unauthorized",
+              "forbidden",
+              "validation-failed",
+              "not-found",
+              "idempotency-conflict",
+              "payload-too-large",
+              "backpressure",
+              "service-unavailable",
+              "not-ready",
+              "internal"
+            ]
+          },
+          "failureClass": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FailureClass"
+              }
+            ]
+          },
+          "traceId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Opaque correlation identifier, not containing PII."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            }
+          }
+        }
+      }
+    }
+  }
+}

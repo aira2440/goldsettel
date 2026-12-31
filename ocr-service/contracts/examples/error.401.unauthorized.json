@@ -1,0 +1,10 @@
+{
+  "type": "https://schemas.goldsettle.invalid/ocr/problems/unauthorized",
+  "title": "Authentication required",
+  "status": 401,
+  "detail": "Missing or invalid service credential.",
+  "instance": "/v1/jobs",
+  "code": "unauthorized",
+  "failureClass": null,
+  "traceId": "synthetic-trace-401"
+}

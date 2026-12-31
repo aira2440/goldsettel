@@ -1,0 +1,11 @@
+{
+  "attachmentId": 9001,
+  "originalDigest": "sha256:0000000000000000000000000000000000000000000000000000000000009001",
+  "sourceRevision": 3,
+  "mime": "image/jpeg",
+  "byteLength": 81234,
+  "associationId": "assoc:9001",
+  "configVersion": "ocr-config-v1",
+  "callbackUrl": null,
+  "idempotencyKey": "synthetic-ocr-job-9001-r3-v1"
+}

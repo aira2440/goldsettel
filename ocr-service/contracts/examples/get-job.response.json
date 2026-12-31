@@ -1,0 +1,15 @@
+{
+  "jobId": "job:9001",
+  "state": "running",
+  "attempts": 1,
+  "failureClass": null,
+  "timings": {
+    "queuedMs": 12,
+    "readMs": 0,
+    "passes": 0
+  },
+  "attachmentId": 9001,
+  "originalDigest": "sha256:0000000000000000000000000000000000000000000000000000000000009001",
+  "sourceRevision": 3,
+  "configVersion": "ocr-config-v1"
+}

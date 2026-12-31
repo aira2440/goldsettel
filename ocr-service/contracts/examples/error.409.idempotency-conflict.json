@@ -1,0 +1,10 @@
+{
+  "type": "https://schemas.goldsettle.invalid/ocr/problems/idempotency-conflict",
+  "title": "Idempotency key conflict",
+  "status": 409,
+  "detail": "The idempotency key was already used with a different request payload.",
+  "instance": "/v1/jobs",
+  "code": "idempotency-conflict",
+  "failureClass": null,
+  "traceId": "synthetic-trace-409"
+}
