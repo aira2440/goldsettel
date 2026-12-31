@@ -4267,7 +4267,7 @@
       "dependsOn": [
         "OCR-06A"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Readiness reconciliation (2027-01-01, docs-only steward): E07 acceptance satisfied (E07 published done on origin/main; G4 n/a recorded as explicit owner-approved temporary E2E-only scope, never PASS); sole dependency OCR-06A is DONE (implementation commit 942a00729a62466d3aa91afd371314f9a921ef18; complete G0-G7 gate evidence; published on origin/main); existing owner decisions OQ-1..OQ-9 (§X), 2026-12-30 approvals (§Y/§AA) and revision 4.10 approved plan satisfied; no additional owner gate or policy invented; status ready (reconciled). Requires concurrency ALLOW and exclusive ocr-service lock.",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Readiness reconciliation (2027-01-01, docs-only steward): E07 acceptance satisfied (E07 published done on origin/main; G4 n/a recorded as explicit owner-approved temporary E2E-only scope, never PASS); sole dependency OCR-06A is DONE (implementation commit 942a00729a62466d3aa91afd371314f9a921ef18; complete G0-G7 gate evidence; published on origin/main); existing owner decisions OQ-1..OQ-9 (§X), 2026-12-30 approvals (§Y/§AA) and revision 4.10 approved plan satisfied; no additional owner gate or policy invented; status ready (reconciled). Requires concurrency ALLOW and exclusive ocr-service lock. Scope correction approved by owner 2027-01-01 02:31:26 Tehran (owner reply Sentinel_ef9eebf562288191ba56e75bac3a0b7d): narrowly add Host wiring ownership (ocr-service/GoldSettle.Ocr.sln, ocr-service/src/Host/GoldSettle.Ocr.Host.csproj, ocr-service/src/Host/Program.cs, ocr-service/src/Host/OcrHostSettings.cs, ocr-service/src/Host/OcrHostApp.cs, tests/ocr/OcrHostTests.cs; existing tests/ocr/OcrStoreTests.cs retained only) so /health/ready reflects Storage readiness on a disposable DB outage; existing ocr-service resource retained; actual host readiness E2E on disposable DB outage required; no other Host/Auth/contract/product/business-policy change; status remains ready; no code or completion claimed.",
       "status": "ready",
       "preparatory": false,
       "wave": "W3",
@@ -4278,7 +4278,13 @@
       "ownedFiles": [
         "ocr-service/src/Storage/**",
         "ocr-service/migrations/001_init.sql (ocr schema: Jobs, Readings, Artifacts, Annotations, Reports, CleanupRuns, PolicySnapshots)",
-        "tests/ocr/OcrStoreTests.cs"
+        "ocr-service/GoldSettle.Ocr.sln",
+        "ocr-service/src/Host/GoldSettle.Ocr.Host.csproj",
+        "ocr-service/src/Host/Program.cs",
+        "ocr-service/src/Host/OcrHostSettings.cs",
+        "ocr-service/src/Host/OcrHostApp.cs",
+        "tests/ocr/OcrStoreTests.cs",
+        "tests/ocr/OcrHostTests.cs"
       ],
       "estimatedDays": 1,
       "recommendedModel": "claude-sonnet-5-6",
@@ -4321,11 +4327,12 @@
       },
       "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
       "acceptanceCriteria": [
-        "migration idempotent; readiness fails when store down; no writes to goldsettle app schema"
+        "migration idempotent; readiness fails when store down; host /health/ready store readiness fails on disposable DB outage; no writes to goldsettle app schema"
       ],
       "verification": [
         "dotnet test tests/ocr --filter \"FullyQualifiedName~OcrStore\"",
         "migration run twice on disposable DB",
+        "actual host readiness E2E on disposable DB outage (real Host /health/ready, disposable PostgreSQL; no fake PASS)",
         "G1-G5; graphify"
       ],
       "implementation": {
@@ -4334,19 +4341,27 @@
         "steps": [
           "Idempotent CREATE SCHEMA/TABLE/INDEX IF NOT EXISTS migration for ocr schema",
           "Readiness reports store unavailable; config limits (queue, timeouts, page/byte caps)",
+          "Wire Storage readiness/config limits into existing OCR Host/solution through exact approved Host wiring paths only and prove actual host /health/ready readiness failure during disposable DB outage",
           "Tests on disposable DB only"
         ],
         "ownedFiles": [
           "ocr-service/src/Storage/**",
           "ocr-service/migrations/001_init.sql (ocr schema: Jobs, Readings, Artifacts, Annotations, Reports, CleanupRuns, PolicySnapshots)",
-          "tests/ocr/OcrStoreTests.cs"
+          "ocr-service/GoldSettle.Ocr.sln",
+          "ocr-service/src/Host/GoldSettle.Ocr.Host.csproj",
+          "ocr-service/src/Host/Program.cs",
+          "ocr-service/src/Host/OcrHostSettings.cs",
+          "ocr-service/src/Host/OcrHostApp.cs",
+          "tests/ocr/OcrStoreTests.cs",
+          "tests/ocr/OcrHostTests.cs"
         ],
         "acceptance": [
-          "migration idempotent; readiness fails when store down; no writes to goldsettle app schema"
+          "migration idempotent; readiness fails when store down; host /health/ready store readiness fails on disposable DB outage; no writes to goldsettle app schema"
         ],
         "verification": [
           "dotnet test tests/ocr --filter \"FullyQualifiedName~OcrStore\"",
           "migration run twice on disposable DB",
+          "actual host readiness E2E on disposable DB outage (real Host /health/ready, disposable PostgreSQL; no fake PASS)",
           "G1-G5; graphify"
         ],
         "evidenceRequired": [
@@ -8222,7 +8237,7 @@
         "D07A",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-11) + Q-11 APPROVED 2026-12-25 (§J); no open owner gate. Readiness reconciliation (2027-01-01, docs-only steward): dependencies D07A (done; implementation commit 9038f737ebd19b7ea76b10b2546d3aa8b61bf6d0) and E01 (done; implementation commit 8c84709ed87e942b066d69f292f0df04bdf8af78) are DONE with complete gate evidence; existing owner gate (Q-17 UI S-11 + Q-11) satisfied; no additional owner gate invented; status ready (reconciled).",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-11) + Q-11 APPROVED 2026-12-25 (§J); no open owner gate. Readiness reconciliation (2027-01-01, docs-only steward): dependencies D07A (done; implementation commit 9038f737ebd19b7ea76b10b2546d3aa8b61bf6d0) and E01 (done; implementation commit 8c84709ed87e942b066d69f292f0df04bdf8af78) are DONE with complete gate evidence; existing owner gate (Q-17 UI S-11 + Q-11) satisfied; no additional owner gate invented; status ready (reconciled). Scope correction approved by owner 2027-01-01 02:31:26 Tehran (owner reply Sentinel_ef9eebf562288191ba56e75bac3a0b7d): narrowly add a six-field read-only staff preview API using existing role/scope only (preserve existing permission/scoping; no new permission or access), exact ownership server/SettlementSummary.cs, server/Program.cs and tests/GoldSettle.Tests/CreditorCopyPreviewTests.cs (new API E2E only), existing UI web/src/ManagerDashboard.jsx + tests/e2e-real/15-creditor-copy-preview.cjs + handoffs/D07U.md, resources ui + core-schema to serialize with D02A/other core-schema owners; six-field DTO only (instructionId, amount, bankTime, status, bank, tracking), no original media, no new access/authorization scope, no financial effect; actual E2E only (no unit/focused/full suite; G4 remains n/a NOT RUN under temporary owner-directed E2E-only scope); status remains ready; resume only after core-schema and ui leases are genuinely free; no completion claimed.",
       "status": "ready",
       "handoff": "handoffs/D07U.md",
       "commitSha": null,
@@ -8262,8 +8277,8 @@
       },
       "designRef": "docs/review/2026-12-23-ui-specs.md §13 (S-11) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §12; design pack screen masking",
       "implementation": {
-        "files": "settings/preview screen, tests/e2e-real/15-creditor-copy-preview.cjs (or approved script name recorded in handoff), handoffs/D07U.md",
-        "uiSpec": "Fixed-policy read-only preview of six-field creditor copy (no masking-policy selector/options; no cumulative/remaining); original-untouched indicator; role-aware access; no forbidden personal/internal fields in preview or payload (payer identity, source account/card, phone, Telegram group info); never display/send original media to creditor; RTL/dark/mobile.",
+        "files": "web/src/ManagerDashboard.jsx (settings/preview panel), tests/e2e-real/15-creditor-copy-preview.cjs (or approved script name recorded in handoff), handoffs/D07U.md, server/SettlementSummary.cs, server/Program.cs, tests/GoldSettle.Tests/CreditorCopyPreviewTests.cs (new API E2E only)",
+        "uiSpec": "Fixed-policy read-only preview of six-field creditor copy (no masking-policy selector/options; no cumulative/remaining); original-untouched indicator; role-aware access; no forbidden personal/internal fields in preview or payload (payer identity, source account/card, phone, Telegram group info); never display/send original media to creditor; RTL/dark/mobile. Scope correction: additive six-field read-only staff preview API using existing role/scope only; preserve existing permission/scoping; six-field DTO only; no original media; no new access/financial effect; actual E2E only (no unit/focused/full suite).",
         "stopConditions": "dependency not done; design/API conflict or any policy-selector/cumulative/remaining UI contradicting Q-11/C-01 -> stop/report; no test run -> no success claim.",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real new creditor-copy-preview script (card name 15-creditor-copy-preview; choose next free NN on collision and record in handoff); affected L1. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
@@ -8279,10 +8294,11 @@
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
       "resources": [
-        "ui"
+        "ui",
+        "core-schema"
       ],
       "lane": "ui",
-      "ownedFiles": "settings/preview screen, tests/e2e-real/15-creditor-copy-preview.cjs (or approved script name recorded in handoff), handoffs/D07U.md",
+      "ownedFiles": "web/src/ManagerDashboard.jsx (settings/preview panel), tests/e2e-real/15-creditor-copy-preview.cjs (or approved script name recorded in handoff), handoffs/D07U.md, server/SettlementSummary.cs, server/Program.cs, tests/GoldSettle.Tests/CreditorCopyPreviewTests.cs (new API E2E only)",
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high"
     },
