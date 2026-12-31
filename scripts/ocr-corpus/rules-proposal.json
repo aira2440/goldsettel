@@ -1862,5 +1862,108 @@
         "ABCDEF"
       ]
     }
-  ]
+  ],
+  "annotationWorkflow": {
+    "schema": "goldsettle-ocr-annotation-workflow-v1",
+    "generatedAt": "2026-12-31",
+    "status": "PENDING_HUMAN_LABELS",
+    "labelsPresent": 0,
+    "labelsFabricated": false,
+    "ocrCandidateIsTruth": false,
+    "ocrCandidateIsRule": false,
+    "privatePacket": "git-ignored local private derived annotation packet (not committed); opaque sample ids and blank human fields only; no private values in this file",
+    "queueCounts": {
+      "totalSamples": 35,
+      "byFamily": {
+        "F02": 5,
+        "F10": 1,
+        "F12": 11,
+        "F15": 1,
+        "F16": 17
+      },
+      "F16UniqueImages": 17,
+      "F16FileEntries": 18,
+      "F16ExactDuplicateAliasPairs": 1,
+      "F16Core": 17,
+      "F16Labeled9Digit": 10,
+      "F16LabeledWidth8": 1,
+      "F16LabeledWidth6": 1,
+      "F16LabelNoDigitLink": 3,
+      "F16MissingTrackingLabel": 2,
+      "lookalike9Digit": {
+        "total": 8,
+        "F02": 2,
+        "F10": 1,
+        "F12": 4,
+        "F15": 1
+      },
+      "lookalikeWidth8": {
+        "total": 2,
+        "F02": 1,
+        "F12": 1
+      },
+      "lookalikeLabelNoLink": {
+        "total": 8,
+        "F02": 2,
+        "F12": 6
+      }
+    },
+    "requiredAnnotationFields": [
+      "identity.bank",
+      "identity.form",
+      "identity.version",
+      "value.printed_label_raw",
+      "value.printed_label_colon",
+      "value.tracking_value_exact",
+      "value.tracking_digit_width",
+      "value.value_location",
+      "value.amount_exact",
+      "value.unit",
+      "classification.quality",
+      "classification.channel",
+      "classification.supported",
+      "classification.duplicate",
+      "classification.eligible"
+    ],
+    "reviewProtocol": {
+      "independentReviewers": 2,
+      "adjudicator": "third distinct adjudicator on disagreement (S11 double review + tie-break)",
+      "tooling": "scripts/ocr-corpus/label.py (label / resolve / adjudicate; unchanged)",
+      "noFabrication": "OCR candidate context is unverified context only; no label or truth is prefilled; reviewers must visually confirm every image; never copy OCR candidate as truth",
+      "worksheet": "private packet worksheet has explicit identity (bank/form/version), value (printed label raw, colon, exact tracking value, digit width, valueLocation, amount, unit) and classification fields; valueLocation is free-text row/position or normalized bbox x0,y0,x1,y1 in [0,1]"
+    },
+    "reviewStatus": {
+      "labelRecords": 0,
+      "adjudicationRecords": 0,
+      "samplesWithTwoDistinctReviewers": 0,
+      "agreed": 0,
+      "adjudicated": 0,
+      "pendingFinal": 35
+    },
+    "evidenceGaps": [
+      "0 human labels exist: OCR-01 label tasks 401 rows / 0 labeled; private annotation labels file has 0 records; all 35 queue samples pending.",
+      "F16 (17 unique images / 18 file entries, 1 exact-duplicate alias pair): 13 images carry the T_PEYGIRI_NUM label token; 12 have a machine-linked digit cluster (9 digits x10, 8 digits x1, 6 digits x1; link source above-row 11, same-row 1); 3 have a specific tracking token with no linked digit; 2 have no tracking token.",
+      "Row/value association for every F16 machine link is spatial OCR adjacency only (above-row/same-row), not human-confirmed; 7 of 12 linked images had no other cluster of 6+ digits.",
+      "Bank/form/version identity is unverified for all 16 families; bank token counts are OCR candidates, not identity proof (OCR-NO-11).",
+      "F12: 37 unique images, T_PEYGIRI_NUM label 12, linked 6 (9 digits x4, 8 x1, 25 x1); F02: 17 unique images, label 7, linked 5 (9 x2, 8 x1, 15 x1, 24 x1); both remain pending human evidence and have no proposed rule.",
+      "13 of 16 structural families (F01, F03, F04, F05, F06, F07, F08, F09, F10, F11, F13, F14, F15) have no proposed rule; label/digit evidence is absent, weak or inconsistent.",
+      "Version is unknown for every family; version-word token observed in only 3 images (F05) with no captured version string.",
+      "SMS family (included per OQ-8) is not isolable locally (loose heuristic 78 images vs visual triage about 9); no SMS rule exists.",
+      "Foreign-currency remittance (excluded per OQ-8), non-receipt documents, unrelated and unclear images are not isolable locally and must never receive a rule or auto-pass.",
+      "Printed label punctuation and exact raw printed label are unconfirmed; pattern width is OCR-noisy; OCR digit recall limits linkage."
+    ],
+    "ownerQuestions": [
+      "Approve canonical registry vocabulary for bank/method/form/version (currently UNVERIFIED placeholders), or confirm that reviewer-recorded observed printed bank/form names become the vocabulary source.",
+      "Confirm the exact raw printed tracking label for the candidate rule (including colon/spacing); OCR normalization strips punctuation and Rule.Label must match the raw printed label under RuleKey.",
+      "Confirm intended digit width per family: F16 shows 9-digit linked candidates (10) plus width-8 (1) and width-6 (1) outliers; should the rule be [0-9]{9} only, or should outliers be rejected/split?",
+      "Confirm whether the single 9-digit tracking-number motif observed across F16/F12/F02/F15/F10 may be consolidated per bank/form/version after human labels confirm shared identity, or must each bank/form/version get its own TrackingRule (OCR-MUST-13).",
+      "Confirm the annotation queue scope: 17 F16 unique images plus 8 nine-digit lookalikes, 2 width-8 lookalikes and 8 label-without-digit-link lookalikes (35 samples total), or request additional families/samples.",
+      "Name the two independent reviewers and the third distinct adjudicator (S11 double review + tie-break), and confirm reviewer independence (neither sees the other's labels before submission).",
+      "Confirm the value-location format for the worksheet (free-text row/position description vs normalized image bbox x0,y0,x1,y1 in [0,1]); the existing label.py schema has no dedicated location field, so location is kept in the private worksheet and may be mirrored as single-line label notes.",
+      "Confirm how the exact-duplicate alias (one F16 image present as two manifest file entries sharing one SHA-256) is handled: one label for the representative sample id and the alias recorded as a manifest alias.",
+      "Confirm that SMS inclusion and foreign-remittance exclusion (OQ-8) remain unchanged for human classification of queue examples, and that the loose SMS heuristic flag is context only.",
+      "Confirm the sentinel convention for the label.py required non-empty text fields when a value or identity is absent or unknown (for example literal NONE / UNKNOWN / N/A entered by the reviewer); label.py currently has no explicit absent-field marker.",
+      "Confirm the G0 approval format after human double-labeling + adjudication: owner approves the filled bank/template registry and each concrete TrackingRule record before any enablement; feature flag stays OFF until a separate activation decision."
+    ]
+  }
 }
