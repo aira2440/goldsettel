@@ -383,6 +383,9 @@ sealed partial class Pilot : IDisposable
                 RequireActive(profile.KimiaCode);
                 if (state.Representatives.Any(x => x.CustomerId == profile.Id && x.TelegramUserId == user && x.Status == "PENDING"))
                     throw new PilotException("نماینده ثبت‌شده را از پرونده مشتری تأیید کنید.");
+                var legacy = state.Representatives.FirstOrDefault(x => x.CustomerId == profile.Id && x.TelegramUserId == user && x.Status == "GRANTED");
+                if (IdentityConflictFor(user, excludeRepresentativeId: legacy?.Id ?? Guid.Empty))
+                    throw new PilotException(MemberIdentityConflictMessage);
             }
             var members = group.Members.Where(x => x != user).ToList();
             if (enabled) members.Add(user);

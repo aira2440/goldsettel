@@ -32,6 +32,11 @@ sealed partial class Pilot
     private void RecordLegacyRepresentative(CustomerProfile profile, BindingVersion binding, long user, bool enabled, long? actor)
     {
         var old = state.Representatives.SingleOrDefault(x => x.CustomerId == profile.Id && x.TelegramUserId == user && x.Status == "GRANTED");
+        // C11I: an explicit enable (SetCustomerSender) validates the proposed final identity state
+        // before recording the legacy representative. Startup bootstrap (actor null) reconstructs
+        // persisted legacy rows unchanged so existing conflicts stay flagged and readable.
+        if (enabled && actor is not null && IdentityConflictFor(user, excludeRepresentativeId: old?.Id ?? Guid.Empty))
+            throw new PilotException(MemberIdentityConflictMessage);
         var membership = new RepresentativeMembership(binding.ChatId, binding.Version);
         var now = clock.GetUtcNow();
         if (old is null)
@@ -87,6 +92,8 @@ sealed partial class Pilot
         var user = CustomerIdentifiers.UserId(input.TelegramUserId);
         if (staff.Contains(user) || state.Groups.Any(g => g.Roles?.ContainsKey(user) == true))
             throw new PilotException("نماینده مشتری نمی‌تواند از هویت کارکنان استفاده کند.");
+        if (IdentityConflictFor(user, excludeRepresentativeId: basis.Id))
+            throw new PilotException(MemberIdentityConflictMessage);
         if (state.Representatives.Any(x => x.CustomerId == profile.Id && x.Id != basis.Id && x.TelegramUserId == user && x.Status != "REVOKED"))
             throw new CustomerConflict();
         var groups = input.Groups ?? [];
@@ -177,6 +184,8 @@ sealed partial class Pilot
                     staff.Contains(old.TelegramUserId) ||
                     state.Groups.Any(g => g.Roles?.ContainsKey(old.TelegramUserId) == true))
                     throw new PilotException("نماینده یا اتصال گروه برای تأیید آماده نیست.");
+                if (IdentityConflictFor(old.TelegramUserId, excludeRepresentativeId: old.Id))
+                    throw new PilotException(MemberIdentityConflictMessage);
             }
             else if (old.Status == "REVOKED") return RepresentativeView(old, profile.KimiaCode);
             var now = clock.GetUtcNow();

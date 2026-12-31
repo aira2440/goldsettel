@@ -100,6 +100,8 @@ sealed partial class Pilot
         long? user = string.IsNullOrWhiteSpace(input.TelegramUserId) ? null : CustomerIdentifiers.UserId(input.TelegramUserId);
         if (user is long identity && staff.Contains(identity))
             throw new PilotException("شناسه تلگرام مشتری باید از هویت کارکنان مستقل باشد.");
+        if (user is long conflicting && IdentityConflictFor(conflicting, excludeProfileId: basis.Id))
+            throw new PilotException(MemberIdentityConflictMessage);
         var username = ProfileText(input.TelegramUsername, 64)?.TrimStart('@');
         if (username is not null && !Regex.IsMatch(username, @"\A[A-Za-z0-9_]{1,64}\z"))
             throw new PilotException("نام کاربری تلگرام نامعتبر است.");

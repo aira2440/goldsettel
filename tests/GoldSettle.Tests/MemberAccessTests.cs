@@ -837,6 +837,15 @@ public sealed partial class BaselineTests
         var conflictRepId = Guid.NewGuid();
         state.Representatives.Add(new CustomerRepresentative(conflictRepId, profile12.Id, "نمایندهٔ تعارضی", null, 103,
             [new RepresentativeMembership(Group12, 1)], "GRANTED", C11DNow, Owner, C11DNow, Owner));
+        // Legacy conflict 3: a customer profile and a PENDING representative share 880502. The
+        // persisted legacy state is seeded directly (C11I/Q-38 now rejects creating this conflict
+        // through the routes); it stays flagged and readable until resolved explicitly.
+        var conflictCustomerId = Guid.NewGuid();
+        state.CustomerProfiles.Add(new CustomerProfile(conflictCustomerId, "0091", "Individual", "مشتری", "تعارضی", null,
+            "مشتری تعارضی", "+989123456789", 880502, null, "ACTIVE", "unavailable", false, C11DNow, Owner, C11DNow, Owner, 1));
+        var pendingRepId = Guid.NewGuid();
+        state.Representatives.Add(new CustomerRepresentative(pendingRepId, profile12.Id, "نمایندهٔ تعارض مشتری", null, 880502,
+            [new RepresentativeMembership(Group12, 1)], "PENDING", C11DNow, Owner));
         File.WriteAllText(path, JsonSerializer.Serialize(state, options));
 
         using var database = new StageTests.StageSandbox();
@@ -902,16 +911,8 @@ public sealed partial class BaselineTests
         Assert.Equal(HttpStatusCode.BadRequest, staffCreate.Status);
         Assert.Equal(C11EConflictMessage, C11EError(staffCreate.Text));
 
-        // Customer+representative conflict: a customer member registered as a pending representative,
-        // then panel-account creation from that member is denied by the same guard.
-        var conflictCustomer = await CMRead(await owner.PostAsJsonAsync("/api/customers",
-            new CustomerDraft("0091", "Individual", "مشتری", "تعارضی", null, null, "۰۹۱۲۳۴۵۶۷۸۹", "880502", null, Key: Guid.NewGuid())));
-        var conflictCustomerId = conflictCustomer.GetProperty("id").GetGuid();
-        Assert.Equal("880502", conflictCustomer.GetProperty("telegramUserId").GetString());
-        var pendingRep = await CMRead(await owner.PostAsJsonAsync($"/api/groups/{Group12}/members/880502/representative",
-            new { fullName = "نمایندهٔ تعارض مشتری", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880502" }));
-        var pendingRepId = pendingRep.GetProperty("id").GetGuid();
-        Assert.Equal("PENDING", pendingRep.GetProperty("status").GetString());
+        // Customer+representative conflict (persisted legacy seed): panel-account creation from that
+        // member is denied by the same guard.
         var customerRepConflict = await approver.Status(HttpMethod.Post, "/api/staff",
             new { telegramUserId = "880502", displayName = "کاربر تعارضی دوم", role = "operator" });
         Assert.Equal(HttpStatusCode.BadRequest, customerRepConflict.Status);
@@ -944,6 +945,19 @@ public sealed partial class BaselineTests
     public async Task C11E_PanelAccountCreationFromMemberLinksStaffAndIssuesWorkingKey()
     {
         using var sandbox = new Sandbox();
+        // Persisted legacy customer+representative conflict on 880605 (seeded directly: C11I/Q-38
+        // rejects creating this conflict through the routes; it stays flagged until resolved).
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var path = Path.Combine(sandbox.DataPath, "store.json");
+        var state = JsonSerializer.Deserialize<PilotState>(File.ReadAllText(path), options)!;
+        var conflictCustomerId = Guid.NewGuid();
+        var conflictRepId = Guid.NewGuid();
+        var bound12Id = state.CustomerProfiles.Single(x => x.KimiaCode == "12").Id;
+        state.CustomerProfiles.Add(new CustomerProfile(conflictCustomerId, "0092", "Individual", "مشتری", "تعارضی", null,
+            "مشتری تعارضی", "+989123456789", 880605, null, "ACTIVE", "unavailable", false, C11DNow, Owner, C11DNow, Owner, 1));
+        state.Representatives.Add(new CustomerRepresentative(conflictRepId, bound12Id, "نمایندهٔ تعارض مشتری", null, 880605,
+            [new RepresentativeMembership(Group12, 1)], "PENDING", C11DNow, Owner));
+        File.WriteAllText(path, JsonSerializer.Serialize(state, options));
         using var database = new StageTests.StageSandbox();
         sandbox.Activate(database.Connection);
         var telegram = new FakeTelegram();
@@ -956,7 +970,8 @@ public sealed partial class BaselineTests
 
         telegram.Enqueue(MemberChatUpdate(101, Group12, 880601, "member"));
         telegram.Enqueue(MemberChatUpdate(102, Group12, 880602, "member"));
-        await WaitForMember(() => pilot.TelegramOffset >= 103, "C11E member observations");
+        telegram.Enqueue(MemberChatUpdate(103, Group12, 880605, "member"));
+        await WaitForMember(() => pilot.TelegramOffset >= 104, "C11E member observations");
 
         using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880601"))
         {
@@ -1071,17 +1086,27 @@ public sealed partial class BaselineTests
         Assert.Equal(HttpStatusCode.Conflict, collision.Status);
         Assert.Contains("مشتری یا نماینده", C11EError(collision.Text));
 
-        // A customer profile sharing the representative's Telegram id creates a conflict → 400 exact message.
-        var conflictCustomer = await CMRead(await owner.PostAsJsonAsync("/api/customers",
-            new CustomerDraft("0092", "Individual", "مشتری", "تعارضی", null, null, "۰۹۱۲۳۴۵۶۷۸۹", "880602", null, Key: Guid.NewGuid())));
-        Assert.Equal("880602", conflictCustomer.GetProperty("telegramUserId").GetString());
+        // A customer profile cannot take a PENDING representative's Telegram id: C11I/Q-38 rejects the
+        // transition fail-closed (400 exact conflict message, no profile created).
+        var profileCountBefore = pilot.Snapshot().CustomerProfiles.Count;
+        using (var rejected = await owner.PostAsJsonAsync("/api/customers",
+            new CustomerDraft("0094", "Individual", "مشتری", "تعارضی", null, null, "۰۹۱۲۳۴۵۶۷۸۹", "880602", null, Key: Guid.NewGuid())))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+            Assert.Equal(C11EConflictMessage, C11EError(await rejected.Content.ReadAsStringAsync()));
+        }
+        Assert.Equal(profileCountBefore, pilot.Snapshot().CustomerProfiles.Count);
+        Assert.DoesNotContain(pilot.Snapshot().CustomerProfiles, x => x.KimiaCode == "0094");
+
+        // Persisted legacy conflict (customer profile 0092 + PENDING representative on 880605): the
+        // member is flagged and panel-account creation is denied by the same guard (400 exact message).
         var conflict = await approver.Status(HttpMethod.Post, "/api/staff",
-            new { telegramUserId = "880602", displayName = "تعارض", role = "operator" });
+            new { telegramUserId = "880605", displayName = "تعارض", role = "operator" });
         Assert.Equal(HttpStatusCode.BadRequest, conflict.Status);
         Assert.Equal(C11EConflictMessage, C11EError(conflict.Text));
-        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880602"))
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880605"))
         {
-            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880602);
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880605);
             Assert.Equal("representative", item.GetProperty("memberType").GetString());
             C11DAssertIndicators(item, false, false, true, true, false);
             Assert.True(item.GetProperty("conflict").GetBoolean());
@@ -1089,7 +1114,9 @@ public sealed partial class BaselineTests
         }
         var final = pilot.Snapshot();
         Assert.Single(final.StaffDirectory!, x => x.TelegramUserId == 880601);
-        Assert.DoesNotContain(final.StaffDirectory!, x => x.TelegramUserId == 880602);
+        Assert.DoesNotContain(final.StaffDirectory!, x => x.TelegramUserId is 880602 or 880605);
+        Assert.Equal(880605L, final.CustomerProfiles.Single(x => x.Id == conflictCustomerId).TelegramUserId);
+        Assert.Equal("PENDING", final.Representatives.Single(x => x.Id == conflictRepId).Status);
         Assert.Equal(financialBefore, C11EFinancialSnapshot(pilot));
     }
 
@@ -1257,6 +1284,232 @@ public sealed partial class BaselineTests
             Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
 
         // No financial side effects from any member access action.
+        Assert.Equal(financialBefore, C11EFinancialSnapshot(pilot));
+    }
+
+    // C11I — identity-transition conflict guard on non-member routes (A06; Q-38 APPROVED). The
+    // proposed final identity state is validated before mutation; new conflict-creating transitions
+    // fail closed 400 with the existing conflict message; existing specific staff/group messages are
+    // preserved; persisted legacy conflicts stay flagged and are only resolved explicitly. Synthetic
+    // data only; real host/API + disposable PostgreSQL ([StageFact]) for E2E-C11I-1/2.
+    [StageFact]
+    public async Task C11E_IdentityTransitionsRejectNewConflicts()
+    {
+        const string staffCustomerMessage = "شناسه تلگرام مشتری باید از هویت کارکنان مستقل باشد.";
+        const string staffRepresentativeMessage = "نماینده مشتری نمی‌تواند از هویت کارکنان استفاده کند.";
+        const string staffSenderMessage = "فرستندهٔ مشتری باید شناسهٔ مستقل از کارکنان داشته باشد.";
+        var op = Account(102, StaffRole.Operator, new string('b', 64));
+        var accountant = Account(103, StaffRole.Accountant, new string('c', 64));
+        using var sandbox = new Sandbox(additionalStaff: [op, accountant]);
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var path = Path.Combine(sandbox.DataPath, "store.json");
+        var state = JsonSerializer.Deserialize<PilotState>(File.ReadAllText(path), options)!;
+        var profile12 = state.CustomerProfiles.Single(x => x.KimiaCode == "12");
+        // Persisted legacy conflicts (never auto-resolved; seeded directly because Q-38 now rejects
+        // creating them through the routes):
+        //  - 880820: customer profile 0097 + PENDING representative of customer 12 (grant rejection,
+        //    existing conflict flag/guard and the explicit revoke resolution path);
+        //  - 880821: customer profile 0098 + PENDING representative of customer 12 (explicit
+        //    profile-clearing resolution path).
+        var legacyProfileId = Guid.NewGuid();
+        var legacyRepId = Guid.NewGuid();
+        state.CustomerProfiles.Add(new CustomerProfile(legacyProfileId, "0097", "Individual", "مشتری", "قدیمی", null,
+            "مشتری قدیمی", "+989123456789", 880820, null, "ACTIVE", "unavailable", false, C11DNow, Owner, C11DNow, Owner, 1));
+        state.Representatives.Add(new CustomerRepresentative(legacyRepId, profile12.Id, "نمایندهٔ قدیمی", null, 880820,
+            [new RepresentativeMembership(Group12, 1)], "PENDING", C11DNow, Owner));
+        var clearProfileId = Guid.NewGuid();
+        var clearRepId = Guid.NewGuid();
+        state.CustomerProfiles.Add(new CustomerProfile(clearProfileId, "0098", "Individual", "مشتری", "پاک‌شدنی", null,
+            "مشتری پاک‌شدنی", "+989123456789", 880821, null, "ACTIVE", "unavailable", false, C11DNow, Owner, C11DNow, Owner, 1));
+        state.Representatives.Add(new CustomerRepresentative(clearRepId, profile12.Id, "نمایندهٔ پاک‌شدنی", null, 880821,
+            [new RepresentativeMembership(Group12, 1)], "PENDING", C11DNow, Owner));
+        File.WriteAllText(path, JsonSerializer.Serialize(state, options));
+
+        using var database = new StageTests.StageSandbox();
+        sandbox.Activate(database.Connection);
+        var telegram = new FakeTelegram();
+        var clock = new TestClock { Now = C11DNow };
+        using var host = sandbox.Host(telegram, new FakeModel(), approve: false, clock: clock);
+        using var owner = Client(host);
+        using var operatorClient = MemberClient(host, new string('b', 64));
+        var approver = new C11EApprover(owner, telegram);
+        var pilot = host.Services.GetRequiredService<Pilot>();
+        var profile12Id = profile12.Id;
+        var financialBefore = C11EFinancialSnapshot(pilot);
+
+        telegram.Enqueue(MemberChatUpdate(101, Group12, 880840, "member"));
+        telegram.Enqueue(MemberChatUpdate(102, Group12, 880820, "member"));
+        telegram.Enqueue(MemberChatUpdate(103, Group12, 880821, "member"));
+        await WaitForMember(() => pilot.TelegramOffset >= 104, "C11I member observations");
+
+        // (1) Unclassified member registered as PENDING representative via the member route, then
+        // customer-link on the same member → 400 conflict; the profile stays unchanged.
+        const long member = 880840;
+        using (var repResponse = await owner.PostAsJsonAsync($"/api/groups/{Group12}/members/{member}/representative",
+            new { fullName = "نمایندهٔ عضو", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = member.ToString() }))
+        {
+            Assert.Equal(HttpStatusCode.OK, repResponse.StatusCode);
+            var repView = await repResponse.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("PENDING", repView.GetProperty("status").GetString());
+        }
+        var linked = await CMRead(await owner.PostAsJsonAsync("/api/customers",
+            new CustomerDraft("0095", "Individual", "نام آزمایشی", "نمونه", null, null, "۰۹۱۲۳۴۵۶۷۸۹", null, null, Key: Guid.NewGuid())));
+        var linkedId = linked.GetProperty("id").GetGuid();
+        Assert.Equal(1, linked.GetProperty("version").GetInt64());
+        using (var conflictLink = await owner.PostAsJsonAsync($"/api/groups/{Group12}/members/{member}/customer-link",
+            new { customerId = linkedId, expectedVersion = 1L }))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, conflictLink.StatusCode);
+            Assert.Equal(C11EConflictMessage, C11EError(await conflictLink.Content.ReadAsStringAsync()));
+        }
+        var unchanged = await owner.GetFromJsonAsync<JsonElement>($"/api/customers/{linkedId}");
+        Assert.Equal(1, unchanged.GetProperty("version").GetInt64());
+        Assert.Equal(JsonValueKind.Null, unchanged.GetProperty("telegramUserId").ValueKind);
+        Assert.DoesNotContain(pilot.Snapshot().CustomerChanges, x => x.CustomerId == linkedId && x.Action == "edit");
+
+        // (2) Customer-scoped representative register for a customer-profile Telegram id → 400, no
+        // representative created; a free customer profile id is still accepted (positive control).
+        var customerProfile = await CMRead(await owner.PostAsJsonAsync("/api/customers",
+            new CustomerDraft("0096", "Individual", "مشتری", "نمونه", null, null, "۰۹۱۲۳۴۵۶۷۸۹", "880801", null, Key: Guid.NewGuid())));
+        var customerProfileId = customerProfile.GetProperty("id").GetGuid();
+        Assert.Equal("880801", customerProfile.GetProperty("telegramUserId").GetString());
+        var repsBefore = pilot.Snapshot().Representatives.Count;
+        using (var register = await owner.PostAsJsonAsync($"/api/customers/{profile12Id}/representatives",
+            new { fullName = "نمایندهٔ ممنوع", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880801", groups = new[] { Group12.ToString() } }))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, register.StatusCode);
+            Assert.Equal(C11EConflictMessage, C11EError(await register.Content.ReadAsStringAsync()));
+        }
+        Assert.Equal(repsBefore, pilot.Snapshot().Representatives.Count);
+        Assert.DoesNotContain(pilot.Snapshot().Representatives, x => x.TelegramUserId == 880801);
+
+        // A customer profile cannot take a PENDING representative's Telegram id either (400, no profile).
+        var profilesBefore = pilot.Snapshot().CustomerProfiles.Count;
+        using (var reverse = await owner.PostAsJsonAsync("/api/customers",
+            new CustomerDraft("0094", "Individual", "مشتری", "معکوس", null, null, "۰۹۱۲۳۴۵۶۷۸۹", member.ToString(), null, Key: Guid.NewGuid())))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, reverse.StatusCode);
+            Assert.Equal(C11EConflictMessage, C11EError(await reverse.Content.ReadAsStringAsync()));
+        }
+        Assert.Equal(profilesBefore, pilot.Snapshot().CustomerProfiles.Count);
+
+        // A PENDING representative for a free id is still allowed; editing it to a customer-profile
+        // Telegram id is rejected, while the same-rep edit without crossing identities succeeds.
+        var rep = await CMRead(await owner.PostAsJsonAsync($"/api/customers/{profile12Id}/representatives",
+            new { fullName = "نمایندهٔ سالم", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880830", groups = new[] { Group12.ToString() } }));
+        var repId = rep.GetProperty("id").GetGuid();
+        Assert.Equal("PENDING", rep.GetProperty("status").GetString());
+        var editRoute = $"/api/customers/{profile12Id}/representatives/{repId}";
+        var crossing = await approver.Status(HttpMethod.Put, editRoute,
+            new { fullName = "نمایندهٔ سالم", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880820", groups = new[] { Group12.ToString() }, expectedVersion = 1L });
+        Assert.Equal(HttpStatusCode.BadRequest, crossing.Status);
+        Assert.Equal(C11EConflictMessage, C11EError(crossing.Text));
+        Assert.Equal(880830L, pilot.Snapshot().Representatives.Single(x => x.Id == repId).TelegramUserId);
+        Assert.Equal(1, pilot.Snapshot().Representatives.Single(x => x.Id == repId).Version);
+        var sameEdit = await approver.Status(HttpMethod.Put, editRoute,
+            new { fullName = "نمایندهٔ سالم ویرایش", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880830", groups = new[] { Group12.ToString() }, expectedVersion = 1L });
+        Assert.Equal(HttpStatusCode.OK, sameEdit.Status);
+        Assert.Equal(2, pilot.Snapshot().Representatives.Single(x => x.Id == repId).Version);
+
+        // (3) Grant of a PENDING representative whose Telegram id equals a customer profile's → 400.
+        var grant = await approver.Status(HttpMethod.Post, $"/api/customers/{profile12Id}/representatives/{legacyRepId}/grant",
+            new { expectedVersion = 1L });
+        Assert.Equal(HttpStatusCode.BadRequest, grant.Status);
+        Assert.Equal(C11EConflictMessage, C11EError(grant.Text));
+        Assert.Equal("PENDING", pilot.Snapshot().Representatives.Single(x => x.Id == legacyRepId).Status);
+        Assert.Equal(1, pilot.Snapshot().Representatives.Single(x => x.Id == legacyRepId).Version);
+
+        // (4) Legacy /api/customer-sender enable for a customer-profile Telegram id → 400; a free id
+        // is still allowed (existing behaviour unchanged).
+        var senderConflict = await approver.Status(HttpMethod.Post, "/api/customer-sender",
+            new { chatId = Group12, userId = 880801, enabled = true });
+        Assert.Equal(HttpStatusCode.BadRequest, senderConflict.Status);
+        Assert.Equal(C11EConflictMessage, C11EError(senderConflict.Text));
+        Assert.DoesNotContain(880801L, pilot.Snapshot().Groups.Single(x => x.ChatId == Group12).Members);
+        Assert.DoesNotContain(pilot.Snapshot().Representatives, x => x.TelegramUserId == 880801);
+        var senderOk = await approver.Status(HttpMethod.Post, "/api/customer-sender",
+            new { chatId = Group12, userId = 880850, enabled = true });
+        Assert.Equal(HttpStatusCode.OK, senderOk.Status);
+        Assert.Equal("received", pilot.SenderDisposition(Group12, 880850));
+        Assert.Contains(pilot.Snapshot().Representatives, x => x.TelegramUserId == 880850 && x.Status == "GRANTED" &&
+            x.Memberships.Any(m => m.ChatId == Group12));
+
+        // Existing specific messages for staff / group-role collisions are preserved.
+        using (var staffCustomer = await owner.PostAsJsonAsync("/api/customers",
+            new CustomerDraft("0099", "Individual", "نام", "خانوادگی", null, null, "۰۹۱۲۳۴۵۶۷۸۹", "102", null, Key: Guid.NewGuid())))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, staffCustomer.StatusCode);
+            Assert.Equal(staffCustomerMessage, C11EError(await staffCustomer.Content.ReadAsStringAsync()));
+        }
+        using (var staffRep = await owner.PostAsJsonAsync($"/api/customers/{profile12Id}/representatives",
+            new { fullName = "نمایندهٔ کارکنان", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "102", groups = new[] { Group12.ToString() } }))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, staffRep.StatusCode);
+            Assert.Equal(staffRepresentativeMessage, C11EError(await staffRep.Content.ReadAsStringAsync()));
+        }
+        var staffSender = await approver.Status(HttpMethod.Post, "/api/customer-sender",
+            new { chatId = Group12, userId = 102, enabled = true });
+        Assert.Equal(HttpStatusCode.BadRequest, staffSender.Status);
+        Assert.Equal(staffSenderMessage, C11EError(staffSender.Text));
+
+        // (6) Same-profile edit without crossing identities still succeeds.
+        using (var sameProfile = await owner.PutAsJsonAsync($"/api/customers/{customerProfileId}",
+            new CustomerDraft("0096", "Individual", "مشتری", "ویرایش‌شده", null, null, "۰۹۱۲۳۴۵۶۷۸۹", "880801", null, 1L)))
+        {
+            Assert.Equal(HttpStatusCode.OK, sameProfile.StatusCode);
+            var view = await sameProfile.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(2, view.GetProperty("version").GetInt64());
+            Assert.Equal("880801", view.GetProperty("telegramUserId").GetString());
+        }
+
+        // E2E-C11I-2: existing persisted legacy conflicts stay flagged and blocked, never auto-resolved.
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880820"))
+        {
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880820);
+            Assert.Equal("representative", item.GetProperty("memberType").GetString());
+            C11DAssertIndicators(item, false, false, true, true, false);
+            Assert.True(item.GetProperty("conflict").GetBoolean());
+            Assert.Equal("PENDING", item.GetProperty("representativeStatus").GetString());
+        }
+        var conflictRole = await approver.Status(HttpMethod.Post, $"/api/groups/{Group12}/members/880820/role", new { role = 1 });
+        Assert.Equal(HttpStatusCode.BadRequest, conflictRole.Status);
+        Assert.Equal(C11EConflictMessage, C11EError(conflictRole.Text));
+        Assert.Equal(880820L, pilot.Snapshot().CustomerProfiles.Single(x => x.Id == legacyProfileId).TelegramUserId);
+        Assert.Equal("PENDING", pilot.Snapshot().Representatives.Single(x => x.Id == legacyRepId).Status);
+        Assert.Equal(1, pilot.Snapshot().Representatives.Single(x => x.Id == legacyRepId).Version);
+
+        // Explicit resolution paths remain: revoking the conflicting representative and clearing the
+        // conflicting profile Telegram id both succeed and clear the flagged conflict.
+        var revoke = await approver.Status(HttpMethod.Post, $"/api/customers/{profile12Id}/representatives/{legacyRepId}/revoke",
+            new { expectedVersion = 1L });
+        Assert.Equal(HttpStatusCode.OK, revoke.Status);
+        Assert.Equal("REVOKED", pilot.Snapshot().Representatives.Single(x => x.Id == legacyRepId).Status);
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880820"))
+        {
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880820);
+            Assert.Equal("customer", item.GetProperty("memberType").GetString());
+            Assert.False(item.GetProperty("conflict").GetBoolean());
+        }
+        using (var clearProfile = await owner.PutAsJsonAsync($"/api/customers/{clearProfileId}",
+            new CustomerDraft("0098", "Individual", "مشتری", "پاک‌شدنی", null, null, "۰۹۱۲۳۴۵۶۷۸۹", null, null, 1L)))
+        {
+            Assert.Equal(HttpStatusCode.OK, clearProfile.StatusCode);
+            var view = await clearProfile.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(JsonValueKind.Null, view.GetProperty("telegramUserId").ValueKind);
+        }
+        using (var list = await owner.GetAsync($"/api/groups/{Group12}/members?search=880821"))
+        {
+            var item = C11DItem(await list.Content.ReadFromJsonAsync<JsonElement>(), 880821);
+            Assert.Equal("representative", item.GetProperty("memberType").GetString());
+            Assert.False(item.GetProperty("conflict").GetBoolean());
+        }
+
+        // Operator cannot use the customer-scoped routes (existing authorization unchanged).
+        using (var denied = await operatorClient.PostAsJsonAsync($"/api/customers/{profile12Id}/representatives",
+            new { fullName = "نمایندهٔ غیرمجاز", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = "880860", groups = new[] { Group12.ToString() } }))
+            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+
+        // No financial side effects from any identity-transition rejection or resolution.
         Assert.Equal(financialBefore, C11EFinancialSnapshot(pilot));
     }
 }

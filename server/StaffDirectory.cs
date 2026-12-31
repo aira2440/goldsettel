@@ -277,14 +277,27 @@ sealed partial class Pilot
         }
     }
 
+    // C11I — one shared identity-conflict helper (Q-38). Counts the identity categories that would
+    // share telegramUserId in the proposed final state: effective staff, a customer profile and a
+    // non-REVOKED representative. A non-null excludeProfileId / excludeRepresentativeId names the
+    // profile / representative being created or updated: its own persisted row is excluded from the
+    // scan and it counts once as the proposed identity. Conflict when more than one identity would
+    // hold the Telegram id; never silently remove or merge identities. Called with no exclusions
+    // (CreateStaff) it counts only the persisted identities, exactly as before.
+    private bool IdentityConflictFor(long telegramUserId, Guid? excludeProfileId = null, Guid? excludeRepresentativeId = null)
+    {
+        var identities =
+            (staff.Contains(telegramUserId) ? 1 : 0) +
+            (excludeProfileId is not null || state.CustomerProfiles.Any(profile => profile.TelegramUserId == telegramUserId && profile.Id != excludeProfileId) ? 1 : 0) +
+            (excludeRepresentativeId is not null || state.Representatives.Any(representative => representative.TelegramUserId == telegramUserId && representative.Status != "REVOKED" && representative.Id != excludeRepresentativeId) ? 1 : 0);
+        return identities > 1;
+    }
+
     // C11E — panel-account link from a member: identities that already carry more than one of the
     // staff / customer / active-representative identities are conflicting members (C11D
     // conflict=true) and fail closed until the conflict is resolved explicitly; single-identity
     // collisions keep the existing C11B conflict messages.
-    private bool StaffIdentityConflict(long telegramUserId) =>
-        ((staff.Contains(telegramUserId) ? 1 : 0) +
-         (state.CustomerProfiles.Any(profile => profile.TelegramUserId == telegramUserId) ? 1 : 0) +
-         (state.Representatives.Any(representative => representative.TelegramUserId == telegramUserId && representative.Status != "REVOKED") ? 1 : 0)) > 1;
+    private bool StaffIdentityConflict(long telegramUserId) => IdentityConflictFor(telegramUserId);
 
     internal StaffViewItem CreateStaff(StaffAccount actor, StaffCreateInput input)
     {
