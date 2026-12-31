@@ -750,6 +750,7 @@ public sealed partial class BaselineTests
         using var operatorClient = MemberClient(host, new string('b', 64));
         var pilot = host.Services.GetRequiredService<Pilot>();
         const long member = 777500;
+        const long representativeMember = 777501;
 
         var created = await CMRead(await owner.PostAsJsonAsync("/api/customers",
             new CustomerDraft("0012", "Individual", "نام آزمایشی", "نمونه", null, null, "۰۹۱۲۳۴۵۶۷۸۹", null, null, Key: Guid.NewGuid())));
@@ -759,7 +760,8 @@ public sealed partial class BaselineTests
         var profileCount = pilot.Snapshot().CustomerProfiles.Count;
 
         telegram.Enqueue(MemberChatUpdate(1, Group12, member, "member"));
-        await WaitForMember(() => pilot.TelegramOffset >= 2, "customer-link member observation");
+        telegram.Enqueue(MemberChatUpdate(2, Group12, representativeMember, "member"));
+        await WaitForMember(() => pilot.TelegramOffset >= 3, "customer-link member observations");
 
         var route = $"/api/groups/{Group12}/members/{member}/customer-link";
         using (var forbidden = await operatorClient.PostAsJsonAsync(route, new { customerId, expectedVersion = 1 }))
@@ -781,17 +783,37 @@ public sealed partial class BaselineTests
         }
         Assert.Equal(profileCount, pilot.Snapshot().CustomerProfiles.Count);
 
-        var repRoute = $"/api/groups/{Group12}/members/{member}/representative";
-        using (var repForbidden = await operatorClient.PostAsJsonAsync(repRoute,
+        // C11I/Q-38: the customer-linked member cannot also become a representative — the proposed
+        // final identity state (customer profile + representative) is a new prohibited conflict and
+        // is rejected fail-closed with the existing conflict message; nothing is created.
+        using (var conflictRep = await owner.PostAsJsonAsync($"/api/groups/{Group12}/members/{member}/representative",
             new { fullName = "Synthetic Rep", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = member.ToString() }))
+        {
+            Assert.Equal(System.Net.HttpStatusCode.BadRequest, conflictRep.StatusCode);
+            Assert.Equal("تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.",
+                (await conflictRep.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString());
+        }
+        Assert.DoesNotContain(pilot.Snapshot().Representatives, x => x.TelegramUserId == member);
+        var customerListed = await owner.GetFromJsonAsync<JsonElement>($"/api/groups/{Group12}/members?search={member}");
+        var customerItem = customerListed.GetProperty("items")[0];
+        Assert.Equal(customerId, customerItem.GetProperty("customerId").GetGuid());
+        Assert.Equal("0012", customerItem.GetProperty("customerCode").GetString());
+        Assert.Equal("customer", customerItem.GetProperty("memberType").GetString());
+        Assert.False(customerItem.GetProperty("conflict").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, customerItem.GetProperty("representativeStatus").ValueKind);
+
+        // Representative registration (distinct synthetic member) still creates PENDING only and grants nothing.
+        var repRoute = $"/api/groups/{Group12}/members/{representativeMember}/representative";
+        using (var repForbidden = await operatorClient.PostAsJsonAsync(repRoute,
+            new { fullName = "Synthetic Rep", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = representativeMember.ToString() }))
             Assert.Equal(System.Net.HttpStatusCode.Forbidden, repForbidden.StatusCode);
         using (var repResponse = await owner.PostAsJsonAsync(repRoute,
-            new { fullName = "Synthetic Rep", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = member.ToString() }))
+            new { fullName = "Synthetic Rep", mobile = "۰۹۱۲۳۴۵۶۷۸۹", telegramUserId = representativeMember.ToString() }))
         {
             Assert.Equal(System.Net.HttpStatusCode.OK, repResponse.StatusCode);
             var rep = await repResponse.Content.ReadFromJsonAsync<JsonElement>();
             Assert.Equal("PENDING", rep.GetProperty("status").GetString());
-            Assert.Equal(member.ToString(), rep.GetProperty("telegramUserId").GetString());
+            Assert.Equal(representativeMember.ToString(), rep.GetProperty("telegramUserId").GetString());
             Assert.Equal("Synthetic Rep", rep.GetProperty("fullName").GetString());
             Assert.Equal(new[] { "-1201" }, rep.GetProperty("groups").EnumerateArray().Select(x => x.GetString()!).ToArray());
             Assert.Equal(1, rep.GetProperty("memberships")[0].GetProperty("bindingVersion").GetInt32());
@@ -799,17 +821,17 @@ public sealed partial class BaselineTests
             var repId = rep.GetProperty("id").GetGuid();
             var boundProfileId = pilot.Snapshot().CustomerProfiles.Single(x => x.KimiaCode == "12").Id;
             Assert.Equal(boundProfileId, rep.GetProperty("customerId").GetGuid());
-            var listed = await owner.GetFromJsonAsync<JsonElement>($"/api/groups/{Group12}/members?search={member}");
+            var listed = await owner.GetFromJsonAsync<JsonElement>($"/api/groups/{Group12}/members?search={representativeMember}");
             var listedItem = listed.GetProperty("items")[0];
-            Assert.Equal(customerId, listedItem.GetProperty("customerId").GetGuid());
-            Assert.Equal("0012", listedItem.GetProperty("customerCode").GetString());
+            Assert.Equal("representative", listedItem.GetProperty("memberType").GetString());
+            Assert.Equal(JsonValueKind.Null, listedItem.GetProperty("customerId").ValueKind);
             Assert.Equal("PENDING", listedItem.GetProperty("representativeStatus").GetString());
             Assert.False(listedItem.GetProperty("senderAccess").GetBoolean());
             var snapshot = pilot.Snapshot();
             Assert.Contains(snapshot.Representatives, x => x.Id == repId && x.Status == "PENDING");
-            Assert.DoesNotContain(snapshot.Representatives, x => x.TelegramUserId == member && x.Status == "GRANTED");
-            Assert.Equal("quarantined", pilot.SenderDisposition(Group12, member));
-            Assert.DoesNotContain(member, snapshot.Groups.Single(x => x.ChatId == Group12).Members);
+            Assert.DoesNotContain(snapshot.Representatives, x => x.TelegramUserId == representativeMember && x.Status == "GRANTED");
+            Assert.Equal("quarantined", pilot.SenderDisposition(Group12, representativeMember));
+            Assert.DoesNotContain(representativeMember, snapshot.Groups.Single(x => x.ChatId == Group12).Members);
             // Grant still requires the existing independent approval and changes nothing without it.
             using var grant = await owner.PostAsJsonAsync($"/api/customers/{boundProfileId}/representatives/{repId}/grant",
                 new { expectedVersion = 1 });

@@ -35,6 +35,7 @@ const LEGEND_TITLE = 'سه سطح دسترسی جدا از هم';
 const LEGEND_NOTE = 'عضویت یا مشاهده در گروه هیچ دسترسی ایجاد نمی‌کند؛ هر دسترسی فقط با اقدام صریح مالک و تأیید مستقل در پنل اعطا یا لغو می‌شود.';
 const ACCESS_NOTE = 'هیچ سطحی از سطح دیگری مجوز نمی‌گیرد.';
 const CONFLICT_MESSAGE = 'این عضو هم‌زمان در بیش از یک هویت ثبت شده است؛ تا رفع تعارض، دسترسی جدید اعطا نمی‌شود.';
+const API_CONFLICT_MESSAGE = 'تعارض هویت؛ ابتدا یکی از هویت‌ها را رفع کنید.';
 const PLANE_LABELS = ['دسترسی گروه تلگرام', 'دسترسی پنل وب', 'دسترسی اپ مشتری'];
 const PLANE_TEXTS = [
   'نقش گروهی و اجازهٔ فرستنده؛ فقط در همان گروه متصل اثر دارد.',
@@ -813,15 +814,44 @@ async function closeAccessDialog(page, dialog) {
       await waitFor(async () => (await typeCell(page, 'نگار رضایی').locator('.tag').first().innerText()).trim() === 'مشتری', 'row type tag refreshed to customer');
       assert.equal((await typeCell(page, 'نگار رضایی').locator('small.member-indicators').innerText()).trim(), 'پروفایل مشتری: 21');
 
-      // Register the same member as representative → customer + representative = identity conflict.
+      // Q-38/C11I: registering the customer-linked member as a representative would create a new
+      // customer + representative identity conflict and is rejected fail-closed with the existing
+      // conflict message; nothing is created and the member remains a non-conflicting customer.
       await rowFor(page, 'نگار رضایی').getByRole('button', { name: 'ثبت به‌عنوان نماینده', exact: true }).click();
       const repDialog = page.getByRole('dialog', { name: 'ثبت عضو به‌عنوان نماینده', exact: true });
       await repDialog.waitFor();
       assert.equal(await repDialog.getByLabel('نام کامل', { exact: true }).inputValue(), 'نگار رضایی');
       await repDialog.getByLabel('موبایل', { exact: true }).fill('09120000003');
       await repDialog.getByRole('button', { name: 'ثبت نماینده', exact: true }).click();
-      await page.getByText('نماینده ثبت شد؛ دسترسی نیازمند تأیید مستقل است.').waitFor();
-      await waitFor(() => pathResponses(ownerTrack, conflictRepPath).some(entry => entry.status === 200), 'conflict representative registration answered 200');
+      await waitFor(() => pathResponses(ownerTrack, conflictRepPath).some(entry => entry.status === 400 &&
+        entry.body?.error === API_CONFLICT_MESSAGE), 'conflicting representative registration rejected 400');
+      const conflictAlert = repDialog.getByRole('alert');
+      await conflictAlert.waitFor();
+      assert.equal((await conflictAlert.innerText()).trim(), API_CONFLICT_MESSAGE, 'dialog shows the existing identity-conflict message');
+      await repDialog.getByRole('button', { name: 'انصراف', exact: true }).click();
+      await waitFor(async () => (await repDialog.count()) === 0, 'representative dialog closed after rejection');
+      const unchangedCustomer = await waitApiMember(host.baseUrl, ownerToken, groupId, manifest.customerLinkMemberId,
+        item => item.memberType === 'customer' && item.conflict === false && item.representativeStatus === null,
+        'member unchanged after the rejected conflicting registration');
+      assert.equal(unchangedCustomer.customerCode, '21');
+      const repsAfterReject = await h.apiRequest(host.baseUrl, `/api/customers/${profile12}/representatives`, { token: ownerToken });
+      assert.equal(repsAfterReject.status, 200);
+      assert.equal(repsAfterReject.json.some(item => item.telegramUserId === String(manifest.customerLinkMemberId)), false,
+        'no representative row created by the rejected transition');
+
+      // Persisted legacy conflict (the only conflict state Q-38 keeps readable/flagged): seed the
+      // legacy customer-profile (21) + PENDING-representative conflict through the test-only host
+      // bridge (synthetic fixture data only; never auto-resolved), then reload the real panel.
+      const seedControl = await fetch(host.baseUrl + '/__test/legacy-identity-conflict', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chatId: groupId, telegramUserId: manifest.customerLinkMemberId })
+      });
+      assert.equal(seedControl.status, 204, `synthetic legacy identity-conflict seed accepted (${seedControl.status})`);
+      await page.reload();
+      await h.waitForLogin(page);
+      await h.login(page, ownerToken);
+      await selectMemberPanel(page);
+      await waitRows(page, 8, 'rows after legacy conflict seed reload');
       const conflicted = await waitApiMember(host.baseUrl, ownerToken, groupId, manifest.customerLinkMemberId,
         item => item.representativeStatus === 'PENDING' && item.conflict === true && item.memberType === 'representative',
         'member flagged with identity conflict (customer + representative)');

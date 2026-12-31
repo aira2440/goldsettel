@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -38,6 +39,10 @@ public sealed class RealE2EPolicyHost
     // update (the real Telegram pipeline observes the chat passively) and read-only synthetic state summary.
     private const string ControlGroupMember = "/__test/telegram/group-member";
     private const string ControlPilotSummary = "/__test/pilot/summary";
+    // C11I (A06; owner-approved limited test-only adaptation 2026-12-31): test-only synthetic seed for a
+    // persisted legacy customer+representative identity conflict on the running host (fixture data
+    // only; never auto-resolved or removed). Q-38 rejects creating that conflict through the routes.
+    private const string ControlLegacyIdentityConflict = "/__test/legacy-identity-conflict";
 
     // D01U — test-only probe around the real PolicyFakeBalances mock adapter. It records
     // the exact lookup/submit sequence (proving lookup-before-submit and lookup-before-retry)
@@ -348,6 +353,29 @@ public sealed class RealE2EPolicyHost
                     context.Response.StatusCode = 204;
                     return;
                 }
+                if (context.Request.Path == ControlLegacyIdentityConflict && HttpMethods.IsPost(context.Request.Method))
+                {
+                    // C11I (A06; owner-approved limited test-only adaptation 2026-12-31): seed the
+                    // persisted legacy identity conflict for an existing synthetic member of a
+                    // connected chat (PENDING representative of the chat's bound customer for a
+                    // member that is also a customer profile). Synthetic fixture ids only.
+                    using var document = await JsonDocument.ParseAsync(context.Request.Body);
+                    var chatId = document.RootElement.TryGetProperty("chatId", out var chatValue) && chatValue.ValueKind == JsonValueKind.Number ? chatValue.GetInt64() : 0;
+                    var telegramUserId = document.RootElement.TryGetProperty("telegramUserId", out var userValue) && userValue.ValueKind == JsonValueKind.Number ? userValue.GetInt64() : 0;
+                    if (chatId >= 0 || telegramUserId <= 0)
+                    {
+                        context.Response.StatusCode = 400;
+                        return;
+                    }
+                    var pilot = factory!.Services.GetRequiredService<Pilot>();
+                    if (!SeedLegacyIdentityConflict(pilot, chatId, telegramUserId))
+                    {
+                        context.Response.StatusCode = 400;
+                        return;
+                    }
+                    context.Response.StatusCode = 204;
+                    return;
+                }
                 if (context.Request.Path == ControlPilotSummary && HttpMethods.IsGet(context.Request.Method))
                 {
                     // Read-only synthetic state summary for the L3-real assertions (no secrets; fixture data only).
@@ -439,6 +467,36 @@ public sealed class RealE2EPolicyHost
             }
             factory?.Dispose();
         }
+    }
+
+    // C11I (A06; owner-approved limited test-only adaptation 2026-12-31): persists one synthetic
+    // legacy identity conflict on the running host — a PENDING representative of the chat's bound
+    // customer for telegramUserId (which is also a customer profile's Telegram id) — by writing the
+    // same legacy row shape directly into the live state and saving it through the real runtime
+    // store (loaded-legacy-state semantics; nothing removed, merged or auto-resolved). Test-only:
+    // this bridge is a no-op unless GOLDSETTLE_REAL_E2E_HOST=1 with a disposable fixture.
+    private static bool SeedLegacyIdentityConflict(Pilot pilot, long chatId, long telegramUserId)
+    {
+        var snapshot = pilot.Snapshot();
+        var binding = snapshot.Bindings.FirstOrDefault(b => b.ChatId == chatId && b.RevokedAt is null);
+        var profile = binding is null ? null : snapshot.CustomerProfiles.FirstOrDefault(p => p.KimiaCode == binding.Customer);
+        if (binding is null || profile is null) return false;
+        if (snapshot.Representatives.Any(r => r.TelegramUserId == telegramUserId && r.Status != "REVOKED")) return false;
+        var now = DateTimeOffset.UtcNow;
+        var created = new CustomerRepresentative(Guid.NewGuid(), profile.Id, "نمایندهٔ قدیمی آزمایشی", null, telegramUserId,
+            [new RepresentativeMembership(chatId, binding.Version)], "PENDING", now, null);
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var gate = typeof(Pilot).GetField("gate", flags)!.GetValue(pilot)!;
+        var stateField = typeof(Pilot).GetField("state", flags)!;
+        var save = typeof(Pilot).GetMethod("Save", flags)!;
+        lock (gate)
+        {
+            var state = (PilotState)stateField.GetValue(pilot)!;
+            state.Representatives.Add(created);
+            state.RepresentativeChanges.Add(new(created.CustomerId, created.Id, "legacy-seed", now, null, null, created));
+            save.Invoke(pilot, [null]);
+        }
+        return true;
     }
 
     private static void CopyDirectory(string source, string destination)
