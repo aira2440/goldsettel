@@ -10130,7 +10130,7 @@
       "title": "AUTH panel account and credential additive storage/validation only (no auth/identity switch; no legacy fallback)",
       "dependsOn": [],
       "ownerGate": "Owner approved 2027-01-01 (relayed in steward instruction; planner transcript 3437d0a2 final 2027-01-01 09:49 Tehran): panel accounts independent of Telegram numeric ID; username/password including Owner with NO old 64-char key login/fallback; no migration/revocation workflow; one server-authorized role per session selected on first login screen; additional non-Owner roles allowed; Owner role never grantable; independent Manager approval direction; absolute 12h non-sliding in-memory sessions; one-time temporary password forced change. This card is narrowed to safe additive storage/validation only (PanelAccount/PanelCredential) with NO routes/UI/login/auth-path/identity/role-authorization change and NO dependency on pending Q-AUTH-10..13/Q-APR-V; existing StaffDirectory/64-char auth unchanged and safe until replacement; no Owner bootstrap/recovery codes, no Manager/customer scope, no approval engine/matrix, no session/token, no legacy fallback. OCR-17 dependency removed: storage is independent of OCR (verified no edge; owner approved removal if independent). Sonnet 5.6 high.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W-AUTH",
       "parallelClass": "EXCLUSIVE",
@@ -10150,39 +10150,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/AUTH-01.md",
-      "commitSha": null,
+      "commitSha": "5e9b1fb1b08f795eb97a9f078c9371f1de1cdc08",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "AUTH-01 frozen additive storage-only scope unchanged (rev4.13 registration + rev4.14 owner answers Q-AUTH-10..13/Q-APR-V recorded but this card adds no scope/approval fields); dependsOn [] and no open owner gate; owner-approved direction 2027-01-01 (OWNER-DECISIONS §AF/§AG); official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.13/AUTH-01 (acquired 2027-01-01T08:05:00.507Z, expires 09:05:00.507Z); guard ALLOW; exclusive tracker lease atomically acquired 08:05:01.086Z; D06AU ui and OCR-04 ocr-prep-rules leases preserved untouched; mock/synthetic only; P01/D10 blocked; 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build on frozen aa8d4d9 (all 6 implementation/test blobs byte-identical after normal rebase to 8aba0b86d7bada5fce3cac056d29b51f475f2b93): dotnet build server/GoldSettle.csproj --nologo 'Build succeeded. 0 Warning(s) 0 Error(s)'; tests build succeeded 0 Error(s) (2 pre-existing warnings only; new PanelCredentialStoreTests no warning); no web change; evidence reused without rerun."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual executable disposable PostgreSQL E2E record gs-verify/20270101T075027589Z-auth01-e2e-final-clean-f57f11.json: status passed, exit 0, 9,083 ms; log 'Passed! - Failed: 0, Passed: 3, Skipped: 0, Total: 3' (E2E-AUTH01-1 additive projection old v23 load/save/restart/schema 23; E2E-AUTH01-2 invalid persisted data fail-closed/no plaintext leak; E2E-AUTH01-3 LegacyStage import preserves lists and existing access-key auth unchanged). No PostgreSQL mocks; synthetic data; V01 task DB goldsettle_stage_task_auth01_a and _s2; disposable container removed. Fingerprint head d33521f, trackedDirty true, dirtyCount 6, trackedDirtySha256 6165aa2963ce71104f147a6c85ca37eabe40ed5a35b8b95c37b64e6b94225dcf, graphifySourcesSha256 5a146164db4076bb4d2a492bfbc3c6629ac5829e7884405e0fdec542c112aeb0; 6 blobs byte-identical to frozen aa8d4d9 after rebase; evidence reused; only mechanical test alignment added afterwards."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — backend storage-only card; no screen, route or UI changed; no browser test claimed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner E2E-only scope; no unit/focused/full backend suite; G4 n/a NOT RUN (never PASS). Six existing trailing-key test assertions were aligned mechanically only (7 lines; no weakening/removal) and not executed; no other test logic changed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen aa8d4d9: 5035 nodes, 21790 edges, 146 communities (212 files), source SHA256 5a146164db4076bb4d2a492bfbc3c6629ac5829e7884405e0fdec542c112aeb0. Steward refresh/check on integrated tree 5e9b1fb1 (includes rev4.14 docs and mechanical test alignment): 5035 nodes, 21790 edges, 146 communities (212 files); Graphify current: 212 files, source SHA256 a8b4df9f49cffddf9ddf481937eac345eeb3c919376fbf5e8cf94479bd487573, exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: changed files exactly 6 frozen implementation/test files (byte-identical to aa8d4d9) + 6 existing test files mechanical trailing-key alignment + handoff; no Program.cs/routes/UI/StaffDirectory/web/config/DB/auth-path change; no auth code reads PanelAccounts/PanelCredentials; CurrentSchemaVersion stays 23; no DDL/UpgradeSchema; PBKDF2-HMAC-SHA256 salted hashes only, no plaintext/reversible secret; invalid persisted state fails closed; E2E synthetic/throwaway PG only, no app DB/shared DB; six test files outside ownedFiles list were edited only mechanically to add panelAccounts/panelCredentials to trailing-key expected arrays and matching slice indices (7 lines total; D02A/D06B1 static-alignment precedent; no assertion removed/skipped/weakened; not executed). No real Kimia/Telegram/network; no legacy fallback; no scope/approval fields added to frozen AUTH-01."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch at 18f1909 (implementation aa8d4d91f0940db036d4866961bad5b0fc300be2) and remote origin/main 16d941e; author released core-schema; official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.13/AUTH-01 (acquired 2027-01-01T08:05:00.507Z, expires 09:05:00.507Z); exclusive tracker lease atomically acquired via wx (AUTH-01 lane A branch plan/rev4.13/AUTH-01 PID 23336, acquired 08:05:01.086Z, expires 09:05:01.086Z); guard ALLOW; normal rebase onto 16d941e produced implementation 8aba0b86d7bada5fce3cac056d29b51f475f2b93 and docs 7ba11edad5292739faee1a60278736bf0bcacd66 with all 6 implementation/test blobs byte-identical to frozen aa8d4d9; mechanical test-only alignment commit 5e9b1fb1b08f795eb97a9f078c9371f1de1cdc08; integration closure docs commit adds tracker AUTH-01 done/commitSha/G0-G7 and this handoff; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication and reconciles AUTH-02 ready; own core-schema+tracker leases released via official release after final verified publication; D06AU ui and OCR-04 ocr-prep-rules leases preserved; no unit/full tests; no app DB; AUTH-01 only; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
