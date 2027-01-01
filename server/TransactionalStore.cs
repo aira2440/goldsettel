@@ -159,6 +159,9 @@ internal static class LegacyStage
         if (state.Entries.Any(x => !messages.ContainsKey(x.MessageId) || !orders.ContainsKey(x.OrderId)) ||
             state.PendingTelegram.Any(x => !messages.ContainsKey(x.MessageId)))
             throw new InvalidDataException("Orphan legacy entry or job; review manually.");
+        // AUTH-01: invalid panel account/credential data in a legacy snapshot is rejected before any row
+        // is inserted (zero rows inserted; fail closed).
+        PanelAccountRules.Validate(state);
         var root = Path.GetDirectoryName(Path.GetFullPath(snapshotPath))!;
         var attachments = new List<StoreAttachment>();
         foreach (var message in state.Messages.Where(x => x.File is not null).OrderBy(x => x.Id))
@@ -244,7 +247,8 @@ internal static class LegacyStage
                     x.Status is "queued" or "sending" or "retry" ? x with { Status = "held" } : x).ToList(),
                 state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? [], state.ArchivedGroups ?? [], state.ObservedChats ?? [],
                 state.QueueWarningSettings, state.QueueWarnings, state.CreditCeilings, state.CreditReconciliations,
-                state.AllocationCriteriaSettings, state.CarryOvers, state.NextDayExecutions, state.CreditorBalances), Json),
+                state.AllocationCriteriaSettings, state.CarryOvers, state.NextDayExecutions, state.CreditorBalances,
+                state.PanelAccounts, state.PanelCredentials), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();

@@ -41,7 +41,10 @@ sealed record SecurityProjection(List<BindingVersion> Bindings, List<Group> Grou
     List<CreditCeiling>? CreditCeilings = null, List<CreditReconciliation>? CreditReconciliations = null,
     List<AllocationCriteriaSettings>? AllocationCriteriaSettings = null,
     List<CarryOver>? CarryOvers = null, List<NextDayExecution>? NextDayExecutions = null,
-    List<CustomerCreditorBalance>? CreditorBalances = null);
+    List<CustomerCreditorBalance>? CreditorBalances = null,
+    // AUTH-01: additive trailing optional panel account/credential lists; older v23 projections load
+    // them as empty. Only salted hash material is persisted; no route/auth path reads these yet.
+    List<PanelAccount>? PanelAccounts = null, List<PanelCredential>? PanelCredentials = null);
 
 sealed class ScopeDenied : Exception;
 // C11M: a conflicting group state is readable for explicit inspection/resolution but blocks unsafe binding

@@ -126,6 +126,10 @@ internal sealed class RuntimeStore : IDisposable
             // D06B1: CreditorBalances is appended to the same SecurityProjection JSON text column as the final
             // trailing optional member; no new table, column or index, older projections load it as an empty
             // list and older readers ignore the unknown trailing member, so CurrentSchemaVersion stays 23.
+            // AUTH-01: PanelAccounts and PanelCredentials are appended to the same SecurityProjection JSON
+            // text column as trailing optional members; no new table, column or index, older v23 projections
+            // load them as empty lists and older readers ignore unknown trailing members, so
+            // CurrentSchemaVersion stays 23 (no DDL/UpgradeSchema change).
     }
 
     private static void VerifyAttachment(string directory, string name, string hash)
@@ -141,6 +145,11 @@ internal sealed class RuntimeStore : IDisposable
         using var db = Db();
         var check = db.Checkpoints.AsNoTracking().Single();
         var projection = check.SecurityProjection is null ? null : Decode<SecurityProjection>(check.SecurityProjection);
+        // AUTH-01: persisted panel account/credential data is validated fail-closed on load
+        // (malformed, duplicated, unnormalized or ambiguous state is rejected, never repaired).
+        var panelAccounts = projection?.PanelAccounts ?? [];
+        var panelCredentials = projection?.PanelCredentials ?? [];
+        PanelAccountRules.Validate(panelAccounts, panelCredentials);
         var members = db.Members.AsNoTracking().ToList();
         var channels = db.Channels.AsNoTracking().ToList();
         return new PilotState
@@ -189,6 +198,8 @@ internal sealed class RuntimeStore : IDisposable
             CarryOvers = projection?.CarryOvers ?? [],
             NextDayExecutions = projection?.NextDayExecutions ?? [],
             CreditorBalances = projection?.CreditorBalances ?? [],
+            PanelAccounts = panelAccounts,
+            PanelCredentials = panelCredentials,
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => StoreUnits.ReadOrder(x, Decode<Order>(x.Evidence))).ToList(),
             Entries = db.Entries.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<Entry>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Reference = x.Reference, Quarantined = x.Quarantined, Delivery = x.Quarantined ? "held" : Decode<Entry>(x.Evidence).Delivery }).ToList(),
@@ -294,6 +305,8 @@ internal sealed class RuntimeStore : IDisposable
     // violations (see GroupRules.ValidateSave). Channel removals require a matching ArchivedGroups snapshot.
     private void ValidateBeforeWrite(PilotState state)
     {
+        // AUTH-01: invalid panel account/credential state is rejected before any database write.
+        PanelAccountRules.Validate(state);
         using var db = Db();
         var checkpoint = db.Checkpoints.AsNoTracking().Single();
         var persisted = checkpoint.SecurityProjection is null ? null : Decode<SecurityProjection>(checkpoint.SecurityProjection);
@@ -369,7 +382,8 @@ internal sealed class RuntimeStore : IDisposable
                 state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions, state.ManagerReports,
                 state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? [], state.ArchivedGroups ?? [], state.ObservedChats ?? [],
                 state.QueueWarningSettings, state.QueueWarnings, state.CreditCeilings, state.CreditReconciliations,
-                state.AllocationCriteriaSettings, state.CarryOvers, state.NextDayExecutions, state.CreditorBalances));
+                state.AllocationCriteriaSettings, state.CarryOvers, state.NextDayExecutions, state.CreditorBalances,
+                state.PanelAccounts, state.PanelCredentials));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();

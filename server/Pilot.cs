@@ -94,6 +94,9 @@ sealed record PilotState
     public List<NextDayExecution> NextDayExecutions { get; init; } = [];
     // D06B1 — additive trailing customer creditor balances; older projections load it as empty.
     public List<CustomerCreditorBalance> CreditorBalances { get; init; } = [];
+    // AUTH-01 — additive trailing panel accounts and credentials; older v23 JSON/projections load them empty.
+    public List<PanelAccount> PanelAccounts { get; init; } = [];
+    public List<PanelCredential> PanelCredentials { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
@@ -175,6 +178,8 @@ sealed partial class Pilot : IDisposable
             }
             ValidateStateIdentity();
             ValidateStaffDirectory();
+            // AUTH-01: invalid persisted panel account/credential data fails closed; no auth behavior changes.
+            PanelAccountRules.Validate(state);
             if (state.TelegramEnvelopes.FirstOrDefault() is { } envelope)
                 Originals.Open(Convert.FromBase64String(envelope.Ciphertext));
             else if (state.ReceiveRequests.FirstOrDefault()?.Accounts.FirstOrDefault() is { } account)
@@ -272,6 +277,7 @@ sealed partial class Pilot : IDisposable
         }
         var violation = GroupRules.ValidateSave(state, committed);
         if (violation is not null) throw new InvalidDataException(violation);
+        PanelAccountRules.Validate(state);
         var temp = statePath + ".tmp";
         if (new FileInfo(temp).LinkTarget is not null) throw new IOException("State staging path must be a regular file.");
         var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write, Share = FileShare.None };
