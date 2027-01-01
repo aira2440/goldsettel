@@ -66,6 +66,9 @@ const entries = [
   ...shellEntries('accountant', ACCOUNTANT_TABS, {
     ribbon: ['پیام‌های دریافتی', 'دستورها', 'تسویهٔ ماک']
   }),
+  // AUTH-07 (negative auth matrix): the support access-card logout control is exercised by the
+  // real-browser AUTH-07 acceptance script (additive only; no new AUTH-07 screen/control).
+  { screen: 'shell:support', name: 'خروج از حساب', kind: 'button', test: '57-auth-role-negative#browser-role-switch-requires-logout-and-unauthorized-role-401' },
 
   // Inbox list screen (owner)
   { screen: 'panel:owner:inbox', name: 'نمایش پیام‌های تعیین وضعیت‌شده', kind: 'checkbox', test: '03-inbox#show-all-filter' },

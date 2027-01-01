@@ -519,6 +519,33 @@ async function apiApproveInPanel(baseUrl, managerSessionToken, approvalId, body 
   return { status: response.status, ok: response.ok, json, text };
 }
 
+// AUTH-07: additive real-API helpers for the role/negative auth matrix. Session view and
+// in-panel rejection use the same loopback real host (session token only; legacy keys never
+// resolve here and no response is mocked or intercepted).
+async function apiSession(baseUrl, sessionToken) {
+  assertLoopback(baseUrl);
+  const response = await fetch(baseUrl + '/api/auth/session', {
+    headers: { Authorization: 'Bearer ' + sessionToken }, cache: 'no-store'
+  });
+  const text = await response.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+  return { status: response.status, ok: response.ok, json, text };
+}
+
+async function apiRejectInPanel(baseUrl, managerSessionToken, approvalId, body = {}) {
+  assertLoopback(baseUrl);
+  const response = await fetch(baseUrl + '/api/approvals/' + encodeURIComponent(approvalId) + '/reject', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + managerSessionToken },
+    body: JSON.stringify(body), cache: 'no-store'
+  });
+  const text = await response.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+  return { status: response.status, ok: response.ok, json, text };
+}
+
 module.exports = {
   REPO_ROOT,
   DIST_ROOT,
@@ -543,5 +570,7 @@ module.exports = {
   apiLogin,
   apiInbox,
   apiApproveInPanel,
+  apiSession,
+  apiRejectInPanel,
   FIXTURE_TOKENS: seed.FIXTURE_TOKENS
 };

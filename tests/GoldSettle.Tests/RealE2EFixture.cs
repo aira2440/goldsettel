@@ -55,6 +55,15 @@ public sealed class RealE2EFixture
     private static readonly Guid PanelAccountantAccountId = Guid.Parse("20260115-0000-0000-0000-0000000a0504");
     private static readonly Guid PanelSupportAccountId = Guid.Parse("20260115-0000-0000-0000-0000000a0505");
     private static readonly Guid PanelTempOperatorAccountId = Guid.Parse("20260115-0000-0000-0000-0000000a0506");
+    // AUTH-07 (tests/e2e-real/57-auth-role-negative.cjs): optional additive synthetic multi-role
+    // panel account with explicit customer/group scope and no Telegram numeric id (primary Operator,
+    // additional non-Owner roles Manager + Accountant). Off by default so every other fixture keeps
+    // its exact six-account set; enabled only by the AUTH-07 negative-matrix script.
+    private static bool Auth07Enabled() =>
+        Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_AUTH07") == "1";
+    private const string PanelMatrixUsername = "matrix.roles";
+    private const string PanelMatrixPassword = "AUTH07-Synthetic-Matrix-Pass-8h";
+    private static readonly Guid PanelMatrixAccountId = Guid.Parse("20260115-0000-0000-0000-0000000a0701");
     private const long OwnerId = 101;
     private const long OperatorId = 102;
     private const long ManagerId = 103;
@@ -339,7 +348,13 @@ public sealed class RealE2EFixture
                 @operator = new { username = PanelOperatorUsername, password = PanelOperatorPassword, role = "operator", mustChangePassword = false },
                 accountant = new { username = PanelAccountantUsername, password = PanelAccountantPassword, role = "accountant", mustChangePassword = false },
                 support = new { username = PanelSupportUsername, password = PanelSupportPassword, role = "support", mustChangePassword = false },
-                tempOperator = new { username = PanelTempOperatorUsername, password = PanelTempOperatorPassword, role = "operator", mustChangePassword = true }
+                tempOperator = new { username = PanelTempOperatorUsername, password = PanelTempOperatorPassword, role = "operator", mustChangePassword = true },
+                auth07 = Auth07Enabled() ? new
+                {
+                    username = PanelMatrixUsername, password = PanelMatrixPassword, role = "operator",
+                    mustChangePassword = false, additionalRoles = new[] { "manager", "accountant" },
+                    customerScope = new[] { "12" }, groupScope = new[] { GroupChatId }
+                } : null
             },
             ownerId = OwnerId,
             operatorId = OperatorId,
@@ -493,6 +508,16 @@ public sealed class RealE2EFixture
         Add(PanelAccountantAccountId, PanelAccountantUsername, "حسابدار آزمایشی پنل", PanelAccountantPassword, StaffRole.Accountant, false);
         Add(PanelSupportAccountId, PanelSupportUsername, "پشتیبان آزمایشی پنل", PanelSupportPassword, StaffRole.Support, false);
         Add(PanelTempOperatorAccountId, PanelTempOperatorUsername, "اپراتور تغییر گذرواژه", PanelTempOperatorPassword, StaffRole.Operator, true);
+        if (Auth07Enabled())
+        {
+            // AUTH-07 additive synthetic matrix account: explicit customer/group scope, additional
+            // non-Owner roles, no Telegram numeric id; persisted as normal salted-hash credential.
+            state.PanelAccounts.Add(new PanelAccount(PanelMatrixAccountId, PanelAccountRules.NormalizeUsername(PanelMatrixUsername),
+                "حساب ماتریس نقش‌ها", StaffRole.Operator, [StaffRole.Manager, StaffRole.Accountant], true, 1, at, at,
+                ["12"], [GroupChatId]));
+            state.PanelCredentials.Add(PanelPasswordHasher.CreateCredential(Guid.NewGuid(), PanelMatrixAccountId, PanelMatrixPassword,
+                false, version: 1, createdAt: at));
+        }
     }
 
     private static PilotState Snapshot()
