@@ -107,4 +107,4 @@
 
 ## Lease release note (own lease only)
 
-- Pending: to be recorded after branch-ready handoff commit via official `release --task OCR-14 --lane C --branch plan/rev4.11/OCR-14`.
+- `2027-01-01T03:50:23Z`: `node scripts/concurrency-check.mjs release --task OCR-14 --lane C --branch plan/rev4.11/OCR-14` → **`RELEASED task OCR-14 (1 lease(s))` / `released ocr-service (ocr-service.json)`**, exit 0 (`lease-release.log`). Only the own `ocr-service` lease was removed; other active leases were untouched. Branch `plan/rev4.11/OCR-14` remains local-only at the final docs-only commit (code/tests `725545decb76b9e0cb2cd4b1b94a6b43ac20a065`, handoff `e25eccd92d1a4a727600c1106648321ca07e2aff`, this release-note commit follows); no push, no tracker edit, no DONE claim.
