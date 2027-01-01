@@ -50,7 +50,10 @@ sealed partial class Pilot
 
     private bool CanDispatchInstruction(Order order, long? actor)
     {
-        if (actor is not long owner || owner != configuredOwner || !IsOwner(owner) || order.Quarantined ||
+        // APR-02B rev4.21: dispatch authority is the existing Owner authority (IsOwner: the legacy
+        // configured Owner while it still owns the state, or the live authorized Owner-role panel
+        // session); no other identity or role is accepted.
+        if (actor is not long owner || !IsOwner(owner) || order.Quarantined ||
             order.AllocationPlanId is null || order.ReceiveRequestId is null || order.PayerChat is not long payer || order.ReceiverChat is not long receiver ||
             !Bound(payer, order.Payer, order.PayerBinding) || !Bound(receiver, order.Receiver, order.ReceiverBinding) ||
             order.EvidenceChanged || order.Cancellation is not null || OrderPolicyStopped(order) || !ReceiveAllowsDispatch(order))
@@ -154,7 +157,7 @@ sealed partial class Pilot
                 var notice = order.Cancellation;
                 if (order.PayerChat is not long chat || AppAccount.IsChannel(chat)) continue;
                 if (notice is { NoticeStatus: "queued", VerifiedAt: null } && order.SendStatus != "sending" &&
-                    !order.Quarantined && !EmergencyStopped() && notice.RequestedBy == configuredOwner &&
+                    !order.Quarantined && !EmergencyStopped() &&
                     IsOwner(notice.RequestedBy) && Bound(chat, order.Payer, order.PayerBinding))
                 {
                     var sending = order with { Cancellation = notice with { NoticeStatus = "sending" } };

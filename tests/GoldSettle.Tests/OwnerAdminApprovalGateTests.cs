@@ -2,6 +2,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 // APR-02B (revision 4.18 split of APR-02; 2027-01-01) — real HTTP API + disposable PostgreSQL E2E
@@ -15,6 +19,11 @@ using Xunit;
 // fallback and no implicit Telegram fallback for migrated panel actions, exact-intent single-use
 // consumption, live requester session revalidation, restart invalidation, audit without secrets and
 // preservation of the existing financial control (18:00 Tehran settlement-day cutoff, C-03).
+// Revision 4.21 continuation (owner approval 2027-01-01 22:41:37 Tehran, OWNER-DECISIONS §AO):
+// E2E-APR02B-4..7 add real HTTP + disposable PostgreSQL positive/negative cases for the previously
+// fail-closed Owner/admin handler guards in the owned extension files (AllocationSettings, Credit,
+// ReviewQueue, PaymentSplits, ReceiveRequests, TimingCases, InstructionDispatch); E2E-APR02B-1..3
+// are preserved unchanged. G4 remains NOT RUN.
 public sealed class OwnerAdminApprovalGateTests
 {
     private const string OwnerPassword = "Synthetic-Gate-Owner-pass-1a2b";
@@ -95,7 +104,10 @@ public sealed class OwnerAdminApprovalGateTests
     }
 
     private static async Task<string> LoginToken(GateEnv env, string username, string password, string role) =>
-        (await PanelAuthHttp.LoginAsync(env.Client, username, password, role)).GetProperty("sessionToken").GetString()!;
+        await Login(env.Client, username, password, role);
+
+    private static async Task<string> Login(HttpClient client, string username, string password, string role) =>
+        (await PanelAuthHttp.LoginAsync(client, username, password, role)).GetProperty("sessionToken").GetString()!;
 
     private static async Task<(Guid Id, long Version, string Status)> Customer0012(GateEnv env, string ownerToken)
     {
@@ -536,5 +548,701 @@ public sealed class OwnerAdminApprovalGateTests
 
         PanelAuthLoginTests.AssertNoSecretsPersisted(env.Connection, OwnerPassword, OwnerNewPassword, ManagerPassword,
             ownerToken, managerToken, ownerAfterRestart, managerAfterRestart);
+    }
+
+    // ============================================================================================
+    // APR-02B rev4.21 continuation (owner approval 2027-01-01 22:41:37 Tehran, OWNER-DECISIONS §AO;
+    // narrow ownership extension). Real HTTP pipeline + disposable PostgreSQL E2E for the previously
+    // fail-closed Owner/admin handler guards in the owned extension files (AllocationSettings,
+    // Credit, ReviewQueue, PaymentSplits, ReceiveRequests, TimingCases, InstructionDispatch). Only
+    // the existing authorized Owner-role panel session (live session, active account, credential
+    // version, authorized Owner role) is admitted; every other panel role stays legacy-only (APR-03),
+    // the Accountant-only creditor-balance confirm is not owned, no-intent routes stay default-deny
+    // and the legacy 64-character key keeps the unchanged Telegram-only gate. Synthetic data only;
+    // G4 is NOT RUN; no unit/focused/full backend suite is executed for this card.
+    // ============================================================================================
+
+    private const int ContinuationMessageId = 5;
+    private const int ContinuationReviewMessageId = 6;
+    private const int ContinuationOrderId = 2;
+    private const string ContinuationCaseId = "synthetic-case-1";
+    private const string ReviewLabel = "بررسی فیش";
+    private const string SplitProposalLabel = "پیشنهاد تقسیم";
+    private const string QueueSettingsLabel = "ثبت مدت هشدار عدم فعالیت صف";
+    private const string CreditCeilingLabel = "تعیین سقف اعتبار مشتری";
+    private const string ReceiveCreateLabel = "ثبت درخواست";
+    private const string ReceiveChangeLabel = "تغییر درخواست";
+    private const string TimingLabel = "تعیین تکلیف زمانی";
+    private const string SendInstructionLabel = "ارسال دستور";
+    private const string CancelInstructionLabel = "لغو دستور";
+    private const string CreditorBalanceLabel = "تأیید مانده بستانکار مشتری";
+    private static readonly DateTimeOffset ContinuationStart = PanelAuthLoginTests.DefaultStart;
+    private static readonly DateOnly ContinuationDue = new(2027, 1, 2);
+    private static readonly Guid ContinuationPlanId = Guid.Parse("7e2a6a4e-4d2b-4c8f-9a1d-1b2c3d4e5f60");
+    private static readonly Guid ContinuationSplitPaymentId = Guid.Parse("25b8d0d4-6b3e-4d61-9c2f-0a1b2c3d4e5f");
+
+    // Continuation environment: same real host/pipeline and disposable V01 task DB as GateEnv, but
+    // with an explicit synthetic snapshot fixture (extra messages/orders/cases) and pilot settings.
+    private sealed class ContinuationEnv : IDisposable
+    {
+        private readonly StageTests.StageSandbox sandbox = new();
+        private readonly List<(PanelAccount Account, string Password)> seeds = [];
+        private readonly PanelAuthTestClock clock = new(PanelAuthLoginTests.DefaultStart);
+        private readonly Action<PilotState, string>? fixture;
+        private readonly Func<PilotSettings, PilotSettings>? configure;
+        private string? previousConfig;
+        private WebApplicationFactory<Program>? factory;
+
+        internal PanelAuthTestClock Clock => clock;
+        internal string Connection => sandbox.Connection;
+        internal string DataPath => sandbox.Root;
+        internal HttpClient Client { get; private set; } = null!;
+        internal Pilot Pilot => factory!.Services.GetRequiredService<Pilot>();
+        internal PanelAccount Owner { get; }
+        internal PanelAccount Manager { get; }
+        internal PanelAccount Manager2 { get; }
+        internal PanelAccount Operator { get; }
+        internal PanelAccount Accountant { get; }
+        internal PanelAccount Support { get; }
+
+        internal ContinuationEnv(Action<PilotState, string>? fixture = null, Func<PilotSettings, PilotSettings>? configure = null)
+        {
+            this.fixture = fixture;
+            this.configure = configure;
+            Owner = AddAccount("owner.gate", OwnerDisplay, StaffRole.Owner, OwnerPassword);
+            Manager = AddAccount("manager.gate", ManagerDisplay, StaffRole.Manager, ManagerPassword);
+            Manager2 = AddAccount("manager2.gate", Manager2Display, StaffRole.Manager, Manager2Password);
+            Operator = AddAccount("operator.gate", OperatorDisplay, StaffRole.Operator, OperatorPassword);
+            Accountant = AddAccount("accountant.gate", AccountantDisplay, StaffRole.Accountant, AccountantPassword);
+            Support = AddAccount("support.gate", SupportDisplay, StaffRole.Support, SupportPassword);
+        }
+
+        private PanelAccount AddAccount(string username, string display, StaffRole role, string password)
+        {
+            var account = new PanelAccount(Guid.NewGuid(), PanelAccountRules.NormalizeUsername(username), display,
+                role, null, true, 1, PanelAuthLoginTests.CreatedAt, PanelAuthLoginTests.CreatedAt);
+            seeds.Add((account, password));
+            return account;
+        }
+
+        internal void Start()
+        {
+            var snapshotPath = sandbox.Snapshot();
+            var state = JsonSerializer.Deserialize<PilotState>(File.ReadAllText(snapshotPath), PanelAuthLoginTests.Json)!;
+            fixture?.Invoke(state, DataPath);
+            foreach (var (account, password) in seeds)
+            {
+                state.PanelAccounts.Add(account);
+                state.PanelCredentials.Add(PanelPasswordHasher.CreateCredential(Guid.NewGuid(), account.Id, password,
+                    mustChangePassword: false, version: 1, createdAt: PanelAuthLoginTests.CreatedAt));
+            }
+            File.WriteAllText(snapshotPath, JsonSerializer.Serialize(state, PanelAuthLoginTests.Json));
+            LegacyStage.Import(sandbox.Connection, snapshotPath);
+            previousConfig ??= Environment.GetEnvironmentVariable("GOLDSETTLE_CONFIG");
+            var settings = new PilotSettings
+            {
+                DataPath = DataPath,
+                StoreConnection = Connection,
+                ActivateStagedStore = true,
+                Staff = [BaselineTests.OwnerAccount]
+            };
+            settings = configure?.Invoke(settings) ?? settings;
+            var configPath = Path.Combine(DataPath, "host-config.json");
+            File.WriteAllText(configPath, JsonSerializer.Serialize(settings, PanelAuthLoginTests.Json));
+            Environment.SetEnvironmentVariable("GOLDSETTLE_CONFIG", configPath);
+            factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<Microsoft.Extensions.Hosting.IHostedService>();
+                    services.RemoveAll<TimeProvider>();
+                    services.AddSingleton<TimeProvider>(clock);
+                }));
+            Client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://localhost") });
+        }
+
+        public void Dispose()
+        {
+            try { Client?.Dispose(); } catch (ObjectDisposedException) { }
+            try { factory?.Dispose(); } catch (ObjectDisposedException) { }
+            Environment.SetEnvironmentVariable("GOLDSETTLE_CONFIG", previousConfig);
+            sandbox.Dispose();
+        }
+    }
+
+    // Synthetic core fixtures: explicit donor/receiver group bindings and one eligible live message
+    // for the receive-request routes (Intent "request" is not a receipt intent, so no review case is
+    // derived from it and EligibleReceiveSource is satisfied).
+    private static void ContinuationCoreFixtures(PilotState state, string dataPath)
+    {
+        state.Bindings.Add(new(-1201, "0012", 1, 101, ContinuationStart));
+        state.Bindings.Add(new(-1202, "0021", 1, 101, ContinuationStart));
+        state.Groups.Add(new Group("0021", -1202, "synthetic receiver group", [101]));
+        state.Messages.Add(new Incoming(ContinuationMessageId, -1202, 45, 101, "0021", "text",
+            "synthetic receive source", ContinuationStart, "live", "review", Intent: "request"));
+        state.Messages.Add(new Incoming(ContinuationReviewMessageId, -1201, 46, 101, "0012", "photo",
+            "synthetic review receipt", ContinuationStart, "live", "review"));
+    }
+
+    // Synthetic direct-customer payment claim carrying a split proposal over the review message, so
+    // the Owner-role panel session can read the split view (PaymentSplits.cs ReadSplit / ReviewScope).
+    private static void ContinuationReviewScopeFixture(PilotState state, string dataPath)
+    {
+        ContinuationCoreFixtures(state, dataPath);
+        state.PaymentClaims.Add(new PaymentClaim(ContinuationSplitPaymentId, 0, Guid.Empty, 0, 0, "r1", "pending", "کد پیگیری",
+            new PaymentEvidence(ContinuationReviewMessageId, "original", 0, 0, 1, new ReceiptBox(0, 0, 1, 1), "digest", "region", []),
+            new PaymentIdentity("MOCKBANK", "PAYA", "کد پیگیری", "123", new DateOnly(2027, 1, 1), new TimeOnly(12, 0), 5_500_000, 0, 1),
+            ContinuationStart, FinancialState: "unposted",
+            Split: new PaymentSplit([new SplitProposal(Guid.NewGuid(), 1, 5_000_000, 500_000,
+                new SplitBasis(1, 5_500_000, 0, 0), "دلیل تقسیم آزمایشی", "101", ContinuationStart)]),
+            ObligationCustomer: "0012"));
+    }
+
+    private static void ContinuationTimingFixture(PilotState state)
+    {
+        state.TimingCases.Add(new TimingCase(ContinuationCaseId, 3, "original", 0, 0,
+            new TimingAssessment("BoundaryPending", null, null, null, ContinuationStart, null, ContinuationDue, null),
+            null, null, "synthetic evidence", ContinuationStart));
+    }
+
+    // Synthetic reserved instruction: one approved receive request, one versioned order with an
+    // allocation reservation and share, and the sealed destination evidence the dispatch text reads.
+    private static void ContinuationInstructionFixture(PilotState state, string dataPath)
+    {
+        ContinuationCoreFixtures(state, dataPath);
+        var t = ContinuationStart;
+        var evidence = Convert.ToBase64String(new Originals(dataPath).Seal(JsonSerializer.SerializeToUtf8Bytes(
+            new AccountIdentifierEvidence("synthetic-account-5", "SYNTHETIC-ACCOUNT-5"))));
+        state.ReceiveRequests.Add(new ReceiveRequest(1, ContinuationMessageId, "0021",
+            [new BankAccountVersion(1, "legacy", "••••0005", evidence, "مالک آزمایشی", "مدرک آزمایشی", "مدرک آزمایشی", "101", t, true, "MOCKBANK", "MOCKBANK")],
+            [new ReceiveRevision(1, 0, 1, 10_000_000, "irr", ContinuationDue, new ReceiveLimits(false, null, null, null, null),
+                "ورودی آزمایشی", "101", t, new Dictionary<string, ReceiveFieldInput>())],
+            [new AccountApproval(1, 0, "مدرک آزمایشی", "101", t)],
+            [], [], "approved"));
+        state.Orders.Add(new Order(ContinuationOrderId, "0021", "0012", "2027-01-02", 1_000_000, 0, "synthetic destination",
+            ContinuationMessageId, -1202, -1201, SendStatus: "pending", ReceiveRequestId: 1, AccountVersion: 1,
+            AllocationAmountIrr: 10_000_000, AllocationPlanId: ContinuationPlanId));
+        state.Allocations.Add(new AllocationReservation(ContinuationPlanId, Guid.NewGuid(), 101, 1, 1, ContinuationDue, null,
+            new AllocationVersions(1, 0, new Dictionary<string, long>()),
+            [new AllocationShare(ContinuationOrderId, "0012", -1201, 1, 10_000_000, 10_000_000, 1, t, "synthetic")], t));
+    }
+
+    // The legacy staging activation quarantines every imported row by design. The synthetic fixture
+    // rows used by these E2E cases are explicitly released through the existing internal AUTH-02
+    // verification seam (test-only, no HTTP route, grants no authority); no other row is touched.
+    private static void ReleaseSyntheticQuarantine(Pilot pilot, int? messageId = null, int? orderId = null)
+    {
+        pilot.MutatePanelAccountsForVerification(state =>
+        {
+            if (messageId is int m)
+            {
+                var index = state.Messages.FindIndex(row => row.Id == m);
+                state.Messages[index] = state.Messages[index] with { Quarantined = false };
+            }
+            if (orderId is int o)
+            {
+                var index = state.Orders.FindIndex(row => row.Id == o);
+                state.Orders[index] = state.Orders[index] with { Quarantined = false, SendStatus = "pending" };
+            }
+        });
+    }
+
+    private static async Task<Guid> CustomerId(HttpClient client, string code, string ownerToken)
+    {
+        var list = await Send(client, HttpMethod.Get, $"/api/customers?search={code}", token: ownerToken);
+        Assert.Equal(HttpStatusCode.OK, list.Status);
+        var item = Assert.Single(list.Body.GetProperty("items").EnumerateArray(), row => row.GetProperty("kimiaCode").GetString() == code);
+        return item.GetProperty("id").GetGuid();
+    }
+
+    private static string PreviewBody(Guid preview) =>
+        JsonSerializer.Serialize(new Dictionary<string, object?> { ["preview"] = preview });
+
+    private static async Task<Guid> ApprovalChallenge(HttpClient client, HttpMethod method, string path, string body,
+        string token, string label, DateTimeOffset now) =>
+        ExpectInPanelChallenge(await Send(client, method, path, body, token), label, now);
+
+    private static async Task Approve(HttpClient client, Guid approvalId, string managerToken)
+    {
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(client, HttpMethod.Post, $"/api/approvals/{approvalId}/approve", "{}", managerToken)).Status);
+    }
+
+    private static async Task<Guid> PreviewAllocationSettings(ContinuationEnv env, string ownerToken)
+    {
+        var preview = await Send(env.Client, HttpMethod.Post, "/api/allocation/settings/preview",
+            """{"criteriaOrder":["EarlierDueDate","Urgency","MinimumNumberOfPayments"],"expectedVersion":0}""", ownerToken);
+        Assert.Equal(HttpStatusCode.OK, preview.Status);
+        return preview.Body.GetProperty("preview").GetGuid();
+    }
+
+    private static async Task<Guid> PreviewCreditCeiling(ContinuationEnv env, Guid customerId, string ownerToken, long expectedVersion)
+    {
+        var preview = await Send(env.Client, HttpMethod.Post, $"/api/customers/{customerId}/credit-ceiling/preview",
+            JsonSerializer.Serialize(new Dictionary<string, object?> { ["amountIrr"] = 50_000_000L, ["expectedVersion"] = expectedVersion, ["reason"] = "سقف آزمایشی" }), ownerToken);
+        Assert.Equal(HttpStatusCode.OK, preview.Status);
+        return preview.Body.GetProperty("preview").GetGuid();
+    }
+
+    // E2E-APR02B-4 (rev4.21 continuation): the existing authorized Owner-role panel session executes
+    // the previously fail-closed Owner/admin handler mutations after an independent Manager approves
+    // the exact body-bound intent: allocation criteria settings confirm, credit ceiling confirm,
+    // Owner-role review-queue scope + queue-warning settings confirm, receive-request create and
+    // change, and settlement-day timing case assignment. Each mutation is applied once and the
+    // approval cannot be replayed.
+    [StageFact]
+    public async Task OwnerAdmin_ContinuationOwnerPanelSessionExecutesApprovedOwnerAdminMutations()
+    {
+        using var env = new ContinuationEnv((state, path) =>
+        {
+            ContinuationCoreFixtures(state, path);
+            ContinuationTimingFixture(state);
+        });
+        env.Start();
+        ReleaseSyntheticQuarantine(env.Pilot, messageId: ContinuationMessageId);
+        ReleaseSyntheticQuarantine(env.Pilot, messageId: ContinuationReviewMessageId);
+        var ownerToken = await Login(env.Client, "owner.gate", OwnerPassword, "owner");
+        var managerToken = await Login(env.Client, "manager.gate", ManagerPassword, "manager");
+
+        // --- AllocationSettings.cs: /api/allocation/settings/confirm (Owner+Manager sensitive gate). ---
+        var allocationPreview = await PreviewAllocationSettings(env, ownerToken);
+        var allocationBody = PreviewBody(allocationPreview);
+        var allocationChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm",
+            allocationBody, ownerToken, AllocationSettingsLabel, env.Clock.GetUtcNow());
+        Assert.Empty(env.Pilot.Snapshot().AllocationCriteriaSettings);
+        var earlyAllocation = await Send(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm", allocationBody, ownerToken, allocationChallenge);
+        Assert.Equal(HttpStatusCode.Forbidden, earlyAllocation.Status);
+        Assert.True(earlyAllocation.Body.GetProperty("approvalPending").GetBoolean());
+        Assert.Empty(env.Pilot.Snapshot().AllocationCriteriaSettings);
+        await Approve(env.Client, allocationChallenge, managerToken);
+        var allocationApplied = await Send(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm", allocationBody, ownerToken, allocationChallenge);
+        Assert.Equal(HttpStatusCode.OK, allocationApplied.Status);
+        var allocation = Assert.Single(env.Pilot.Snapshot().AllocationCriteriaSettings);
+        Assert.Equal(1, allocation.Version);
+        Assert.Equal(new[] { "EarlierDueDate", "Urgency", "MinimumNumberOfPayments" }, allocation.CriteriaOrder);
+        Assert.Equal(1, allocationApplied.Body.GetProperty("version").GetInt64());
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm", allocationBody, ownerToken, allocationChallenge)).Status);
+
+        // --- Credit.cs: /api/customers/{id}/credit-ceiling/confirm (Owner+Manager sensitive gate). ---
+        var customerId = await CustomerId(env.Client, "0012", ownerToken);
+        var creditPreview = await PreviewCreditCeiling(env, customerId, ownerToken, 0);
+        var creditBody = PreviewBody(creditPreview);
+        var creditChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/customers/{customerId}/credit-ceiling/confirm",
+            creditBody, ownerToken, CreditCeilingLabel, env.Clock.GetUtcNow());
+        Assert.Empty(env.Pilot.Snapshot().CreditCeilings);
+        await Approve(env.Client, creditChallenge, managerToken);
+        var creditApplied = await Send(env.Client, HttpMethod.Post, $"/api/customers/{customerId}/credit-ceiling/confirm", creditBody, ownerToken, creditChallenge);
+        Assert.Equal(HttpStatusCode.OK, creditApplied.Status);
+        var ceiling = Assert.Single(env.Pilot.Snapshot().CreditCeilings);
+        Assert.Equal("0012", ceiling.Customer);
+        Assert.Equal(50_000_000, ceiling.CeilingIrr);
+        Assert.Equal(1, ceiling.Version);
+        Assert.Equal(1, creditApplied.Body.GetProperty("version").GetInt64());
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/customers/{customerId}/credit-ceiling/confirm", creditBody, ownerToken, creditChallenge)).Status);
+
+        // --- ReviewQueue.cs: the Owner-role panel session passes ReviewScope (queue read) and the
+        //     Owner/admin queue-warning settings gate executes through the approved exact retry. ---
+        var queue = await Send(env.Client, HttpMethod.Get, "/api/review/queue", token: ownerToken);
+        Assert.Equal(HttpStatusCode.OK, queue.Status);
+        var queuedItem = Assert.Single(queue.Body.EnumerateArray());
+        Assert.Equal(ContinuationReviewMessageId, queuedItem.GetProperty("messageId").GetInt32());
+        var queuePreview = await Send(env.Client, HttpMethod.Post, "/api/review/queue/settings/preview",
+            """{"warningMinutes":30,"expectedVersion":0}""", ownerToken);
+        Assert.Equal(HttpStatusCode.OK, queuePreview.Status);
+        var queueBody = PreviewBody(queuePreview.Body.GetProperty("preview").GetGuid());
+        var queueChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, "/api/review/queue/settings/confirm",
+            queueBody, ownerToken, QueueSettingsLabel, env.Clock.GetUtcNow());
+        Assert.Empty(env.Pilot.Snapshot().QueueWarningSettings);
+        await Approve(env.Client, queueChallenge, managerToken);
+        var queueApplied = await Send(env.Client, HttpMethod.Post, "/api/review/queue/settings/confirm", queueBody, ownerToken, queueChallenge);
+        Assert.Equal(HttpStatusCode.OK, queueApplied.Status);
+        var warningSettings = Assert.Single(env.Pilot.Snapshot().QueueWarningSettings);
+        Assert.Equal(30, warningSettings.WarningMinutes);
+        Assert.Equal(1, warningSettings.Version);
+
+        // --- ReceiveRequests.cs: /api/receive-requests then /api/receive-requests/{id} (Owner+Operator
+        //     sensitive gates) for the Owner-role panel session. ---
+        var receiveDraft = JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["messageId"] = ContinuationMessageId, ["sourceRevision"] = 0, ["kind"] = "legacy",
+            ["identifier"] = "synthetic-account-5", ["actualOwner"] = "مالک آزمایشی",
+            ["ownerSource"] = "مدرک آزمایشی", ["identifierSource"] = "مدرک آزمایشی",
+            ["amount"] = "1000000", ["unit"] = "toman", ["due"] = "2027-01-03", ["split"] = false,
+            ["source"] = "ورودی آزمایشی"
+        });
+        var createChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, "/api/receive-requests",
+            receiveDraft, ownerToken, ReceiveCreateLabel, env.Clock.GetUtcNow());
+        Assert.Empty(env.Pilot.Snapshot().ReceiveRequests);
+        await Approve(env.Client, createChallenge, managerToken);
+        var created = await Send(env.Client, HttpMethod.Post, "/api/receive-requests", receiveDraft, ownerToken, createChallenge);
+        Assert.Equal(HttpStatusCode.OK, created.Status);
+        var request = Assert.Single(env.Pilot.Snapshot().ReceiveRequests);
+        Assert.Equal(1, request.Id);
+        Assert.Equal(ContinuationMessageId, request.MessageId);
+        Assert.Equal("draft", request.Status);
+        Assert.Equal(10_000_000, request.Revisions[^1].TotalIrr);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, "/api/receive-requests", receiveDraft, ownerToken, createChallenge)).Status);
+
+        var freezeBody = """{"action":"freeze","expectedVersion":1,"reason":"توقف آزمایشی"}""";
+        var changeChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, "/api/receive-requests/1",
+            freezeBody, ownerToken, ReceiveChangeLabel, env.Clock.GetUtcNow());
+        await Approve(env.Client, changeChallenge, managerToken);
+        var changed = await Send(env.Client, HttpMethod.Post, "/api/receive-requests/1", freezeBody, ownerToken, changeChallenge);
+        Assert.Equal(HttpStatusCode.OK, changed.Status);
+        var frozen = Assert.Single(env.Pilot.Snapshot().ReceiveRequests);
+        Assert.Equal("cancelled", frozen.Status);
+        Assert.Equal(2, frozen.Revisions.Length);
+        Assert.Contains(frozen.Holds, hold => hold.Reason == "توقف آزمایشی");
+
+        // --- TimingCases.cs: /api/settlement-day/cases/{id} (Owner+Operator+Manager sensitive gate). ---
+        var assignBody = """{"expectedVersion":1,"action":"assign","reason":"تخصیص آزمایشی","target":"101"}""";
+        var timingChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/settlement-day/cases/{ContinuationCaseId}",
+            assignBody, ownerToken, TimingLabel, env.Clock.GetUtcNow());
+        Assert.Equal(1, Assert.Single(env.Pilot.Snapshot().TimingCases).Version);
+        await Approve(env.Client, timingChallenge, managerToken);
+        var timingApplied = await Send(env.Client, HttpMethod.Post, $"/api/settlement-day/cases/{ContinuationCaseId}", assignBody, ownerToken, timingChallenge);
+        Assert.Equal(HttpStatusCode.NoContent, timingApplied.Status);
+        var timingCase = Assert.Single(env.Pilot.Snapshot().TimingCases);
+        Assert.Equal(101, timingCase.Owner);
+        Assert.Equal("claimed", timingCase.Status);
+        Assert.Equal(2, timingCase.Version);
+        Assert.Contains(timingCase.Actions!, action => action.Action == "assign" && action.Role == StaffRole.Owner);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/settlement-day/cases/{ContinuationCaseId}", assignBody, ownerToken, timingChallenge)).Status);
+
+        PanelAuthLoginTests.AssertNoSecretsPersisted(env.Connection, OwnerPassword, ManagerPassword, Manager2Password,
+            OperatorPassword, AccountantPassword, SupportPassword, ownerToken, managerToken);
+    }
+
+    // E2E-APR02B-5 (rev4.21 continuation): InstructionDispatch.cs — the Owner-only instruction send
+    // and cancellation routes and the dispatch worker accept the live authorized Owner-role panel
+    // session (existing Owner authority) and execute the real reservation/cancellation mutations;
+    // the approval is consumed once and no legacy key is involved.
+    [StageFact]
+    public async Task OwnerAdmin_ContinuationOwnerPanelSessionDispatchesAndCancelsInstruction()
+    {
+        using var env = new ContinuationEnv(ContinuationInstructionFixture, settings => settings with { InstructionDispatchEnabled = true });
+        env.Start();
+        ReleaseSyntheticQuarantine(env.Pilot, messageId: ContinuationMessageId, orderId: ContinuationOrderId);
+        var ownerToken = await Login(env.Client, "owner.gate", OwnerPassword, "owner");
+        var managerToken = await Login(env.Client, "manager.gate", ManagerPassword, "manager");
+        Order Current() => env.Pilot.Snapshot().Orders.Single(order => order.Id == ContinuationOrderId);
+
+        var sendChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/order/{ContinuationOrderId}/send",
+            "{}", ownerToken, SendInstructionLabel, env.Clock.GetUtcNow());
+        Assert.Equal("pending", Current().SendStatus);
+        var pendingSend = await Send(env.Client, HttpMethod.Post, $"/api/order/{ContinuationOrderId}/send", "{}", ownerToken, sendChallenge);
+        Assert.Equal(HttpStatusCode.Forbidden, pendingSend.Status);
+        Assert.True(pendingSend.Body.GetProperty("approvalPending").GetBoolean());
+        Assert.Equal("pending", Current().SendStatus);
+        await Approve(env.Client, sendChallenge, managerToken);
+        var queued = await Send(env.Client, HttpMethod.Post, $"/api/order/{ContinuationOrderId}/send", "{}", ownerToken, sendChallenge);
+        Assert.Equal(HttpStatusCode.OK, queued.Status);
+        Assert.Equal("queued", queued.Body.GetProperty("status").GetString());
+        var queuedOrder = Current();
+        Assert.Equal("queued", queuedOrder.SendStatus);
+        Assert.True(queuedOrder.QueuedBy is < 0); // live panel-session actor key, never the legacy Telegram owner id
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/order/{ContinuationOrderId}/send", "{}", ownerToken, sendChallenge)).Status);
+
+        // The existing dispatch worker sends the queued instruction for the live Owner panel session.
+        var sent = new List<(long Chat, string Text)>();
+        Assert.True(await env.Pilot.DispatchNextInstruction((chat, text, _) => { sent.Add((chat, text)); return Task.FromResult(901L); }, default));
+        var instruction = Assert.Single(sent);
+        Assert.Equal(-1201L, instruction.Chat);
+        Assert.Contains($"GS-{ContinuationOrderId}", instruction.Text);
+        Assert.Contains("۱۸ تهران", instruction.Text);
+        var confirmedOrder = Current();
+        Assert.Equal("confirmed", confirmedOrder.SendStatus);
+        Assert.Equal(901L, confirmedOrder.TelegramMessage);
+
+        // Cancellation request then confirmation, each through its own independent Manager approval.
+        var cancelRequestBody = """{"action":"request","reason":"دلیل لغو آزمایشی"}""";
+        var cancelRequestChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/order/{ContinuationOrderId}/cancellation",
+            cancelRequestBody, ownerToken, CancelInstructionLabel, env.Clock.GetUtcNow());
+        Assert.Null(Current().Cancellation);
+        await Approve(env.Client, cancelRequestChallenge, managerToken);
+        var cancelRequested = await Send(env.Client, HttpMethod.Post, $"/api/order/{ContinuationOrderId}/cancellation", cancelRequestBody, ownerToken, cancelRequestChallenge);
+        Assert.Equal(HttpStatusCode.OK, cancelRequested.Status);
+        var pendingCancellation = Current();
+        Assert.Equal("cancellationPending", pendingCancellation.InstructionStatus);
+        Assert.Equal("queued", pendingCancellation.Cancellation!.NoticeStatus);
+        Assert.Null(pendingCancellation.Cancellation.VerifiedAt);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/order/{ContinuationOrderId}/cancellation", cancelRequestBody, ownerToken, cancelRequestChallenge)).Status);
+
+        // The cancellation notice is dispatched by the same worker for the live Owner panel session.
+        sent.Clear();
+        Assert.True(await env.Pilot.DispatchNextInstruction((chat, text, _) => { sent.Add((chat, text)); return Task.FromResult(902L); }, default));
+        var notice = Assert.Single(sent);
+        Assert.Equal(-1201L, notice.Chat);
+        Assert.Contains($"GS-{ContinuationOrderId}", notice.Text);
+        Assert.Contains("پرداخت نکنید", notice.Text);
+        Assert.Equal("confirmed", Current().Cancellation!.NoticeStatus);
+
+        var confirmBody = """{"action":"confirm","reason":"دلیل لغو آزمایشی","evidence":"مدرک آزمایشی بررسی نبود پرداخت","noPaymentInFlight":true}""";
+        var confirmChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/order/{ContinuationOrderId}/cancellation",
+            confirmBody, ownerToken, CancelInstructionLabel, env.Clock.GetUtcNow());
+        await Approve(env.Client, confirmChallenge, managerToken);
+        var confirmed = await Send(env.Client, HttpMethod.Post, $"/api/order/{ContinuationOrderId}/cancellation", confirmBody, ownerToken, confirmChallenge);
+        Assert.Equal(HttpStatusCode.OK, confirmed.Status);
+        Assert.Equal("cancelled", confirmed.Body.GetProperty("status").GetString());
+        var cancelledOrder = Current();
+        Assert.Equal("cancelled", cancelledOrder.InstructionStatus);
+        Assert.NotNull(cancelledOrder.Cancellation!.VerifiedAt);
+        Assert.Equal(10_000_000, env.Pilot.Snapshot().Allocations.Single().Shares.Single(share => share.OrderId == ContinuationOrderId).ReleasedIrr);
+
+        PanelAuthLoginTests.AssertNoSecretsPersisted(env.Connection, OwnerPassword, ManagerPassword, OperatorPassword,
+            AccountantPassword, SupportPassword, ownerToken, managerToken);
+    }
+
+    // E2E-APR02B-6 (rev4.21 continuation): negative boundaries for the extended Owner/admin handler
+    // guards — other panel roles are NOT migrated (APR-03), self-approval is rejected, stale/revoked
+    // Owner sessions cannot consume an approval, a changed/wrong intent is rejected without consuming
+    // the approval, the legacy 64-character key keeps the unchanged Telegram-only gate, the
+    // Accountant-only creditor-balance confirm stays outside the Owner/admin path, and no denial
+    // mutates state.
+    [StageFact]
+    public async Task OwnerAdmin_ContinuationNegativesUnauthorizedStaleRevokedSelfWrongIntentLegacyKey()
+    {
+        using var env = new ContinuationEnv((state, path) => ContinuationCoreFixtures(state, path));
+        env.Start();
+        var ownerToken = await Login(env.Client, "owner.gate", OwnerPassword, "owner");
+        var ownerSecond = await Login(env.Client, "owner.gate", OwnerPassword, "owner");
+        var managerToken = await Login(env.Client, "manager.gate", ManagerPassword, "manager");
+        var manager2Token = await Login(env.Client, "manager2.gate", Manager2Password, "manager");
+        var operatorToken = await Login(env.Client, "operator.gate", OperatorPassword, "operator");
+        var accountantToken = await Login(env.Client, "accountant.gate", AccountantPassword, "accountant");
+        var supportToken = await Login(env.Client, "support.gate", SupportPassword, "support");
+        var customerId = await CustomerId(env.Client, "0012", ownerToken);
+
+        // --- Role gates retained before any approval (no broadening): non-eligible roles are 403
+        //     without an in-panel challenge on Owner-only gates. ---
+        var allocationBody = PreviewBody(Guid.NewGuid());
+        foreach (var denied in new[] { operatorToken, accountantToken, supportToken, managerToken })
+        {
+            var gate = await Send(env.Client, HttpMethod.Post, "/api/groups/-1201/members/303/role", RoleBody, denied);
+            Assert.Equal(HttpStatusCode.Forbidden, gate.Status);
+            Assert.False(gate.Body.TryGetProperty("approvalRequired", out _));
+        }
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm", allocationBody)).Status);
+
+        // --- Self-approval and non-Manager approvers on an extended Owner/admin gate (credit confirm). ---
+        var creditPreview = await PreviewCreditCeiling(env, customerId, ownerToken, 0);
+        var creditBody = PreviewBody(creditPreview);
+        var creditChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/customers/{customerId}/credit-ceiling/confirm",
+            creditBody, ownerToken, CreditCeilingLabel, env.Clock.GetUtcNow());
+        foreach (var denied in new[] { ownerToken, ownerSecond, operatorToken, accountantToken, supportToken, BaselineTests.OwnerToken })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Get, "/api/approvals/inbox", token: denied)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/approvals/{creditChallenge}/approve", "{}", denied)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/approvals/{creditChallenge}/reject", "{}", denied)).Status);
+        }
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(env.Client, HttpMethod.Post, $"/api/approvals/{creditChallenge}/approve", "{}")).Status);
+        Assert.Empty(env.Pilot.Snapshot().CreditCeilings);
+        await Approve(env.Client, creditChallenge, managerToken);
+
+        // --- Changed/wrong intent is rejected and does not consume the approval; the exact retry
+        //     then consumes it once. A Manager's panel session on the same gate stays legacy-only. ---
+        var wrongBody = PreviewBody(Guid.NewGuid());
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/customers/{customerId}/credit-ceiling/confirm", wrongBody, ownerToken, creditChallenge)).Status);
+        Assert.Empty(env.Pilot.Snapshot().CreditCeilings);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm", creditBody, ownerToken, creditChallenge)).Status);
+        Assert.Empty(env.Pilot.Snapshot().AllocationCriteriaSettings);
+        var creditApplied = await Send(env.Client, HttpMethod.Post, $"/api/customers/{customerId}/credit-ceiling/confirm", creditBody, ownerToken, creditChallenge);
+        Assert.Equal(HttpStatusCode.OK, creditApplied.Status);
+        Assert.Equal(50_000_000, Assert.Single(env.Pilot.Snapshot().CreditCeilings).CeilingIrr);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/customers/{customerId}/credit-ceiling/confirm", creditBody, ownerToken, creditChallenge)).Status);
+        var managerChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/customers/{customerId}/credit-ceiling/confirm",
+            creditBody, managerToken, CreditCeilingLabel, env.Clock.GetUtcNow());
+        // The Manager's own second session cannot approve it; the independent second Manager can,
+        // and the Manager panel session is still legacy-only on the handler (403, no ceiling change).
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/approvals/{managerChallenge}/approve", "{}", managerToken)).Status);
+        await Approve(env.Client, managerChallenge, manager2Token);
+        var managerRetry = await Send(env.Client, HttpMethod.Post, $"/api/customers/{customerId}/credit-ceiling/confirm", creditBody, managerToken, managerChallenge);
+        Assert.Equal(HttpStatusCode.Forbidden, managerRetry.Status);
+        Assert.Equal(50_000_000, Assert.Single(env.Pilot.Snapshot().CreditCeilings).CeilingIrr);
+
+        // --- A panel Operator on the Owner+Operator receive-request gate (same in-panel channel,
+        //     but Operator paths are APR-03 scope): approved exact retry still fails closed 403 and
+        //     no receive request is created. ---
+        var receiveDraft = JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["messageId"] = ContinuationMessageId, ["sourceRevision"] = 0, ["kind"] = "legacy",
+            ["identifier"] = "synthetic-account-5", ["actualOwner"] = "مالک آزمایشی",
+            ["ownerSource"] = "مدرک آزمایشی", ["identifierSource"] = "مدرک آزمایشی",
+            ["amount"] = "1000000", ["unit"] = "toman", ["due"] = "2027-01-03", ["split"] = false,
+            ["source"] = "ورودی آزمایشی"
+        });
+        var operatorChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, "/api/receive-requests",
+            receiveDraft, operatorToken, ReceiveCreateLabel, env.Clock.GetUtcNow());
+        await Approve(env.Client, operatorChallenge, managerToken);
+        var operatorRetry = await Send(env.Client, HttpMethod.Post, "/api/receive-requests", receiveDraft, operatorToken, operatorChallenge);
+        Assert.Equal(HttpStatusCode.Forbidden, operatorRetry.Status);
+        Assert.Empty(env.Pilot.Snapshot().ReceiveRequests);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, "/api/receive-requests", receiveDraft, operatorToken, operatorChallenge)).Status);
+
+        // --- Legacy 64-character key keeps the unchanged Telegram-only gate (no in-panel challenge,
+        //     no approvalRequired, no mutation) on the extended Owner/admin routes. ---
+        foreach (var (path, body) in new[]
+        {
+            ("/api/allocation/settings/confirm", allocationBody),
+            ($"/api/customers/{customerId}/credit-ceiling/confirm", creditBody),
+            ("/api/receive-requests", receiveDraft),
+            ("/api/review/queue/settings/confirm", allocationBody)
+        })
+        {
+            var legacy = await Send(env.Client, HttpMethod.Post, path, body, BaselineTests.OwnerToken);
+            Assert.Equal(HttpStatusCode.Forbidden, legacy.Status);
+            Assert.Equal(new[] { "error" }, PanelAuthLoginTests.PropertyNames(legacy.Body));
+            Assert.Equal(TelegramRequiredError, legacy.Body.GetProperty("error").GetString());
+        }
+        Assert.Empty(env.Pilot.Snapshot().AllocationCriteriaSettings);
+        Assert.Empty(env.Pilot.Snapshot().ReceiveRequests);
+        Assert.Empty(env.Pilot.Snapshot().QueueWarningSettings);
+        Assert.Equal(50_000_000, Assert.Single(env.Pilot.Snapshot().CreditCeilings).CeilingIrr);
+
+        // --- Revoked requester session: logout invalidates the live Owner session, the approved
+        //     challenge cannot be consumed (old token 401, approve 409, new session 403) and no
+        //     allocation settings are written. ---
+        var logoutOwner = await Login(env.Client, "owner.gate", OwnerPassword, "owner");
+        var allocationPreview = await PreviewAllocationSettings(env, logoutOwner);
+        var allocationConfirm = PreviewBody(allocationPreview);
+        var logoutChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm",
+            allocationConfirm, logoutOwner, AllocationSettingsLabel, env.Clock.GetUtcNow());
+        await Approve(env.Client, logoutChallenge, managerToken);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(env.Client, HttpMethod.Post, "/api/auth/logout", "{}", logoutOwner)).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm", allocationConfirm, logoutOwner, logoutChallenge)).Status);
+        Assert.Equal(HttpStatusCode.Conflict, (await Send(env.Client, HttpMethod.Post, $"/api/approvals/{logoutChallenge}/approve", "{}", managerToken)).Status);
+        var ownerAfterLogout = await Login(env.Client, "owner.gate", OwnerPassword, "owner");
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm", allocationConfirm, ownerAfterLogout, logoutChallenge)).Status);
+        Assert.Empty(env.Pilot.Snapshot().AllocationCriteriaSettings);
+
+        // --- Stale credential version (external rotation): the approved Owner/admin challenge is
+        //     invalidated, the retry is 401 and no allocation settings are written. ---
+        var allocationPreview2 = await PreviewAllocationSettings(env, ownerAfterLogout);
+        var allocationConfirm2 = PreviewBody(allocationPreview2);
+        var staleChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm",
+            allocationConfirm2, ownerAfterLogout, AllocationSettingsLabel, env.Clock.GetUtcNow());
+        await Approve(env.Client, staleChallenge, managerToken);
+        env.Pilot.MutatePanelAccountsForVerification(state =>
+        {
+            var index = state.PanelCredentials.FindIndex(item => item.AccountId == env.Owner.Id);
+            var current = state.PanelCredentials[index];
+            state.PanelCredentials[index] = PanelPasswordHasher.CreateCredential(current.Id, current.AccountId,
+                OwnerPassword, mustChangePassword: false, version: current.Version + 1, createdAt: current.CreatedAt,
+                updatedAt: current.CreatedAt.AddMinutes(1));
+        });
+        Assert.Empty(Inbox(await Send(env.Client, HttpMethod.Get, "/api/approvals/inbox", token: managerToken)).EnumerateArray());
+        Assert.Equal(HttpStatusCode.Conflict, (await Send(env.Client, HttpMethod.Post, $"/api/approvals/{staleChallenge}/approve", "{}", managerToken)).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(env.Client, HttpMethod.Post, "/api/allocation/settings/confirm", allocationConfirm2, ownerAfterLogout, staleChallenge)).Status);
+        Assert.Empty(env.Pilot.Snapshot().AllocationCriteriaSettings);
+        var ownerFresh = await Login(env.Client, "owner.gate", OwnerPassword, "owner");
+
+        // --- CreditorBalance.cs is NOT owned (Accountant-only confirm, no Owner role): an Owner
+        //     panel session is refused at the role gate without an in-panel challenge; an Accountant
+        //     panel session (APR-03, unchanged) still fails closed 403 after approval; no mutation. ---
+        var paymentId = Guid.NewGuid();
+        var creditorBody = """{"amountIrr":0,"expectedVersion":1,"reason":"رد آزمایشی"}""";
+        var ownerCreditor = await Send(env.Client, HttpMethod.Post, $"/api/payment-splits/{paymentId}/creditor-balance/confirm", creditorBody, ownerFresh);
+        Assert.Equal(HttpStatusCode.Forbidden, ownerCreditor.Status);
+        Assert.False(ownerCreditor.Body.TryGetProperty("approvalRequired", out _));
+        var accountantChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/payment-splits/{paymentId}/creditor-balance/confirm",
+            creditorBody, accountantToken, CreditorBalanceLabel, env.Clock.GetUtcNow());
+        await Approve(env.Client, accountantChallenge, managerToken);
+        var accountantRetry = await Send(env.Client, HttpMethod.Post, $"/api/payment-splits/{paymentId}/creditor-balance/confirm", creditorBody, accountantToken, accountantChallenge);
+        Assert.Equal(HttpStatusCode.Forbidden, accountantRetry.Status);
+        Assert.Empty(env.Pilot.Snapshot().CreditorBalances);
+
+        // --- No-intent default-deny routes stay default-deny (no challenge, no approvalRequired,
+        //     no mutation) even for the Owner panel session. ---
+        var legacyOrder = await Send(env.Client, HttpMethod.Post, "/api/order", """{"messageId":1}""", ownerFresh);
+        Assert.Equal(HttpStatusCode.Forbidden, legacyOrder.Status);
+        Assert.False(legacyOrder.Body.TryGetProperty("approvalRequired", out _));
+        var deliver = await Send(env.Client, HttpMethod.Post, "/api/deliver", "{}", ownerFresh);
+        Assert.Equal(HttpStatusCode.Forbidden, deliver.Status);
+        Assert.False(deliver.Body.TryGetProperty("approvalRequired", out _));
+        Assert.Single(env.Pilot.Snapshot().Orders);
+        Assert.Single(env.Pilot.Snapshot().Entries);
+
+        PanelAuthLoginTests.AssertNoSecretsPersisted(env.Connection, OwnerPassword, ManagerPassword, Manager2Password,
+            OperatorPassword, AccountantPassword, SupportPassword, ownerToken, ownerSecond, ownerFresh, managerToken,
+            operatorToken, accountantToken, supportToken);
+    }
+
+    // E2E-APR02B-7 (rev4.21 continuation): ReviewScope admits only the live Owner-role panel session
+    // for the Owner-role review queue routes; the legacy Telegram-keyed claim capacity and the
+    // non-Owner panel Operator path are unchanged (APR-03 scope), and the split-approver matrix is
+    // not broadened.
+    [StageFact]
+    public async Task OwnerAdmin_ContinuationReviewScopeAdmitsOnlyOwnerPanelSessionAndKeepsLegacyPolicies()
+    {
+        using var env = new ContinuationEnv(ContinuationReviewScopeFixture,
+            settings => settings with { ReviewQueue = new ReviewPolicy(true, 600, new() { [101] = 4 }) });
+        env.Start();
+        ReleaseSyntheticQuarantine(env.Pilot, messageId: ContinuationReviewMessageId);
+        var ownerToken = await Login(env.Client, "owner.gate", OwnerPassword, "owner");
+        var managerToken = await Login(env.Client, "manager.gate", ManagerPassword, "manager");
+        var operatorToken = await Login(env.Client, "operator.gate", OperatorPassword, "operator");
+
+        // Review queue read: the Owner-role panel session sees the synthetic review case (message 3)
+        // through ReviewScope; the Operator panel session remains outside ReviewScope.
+        var ownerQueue = await Send(env.Client, HttpMethod.Get, "/api/review/queue", token: ownerToken);
+        Assert.Equal(HttpStatusCode.OK, ownerQueue.Status);
+        Assert.Equal(ContinuationReviewMessageId, Assert.Single(ownerQueue.Body.EnumerateArray()).GetProperty("messageId").GetInt32());
+        var operatorQueue = await Send(env.Client, HttpMethod.Get, "/api/review/queue", token: operatorToken);
+        Assert.Equal(HttpStatusCode.OK, operatorQueue.Status);
+        Assert.Empty(operatorQueue.Body.EnumerateArray());
+
+        // /api/review/queue/{id} claim: the Owner panel session passes the legacy ReviewScope guard
+        // and reaches the unchanged Telegram-id-keyed claim-capacity policy (409 ReviewConflict, no
+        // claim created); the panel Operator session is still refused by the legacy-only guard (403).
+        const string claimBody = """{"slipId":"original","expectedVersion":0,"action":"claim"}""";
+        var ownerClaimChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/review/queue/{ContinuationReviewMessageId}",
+            claimBody, ownerToken, ReviewLabel, env.Clock.GetUtcNow());
+        await Approve(env.Client, ownerClaimChallenge, managerToken);
+        var ownerClaim = await Send(env.Client, HttpMethod.Post, $"/api/review/queue/{ContinuationReviewMessageId}", claimBody, ownerToken, ownerClaimChallenge);
+        Assert.Equal(HttpStatusCode.Conflict, ownerClaim.Status);
+        var operatorClaimChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/review/queue/{ContinuationReviewMessageId}",
+            claimBody, operatorToken, ReviewLabel, env.Clock.GetUtcNow());
+        await Approve(env.Client, operatorClaimChallenge, managerToken);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/review/queue/{ContinuationReviewMessageId}", claimBody, operatorToken, operatorClaimChallenge)).Status);
+        Assert.Null(Assert.Single(env.Pilot.Snapshot().Messages, row => row.Id == ContinuationReviewMessageId).Reviews);
+
+        // /api/review/queue/{id}/split proposal: the Owner panel session passes ReviewScope and then
+        // fails on the existing claim-ownership precondition (409, no split); the Operator remains 403.
+        var splitBody = JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["action"] = "propose", ["key"] = Guid.NewGuid(), ["expectedVersion"] = 0, ["reason"] = "دلیل تقسیم آزمایشی",
+            ["slipId"] = "original", ["reviewVersion"] = 0, ["ordinaryIrr"] = "5000000", ["extraIrr"] = "500000"
+        });
+        var ownerSplitChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/review/queue/{ContinuationReviewMessageId}/split",
+            splitBody, ownerToken, SplitProposalLabel, env.Clock.GetUtcNow());
+        await Approve(env.Client, ownerSplitChallenge, managerToken);
+        Assert.Equal(HttpStatusCode.Conflict, (await Send(env.Client, HttpMethod.Post, $"/api/review/queue/{ContinuationReviewMessageId}/split", splitBody, ownerToken, ownerSplitChallenge)).Status);
+        var operatorSplitChallenge = await ApprovalChallenge(env.Client, HttpMethod.Post, $"/api/review/queue/{ContinuationReviewMessageId}/split",
+            splitBody, operatorToken, SplitProposalLabel, env.Clock.GetUtcNow());
+        await Approve(env.Client, operatorSplitChallenge, managerToken);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Post, $"/api/review/queue/{ContinuationReviewMessageId}/split", splitBody, operatorToken, operatorSplitChallenge)).Status);
+        Assert.Single(env.Pilot.Snapshot().PaymentClaims);
+
+        // /api/payment-splits/{paymentId} (ReadSplit / PaymentSplits.cs): the Owner-role panel session
+        // passes the legacy ReviewScope guard inside CanReadSplit and reads the split view of the
+        // direct-customer claim; the panel Operator session stays outside ReviewScope (403, APR-03).
+        var ownerSplitRead = await Send(env.Client, HttpMethod.Get, $"/api/payment-splits/{ContinuationSplitPaymentId}", token: ownerToken);
+        Assert.Equal(HttpStatusCode.OK, ownerSplitRead.Status);
+        Assert.Equal(ContinuationSplitPaymentId, ownerSplitRead.Body.GetProperty("paymentId").GetGuid());
+        Assert.Equal("split_held", ownerSplitRead.Body.GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(env.Client, HttpMethod.Get, $"/api/payment-splits/{ContinuationSplitPaymentId}", token: operatorToken)).Status);
+
+        // /api/payment-splits/{paymentId} (ChangeSplit / PaymentSplits.cs) is not broadened: the
+        // split-approver matrix stays the existing Telegram-id configuration (no new approver), so
+        // the Owner panel session receives no in-panel challenge (403 without approvalRequired) and
+        // no claim/split is created.
+        var changeSplitBody = JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["action"] = "approve", ["key"] = Guid.NewGuid(), ["expectedVersion"] = 1, ["reason"] = "تأیید تقسیم آزمایشی"
+        });
+        var splitApprove = await Send(env.Client, HttpMethod.Post, $"/api/payment-splits/{Guid.NewGuid()}", changeSplitBody, ownerToken);
+        Assert.Equal(HttpStatusCode.Forbidden, splitApprove.Status);
+        Assert.False(splitApprove.Body.TryGetProperty("approvalRequired", out _));
+        var unchangedClaim = Assert.Single(env.Pilot.Snapshot().PaymentClaims);
+        Assert.Null(unchangedClaim.Split!.Approval);
+        Assert.Null(unchangedClaim.Split.NonPayment);
     }
 }

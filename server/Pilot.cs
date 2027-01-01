@@ -490,6 +490,21 @@ sealed partial class Pilot : IDisposable
         }
     }
 
+    // APR-02B rev4.21 (owner-approved narrow ownership correction): the existing authorized
+    // Owner-role panel session is accepted by the legacy-only Owner/admin actor guards in the owned
+    // handler files (allocation criteria settings, credit ceiling confirm, Owner-role review
+    // queue/split/timing, receive requests, instruction dispatch). It reuses the unchanged legacy
+    // actor check (IsCurrentActor) and the existing live in-panel session validation
+    // (IsCurrentPanelSessionActor + IsOwner: live session, active account, account/credential
+    // version, authorized Owner role, no forced password change). No other panel role
+    // (Manager/Operator/Accountant/Support) and no legacy key fallback is added; those remain
+    // legacy-only (APR-03).
+    internal bool IsOwnerPanelSession(StaffAccount actor) =>
+        actor.Role == StaffRole.Owner && IsOwner(actor.TelegramId) && IsCurrentPanelSessionActor(actor);
+
+    internal bool IsCurrentOwnerAdminActor(StaffAccount actor) =>
+        IsCurrentActor(actor) || IsOwnerPanelSession(actor);
+
     private BindingVersion? ActiveBinding(long chat) =>
         AppAccount.IsChannel(chat) ? AppChannel(chat) is { } account ? AppBinding(account) : null :
         state.Bindings.LastOrDefault(x => x.ChatId == chat && x.RevokedAt is null);

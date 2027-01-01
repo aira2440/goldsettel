@@ -134,7 +134,9 @@ sealed partial class Pilot
     {
         lock (gate)
         {
-            if (!IsCurrentActor(actor)) throw new ScopeDenied();
+            // APR-02B rev4.21: the legacy current actor or the existing authorized Owner-role panel
+            // session may execute the approved Owner/admin mutation; other panel roles stay legacy-only.
+            if (!IsCurrentOwnerAdminActor(actor)) throw new ScopeDenied();
             RequireAllocationCriteriaManager(actor);
             var now = clock.GetUtcNow();
             var current = CurrentAllocationCriteriaSettings();

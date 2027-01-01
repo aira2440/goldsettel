@@ -70,8 +70,10 @@ sealed partial class Pilot
         }
     }
 
+    // APR-02B rev4.21: the existing authorized Owner-role panel session is a review-queue actor for
+    // the Owner-role routes (it is not a legacy reviewStaff entry); other panel roles stay legacy-only.
     private bool ReviewScope(StaffAccount actor, Incoming row) =>
-        reviewStaff.Contains(actor) && CanRead(actor, row) && (actor.Role == StaffRole.Operator || IsOwner(actor.TelegramId));
+        (reviewStaff.Contains(actor) || IsOwnerPanelSession(actor)) && CanRead(actor, row) && (actor.Role == StaffRole.Operator || IsOwner(actor.TelegramId));
 
     private bool ActiveClaim(ReviewCase item, DateTimeOffset now) =>
         item.Owner is long && item.Expires > now && item.Status != "rejected";

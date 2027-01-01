@@ -179,7 +179,10 @@ sealed partial class Pilot
     {
         lock (gate)
         {
-            if (!IsCurrentActor(actor)) throw new ScopeDenied();
+            // APR-02B rev4.21: the legacy current actor or the existing authorized Owner-role panel
+            // session may execute the approved Owner/admin mutation (credit-ceiling confirm only;
+            // the Accountant/Manager reconcile path below stays legacy-only, APR-03).
+            if (!IsCurrentOwnerAdminActor(actor)) throw new ScopeDenied();
             var profile = Customer(id);
             RequireCreditCeilingManager(actor, profile.KimiaCode);
             var now = clock.GetUtcNow();
