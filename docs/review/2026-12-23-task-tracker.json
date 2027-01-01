@@ -9186,41 +9186,41 @@
         "E01"
       ],
       "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-10) + Q-10 APPROVED 2026-12-25 (§J); no open owner gate. Readiness reconciled 2027-01-01 revision 4.13 after verifying D06B1 done (commitSha 69d60e3e2744522f51d01b4a0125df88eac8a1ab; complete G0-G7 evidence) and E01 done; Q-17 S-10 APPROVED 2026-12-24 + Q-10 APPROVED 2026-12-25 (§J); no open owner gate; no other blocker. Approved scope preserved: S-10 UI only, existing D06A1 correction flow (obligation-share non-collection/correction remains out of scope/fail-closed under D06A2) / D06B1 creditor balance (no netting/refund/ceiling change); E2E-only scope: real browser->compiled panel->real API->disposable PG, G4 n/a NOT RUN (no full backend suite), no unit-only acceptance; avoid duplicate numeric script IDs 08/09/48/49/50 in the shared runner — use next free validated e2e-real ID, record in handoff. Visual/owner gate remains approved as recorded; no scope or policy invented.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D06BU.md",
-      "commitSha": null,
+      "commitSha": "7cfc6086dd34395ec1a193d5626c86b32ff8234e",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-17 UI APPROVED 2026-12-24 (S-10) + Q-10 APPROVED 2026-12-25 (§J); dependsOn D06B1 (done, commitSha 69d60e3e2744522f51d01b4a0125df88eac8a1ab) and E01 (done); no open owner gate; official guard `node scripts/concurrency-check.mjs --task D06BU --lane F --branch plan/rev4.17/D06BU --pid 23336` ALLOW (EXCLUSIVE, locks=ui, V10-MERGED reached); official ui lease + exclusive tracker lease acquired for PID 23336 (2027-01-01T13:06:20.509Z / 12:06:21.308Z). Scope reviewed: S-10 creditor balance UI only, additive; existing D06A1 correction flow, D06B1 creditor balance/no-netting/no-refund/no-credit-ceiling unchanged; no backend/API/schema/config change; E2E-only scope; G4 n/a NOT RUN."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen bdc92bfc71b06343d637e7328e7f718bd3e84e3f (rebased 7cfc6086dd34395ec1a193d5626c86b32ff8234e, 4/4 frozen blobs byte-identical): web `npm run build` -> `✓ built in 1.38s` (vite build, dist/index.html + assets); server `dotnet build server/GoldSettle.csproj --nologo` -> Build succeeded 0 Warning(s) 0 Error(s) (no server file changed). Steward rebuilt web on integrated tree (`npm run build` -> `✓ built in 1.90s`, exit 0); the real E2E harness compiled/published the server panel on the integrated tree. No whole-solution or unrelated project build."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — UI-only card; no server/API/schema/config change. D06B1 backend contract/routes read/decision model untouched and already proven by D06B1 (6/6 L2 tests, 69d60e3...); this card ran its real-API assertions through the browser L3-real script only. No L2 rerun (explicit E2E-only scope)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author real browser→compiled panel→real API→disposable PostgreSQL E2E on frozen bdc92bf (rebased 7cfc608, 4/4 blobs identical): `node tests/e2e-real/53-creditor-balance.cjs` exit 0, 8/8 steps PASS, report 53-creditor-balance-1798803997477.json (evidenceClass L3-real, task D06BU), zero /api/** interception (page.route hits 0); scenarios E2E-D06BU-1 approve 50M surplus via Accountant UI, E2E-D06BU-2 no disposition/refund/netting/credit-ceiling controls or routes + ceiling unchanged + new obligation not auto-netted, E2E-D06BU-3 second overpayment rejected with required reason + audit/history, E2E-D06BU-4 unauthorized hidden/server 403/401, existing split UI contracts preserved, dark/mobile/RTL/no horizontal overflow/zero console errors. Steward reran `node tests/e2e-real/53-creditor-balance.cjs` on integrated rebased tree ed9ceef (impl 7cfc608) with lane F port 5292, own disposable PG container 127.0.0.1:25495, real Chromium, real compiled panel: exit 0, 8/8 steps PASS, report 53-creditor-balance-1798805447020.json (evidenceClass L3-real, task D06BU); synthetic data only; disposable container stopped/removed and temp password file deleted."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit card/owner E2E-only instruction (no unit/focused/full suite, no --all, no run-round); recorded as n/a (never PASS; omitted tests not erased). Existing split UI contracts verified inside the L3-real script (E2E-D06BU-4); no test/assertion/fixture/gate/lock removed, skipped or weakened; no shared runner/fixture/lib change."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author post-edit graphify on bdc92bf: 5313 nodes, 22582 edges, 160 communities (219 files), --check exit 0, source SHA256 a297d901274534f0f6891c9d48421422af88191ee7b7c8dd4eff7bb1f61e15f9. HONEST OMISSION: author did not run the pre-edit graphify pass before editing in that session (documented in handoff; source inspection used); this process omission is preserved as-is and not retroactively claimed. Steward pre-merge baseline (steward's own baseline, not author pre-edit) on 7d002bd: Graphify current 223 files, source SHA256 29fd381c64f2dcec8e89cb155c3479612624bd6f9cb6c808f3a3b7ac6cfa5b88. Steward post-merge refresh/check on integrated tree ed9ceef (impl 7cfc608): 5657 nodes, 23842 edges, 224 files; Graphify current: 224 files, source SHA256 0b02260da9683e2761547fb7ae78c3304825d831303e06b01c5bea43c8072e7d, exit 0; no source/test edit after final regeneration; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly 4 files changed vs 7d002bd (web/src/main.jsx, web/src/style.css modified additively; tests/e2e-real/53-creditor-balance.cjs new; handoffs/D06BU.md new); 4/4 frozen blobs byte-identical after rebase; no server/schema/store/Program/Authorization/Pilot change; no existing tests/RealE2EFixture.cs/run-round.cjs/lib/manifest/fixtures/UI test/contracts/config/secrets changed; new script ID 53 is next free validated (51 D06AU, 52 V15, 08/09/48/49/50 untouched); synthetic customer/staff data only; disposable PG container 127.0.0.1:25495 (own, non-app, never goldsettle_stage_local/gs-local-pg or other project DB) stopped/removed and temp password file deleted; no network/real Kimia/Telegram/bank/customer traffic; no disposition/refund/netting/ceiling control or route; no secrets committed; .claude/ untracked unstaged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.17/D06BU at 2d36dde (frozen implementation bdc92bfc71b06343d637e7328e7f718bd3e84e3f; author ui lease released); active leases before acquisition APR-01 core-schema, OCR-18 ocr-contracts+ocr-service (preserved untouched); official guard ALLOW; official ui lease acquired via CLI for PID 23336 lane F branch plan/rev4.17/D06BU (acquired 2027-01-01T13:06:20.509Z, expires 14:06:20.509Z); exclusive tracker lease atomically acquired via wx (D06BU lane F branch plan/rev4.17/D06BU PID 23336, acquired 12:06:21.308Z, expires 13:06:21.308Z); origin/main fetched at 7d002bdc8ec9e7b1d76d1f7019cdc904d41f8b32; normal rebase onto 7d002bd replayed 2 commits (implementation bdc92bf -> 7cfc6086dd34395ec1a193d5626c86b32ff8234e; docs-only lease record 2d36dde -> ed9ceefbf7246deb17160eec905ab5930de737e1) with 4/4 frozen blobs byte-identical; steward rebuilt web dist and reran real browser E2E on integrated tree 8/8 PASS exit 0; graphify refreshed/current (pre-edit author graph omission recorded honestly in G5); closure docs commit adds tracker D06BU done/commitSha 7cfc608.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own ui+tracker leases released via official release after final verified push; other leases preserved; no other card changed; no next card started."
         }
       },
       "designRef": "docs/review/2026-12-23-ui-specs.md §12 (S-10) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §11; design pack screen surplus",
