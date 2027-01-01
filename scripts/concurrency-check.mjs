@@ -159,8 +159,33 @@ const IMPLICIT_LOCKS = [
       ].includes(p) || p.startsWith('tests/e2e/lib/'),
   },
   {
+    resource: 'ocr-contracts',
+    match: (p) => p === 'ocr-service/contracts' || p.startsWith('ocr-service/contracts/'),
+  },
+  {
+    resource: 'ocr-extraction',
+    match: (p) => p === 'ocr-service/src/extraction' || p.startsWith('ocr-service/src/extraction/'),
+  },
+  {
+    resource: 'ocr-parsing',
+    match: (p) => p === 'ocr-service/src/parsing' || p.startsWith('ocr-service/src/parsing/'),
+  },
+  {
+    // V15: generic ocr-service retains Host/Jobs/Storage/Auth/Retention/Segmentation/
+    // Observability/Confidence/migrations/solution/csproj/README paths; the project-scoped
+    // extraction/parsing/contracts subtrees above are owned by their narrower component locks.
     resource: 'ocr-service',
-    match: (p) => p === 'ocr-service' || p.startsWith('ocr-service/'),
+    match: (p) =>
+      p === 'ocr-service' ||
+      (p.startsWith('ocr-service/') &&
+        !(
+          p === 'ocr-service/contracts' ||
+          p.startsWith('ocr-service/contracts/') ||
+          p === 'ocr-service/src/extraction' ||
+          p.startsWith('ocr-service/src/extraction/') ||
+          p === 'ocr-service/src/parsing' ||
+          p.startsWith('ocr-service/src/parsing/')
+        )),
   },
 ];
 
