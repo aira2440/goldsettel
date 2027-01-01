@@ -6,4 +6,7 @@
     <RootNamespace>GoldSettle.Ocr.Observability</RootNamespace>
     <AssemblyName>GoldSettle.Ocr.Observability</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Jobs\GoldSettle.Ocr.Jobs.csproj" />
+  </ItemGroup>
 </Project>
