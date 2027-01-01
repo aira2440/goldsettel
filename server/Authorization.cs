@@ -3,7 +3,10 @@ using System.Text;
 
 enum StaffRole { Owner, Operator, Accountant, Manager, Support }
 
-sealed record StaffAccount(long TelegramId, StaffRole Role, string TokenSha256);
+// AUTH-02: panel-session actors carry their panel account/session ids (no Telegram numeric id is
+// stored or required for panel accounts). Legacy access-key actors keep the original three fields.
+sealed record StaffAccount(long TelegramId, StaffRole Role, string TokenSha256,
+    Guid? PanelAccountId = null, Guid? PanelSessionId = null);
 // C11B: persisted panel-directory entry. Only the SHA-256 hash of an access key is stored; the raw key is
 // returned once by the issue route and never persisted, logged or listed.
 sealed record StaffDirectoryEntry(Guid Id, long TelegramUserId, string DisplayName, StaffRole Role, bool Active, string? TokenSha256,

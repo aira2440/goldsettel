@@ -112,6 +112,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 403;
         await context.Response.WriteAsJsonAsync(new { error = (context.Request.Path == "/api/link" || context.Request.Path.Value?.EndsWith("/groups/link", StringComparison.Ordinal) == true) ? "دسترسی لازم برای اتصال گروه را ندارید." : "دسترسی مجاز نیست." });
     }
+    catch (PanelAuthUnauthorized error)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 401;
+        await context.Response.WriteAsJsonAsync(new { error = error.Message });
+    }
     catch (CustomerConflict)
     {
         if (context.Response.HasStarted) throw;
@@ -220,20 +226,61 @@ app.Use(async (context, next) =>
         await next();
         return;
     }
-    var access = context.GetEndpoint()?.Metadata.GetMetadata<PanelAccess>();
+    var endpoint = context.GetEndpoint();
+    // AUTH-02: new /api/auth endpoints. Login is anonymous; session/logout/password-change accept
+    // only an in-memory panel session token and never a legacy 64-character access key.
+    if (endpoint?.Metadata.GetMetadata<PanelAuthPublic>() is not null)
+    {
+        await next();
+        return;
+    }
+    var pilot = context.RequestServices.GetRequiredService<Pilot>();
+    if (endpoint?.Metadata.GetMetadata<PanelSessionAccess>() is not null)
+    {
+        var authenticated = pilot.AuthenticatePanelSession(context.Request.Headers.Authorization);
+        if (authenticated is null) { await PanelUnauthorized(context); return; }
+        context.Items[typeof(StaffAccount)] = authenticated.Actor;
+        context.Items[typeof(PanelSessionContext)] = authenticated.Session;
+        await next();
+        return;
+    }
+    var access = endpoint?.Metadata.GetMetadata<PanelAccess>();
     if (access is null) { context.Response.StatusCode = 404; return; }
-    var actor = context.RequestServices.GetRequiredService<PanelIdentity>().Authenticate(context.Request.Headers.Authorization);
-    if (actor is null) { context.Response.StatusCode = 401; return; }
+    StaffAccount? actor;
+    PanelSessionContext? session = null;
+    if (PanelAuth.IsPanelSessionHeader(context.Request.Headers.Authorization))
+    {
+        // A session-prefixed token resolves only in the in-memory session registry; an invalid,
+        // expired, revoked or post-restart token is a generic 401 and never falls back to legacy keys.
+        var authenticated = pilot.AuthenticatePanelSession(context.Request.Headers.Authorization);
+        if (authenticated is null) { await PanelUnauthorized(context); return; }
+        actor = authenticated.Actor;
+        session = authenticated.Session;
+        context.Items[typeof(PanelSessionContext)] = session;
+    }
+    else
+    {
+        // Existing 64-character access-key path: unchanged until AUTH-08.
+        actor = context.RequestServices.GetRequiredService<PanelIdentity>().Authenticate(context.Request.Headers.Authorization);
+        if (actor is null) { context.Response.StatusCode = 401; return; }
+    }
+    // Forced password-change gate: while the one-time temporary password must be changed, only
+    // GET /api/auth/session, POST /api/auth/password/change and POST /api/auth/logout are permitted.
+    if (session is not null && session.MustChangePassword)
+    {
+        context.Response.StatusCode = 403;
+        await context.Response.WriteAsJsonAsync(new { passwordChangeRequired = true, error = PanelAuth.PasswordChangeRequiredMessage });
+        return;
+    }
     if (access.Roles.Length > 0 && !access.Roles.Contains(actor.Role))
     {
-        context.RequestServices.GetRequiredService<Pilot>().RejectPanel(actor.TelegramId);
+        pilot.RejectPanel(actor.TelegramId);
         throw new ScopeDenied();
     }
-    if (actor.Role == StaffRole.Owner &&
-        !context.RequestServices.GetRequiredService<Pilot>().IsOwner(actor.TelegramId)) throw new ScopeDenied();
+    if (actor.Role == StaffRole.Owner && !pilot.IsOwner(actor.TelegramId)) throw new ScopeDenied();
     if (!settings.ManagerCommandsEnabled && context.Request.Path.StartsWithSegments("/api/policies") &&
         HttpMethods.IsPost(context.Request.Method)) throw new ScopeDenied();
-    if (context.RequestServices.GetRequiredService<Pilot>().RecoveryHeld &&
+    if (pilot.RecoveryHeld &&
         (access.Sensitive || !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method)) &&
         context.GetEndpoint()?.Metadata.GetMetadata<RecoveryAction>() is null)
     { context.Response.StatusCode = 503; return; }
@@ -246,6 +293,12 @@ app.Use(async (context, next) =>
     context.Items[typeof(StaffAccount)] = actor;
     await next();
 });
+
+static Task PanelUnauthorized(HttpContext context)
+{
+    context.Response.StatusCode = 401;
+    return context.Response.WriteAsJsonAsync(new { error = PanelAuth.UnauthorizedMessage });
+}
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -275,6 +328,32 @@ app.MapPost("/api/operations/recovery/resume", (RecoveryResume input, HttpContex
     pilot.ResumeRecovery(Actor(context), input);
     return Results.NoContent();
 }).WithMetadata(owner, new RecoveryAction());
+
+// AUTH-02 — username/password panel login and in-memory session backend core.
+// No legacy 64-character key field/fallback, no second role picker/challenge, no scope/approval
+// fields and no Telegram dependency for login. Sign-in authorizes exactly one selected role per
+// session; changing role requires logout and a new login.
+app.MapPost("/api/auth/login", async (HttpContext context, Pilot pilot) =>
+{
+    var input = PanelAuthRequests.ParseLogin(await PanelAuthRequests.ReadObjectAsync(context));
+    return Results.Json(pilot.PanelLogin(input.Username, input.Password, input.Role));
+}).WithMetadata(new PanelAuthPublic());
+app.MapGet("/api/auth/session", (HttpContext context, Pilot pilot) =>
+    Results.Json(pilot.PanelSessionView((PanelSessionContext)context.Items[typeof(PanelSessionContext)]!)))
+    .WithMetadata(new PanelSessionAccess());
+app.MapPost("/api/auth/password/change", async (HttpContext context, Pilot pilot) =>
+{
+    var session = (PanelSessionContext)context.Items[typeof(PanelSessionContext)]!;
+    var input = PanelAuthRequests.ParsePasswordChange(await PanelAuthRequests.ReadObjectAsync(context));
+    return Results.Json(pilot.PanelChangePassword(session.SessionId, input.CurrentPassword, input.NewPassword));
+}).WithMetadata(new PanelSessionAccess());
+app.MapPost("/api/auth/logout", async (HttpContext context, Pilot pilot) =>
+{
+    var session = (PanelSessionContext)context.Items[typeof(PanelSessionContext)]!;
+    await PanelAuthRequests.ValidateEmptyObjectAsync(context);
+    pilot.PanelLogout(session.SessionId);
+    return Results.NoContent();
+}).WithMetadata(new PanelSessionAccess());
 
 var customerApp = app.MapGroup("/api/customer-app").WithMetadata(new AppAccess());
 customerApp.MapGet("/me", (HttpContext context, Pilot pilot) => pilot.AppHome(CustomerActor(context)));

@@ -451,7 +451,19 @@ sealed partial class Pilot : IDisposable
 
     internal bool IsOwner(long actor)
     {
-        lock (gate) return configuredOwner == actor && state.Owner == actor;
+        lock (gate)
+        {
+            if (configuredOwner == actor && state.Owner == actor) return true;
+            // AUTH-02: an in-memory panel session whose single selected role is Owner for an active
+            // Owner-primary panel account is authorized as Owner. Synthetic in-memory actor keys are
+            // negative and belong to no Telegram/config identity; revoked/expired sessions are removed.
+            if (!panelSessionIdsByActorKey.TryGetValue(actor, out var sessionId) ||
+                !panelSessionsById.TryGetValue(sessionId, out var session) ||
+                session.Role != StaffRole.Owner || clock.GetUtcNow() >= session.ExpiresAt) return false;
+            var account = state.PanelAccounts.FirstOrDefault(item => item.Id == session.AccountId);
+            return account is { Active: true } && account.Version == session.AccountVersion &&
+                account.PrimaryRole == StaffRole.Owner && PanelRoleAuthorized(account, StaffRole.Owner);
+        }
     }
 
     private BindingVersion? ActiveBinding(long chat) =>
