@@ -117,6 +117,7 @@
     "OCR-16C",
     "OCR-17",
     "V14",
+    "V15",
     "AUTH-00",
     "AUTH-01",
     "AUTH-02",
@@ -5132,15 +5133,16 @@
       "title": "Bank-agnostic preprocessing variants: rotation, perspective, contrast, colored-ink isolation, upscale",
       "dependsOn": [
         "OCR-03",
-        "OCR-05A"
+        "OCR-05A",
+        "V15"
       ],
-      "ownerGate": "ready — bank-agnostic preprocessing prep split from bank-specific acceptance; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. No bank labels/rules/thresholds; deterministic variants on synthetic fixtures only; limits/timeouts enforced; original bytes unchanged; E07/deps done; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high.",
-      "status": "ready",
+      "ownerGate": "blocked-prereq on V15 — bank-agnostic preprocessing prep split from bank-specific acceptance; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. No bank labels/rules/thresholds; deterministic variants on synthetic fixtures only; limits/timeouts enforced; original bytes unchanged; E07/deps done; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. V15 is the explicit guard implicit-lock prerequisite (rev 4.16, OWNER-DECISIONS §AJ; planner 3437d0a2): after V15 done resources [\"ocr-extraction\"]; build only own project and run own standalone E2E; never edit/build ocr-service/GoldSettle.Ocr.sln, Host/Jobs/Storage/Retention files or shared OpenAPI/ReceiptReading schema; no whole solution builds; no unit/focused/full; Sonnet 5.6 high.",
+      "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
       "resources": [
-        "ocr-service"
+        "ocr-extraction"
       ],
       "ownedFiles": [
         "ocr-service/src/Extraction/Preprocess.cs",
@@ -5216,7 +5218,8 @@
           "graphify fingerprint and --check when code",
           "no private values/secrets in repo",
           "concurrency preflight output recorded"
-        ]
+        ],
+        "stopConditions": "V15 must be done before start; build only ocr-service/src/Extraction/GoldSettle.Ocr.Extraction.csproj and run only tests/ocr/PreprocessTests.cs real standalone E2E; never edit/build ocr-service/GoldSettle.Ocr.sln, Host/Jobs/Storage/Retention files or shared OpenAPI/ReceiptReading schema; no unit/focused/full suite; stop/report on privacy/contract conflict."
       },
       "e2eScenarios": [
         "E2E-OCR09A-1 rotation/deskew/rectify/contrast/colored-ink/upscale deterministic on synthetic images; original SHA-256 unchanged",
@@ -5231,13 +5234,13 @@
         "OCR-05B",
         "OCR-05C"
       ],
-      "ownerGate": "blocked-prereq on OCR-05B/OCR-05C (final approved rules) and OCR-09A; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Unknown forms stay review; only approved final templates/rules; no guessed width; no auto-pass; preserve independent-labels/3,000 gates; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high.",
+      "ownerGate": "blocked-prereq on OCR-05B/OCR-05C (final approved rules) and OCR-09A; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Unknown forms stay review; only approved final templates/rules; no guessed width; no auto-pass; preserve independent-labels/3,000 gates; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. Resource scope aligned to ocr-extraction (rev 4.16 V15 guard partition); dependsOn and status unchanged.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
       "resources": [
-        "ocr-service"
+        "ocr-extraction"
       ],
       "ownedFiles": [
         "ocr-service/src/Extraction/Templates/**",
@@ -5323,15 +5326,16 @@
       "id": "OCR-10A",
       "title": "Bank-agnostic field parsing/normalization contract and primitives",
       "dependsOn": [
-        "OCR-05A"
+        "OCR-05A",
+        "V15"
       ],
-      "ownerGate": "ready — bank-agnostic parsing/normalization prep; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Persian/Arabic digits/separators; literal/normalized amount; toman->IRR ×10 only when unit unambiguous else null; exact raw Latin literal preserved; tracking token counted only when verified (unknown -> uncertain/review; no guessed width); #14 sign rule: outgoing successful transfer absolute only for matching, preserve original sign/literal; refund/reversal/failed/unknown/ambiguous -> human review, no blanket abs; no bank-specific labels/thresholds/auto-pass; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high.",
-      "status": "ready",
+      "ownerGate": "blocked-prereq on V15 — bank-agnostic parsing/normalization prep; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Persian/Arabic digits/separators; literal/normalized amount; toman->IRR ×10 only when unit unambiguous else null; exact raw Latin literal preserved; tracking token counted only when verified (unknown -> uncertain/review; no guessed width); #14 sign rule: outgoing successful transfer absolute only for matching, preserve original sign/literal; refund/reversal/failed/unknown/ambiguous -> human review, no blanket abs; no bank-specific labels/thresholds/auto-pass; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. V15 is the explicit guard implicit-lock prerequisite (rev 4.16, OWNER-DECISIONS §AJ; planner 3437d0a2): after V15 done resources [\"ocr-parsing\"]; build only own project and run own standalone E2E; never edit/build ocr-service/GoldSettle.Ocr.sln, Host/Jobs/Storage/Retention files or shared OpenAPI/ReceiptReading schema; no whole solution builds; no unit/focused/full; Sonnet 5.6 high.",
+      "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
       "resources": [
-        "ocr-service"
+        "ocr-parsing"
       ],
       "ownedFiles": [
         "ocr-service/src/Parsing/Fields.cs",
@@ -5407,7 +5411,8 @@
           "graphify fingerprint and --check when code",
           "no private values/secrets in repo",
           "concurrency preflight output recorded"
-        ]
+        ],
+        "stopConditions": "V15 must be done before start; build only ocr-service/src/Parsing/GoldSettle.Ocr.Parsing.csproj and run only tests/ocr/FieldParsingTests.cs real standalone E2E; never edit/build ocr-service/GoldSettle.Ocr.sln, Host/Jobs/Storage/Retention files or shared OpenAPI/ReceiptReading schema; no unit/focused/full suite; stop/report on privacy/contract conflict."
       },
       "e2eScenarios": [
         "E2E-OCR10A-1 exact literal/unit ambiguity/digit-separator/tracking verified-unknown states",
@@ -5422,13 +5427,13 @@
         "OCR-09B",
         "OCR-05B"
       ],
-      "ownerGate": "blocked-prereq on OCR-09B/OCR-05B (approved rules) and OCR-10A; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Approved tracking widths only; conflict/uncertain -> null; hard-blocker list; unknown stays review; never auto-pass; independent-labels/3,000 gates preserved; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high.",
+      "ownerGate": "blocked-prereq on OCR-09B/OCR-05B (approved rules) and OCR-10A; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Approved tracking widths only; conflict/uncertain -> null; hard-blocker list; unknown stays review; never auto-pass; independent-labels/3,000 gates preserved; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. Resource scope aligned to ocr-parsing (rev 4.16 V15 guard partition); dependsOn and status unchanged.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
       "resources": [
-        "ocr-service"
+        "ocr-parsing"
       ],
       "ownedFiles": [
         "ocr-service/src/Parsing/Validators.cs",
@@ -6868,6 +6873,106 @@
       "e2eScenarios": [
         "E2E-V14-1 real tracker fallback maxLanes=10 assertion; pending-activation adaptive status unchanged",
         "E2E-V14-2 real CLI cap 10: ten independent lanes admitted, 11th refused; fixture/resource/file conflict and stale lease fail-closed; no --max-lanes override"
+      ]
+    },
+    {
+      "id": "V15",
+      "title": "OCR project-scoped implicit locks in concurrency guard (ocr-extraction / ocr-parsing / ocr-contracts)",
+      "dependsOn": [],
+      "ownerGate": "ready — read-only OCR partition planner 3437d0a2 final 2027-01-01 12:19:04 Tehran and steward instruction (OWNER-DECISIONS §AJ): exact narrow guard implicit-lock partition for OCR-05C/OCR-09A/OCR-10A. Owner standing directives: maximize safe parallel within temporary Gold-only fallback parallelPlan.maxLanes=10 (NOT a target), measured relevant host hardware utilization <=75% and genuine conflicts/risks only (OWNER-DECISIONS §AI; §AC adaptive policy remains approved-pending-activation, no activation). Implementation by Sonnet 5.6 high only after the current V14 prep-tooling lease is released (same EXCLUSIVE resource; never concurrent with V14). Scope: scripts/concurrency-check.mjs implicit lock mapping + new real CLI E2E tests/e2e-real/52-ocr-project-locks.cjs + handoffs/V15.md only; no product/OCR business rule/schema/tracker/contract/OpenAPI/ReceiptReading change; no whole-solution builds; real CLI E2E only, no unit/focused/full; no bypass; G4 n/a NOT RUN.",
+      "status": "ready",
+      "preparatory": true,
+      "wave": "W0",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "prep-tooling"
+      ],
+      "ownedFiles": [
+        "scripts/concurrency-check.mjs",
+        "tests/e2e-real/52-ocr-project-locks.cjs (new; ID 52 next free; 51 is D06AU; 08/09/48/49/50 not used)",
+        "handoffs/V15.md"
+      ],
+      "estimatedDays": 0.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/V15.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.16-ocr-project-locks-v15-plan.md; docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Guard implicit locks added (lowercase matching): ocr-service/src/extraction/** -> ocr-extraction; ocr-service/src/parsing/** -> ocr-parsing; ocr-service/contracts/** -> ocr-contracts. Generic ocr-service matcher narrowed to exclude those three subtrees while still covering src/Host/**, src/Jobs/**, src/Storage/**, src/Auth/**, src/Retention/**, src/Segmentation/**, src/Observability/**, src/Confidence/**, migrations/**, GoldSettle.Ocr.sln, csproj/README. Existing implicit locks/aliases/overlap/fixture/refusal/stale-lease behavior preserved; adaptive pending activation and maxLanes=10 unchanged; no other policy/contract change.",
+        "Real CLI E2E tests/e2e-real/52-ocr-project-locks.cjs on isolated synthetic tracker/worktrees (no real leases/worktrees touched): required locks exactly {ocr-extraction, ocr-contracts} for OCR-05C, {ocr-extraction} for OCR-09A, {ocr-parsing} for OCR-10A; active ocr-service lease (OCR-07C) does not block them; active ocr-extraction lease blocks OCR-09A/OCR-05C but not OCR-10A/OCR-07C; active ocr-contracts lease blocks only OCR-05C; OCR-05C and OCR-09A are mutually exclusive; Host/solution paths still require ocr-service; owner-file overlap and fixture conflicts still refuse; refusal creates no lease; no --max-lanes override/bypass.",
+        "No xUnit/in-process/synthetically mocked unit masquerading as E2E; real CLI only; no unit/focused/full suite; graphify fresh + --check because source/test changes; G4 n/a NOT RUN."
+      ],
+      "verification": [
+        "node tests/e2e-real/52-ocr-project-locks.cjs (real CLI E2E only on isolated temp/synthetic tracker/worktrees; no unit/full suite); python scripts/code_graph.py then --check after final edit; G4 n/a NOT RUN"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "In scripts/concurrency-check.mjs add the three project-scoped implicit ocr locks and narrow the generic ocr-service matcher to exclude those subtrees; preserve all existing implicit locks/aliases and behavior; do not change tracker/parallelPlan/policy/product code.",
+          "Add tests/e2e-real/52-ocr-project-locks.cjs real CLI E2E covering exact required locks for OCR-05C/09A/10A, lease isolation/refusal matrix, Host/solution still ocr-service, overlap/fixture refusal, refusal-leaves-no-lease.",
+          "Run only the real CLI E2E and graphify fresh + --check; record evidence in handoffs/V15.md; G4 n/a NOT RUN; do not build whole solution."
+        ],
+        "ownedFiles": [
+          "scripts/concurrency-check.mjs",
+          "tests/e2e-real/52-ocr-project-locks.cjs (new; ID 52 next free; 51 is D06AU; 08/09/48/49/50 not used)",
+          "handoffs/V15.md"
+        ],
+        "acceptance": [
+          "Implicit map: ocr-service/src/extraction/** -> ocr-extraction; ocr-service/src/parsing/** -> ocr-parsing; ocr-service/contracts/** -> ocr-contracts; generic ocr-service excludes those subtrees and still covers Host/Jobs/Storage/Auth/Retention/Segmentation/Observability/Confidence/migrations/sln/csproj/README; existing locks/aliases/overlap/fixture/refusal/stale-lease behavior unchanged; adaptive pending activation and maxLanes=10 unchanged.",
+          "Real CLI E2E on synthetic tracker/worktrees: required locks exactly {ocr-extraction, ocr-contracts} (OCR-05C), {ocr-extraction} (OCR-09A), {ocr-parsing} (OCR-10A); active ocr-service does not block them; ocr-extraction blocks 09A/05C not 10A/07C; ocr-contracts blocks only 05C; 05C/09A mutually exclusive; Host/sln still requires ocr-service; overlap/fixture conflicts refuse; refusal creates no lease; no bypass.",
+          "Real CLI E2E only; no unit/focused/full; G4 n/a NOT RUN; graphify fresh + --check."
+        ],
+        "verification": [
+          "node tests/e2e-real/52-ocr-project-locks.cjs (real CLI E2E only on isolated temp/synthetic tracker/worktrees; no unit/full suite); python scripts/code_graph.py then --check after final edit; G4 n/a NOT RUN"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      },
+      "e2eScenarios": [
+        "E2E-V15-1 real CLI required locks exactly {ocr-extraction, ocr-contracts} (OCR-05C), {ocr-extraction} (OCR-09A), {ocr-parsing} (OCR-10A)",
+        "E2E-V15-2 real CLI lease isolation/refusal matrix: active ocr-service does not block the three; ocr-extraction blocks 09A/05C not 10A/07C; ocr-contracts blocks only 05C; 05C/09A mutually exclusive",
+        "E2E-V15-3 Host/solution still requires ocr-service; file-overlap/fixture conflicts refuse; refusal creates no lease; no bypass"
       ]
     },
     {
@@ -10441,15 +10546,17 @@
       "id": "OCR-05C",
       "title": "Bank-agnostic rule-registry contract, canonicalization and fail-closed loader (OCR-05B prep half)",
       "dependsOn": [
-        "OCR-05A"
+        "OCR-05A",
+        "V15"
       ],
-      "ownerGate": "ready — bank-agnostic prep only; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. No real bank rules or widths invented; synthetic fixtures only; explicit per-bank/form/version record fields and verification state; unknown family fails closed; unknown/unverified stays review-only never auto-pass; preserve exact Latin/raw literal and canonicalization without guessing; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high.",
-      "status": "ready",
+      "ownerGate": "blocked-prereq on V15 — bank-agnostic prep only; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. No real bank rules or widths invented; synthetic fixtures only; explicit per-bank/form/version record fields and verification state; unknown family fails closed; unknown/unverified stays review-only never auto-pass; preserve exact Latin/raw literal and canonicalization without guessing; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. V15 is the explicit guard implicit-lock prerequisite (rev 4.16, OWNER-DECISIONS §AJ; planner 3437d0a2): after V15 done resources [\"ocr-extraction\", \"ocr-contracts\"]; build only own project and run own standalone E2E; never edit/build ocr-service/GoldSettle.Ocr.sln, Host/Jobs/Storage/Retention files or shared OpenAPI/ReceiptReading schema; no whole solution builds; no unit/focused/full; Sonnet 5.6 high.",
+      "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
       "resources": [
-        "ocr-service"
+        "ocr-extraction",
+        "ocr-contracts"
       ],
       "ownedFiles": [
         "ocr-service/contracts/rule-registry.schema.json (new additive)",
@@ -10527,7 +10634,8 @@
           "graphify fingerprint and --check when code",
           "no private values/secrets in repo",
           "concurrency preflight output recorded"
-        ]
+        ],
+        "stopConditions": "V15 must be done before start; build only ocr-service/src/Extraction/GoldSettle.Ocr.Extraction.csproj and run only tests/ocr/RuleRegistryTests.cs real standalone E2E; never edit/build ocr-service/GoldSettle.Ocr.sln, Host/Jobs/Storage/Retention files or shared OpenAPI/ReceiptReading schema; no unit/focused/full suite; stop/report on real literals/privacy/contract conflict."
       },
       "e2eScenarios": [
         "E2E-OCR05C-1 real synthetic registry loads and canonicalizes deterministically with exact literal preserved",
@@ -12429,7 +12537,7 @@
     }
   ],
   "updated": "2027-01-01",
-  "revision": "4.15",
+  "revision": "4.16",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -12634,6 +12742,11 @@
       "date": "2027-01-01",
       "ref": "revision 4.15 (OWNER-DECISIONS §AH/§AI) — OCR unblock scope + temporary Gold fallback maxLanes=10",
       "summary": "Applied docs-only revision 4.15 on origin/main 8ae266b (rev 4.14 after AUTH-01 done/AUTH-02 ready: 147 tasks = done 78, ready 7, blocked-owner 5, blocked-prereq 36, blocked-external 1, deferred 20). Recorded owner OCR approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0: exact five (withdraw conflicting 6/8/9-digit candidates; tracking width per bank/form; exact Latin/raw literal and tracking token only when verified else review; canonicalize without guessing unknown; 35 provisional tune-only rows; final independent labels + 3,000 requirement preserved; unverified test/manual-review only never auto-approval; no privacy transfer/new cost). Split/updated OCR-04 provisional-only ready; OCR-04B blocked-owner; OCR-05B blocked-prereq deps OCR-04B/05A/05C; OCR-05C ready; OCR-07C ready; OCR-09A ready deps OCR-03/05A; OCR-09B blocked-prereq; OCR-10A ready dep OCR-05A; OCR-10B blocked-prereq; OCR-14A ready; OCR-16B ready->blocked-prereq dep OCR-04B; OCR-16C blocked-prereq; V14 ready minimal test-code correction for V12 E2E maxLanes assertion. Recorded owner parallel directives 11:40 Tehran Sentinel_0e2fe923... (reject arbitrary fixed cap; measured resources 75% + actual conflicts only) and Sentinel_70a9c172... ‘عدد ۴ رو بکن ۱۰’ (temporary Gold-only upper safety ceiling parallelPlan.maxLanes=10 until full adaptive activation, not target 10); docs-only tracker change maxLanes 3->10 with temporaryFallback coordinator measured <=75%/unique lane-port-DB-evidence protocol and laneD-J port ranges; adaptive status unchanged approved-pending-activation; no CLI --max-lanes override; no adaptive/PM flip. Real CLI proof on isolated temp root with maxLanes=10 pending activation: 10 independent lanes admitted, 11th refused max 10, fixture/file conflicts refused, stale lease fail-closed, no host root. V10 legacy guard reads maxLanes dynamically; V10 legacy does not enforce 75% probe/unique lane/ports/DB; V12 49 E2E hardcodes real maxLanes=3 -> V14 ready minimal Sonnet card for E2E correction/proof; no product/tracker code change here. Verification wording corrected to real standalone CLI/executable/HTTP E2E only; no synthetically mocked unit masquerading as E2E; G4 NOT RUN; no unit/full. Added pending Q-OCR-INPUT/Q-OCR-LABELS and OCR-INPUT-LABELS flag; no input transfer policy broadened. Counts 153 = done 78, ready 12, blocked-owner 6, blocked-prereq 36, blocked-external 1, deferred 20; selector next eligible OCR-04 (evidence/active lease); AUTH-01/AUTH-00 done preserved."
+    },
+    {
+      "date": "2027-01-01",
+      "ref": "revision 4.16 (OWNER-DECISIONS §AJ) - OCR project-scoped implicit locks V15 registration",
+      "summary": "Applied docs-only rev 4.16 on origin/main 053c61c (rev 4.15 after D06AU done: 153 tasks = done 79, ready 11, blocked-owner 6, blocked-prereq 36, blocked-external 1, deferred 20). Added V15 (prep-tooling, EXCLUSIVE, ready, Sonnet 5.6 high, dependsOn []; owns scripts/concurrency-check.mjs + new tests/e2e-real/52-ocr-project-locks.cjs + handoffs/V15.md; implementation only after V14 prep-tooling lease release): implicit locks ocr-service/src/extraction/** -> ocr-extraction, ocr-service/src/parsing/** -> ocr-parsing, ocr-service/contracts/** -> ocr-contracts; generic ocr-service excludes those subtrees and still covers Host/Jobs/Storage/Auth/Retention/Segmentation/Observability/Confidence/migrations/GoldSettle.Ocr.sln/csproj/README; real CLI E2E excludes nonexistent OCR-07C paths and all overlap/guard conflicts; no unit/full; no bypass. OCR-05C resources [ocr-extraction,ocr-contracts], OCR-09A [ocr-extraction], OCR-10A [ocr-parsing], explicit dependency V15 added to all three and status ready->blocked-prereq; OCR-09B [ocr-extraction], OCR-10B [ocr-parsing]; execution rule in stopConditions (build only own project; never edit/build sln/Host/Jobs/Storage/Retention/shared OpenAPI/ReceiptReading); parallelPlan.locks adds ocr-extraction/ocr-parsing/ocr-contracts; D06BU checked ready/ownership no change; Q-OCR-INPUT remains pending at rev 4.16; no product/test/config/DB/network/live-service change."
     }
   ],
   "uiDesignPack": {
@@ -12728,28 +12841,21 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.15",
+    "revision": "4.16",
     "approved": true,
     "date": "2027-01-01",
-    "approvedAt": "2027-01-01 (owner OCR approval 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a; owner parallel directives 11:40 Tehran Sentinel_0e2fe923852c81918ac8714ff9a6a002/Sentinel_70a9c1728ed08191a988fe1a89d8711f; docs-only)",
+    "approvedAt": "2027-01-01 (read-only OCR partition planner 3437d0a2 final 12:19:04 Tehran + steward instruction; docs-only; owner standing directives OWNER-DECISIONS §AI)",
     "requiredFor": [
-      "OCR-04",
-      "OCR-04B",
-      "OCR-05B",
+      "V15",
       "OCR-05C",
-      "OCR-07C",
       "OCR-09A",
-      "OCR-09B",
       "OCR-10A",
-      "OCR-10B",
-      "OCR-14A",
-      "OCR-16B",
-      "OCR-16C",
-      "V14"
+      "OCR-09B",
+      "OCR-10B"
     ],
-    "designDoc": "docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md",
-    "quote": "OCR owner approval 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18: exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal and count token as tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed provisional tune/development only; final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. Parallel owner directives 2027-01-01 11:40 Tehran: Sentinel_0e2fe923852c81918ac8714ff9a6a002 rejects arbitrary fixed cap and insists measured resources 75% + actual conflicts only; immediately following Sentinel_70a9c1728ed08191a988fe1a89d8711f «عدد ۴ رو بکن ۱۰» authorizes temporary upper safety ceiling 10 until full adaptive activation, NOT unconditional target 10. No legacy fallback policy weakening/adaptive activation/PM policy flip; no hidden input transfer; no unit/full suites; real CLI/HTTP E2E only.",
-    "note": "Applied documentation-only as revision 4.15 on baseline origin/main 8ae266b9b65d0f1f5f648b9f67308cc13b75c226 (tracker rev 4.14 after AUTH-01/AUTH-02 readiness: 147 tasks = done 78, ready 7, blocked-owner 5, blocked-prereq 36, blocked-external 1, deferred 20). OCR split/updates: OCR-04 provisional-only ready; new OCR-04B blocked-owner; OCR-05B deps OCR-04B+OCR-05A+OCR-05C blocked-prereq; new OCR-05C ready; new OCR-07C ready; OCR-09A ready deps OCR-03+OCR-05A; OCR-09B blocked-prereq deps OCR-09A+OCR-05B+OCR-05C; OCR-10A ready dep OCR-05A; OCR-10B blocked-prereq deps OCR-10A+OCR-09B+OCR-05B; new OCR-14A ready; OCR-16B ready->blocked-prereq deps OCR-16A+OCR-04B; new OCR-16C blocked-prereq deps OCR-16A+OCR-04; V14 ready minimal V12 E2E real-tracker assertion/CLI cap-10 proof. parallelPlan.maxLanes 3->10 Gold-only temporary fallback with temporaryFallback rule/portRanges laneD-J; adaptiveHostAdmissionPolicy status unchanged approved-pending-activation; no product/test/config/DB/network/live change; all done evidence preserved."
+    "designDoc": "docs/review/2027-01-01-rev4.16-ocr-project-locks-v15-plan.md",
+    "quote": "Read-only OCR partition planner 3437d0a2 final 2027-01-01 12:19:04 Tehran exact minimal guard/ownership change: V15 implicit locks ocr-service/src/extraction/** -> ocr-extraction, ocr-service/src/parsing/** -> ocr-parsing, ocr-service/contracts/** -> ocr-contracts; narrow generic ocr-service to exclude those subtrees; OCR-05C resources [ocr-extraction, ocr-contracts] + V15 dep; OCR-09A [ocr-extraction] + V15 dep; OCR-10A [ocr-parsing] + V15 dep; OCR-09B/10B resources aligned; no change to OCR-05B/11/Host/Jobs/retention; no whole-solution builds; real CLI E2E only no unit/full.",
+    "note": "Applied documentation-only as revision 4.16 on baseline origin/main 053c61c9cc2c1084d17992e7953ce783e0471ea7 (rev 4.15 after D06AU done: 153 tasks = done 79, ready 11, blocked-owner 6, blocked-prereq 36, blocked-external 1, deferred 20). Added V15 ready prep-tooling EXCLUSIVE Sonnet 5.6 high dependsOn [] owning scripts/concurrency-check.mjs + new tests/e2e-real/52-ocr-project-locks.cjs + handoffs/V15.md; implementation only after V14 prep-tooling lease release. OCR-05C/09A/10A resources changed and explicit V15 dependency added with status blocked-prereq; OCR-09B/10B resources aligned; stopConditions execution rule added; parallelPlan.locks extended; counts after: 154 = done 79, ready 9, blocked-owner 6, blocked-prereq 39, blocked-external 1, deferred 20; next eligible OCR-04; D06BU checked ready/no change; Q-OCR-INPUT remains pending owner in this revision; no product/test/config/DB/network/live-service change; G4 n/a NOT RUN."
   },
   "openOwnerGates": [
     "Q-15",
@@ -13105,6 +13211,30 @@
       "designDoc": "docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md",
       "quote": "NEW OWNER APPROVAL 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b, selected option0 replying to Sentinel_8829c6e208e881918bd966b8807af5f5: «تایید هر ۵ مورد». Exact approved: (1) secure initial Owner provisioning at installation + one-time recovery codes, Manager cannot reset Owner; initial installation exception is not external daily management; (2) authorized independent Manager approval inside panel, retain existing scope/authority and no self-approval; (3) explicit customer/group scope per panel account independent of Telegram; (4) valid second actor session approval without Passkey this phase, preserve existing financial controls; (5) in-panel waiting screen/request inbox/approve/reject in prior approved style. This supersedes pending Q-AUTH-10/11/12/13/Q-APR-V as stated, not arbitrary authority broadening. No legacy key fallback, no units/full suite, no numeric collisions, no material scope invented; preserve AUTH-01 frozen scope; add scope/approval fields only in later appropriate card; correct DAG; do not mark ready until actual prerequisites complete; prioritize AUTH-02 after AUTH-01 actual publish.",
       "note": "Applied documentation-only as revision 4.14 on baseline origin/main f7b8b66c979f6f70c983831a5e822646e56c0ae4 (tracker rev 4.13 after AUTH-00 publication: 147 tasks = done 77, ready 7, blocked-owner 11, blocked-prereq 31, blocked-external 1, deferred 20). Updated contract doc, owner decisions §AG, AUTH-02..08/APR-01..04 ownerGate/scope/ownedFiles/acceptance/verification; removed Q-AUTH-10..13/Q-APR-V from open gates/pending questions; no task marked ready; AUTH-01 entry preserved unchanged; no product/test/config/DB/network/live change; all done gates/evidence preserved."
+    },
+    {
+      "revision": "4.15",
+      "approved": true,
+      "date": "2027-01-01",
+      "approvedAt": "2027-01-01 (owner OCR approval 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a; owner parallel directives 11:40 Tehran Sentinel_0e2fe923852c81918ac8714ff9a6a002/Sentinel_70a9c1728ed08191a988fe1a89d8711f; docs-only)",
+      "requiredFor": [
+        "OCR-04",
+        "OCR-04B",
+        "OCR-05B",
+        "OCR-05C",
+        "OCR-07C",
+        "OCR-09A",
+        "OCR-09B",
+        "OCR-10A",
+        "OCR-10B",
+        "OCR-14A",
+        "OCR-16B",
+        "OCR-16C",
+        "V14"
+      ],
+      "designDoc": "docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md",
+      "quote": "OCR owner approval 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18: exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal and count token as tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed provisional tune/development only; final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. Parallel owner directives 2027-01-01 11:40 Tehran: Sentinel_0e2fe923852c81918ac8714ff9a6a002 rejects arbitrary fixed cap and insists measured resources 75% + actual conflicts only; immediately following Sentinel_70a9c1728ed08191a988fe1a89d8711f «عدد ۴ رو بکن ۱۰» authorizes temporary upper safety ceiling 10 until full adaptive activation, NOT unconditional target 10. No legacy fallback policy weakening/adaptive activation/PM policy flip; no hidden input transfer; no unit/full suites; real CLI/HTTP E2E only.",
+      "note": "Applied documentation-only as revision 4.15 on baseline origin/main 8ae266b9b65d0f1f5f648b9f67308cc13b75c226 (tracker rev 4.14 after AUTH-01/AUTH-02 readiness: 147 tasks = done 78, ready 7, blocked-owner 5, blocked-prereq 36, blocked-external 1, deferred 20). OCR split/updates: OCR-04 provisional-only ready; new OCR-04B blocked-owner; OCR-05B deps OCR-04B+OCR-05A+OCR-05C blocked-prereq; new OCR-05C ready; new OCR-07C ready; OCR-09A ready deps OCR-03+OCR-05A; OCR-09B blocked-prereq deps OCR-09A+OCR-05B+OCR-05C; OCR-10A ready dep OCR-05A; OCR-10B blocked-prereq deps OCR-10A+OCR-09B+OCR-05B; new OCR-14A ready; OCR-16B ready->blocked-prereq deps OCR-16A+OCR-04B; new OCR-16C blocked-prereq deps OCR-16A+OCR-04; V14 ready minimal V12 E2E real-tracker assertion/CLI cap-10 proof. parallelPlan.maxLanes 3->10 Gold-only temporary fallback with temporaryFallback rule/portRanges laneD-J; adaptiveHostAdmissionPolicy status unchanged approved-pending-activation; no product/test/config/DB/network/live change; all done evidence preserved."
     }
   ],
   "concurrencySafetyRule": "Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates. If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified. Mark such tasks explicitly as SEQUENTIAL or EXCLUSIVE in the plan. This check must be enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.",
@@ -13134,6 +13264,9 @@
       "fixture",
       "telegram-owners",
       "ocr-service",
+      "ocr-contracts",
+      "ocr-parsing",
+      "ocr-extraction",
       "gpu-model",
       "tracker",
       "auth-prep",

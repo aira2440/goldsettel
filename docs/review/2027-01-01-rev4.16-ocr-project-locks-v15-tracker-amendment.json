@@ -1,0 +1,157 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.16",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.16-ocr-project-locks-v15-plan.md",
+  "baseline": {
+    "originMain": "053c61c9cc2c1084d17992e7953ce783e0471ea7",
+    "trackerRevision": "4.15",
+    "tasks": 153,
+    "counts": {
+      "done": 79,
+      "ready": 11,
+      "blocked-owner": 6,
+      "blocked-prereq": 36,
+      "blocked-external": 1,
+      "deferred": 20
+    }
+  },
+  "source": {
+    "planner": "read-only OCR partition planner 3437d0a2 final 2027-01-01 12:19:04 Tehran",
+    "ownerStandingDirectives": "maximize safe parallel; temporary Gold-only fallback parallelPlan.maxLanes=10 (not target); measured relevant host hardware utilization <=75% and genuine conflicts only (OWNER-DECISIONS §AI; §AC remains approved-pending-activation)"
+  },
+  "taskChanges": {
+    "added": [
+      "V15"
+    ],
+    "updated": [
+      "OCR-05C",
+      "OCR-09A",
+      "OCR-10A",
+      "OCR-09B",
+      "OCR-10B"
+    ],
+    "statusChanges": {
+      "OCR-05C": [
+        "ready",
+        "blocked-prereq"
+      ],
+      "OCR-09A": [
+        "ready",
+        "blocked-prereq"
+      ],
+      "OCR-10A": [
+        "ready",
+        "blocked-prereq"
+      ]
+    },
+    "dependencyChanges": {
+      "OCR-05C": [
+        "OCR-05A",
+        "V15"
+      ],
+      "OCR-09A": [
+        "OCR-03",
+        "OCR-05A",
+        "V15"
+      ],
+      "OCR-10A": [
+        "OCR-05A",
+        "V15"
+      ]
+    },
+    "resourceChanges": {
+      "OCR-05C": [
+        "ocr-extraction",
+        "ocr-contracts"
+      ],
+      "OCR-09A": [
+        "ocr-extraction"
+      ],
+      "OCR-10A": [
+        "ocr-parsing"
+      ],
+      "OCR-09B": [
+        "ocr-extraction"
+      ],
+      "OCR-10B": [
+        "ocr-parsing"
+      ]
+    },
+    "v15": {
+      "status": "ready",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "prep-tooling"
+      ],
+      "dependsOn": [],
+      "ownedFiles": [
+        "scripts/concurrency-check.mjs",
+        "tests/e2e-real/52-ocr-project-locks.cjs (new; ID 52 next free; 51 is D06AU; 08/09/48/49/50 not used)",
+        "handoffs/V15.md"
+      ],
+      "model": "claude-sonnet-5-6",
+      "effort": "high",
+      "launchRule": "ready; implementation only after current V14 prep-tooling lease released (same EXCLUSIVE resource)"
+    }
+  },
+  "parallelPlanChanges": {
+    "locksAdded": [
+      "ocr-extraction",
+      "ocr-parsing",
+      "ocr-contracts"
+    ],
+    "maxLanes": 10,
+    "adaptiveHostAdmissionPolicy": "approved-pending-activation (unchanged)"
+  },
+  "d06buCheck": {
+    "status": "ready",
+    "dependsOn": [
+      "D06B1",
+      "E01"
+    ],
+    "ownerGate": "Q-17 S-10 + Q-10 approved; no open owner gate",
+    "resources": [
+      "ui"
+    ],
+    "parallelClass": "EXCLUSIVE",
+    "trackerChange": "none",
+    "uiLockAtCheck": "free; coordinator <=75% measured hardware + unique lane/port/DB/evidence required before launch"
+  },
+  "qOcrInput": {
+    "status": "pending-owner-in-rev4.16",
+    "plannerRecommendation": "Option A authenticated internal upload pending owner approval; not registered; no contract/card/code",
+    "ownerApprovalRecordedIn": "next docs-only revision (rev4.17)"
+  },
+  "countsAfter": {
+    "done": 79,
+    "ready": 9,
+    "blocked-owner": 6,
+    "blocked-prereq": 39,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "openOwnerGates": [
+    "Q-15",
+    "Q-26",
+    "Q-KIM-1",
+    "Q-KIM-2",
+    "KG-12",
+    "KG-13",
+    "KG-15",
+    "Q-OCR-INPUT",
+    "Q-OCR-LABELS"
+  ],
+  "governance": {
+    "trackerMutex": "V05 atomic wx tracker lease task V05 lane integration branch worktree-steward-readiness-20270101 PID 23336 acquired 2027-01-01T09:02:24.041Z expires 2027-01-01T10:02:24.041Z; release after verified push",
+    "activeLeasesPreserved": [
+      "AUTH-02 core-schema",
+      "OCR-04 ocr-prep-rules",
+      "OCR-07C ocr-service",
+      "V14 prep-tooling"
+    ],
+    "noProductTestsDbNetworkChange": true
+  }
+}
