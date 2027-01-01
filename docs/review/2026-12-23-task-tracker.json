@@ -8093,41 +8093,41 @@
         "D05A2"
       ],
       "ownerGate": "Q-09 APPROVED 2026-12-25 (§J): \"Receipt of a valid payment slip in the Telegram group constitutes payment after the existing validation controls. If funds are not collected, the Operator must report non-collection as soon as possible, by 18:00 Tehran on the same day. Create a reconciliation and correction workflow using the existing approved accounting correction mechanism. Do not apply a second financial effect or assume confirmed bank collection merely from the slip. Preserve audit history and flag any unresolved late-report edge cases.\" EDGE-Q09-1 late-report and EDGE-Q09-2 anchor-day flagged. EDGE-Q09-1 (late report) and EDGE-Q09-2 (anchor day for same day) flagged in decision-list §4.1. No open owner gate. Owner approval 2027-01-01 09:19 Tehran (Sentinel_9e67cd2444e88191aecd4fc2b09eb8ef replying to Sentinel_47f793e9d5ec81919f8851e94d799502): D06A1 is narrowed to the existing correction flow only (order/allocation non-payment/correction); obligation-share non-collection/correction is explicitly recorded as separate owner-gated follow-up D06A2 and remains fail-closed until an owner-approved accounting contract; no new accounting invented.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D06A1.md",
-      "commitSha": null,
+      "commitSha": "c18ffa77f0a56a651695f212be098a2a19e1ce4d",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-09 APPROVED 2026-12-25 (§J) + owner approval 2027-01-01 09:19 Tehran (OWNER-DECISIONS §AE; Sentinel_9e67cd2444e88191aecd4fc2b09eb8ef replying to Sentinel_47f793e9d5ec81919f8851e94d799502) narrowing D06A1 to the existing correction flow only; obligation-share non-collection/correction explicitly out of scope, fail-closed, owner-gated follow-up D06A2, no new accounting invented; dependsOn D01C/D05A2 done with complete evidence; no open owner gate for narrowed D06A1; official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.11/D06A1 (acquired 2027-01-01T06:36:08.069Z, expires 07:36:08.069Z) plus exclusive tracker lease atomically acquired 06:36:08.630Z; guard ALLOW; mock/synthetic only; P01/D10 blocked; 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen 0ff893e (all 3 implementation blobs byte-identical after normal rebase to c18ffa77f0a56a651695f212be098a2a19e1ce4d): dotnet build server/GoldSettle.csproj --nologo succeeded 0 warnings/0 errors; dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo succeeded 0 errors (2 pre-existing warnings in untouched BaselineTests.cs/MultiObligationTests.cs; new CollectionTests.cs no warning); no web change; evidence reused without rerun."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual HTTP API + disposable isolated PostgreSQL E2E on frozen 0ff893e: record gs-verify/20270101T050052154Z-d06a1-e2e-final-clean-f6bb44.json status passed, exit 0, 11,258 ms; stdout 'Passed! - Failed: 0, Passed: 6, Skipped: 0, Total: 6' (D06A1_1..6 + EDGE-Q09-2: on-time report queues existing correction once with no second effect; collection status never assumes bank collection; late report flagged review no auto-correction/rejection; anchor ambiguity flagged no guess; unauthorized roles 403/Operator-only; duplicate/restart idempotent). Under amended rev4.12 scope this is the existing order/allocation correction flow; obligation-share non-collection/correction remains fail-closed and is out of scope (D06A2). Synthetic data, FakeKimia S13 mock, disposable gs-d06a1-test-pg/V01 task DB removed; no app DB. Record fingerprint head 0a697f2, trackedDirty true, dirtyCount 2, trackedDirtySha256 42b8d3285d4a4b881ebc18e4444cc8743ab3818dada6dc4f8f39a547cc42d802, graphifySourcesSha256 b427d21664f5a3980a2ee7566851fc60cc8ebc306177b5330fbd1ba67bc9f112; all 3 implementation blobs byte-identical to 0ff893eeb3b9e85cb8f81ca09054e2cb67f57343 after rebase; evidence reused without rerun."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — backend-only card; no screen, UI, browser journey changed; no tests/e2e-real script claimed (D06AU is the UI card)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (no unit/focused/full suite), recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). No test/assertion removed or weakened; existing S18B/S22 and other tests untouched and not executed here; full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 0ff893e: 4797 nodes, 20617 edges, 144 communities (206 files), --check exit 0 source SHA256 3b656fdacae5c05de142f601f4875e8d111aa449959ee0f9a35e314cdeb4d403. Steward refresh/check on integrated rebased tree c18ffa77 (includes upstream OCR-14/OCR-15 and rev4.12 additions): 4964 nodes, 21308 edges, 146 communities (208 files); Graphify current: 208 files, source SHA256 751b45f30d591af63aa0b8c953c697ff2f93b97d4cb356678253df68d17edd1f exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: synthetic/mock only; disposable throwaway gs-d06a1-test-pg + V01 task DB goldsettle_stage_task_d06a1_a removed, temp password deleted; shared gs-local-pg/goldsettle_stage_local and other project DBs/worktrees untouched; no app DB migration/schema change (CurrentSchemaVersion stays 23; NonPaymentReport optional trailing fields in existing SecurityProjection JSON; no Authorization/store change); no secrets/private values; no real Kimia/Telegram/bank/provider/financial traffic; exactly server/PaymentPosting.cs, server/Program.cs, tests/GoldSettle.Tests/CollectionTests.cs + handoff changed; existing POST Operator-only + existing approval/customer scope preserved; additive read-only GET /api/payments/{paymentId}/collection Owner/Operator/Accountant; existing correction flow only, no second financial effect; no positive bank confirmation; late/anchor flagged fail-closed; obligation-share non-collection/correction remains fail-closed and explicitly out of D06A1 under owner-approved rev4.12 narrowing (owner-gated D06A2, no accounting invented); D08A2 credit semantics untouched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01) under amended rev4.12 scope: verified author branch-ready handoff 62dc536 and clean worktree; leases empty before acquisition (D06B1 released core-schema); official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.11/D06A1 (acquired 2027-01-01T06:36:08.069Z, expires 07:36:08.069Z); acquired exclusive tracker lease atomically via wx (task D06A1 lane A branch plan/rev4.11/D06A1 PID 23336, acquired 06:36:08.630Z, expires 07:36:08.630Z); official guard ALLOW with own core-schema lease; normal rebase onto fresh origin/main 8f2edbf produced implementation c18ffa77f0a56a651695f212be098a2a19e1ce4d and docs f4c12fc4cb1fa04d90d6ddb9fb6e1648d89f9f30 with all 3 implementation blobs byte-identical to frozen 0ff893eeb3b9e85cb8f81ca09054e2cb67f57343; integration closure docs commit adds tracker D06A1 done/commitSha/G0-G7 and this handoff; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own core-schema+tracker leases released via official release after final verified publication; D06A2 remains blocked-owner; no force push; D06A1 only; no next card started."
         }
       },
       "implementation": {
