@@ -8349,41 +8349,41 @@
         "D05A2"
       ],
       "ownerGate": "Q-10 APPROVED 2026-12-25 (§J): \"An overpayment creates a customer creditor balance, approved by the Accountant. Example: debt 500 million, payment 550 million, credited surplus 50 million. No automatic netting, invented refunds, or changes to the credit ceiling.\" B-08 partial/no-auto-offset remains. No open owner gate.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D06B1.md",
-      "commitSha": null,
+      "commitSha": "69d60e3e2744522f51d01b4a0125df88eac8a1ab",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-10 APPROVED 2026-12-25 (§J) overpayment creates customer creditor balance approved by Accountant; no automatic netting/invented refunds/credit-ceiling change; SurplusCase record-only; dependsOn D01C/D05A2 done with complete evidence; no open owner gate; author contract interpretations reviewed/accepted within card (CreditorBalanceInput only {AmountIrr,ExpectedVersion,Reason}: AmountIrr==pending surplus approves, AmountIrr==0 with required Reason rejects, other amount 400; pending record created by existing split approval; review item read model splits[].creditorBalance + customer GET; no new accounting/financial rule invented). Official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.11/D06B1 (acquired 2027-01-01T06:43:56.696Z, expires 07:43:56.696Z); guard ALLOW (EXCLUSIVE, V10-MERGED reached); exclusive tracker lease atomically acquired 06:44:12.307Z; mock/synthetic only; P01/D10 blocked; 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen 8cc9744 (implementation/test bytes unchanged after normal rebase to 69d60e3e2744522f51d01b4a0125df88eac8a1ab): dotnet build server/GoldSettle.csproj --nologo 'Build succeeded. 0 Warning(s) 0 Error(s)'; dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo succeeded 0 Error(s) (2 pre-existing warnings only in untouched files; CreditorBalanceTests.cs none); no web change; evidence reused without rerun."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual HTTP API + disposable isolated PostgreSQL E2E record gs-verify/20270101T061900299Z-d06b1-e2e-final-clean-2abb61.json: status passed, exit 0, 11,305 ms; stdout log 'Passed! - Failed: 0, Passed: 6, Skipped: 0, Total: 6' (E2E-D06B1-1 500M debt+550M payment -> 500M applied + 50M pending/Accountant-approved creditor balance with audit, reject/stale/idempotence boundaries, restart persistence; E2E-D06B1-2 roles/anonymous/Support 401/403 and Accountant independent Telegram approval required; E2E-D06B1-3 no automatic netting/refund/disposition/credit-ceiling change and no disposition routes; E2E-D06B1-4 partial payment no creditor balance; E2E-D06B1-5 existing split flow and duplicate/restart idempotence; schema 23/legacy projection load). Synthetic data, FakeKimia/FakeTelegram/TestClock, throwaway gs-d06b1-test-pg/V01 task DB removed; no app DB. Fingerprint head 3f34ad7, trackedDirty true, dirtyCount 11, trackedDirtySha256 4d317863cc6e4f43b730cc7a05372c5991ae0150a883d511b46d89f1e322b519, graphifySourcesSha256 c42519307b5977a0f688a084767dc918a3a59398087326b7eea8592307302025; 12/13 blobs byte-identical to frozen 8cc9744 and Program.cs patch identical after rebase; evidence reused without rerun."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — backend-only card; no screen/UI/browser journey changed; D06BU is the UI card; no tests/e2e-real script claimed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (no unit/focused/full suite), recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). Existing split regression tests not executed here; no test/assertion removed, skipped or weakened; full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 8cc9744: 4899 nodes, 21092 edges, 137 communities (208 files), source SHA256 9fd7d03d670b939d3515416e390d319c7265645799ee6a5b423fd4bbbc7eaf86, --check current. Steward refresh/check on integrated rebased tree 69d60e3 (includes D06A1/D03A1/OCR-14/OCR-15): 5004 nodes, 21641 edges, 142 communities (210 files); Graphify current: 210 files, source SHA256 334fa041f0d6600e2a88e1b2c77c58af219be93fdcd9bff2f7725693c028ab9a, exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly D06B1 implementation/test files + handoff changed (12/13 blobs byte-identical to tested 8cc9744; Program.cs patch identical with D06A1 context shift only); five existing test files (AllocationCriteriaTests/CarryOverTests/CreditTests/MultiObligationTests/TradeObligationTests) had only static trailing-projection-key assertion alignment outside ownedFiles list, minimal/assertion-preserving, D02A/D03A1 static-alignment precedent, not weakened/removed and not executed here; no web/PaymentPosting/Credit/Allocations/Trades/ReviewQueue/fixture/config/credential/app DB change. New routes scoped Owner/Manager/Operator/Accountant GET, Accountant-only read-only preview, Accountant-only confirm with existing sensitive panel approval and Telegram independence; no disposition/netting/refund route; no credit-ceiling/MinimumCreditIrr change; SurplusCase record-only; no second financial effect; schema stays 23, no DDL/UpgradeSchema; older projections load empty; synthetic/mock only; shared gs-local-pg/goldsettle_stage_local and other project DBs untouched; disposable gs-d06b1-test-pg + V01 task DB removed; temp password deleted; no secrets/private data; no real Kimia/Telegram/bank/financial traffic; D08A2 pending branch untouched; D06A1 semantics untouched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author branch-ready handoff e94502e and clean worktree; leases empty before acquisition; official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.11/D06B1 (acquired 2027-01-01T06:43:56.696Z, expires 07:43:56.696Z); exclusive tracker lease acquired atomically via wx (task D06B1 lane A branch plan/rev4.11/D06B1 PID 23336, acquired 06:44:12.307Z, expires 07:44:12.307Z); guard ALLOW; normal rebase onto fresh origin/main 4d92fef produced implementation 69d60e3e2744522f51d01b4a0125df88eac8a1ab and docs 7e2c6fce39de340cf0db181acebab5085dd1a299 with 12/13 blobs byte-identical to frozen 8cc97442a43eb7361eaa232c8c35a0f56cdd4e2f and Program.cs patch identical; integration closure docs commit adds tracker D06B1 done/commitSha/G0-G7 and this handoff; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own core-schema+tracker leases released via official release after final verified publication; D06BU/E05 remain blocked-prereq; no force push; D06B1 only; no next card started; D08A2 untouched."
         }
       },
       "implementation": {
