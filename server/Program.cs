@@ -149,6 +149,18 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = error.Message });
     }
+    catch (PanelAccountNotFound)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 404;
+        await context.Response.WriteAsJsonAsync(new { error = "حساب پنل یافت نشد." });
+    }
+    catch (PanelAccountConflict error)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = error.Message });
+    }
     catch (ScopeDenied)
     {
         if (context.Response.HasStarted) throw;
@@ -891,6 +903,43 @@ app.MapPost("/api/customers/{id:guid}/credit-ceiling/confirm", (Guid id, CreditC
     .WithMetadata(creditCeilingSensitive, new PanelOperation("تعیین سقف اعتبار مشتری"));
 app.MapPost("/api/customers/{id:guid}/credit/reconcile", async (Guid id, CreditReconcileInput input, HttpContext context, Pilot pilot, CancellationToken ct) =>
     await pilot.ReconcileCredit(Actor(context), id, input, ct)).WithMetadata(creditReconcilers);
+// AUTH-04 (revision 4.17): panel-account credential lifecycle, additional non-Owner roles and
+// explicit customer/group scope admin backend. Owner-only, like the existing staff directory; every
+// mutation goes through the existing exact-intent approval middleware and the in-panel independent
+// Manager channel (APR-01 second actor panel session, no Passkey, no self-approval). No legacy
+// 64-character access key is issued for panel accounts; the legacy /api/staff routes below and the
+// business Telegram/customer-app paths are unchanged until AUTH-08. The one-time temporary password
+// is returned once by the issuing response only and never listed or audited.
+var panelAccountOwner = new PanelAccess(false, StaffRole.Owner);
+var panelAccountOwnerSensitive = new PanelAccess(true, StaffRole.Owner);
+app.MapGet("/api/panel-accounts", (HttpContext context, Pilot pilot) =>
+    Results.Json(pilot.ListPanelAccounts(Actor(context)))).WithMetadata(panelAccountOwner);
+app.MapPost("/api/panel-accounts", async (HttpContext context, Pilot pilot) =>
+{
+    var input = PanelAccountRequests.ParseCreate(await PanelAuthRequests.ReadObjectAsync(context));
+    var result = pilot.WithPanelApproval(context, () => pilot.CreatePanelAccount(Actor(context), input));
+    return Results.Json(result, statusCode: StatusCodes.Status201Created);
+}).WithMetadata(panelAccountOwnerSensitive, new PanelOperation("ایجاد حساب پنل"));
+app.MapPut("/api/panel-accounts/{accountId:guid}", async (Guid accountId, HttpContext context, Pilot pilot) =>
+{
+    var input = PanelAccountRequests.ParseUpdate(await PanelAuthRequests.ReadObjectAsync(context));
+    return Results.Json(pilot.WithPanelApproval(context, () => pilot.UpdatePanelAccount(Actor(context), accountId, input)));
+}).WithMetadata(panelAccountOwnerSensitive, new PanelOperation("ویرایش حساب پنل"));
+app.MapPost("/api/panel-accounts/{accountId:guid}/credential/reset", async (Guid accountId, HttpContext context, Pilot pilot) =>
+{
+    var input = PanelAccountRequests.ParseVersion(await PanelAuthRequests.ReadObjectAsync(context));
+    return Results.Json(pilot.WithPanelApproval(context, () => pilot.ResetPanelAccountCredential(Actor(context), accountId, input)));
+}).WithMetadata(panelAccountOwnerSensitive, new PanelOperation("بازنشانی گذرواژهٔ حساب پنل"));
+app.MapPost("/api/panel-accounts/{accountId:guid}/disable", async (Guid accountId, HttpContext context, Pilot pilot) =>
+{
+    var input = PanelAccountRequests.ParseVersion(await PanelAuthRequests.ReadObjectAsync(context));
+    return Results.Json(pilot.WithPanelApproval(context, () => pilot.DisablePanelAccount(Actor(context), accountId, input)));
+}).WithMetadata(panelAccountOwnerSensitive, new PanelOperation("غیرفعال‌سازی حساب پنل"));
+app.MapPost("/api/panel-accounts/{accountId:guid}/enable", async (Guid accountId, HttpContext context, Pilot pilot) =>
+{
+    var input = PanelAccountRequests.ParseVersion(await PanelAuthRequests.ReadObjectAsync(context));
+    return Results.Json(pilot.WithPanelApproval(context, () => pilot.EnablePanelAccount(Actor(context), accountId, input)));
+}).WithMetadata(panelAccountOwnerSensitive, new PanelOperation("فعال‌سازی حساب پنل"));
 // C11B — Owner-only panel staff directory, roles/Manager scope and existing-format access keys.
 // GET is owner-only without approval; every mutation uses the existing Telegram-based approval challenge.
 app.MapGet("/api/staff", (HttpContext context, Pilot pilot) => pilot.ListStaff(Actor(context))).WithMetadata(owner);

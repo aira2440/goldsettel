@@ -82,6 +82,16 @@ sealed partial class Pilot
     {
         lock (gate)
         {
+            // AUTH-04: an in-memory panel-session actor key resolves only to its explicit panel-account
+            // CustomerScope (Manager selected role) and never falls back to Telegram-keyed directory or
+            // legacy config scopes; an empty scope fails closed (no implicit all-customers scope).
+            if (panelSessionIdsByActorKey.TryGetValue(telegramId, out var panelSessionId) &&
+                panelSessionsById.TryGetValue(panelSessionId, out var panelSession))
+            {
+                var actor = new StaffAccount(telegramId, panelSession.Role, "", panelSession.AccountId, panelSession.Id);
+                return TryPanelAccountForActor(actor, out var panelAccount) && panelSession.Role == StaffRole.Manager
+                    ? new ManagerScope(panelAccount.CustomerScope ?? [], false) : null;
+            }
             if ((state.StaffDirectory ?? []).FirstOrDefault(entry => entry.TelegramUserId == telegramId) is { } entry)
                 return entry.Role == StaffRole.Manager && entry.Active
                     ? new ManagerScope(entry.ManagerCustomers ?? [], entry.ManagerGlobalEmergency) : null;

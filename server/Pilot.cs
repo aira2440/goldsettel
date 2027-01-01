@@ -482,6 +482,14 @@ sealed partial class Pilot : IDisposable
         if (AppAccount.IsChannel(chat))
             return actor.Role == StaffRole.Operator && required is null or StaffRole.Operator &&
                 AppChannel(chat)?.ReviewOperators?.Contains(actor.TelegramId) == true;
+        // AUTH-04: a panel-session Operator/Accountant resolves object access only through the
+        // explicit panel-account GroupScope on a known group; no implicit all-groups scope, no
+        // Telegram-keyed group-role fallback and no app-channel scope bypass.
+        if (actor.PanelAccountId is not null)
+            return TryPanelAccountForActor(actor, out var panelAccount) &&
+                (required is null || actor.Role == required) &&
+                (panelAccount.GroupScope?.Contains(chat) ?? false) &&
+                state.Groups.Any(group => group.ChatId == chat);
         var roles = state.Groups.FirstOrDefault(x => x.ChatId == chat)?.Roles;
         return roles is not null && roles.TryGetValue(actor.TelegramId, out var role) &&
             (required is null ? role is StaffRole.Operator or StaffRole.Accountant : role == required);

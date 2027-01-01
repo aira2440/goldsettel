@@ -130,6 +130,9 @@ internal sealed class RuntimeStore : IDisposable
             // text column as trailing optional members; no new table, column or index, older v23 projections
             // load them as empty lists and older readers ignore unknown trailing members, so
             // CurrentSchemaVersion stays 23 (no DDL/UpgradeSchema change).
+            // AUTH-04: CustomerScope/GroupScope are trailing optional members of each PanelAccount record in
+            // the same SecurityProjection JSON text column; older projections load them as null, older readers
+            // ignore unknown trailing members, and no DDL/UpgradeSchema change is required (schema stays 23).
     }
 
     private static void VerifyAttachment(string directory, string name, string hash)
