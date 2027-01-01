@@ -2,7 +2,12 @@
   "schema": "goldsettle-ocr-tracking-rules-proposal-v1",
   "version": 2,
   "generatedAt": "2026-12-31",
-  "status": "PROPOSED_NOT_APPROVED",
+  "status": "PROVISIONAL",
+  "priorStatus": "PROPOSED_NOT_APPROVED",
+  "contractStatus": "provisional",
+  "autoPass": false,
+  "finalApproval": false,
+  "rulesEnabled": false,
   "privacy": {
     "aggregateCountsOnly": true,
     "containsPrivateValues": false,
@@ -16,7 +21,28 @@
     "granted": false,
     "gate": "G0",
     "scope": "Owner approval of the filled bank/template registry and TrackingRule records",
-    "statement": "Owner G0 approval is REQUIRED before any auto-pass rule is enabled and before final closure; it has NOT been granted. Owner approved only a same-branch local evidence/labeling continuation of OCR-04 on 2026-12-31 05:02 Tehran (not G0). This file is a proposal for owner review only: one candidate TrackingRule (F16, OCR-only evidence) plus two schema-shaped candidates pending human evidence; nothing here is loaded into PaymentMatchingSettings, application configuration or any runtime path; D13 feature flag stays OFF."
+    "statement": "Owner G0 approval is REQUIRED before any auto-pass rule is enabled and before final closure; it has NOT been granted. Owner approved only a same-branch local evidence/labeling continuation of OCR-04 on 2026-12-31 05:02 Tehran (not G0). This file is a proposal for owner review only: one candidate TrackingRule (F16, OCR-only evidence) plus two schema-shaped candidates pending human evidence; nothing here is loaded into PaymentMatchingSettings, application configuration or any runtime path; D13 feature flag stays OFF. On 2027-01-01 11:24:49 Tehran the owner resolved the nine open questions (withdraw contradictory earlier 6/8/9-digit candidates; width per verified bank/form; preserve the exact raw Latin token and count it as part only when verified; canonicalize bank/form/label without guessing unknown; the 35 owner-reviewed rows are provisional tune/development only; final independent labels and the 3000 unique payment requirement are preserved; unverified rules are test/manual-review only, never automatic payment approval). This is still NOT G0 approval; no rule is enabled.",
+    "ownerDecisionApproval": {
+      "approvedAtTehran": "2027-01-01 11:24:49 Tehran",
+      "answerId": "Sentinel_18e904f9d11081918bb4b9ee8303ac6a",
+      "option": "option0",
+      "replyingTo": "Sentinel_60c8f44f76a8819192506dda5862af18",
+      "g0ApprovalGranted": false,
+      "purpose": "resolution of the nine open OCR-04 owner questions; provisional tune/development reference only; not G0 approval; no rule enabled; no accuracy/activation claim",
+      "verbatimOwnerDecisionText": "withdraw contradictory earlier 6/8/9-digit candidates, width per verified bank/form; preserve exact raw Latin token only count as part when verified; canonicalize bank/form/label without guessing unknown; 35 owner-reviewed provisional tune/development only, final independent labels and 3000 unique payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval",
+      "decisions": [
+        "withdraw contradictory earlier 6/8/9-digit candidates; width per verified bank/form",
+        "preserve exact raw Latin token; count it as part of the value only when verified",
+        "canonicalize bank/form/label without guessing unknown; aliases only when verified; distinct raw label and normalized mapping; unknown stays pending",
+        "the 35 owner-reviewed rows are provisional tune/development only; final independent labels and the 3000 unique payment requirement are preserved",
+        "unverified rules are test/manual-review only; never automatic payment approval"
+      ],
+      "provisionalScopeApproved": true,
+      "finalApprovalGranted": false,
+      "autoPassAllowed": false,
+      "trackerRevision": "4.15",
+      "ownerDecisionsSection": "OWNER-DECISIONS \u00a7AH"
+    }
   },
   "trackingRuleContract": {
     "source": "server/PaymentMatching.cs:7 sealed record TrackingRule(string Bank, string Method, string Form, string Version, string Field, string Label, string Pattern)",
@@ -156,17 +182,7 @@
     ],
     "privateDerivedArtifacts": "per-image evidence and aggregates remain in git-ignored private derived/evidence locations; never committed"
   },
-  "rules": [
-    {
-      "bank": "OCR-CANDIDATE-F16-BANK-UNVERIFIED",
-      "method": "OCR-UNVERIFIED-METHOD",
-      "form": "OCR-CANDIDATE-F16-FORM-UNVERIFIED",
-      "version": "OCR-UNVERIFIED-VERSION",
-      "field": "tracking",
-      "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
-      "pattern": "[0-9]{9}"
-    }
-  ],
+  "rules": [],
   "rulesEvidence": [
     {
       "ruleId": "PROPOSED-CANDIDATE-F16-TRACKING-9D",
@@ -201,10 +217,13 @@
         "owner G0 approval of the TrackingRule record"
       ],
       "ownerReviewedR1Assessment": {
-        "status": "CONTESTED",
+        "status": "WITHDRAWN",
         "earlierLinkedRows": 22,
         "agreeingRows": 0,
-        "note": "owner-reviewed r1 widths disagree with the OCR-only 9-digit inference; retained as historical candidate only; not enabled"
+        "note": "owner directed withdrawal of the contradictory earlier 9-digit OCR-only candidate; retained as historical evidence only; not enabled; evidence not erased",
+        "priorStatus": "CONTESTED",
+        "withdrawnAt": "2027-01-01",
+        "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran"
       }
     }
   ],
@@ -237,11 +256,20 @@
       },
       "reasonNotProposedYet": "dominant 9-digit pattern in 4 of 6 linked observations (8 in 1, 25 in 1); label present in 12 of 37 family images; identity unverified; insufficient consistency for a proposed rule; retained as a candidate for human confirmation and further labeling",
       "ownerReviewedR1Assessment": {
-        "status": "CONTESTED",
+        "status": "WITHDRAWN",
         "earlierLinkedRows": 22,
         "agreeingRows": 0,
-        "note": "owner-reviewed r1 shows no 9-digit candidate for this family; keep pending human evidence; not enabled"
-      }
+        "note": "owner directed withdrawal of this contradictory earlier 9-digit OCR-only pending candidate; retained as historical evidence only; not enabled; evidence not erased",
+        "priorStatus": "CONTESTED",
+        "withdrawnAt": "2027-01-01",
+        "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran"
+      },
+      "status": "WITHDRAWN",
+      "priorStatus": "CONTESTED-BY-OWNER-REVIEWED-R1",
+      "withdrawnAt": "2027-01-01",
+      "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran",
+      "withdrawalReason": "owner directed withdrawal of contradictory earlier 6/8/9-digit OCR-only candidates; pattern width is per verified bank/form",
+      "evidenceRetained": true
     },
     {
       "ruleId": "CANDIDATE-PENDING-EVIDENCE-F02-TRACKING-9D",
@@ -272,11 +300,20 @@
       },
       "reasonNotProposedYet": "9-digit pattern in 2 of 5 linked observations (8, 15, 24 outliers); label present in 7 of 17 family images; identity unverified; insufficient consistency for a proposed rule; retained as a candidate for human confirmation and further labeling",
       "ownerReviewedR1Assessment": {
-        "status": "CONTESTED",
+        "status": "WITHDRAWN",
         "earlierLinkedRows": 22,
         "agreeingRows": 0,
-        "note": "owner-reviewed r1 shows no 9-digit candidate for this family; keep pending human evidence; not enabled"
-      }
+        "note": "owner directed withdrawal of this contradictory earlier 9-digit OCR-only pending candidate; retained as historical evidence only; not enabled; evidence not erased",
+        "priorStatus": "CONTESTED",
+        "withdrawnAt": "2027-01-01",
+        "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran"
+      },
+      "status": "WITHDRAWN",
+      "priorStatus": "CONTESTED-BY-OWNER-REVIEWED-R1",
+      "withdrawnAt": "2027-01-01",
+      "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran",
+      "withdrawalReason": "owner directed withdrawal of contradictory earlier 6/8/9-digit OCR-only candidates; pattern width is per verified bank/form",
+      "evidenceRetained": true
     }
   ],
   "familyInventory": [
@@ -425,7 +462,7 @@
       "bank": "unverified",
       "form": "unverified",
       "version": "unknown",
-      "trackingRule": "candidate-pending-human-evidence-no-proposed-rule",
+      "trackingRule": "withdrawn-no-proposed-rule",
       "proposedRuleId": null,
       "trackingLabelEvidence": {
         "token": "T_PEYGIRI_NUM",
@@ -451,7 +488,8 @@
         "human-confirmation-of-printed-label-and-pattern",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
-      ]
+      ],
+      "withdrawnCandidateId": "CANDIDATE-PENDING-EVIDENCE-F02-TRACKING-9D"
     },
     {
       "family": "F03",
@@ -1187,7 +1225,7 @@
       "bank": "unverified",
       "form": "unverified",
       "version": "unknown",
-      "trackingRule": "candidate-pending-human-evidence-no-proposed-rule",
+      "trackingRule": "withdrawn-no-proposed-rule",
       "proposedRuleId": null,
       "trackingLabelEvidence": {
         "token": "T_PEYGIRI_NUM",
@@ -1212,7 +1250,8 @@
         "human-confirmation-of-printed-label-and-pattern",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
-      ]
+      ],
+      "withdrawnCandidateId": "CANDIDATE-PENDING-EVIDENCE-F12-TRACKING-9D"
     },
     {
       "family": "F13",
@@ -1551,8 +1590,8 @@
       "bank": "unverified",
       "form": "unverified",
       "version": "unknown",
-      "trackingRule": "proposed-candidate-unapproved",
-      "proposedRuleId": "PROPOSED-CANDIDATE-F16-TRACKING-9D",
+      "trackingRule": "withdrawn-no-proposed-rule",
+      "proposedRuleId": null,
       "trackingLabelEvidence": {
         "token": "T_PEYGIRI_NUM",
         "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
@@ -1576,7 +1615,8 @@
         "human-confirmation-of-printed-label-punctuation-and-9-digit-pattern",
         "double-labeled-adjudicated-truth",
         "owner-G0-approval"
-      ]
+      ],
+      "withdrawnRuleId": "PROPOSED-CANDIDATE-F16-TRACKING-9D"
     }
   ],
   "documentedVisualInventoryAnchors": [
@@ -1813,7 +1853,9 @@
     "Foreign-currency remittance (excluded per OQ-8), non-receipt bank documents, unrelated and unclear images are not isolable locally; they remain out of scope/unsupported and must never receive a rule or auto-pass.",
     "Owner G0 approval of the filled bank/template registry and TrackingRule records is not granted; final closure and any auto-pass remain blocked on owner review.",
     "Owner-reviewed Astra-assisted r1 candidates (35 rows; machine-assisted reference, NOT blind ground truth, 0 independent blind labels) disagree with the earlier Persian-OCR linked widths on all 22 previously linked queue rows (earlier 9/8/6 vs r1 5-20; 0 agree): the earlier F16 [0-9]{9} candidate and F12/F02 9-digit pending candidates are CONTESTED pending independent human adjudication; no rule is approved or enabled.",
-    "11/34 owner-reviewed r1 tracking candidates include a 3-letter Latin token alongside the digits (3 blocked groups with >=2 rows): TrackingRule patterns are tested on AccountFormat.Digits(raw), which keeps non-digit characters, so a digits-only pattern cannot be proposed for those groups until the raw-literal convention is owner-confirmed."
+    "11/34 owner-reviewed r1 tracking candidates include a 3-letter Latin token alongside the digits (3 blocked groups with >=2 rows): TrackingRule patterns are tested on AccountFormat.Digits(raw), which keeps non-digit characters, so a digits-only pattern cannot be proposed for those groups until the raw-literal convention is owner-confirmed.",
+    "Owner decision 2027-01-01 11:24:49 Tehran: contradictory earlier 6/8/9-digit candidates are WITHDRAWN (F16 [0-9]{9} proposed candidate and F12/F02 9-digit pending candidates marked WITHDRAWN; evidence retained, not erased); 0 proposed candidate rules remain; pattern width is set per verified bank/form and unverified bank/form carries no rule.",
+    "Owner decision 2027-01-01 11:24:49 Tehran: the 35 owner-reviewed rows are provisional tune/development reference only (not final independent labels); final independent labels and the 3000 unique payment locked-validation requirement are preserved; unverified rules are test/manual-review only and never automatic payment approval; canonical vocabulary applies aliases only when verified (distinct raw label and normalized mapping; unknown stays pending); the exact raw Latin token is preserved and counted as part of the value only when verified."
   ],
   "syntheticSchemaFixtures": [
     {
@@ -2507,7 +2549,8 @@
         "lookalike-label-no-link|persian_digits_only": 8,
         "lookalike-width8|persian_digits_only": 2
       },
-      "conclusion": "Owner-reviewed r1 candidate widths (5-20 digits) disagree with the earlier Tesseract Persian-OCR linked widths (9/8/6) on all 22 previously linked queue rows (0 agree); the prior F16 9-digit candidate rule and the F12/F02 9-digit pending candidates are CONTESTED pending independent human adjudication; no rule is withdrawn, enabled or invented here"
+      "conclusion": "Owner-reviewed r1 candidate widths (5-20 digits) disagree with the earlier Tesseract Persian-OCR linked widths (9/8/6) on all 22 previously linked queue rows (0 agree); the prior F16 9-digit candidate rule and the F12/F02 9-digit pending candidates are CONTESTED pending independent human adjudication; no rule is withdrawn, enabled or invented here",
+      "ownerResolution": "earlier 6/8/9-digit candidates withdrawn; pattern width per verified bank/form; earlier OCR widths are not used as a rule source"
     },
     "candidateRuleDeltas": [
       {
@@ -2555,8 +2598,15 @@
           "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
           "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
           "owner G0 approval of the concrete TrackingRule record",
-          "separate activation decision; D13 feature flag stays OFF until then"
-        ]
+          "separate activation decision; D13 feature flag stays OFF until then",
+          "verified bank/form identity (pattern width per verified bank/form)",
+          "unverified rule remains test/manual-review only; never automatic payment approval"
+        ],
+        "ownerDecisionStatus": "PROVISIONAL_TUNE_DEVELOPMENT_ONLY",
+        "usageScope": "test-or-manual-review-only",
+        "automaticPaymentApproval": false,
+        "widthPolicy": "width-per-verified-bank-form",
+        "enablementRequiresVerifiedBankForm": true
       },
       {
         "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F12-B_KESHAVARZI-L_PEYGIRI_NUM-18D",
@@ -2602,8 +2652,15 @@
           "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
           "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
           "owner G0 approval of the concrete TrackingRule record",
-          "separate activation decision; D13 feature flag stays OFF until then"
-        ]
+          "separate activation decision; D13 feature flag stays OFF until then",
+          "verified bank/form identity (pattern width per verified bank/form)",
+          "unverified rule remains test/manual-review only; never automatic payment approval"
+        ],
+        "ownerDecisionStatus": "PROVISIONAL_TUNE_DEVELOPMENT_ONLY",
+        "usageScope": "test-or-manual-review-only",
+        "automaticPaymentApproval": false,
+        "widthPolicy": "width-per-verified-bank-form",
+        "enablementRequiresVerifiedBankForm": true
       },
       {
         "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F16-B_BAM_DOMAIN-L_PEYGIRI_NUM-18D",
@@ -2649,8 +2706,15 @@
           "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
           "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
           "owner G0 approval of the concrete TrackingRule record",
-          "separate activation decision; D13 feature flag stays OFF until then"
-        ]
+          "separate activation decision; D13 feature flag stays OFF until then",
+          "verified bank/form identity (pattern width per verified bank/form)",
+          "unverified rule remains test/manual-review only; never automatic payment approval"
+        ],
+        "ownerDecisionStatus": "PROVISIONAL_TUNE_DEVELOPMENT_ONLY",
+        "usageScope": "test-or-manual-review-only",
+        "automaticPaymentApproval": false,
+        "widthPolicy": "width-per-verified-bank-form",
+        "enablementRequiresVerifiedBankForm": true
       },
       {
         "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F12-UNKNOWN-L_PEYGIRI_NUM-18D",
@@ -2697,8 +2761,15 @@
           "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
           "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
           "owner G0 approval of the concrete TrackingRule record",
-          "separate activation decision; D13 feature flag stays OFF until then"
-        ]
+          "separate activation decision; D13 feature flag stays OFF until then",
+          "verified bank/form identity (pattern width per verified bank/form)",
+          "unverified rule remains test/manual-review only; never automatic payment approval"
+        ],
+        "ownerDecisionStatus": "PROVISIONAL_TUNE_DEVELOPMENT_ONLY",
+        "usageScope": "test-or-manual-review-only",
+        "automaticPaymentApproval": false,
+        "widthPolicy": "width-per-verified-bank-form",
+        "enablementRequiresVerifiedBankForm": true
       },
       {
         "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F16-B_MELLI-L_PEYGIRI_CODE-18D",
@@ -2744,8 +2815,15 @@
           "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
           "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
           "owner G0 approval of the concrete TrackingRule record",
-          "separate activation decision; D13 feature flag stays OFF until then"
-        ]
+          "separate activation decision; D13 feature flag stays OFF until then",
+          "verified bank/form identity (pattern width per verified bank/form)",
+          "unverified rule remains test/manual-review only; never automatic payment approval"
+        ],
+        "ownerDecisionStatus": "PROVISIONAL_TUNE_DEVELOPMENT_ONLY",
+        "usageScope": "test-or-manual-review-only",
+        "automaticPaymentApproval": false,
+        "widthPolicy": "width-per-verified-bank-form",
+        "enablementRequiresVerifiedBankForm": true
       },
       {
         "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F16-B_TEJARAT-L_PEYGIRI_NUM_MARKAZI-10D",
@@ -2791,8 +2869,15 @@
           "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
           "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
           "owner G0 approval of the concrete TrackingRule record",
-          "separate activation decision; D13 feature flag stays OFF until then"
-        ]
+          "separate activation decision; D13 feature flag stays OFF until then",
+          "verified bank/form identity (pattern width per verified bank/form)",
+          "unverified rule remains test/manual-review only; never automatic payment approval"
+        ],
+        "ownerDecisionStatus": "PROVISIONAL_TUNE_DEVELOPMENT_ONLY",
+        "usageScope": "test-or-manual-review-only",
+        "automaticPaymentApproval": false,
+        "widthPolicy": "width-per-verified-bank-form",
+        "enablementRequiresVerifiedBankForm": true
       }
     ],
     "blockedPatternGroups": [
@@ -2811,7 +2896,11 @@
         "status": "PATTERN-BLOCKED-NON-DIGIT-LITERAL-UNCONFIRMED",
         "digitsOnlyPatternApplicable": false,
         "pattern": null,
-        "reason": "tracking candidate literal includes a 3-letter Latin token alongside the digits; TrackingRule patterns are tested on AccountFormat.Digits(raw), which maps Persian/Arabic digits to ASCII and keeps other characters, so [0-9]{n} would not match the whole literal; the exact raw-literal convention is an owner/human decision and is not invented here"
+        "reason": "tracking candidate literal includes a 3-letter Latin token alongside the digits; TrackingRule patterns are tested on AccountFormat.Digits(raw), which maps Persian/Arabic digits to ASCII and keeps other characters, so [0-9]{n} would not match the whole literal; the exact raw-literal convention is an owner/human decision and is not invented here",
+        "exactRawLatinTokenPreserved": true,
+        "rawLatinTokenCountsAsPartOfValue": "ONLY-WHEN-VERIFIED",
+        "ownerDecisionStatus": "PRESERVED-PENDING-VERIFICATION",
+        "ownerDecisionPolicy": "preserve the exact raw Latin token; count it as part of the value only when verified; not counted and no pattern invented until verified"
       },
       {
         "groupKey": "OWNER-R1-F12-B_BAM_BMI_DOMAIN-L_PEYGIRI_NUM-17D",
@@ -2828,7 +2917,11 @@
         "status": "PATTERN-BLOCKED-NON-DIGIT-LITERAL-UNCONFIRMED",
         "digitsOnlyPatternApplicable": false,
         "pattern": null,
-        "reason": "tracking candidate literal includes a 3-letter Latin token alongside the digits; TrackingRule patterns are tested on AccountFormat.Digits(raw), which maps Persian/Arabic digits to ASCII and keeps other characters, so [0-9]{n} would not match the whole literal; the exact raw-literal convention is an owner/human decision and is not invented here"
+        "reason": "tracking candidate literal includes a 3-letter Latin token alongside the digits; TrackingRule patterns are tested on AccountFormat.Digits(raw), which maps Persian/Arabic digits to ASCII and keeps other characters, so [0-9]{n} would not match the whole literal; the exact raw-literal convention is an owner/human decision and is not invented here",
+        "exactRawLatinTokenPreserved": true,
+        "rawLatinTokenCountsAsPartOfValue": "ONLY-WHEN-VERIFIED",
+        "ownerDecisionStatus": "PRESERVED-PENDING-VERIFICATION",
+        "ownerDecisionPolicy": "preserve the exact raw Latin token; count it as part of the value only when verified; not counted and no pattern invented until verified"
       },
       {
         "groupKey": "OWNER-R1-F16-B_BAM-L_PEYGIRI_NUM_BAM-5D",
@@ -2845,7 +2938,11 @@
         "status": "PATTERN-BLOCKED-NON-DIGIT-LITERAL-UNCONFIRMED",
         "digitsOnlyPatternApplicable": false,
         "pattern": null,
-        "reason": "tracking candidate literal includes a 3-letter Latin token alongside the digits; TrackingRule patterns are tested on AccountFormat.Digits(raw), which maps Persian/Arabic digits to ASCII and keeps other characters, so [0-9]{n} would not match the whole literal; the exact raw-literal convention is an owner/human decision and is not invented here"
+        "reason": "tracking candidate literal includes a 3-letter Latin token alongside the digits; TrackingRule patterns are tested on AccountFormat.Digits(raw), which maps Persian/Arabic digits to ASCII and keeps other characters, so [0-9]{n} would not match the whole literal; the exact raw-literal convention is an owner/human decision and is not invented here",
+        "exactRawLatinTokenPreserved": true,
+        "rawLatinTokenCountsAsPartOfValue": "ONLY-WHEN-VERIFIED",
+        "ownerDecisionStatus": "PRESERVED-PENDING-VERIFICATION",
+        "ownerDecisionPolicy": "preserve the exact raw Latin token; count it as part of the value only when verified; not counted and no pattern invented until verified"
       }
     ],
     "singletonObservations": [
@@ -2968,21 +3065,27 @@
         "priorEvidence": "local Tesseract fas OCR only (F16 linked lengths 9x10, 8x1, 6x1)",
         "statusDelta": "CONTESTED-BY-OWNER-REVIEWED-R1",
         "evidence": "F16 owner-reviewed rows show widths 17/18/20/10/5 across 7 bank/label/width groups (16 receipt rows + 1 non-receipt); all 22 previously OCR-linked rows disagree with r1 widths (0 agree)",
-        "action": "retain as historical unapproved OCR-inference candidate only; do not enable; re-evaluate after independent human adjudication"
+        "action": "retain as historical unapproved OCR-inference candidate only; do not enable; re-evaluate after independent human adjudication",
+        "subsequentStatusDelta": "WITHDRAWN-BY-OWNER-2027-01-01",
+        "subsequentAction": "withdrawn by owner decision 2027-01-01 11:24:49 Tehran; retained as historical evidence in withdrawnCandidates; disabled; evidence not erased"
       },
       {
         "ruleId": "CANDIDATE-PENDING-EVIDENCE-F12-TRACKING-9D",
         "priorEvidence": "local Tesseract fas OCR only (F12 linked 9x4, 8x1, 25x1)",
         "statusDelta": "CONTESTED-BY-OWNER-REVIEWED-R1",
         "evidence": "F12 owner-reviewed rows (11) show widths 18x6, 17x2, 20x1, 14x1, 12x1; label association split across 6 bank codes; no 9-digit candidate in r1",
-        "action": "keep pending human evidence; do not enable; re-evaluate after independent human adjudication"
+        "action": "keep pending human evidence; do not enable; re-evaluate after independent human adjudication",
+        "subsequentStatusDelta": "WITHDRAWN-BY-OWNER-2027-01-01",
+        "subsequentAction": "withdrawn by owner decision 2027-01-01 11:24:49 Tehran; retained as historical evidence in withdrawnCandidates; disabled; evidence not erased"
       },
       {
         "ruleId": "CANDIDATE-PENDING-EVIDENCE-F02-TRACKING-9D",
         "priorEvidence": "local Tesseract fas OCR only (F02 linked 9x2, 8x1, 15x1, 24x1)",
         "statusDelta": "CONTESTED-BY-OWNER-REVIEWED-R1",
         "evidence": "F02 owner-reviewed rows (5) show colon label variant and widths 20x4 (bank UNKNOWN) and 18x1 (B_SADERAT); no 9-digit candidate in r1",
-        "action": "keep pending human evidence; do not enable; re-evaluate after independent human adjudication"
+        "action": "keep pending human evidence; do not enable; re-evaluate after independent human adjudication",
+        "subsequentStatusDelta": "WITHDRAWN-BY-OWNER-2027-01-01",
+        "subsequentAction": "withdrawn by owner decision 2027-01-01 11:24:49 Tehran; retained as historical evidence in withdrawnCandidates; disabled; evidence not erased"
       }
     ],
     "ownerDecisionsStillNeeded": [
@@ -3006,6 +3109,656 @@
       "Classification gaps: duplicate UNKNOWN 35/35; supported UNKNOWN 34/35; eligible UNKNOWN 34/35; unit NONE 2 rows; notes free text not validated",
       "Independent human adjudication of non-receipt row 22 exclusion and negative-transfer normalization row 14 under the owner-approved rule",
       "Coverage: owner review covers only the 35-sample queue (F16 17, F12 11, F02 5, F15 1, F10 1); 11 other structural families and SMS/foreign-remittance/unrelated/unclear strata remain without human labels"
-    ]
+    ],
+    "ownerDecisionResolution": {
+      "approvedAtTehran": "2027-01-01 11:24:49 Tehran",
+      "answerId": "Sentinel_18e904f9d11081918bb4b9ee8303ac6a",
+      "option": "option0",
+      "replyingTo": "Sentinel_60c8f44f76a8819192506dda5862af18",
+      "g0ApprovalGranted": false,
+      "provisionalScope": "OWNER_REVIEWED_PROVISIONAL_TUNE_DEVELOPMENT_ONLY",
+      "unverifiedRulesUsage": "TEST_OR_MANUAL_REVIEW_ONLY_NEVER_AUTOMATIC_PAYMENT_APPROVAL",
+      "widthPolicy": "WIDTH_PER_VERIFIED_BANK_FORM",
+      "rawLatinTokenPolicy": "PRESERVE_EXACT_RAW_LATIN_TOKEN_COUNT_AS_PART_ONLY_WHEN_VERIFIED",
+      "canonicalizationPolicy": "CANONICALIZE_BANK_FORM_LABEL_WITHOUT_GUESSING_UNKNOWN_ALIASES_ONLY_VERIFIED",
+      "finalIndependentLabelsRequired": true,
+      "uniquePaymentRequirementPreserved": true,
+      "benchmarkAcceptance": false,
+      "rulesEnabled": false,
+      "detailLocation": "ownerDecisionResolution"
+    },
+    "ownerDecisionsResolvedByOwner": [
+      "Q1 width/value conflict and earlier candidates: RESOLVED - earlier 6/8/9-digit candidates withdrawn (evidence retained); width per verified bank/form",
+      "Q2 raw-literal Latin token (3 blocked groups): POLICY RECORDED - preserve exact raw Latin token; count as part only when verified; groups stay pattern null pending verification",
+      "Q3 canonical Bank vocabulary: POLICY RECORDED PENDING VERIFICATION - canonicalize without guessing unknown; aliases only when verified; no alias merged; UNKNOWN/NONE stay pending",
+      "Q4 canonical Form vocabulary: POLICY RECORDED PENDING VERIFICATION - canonicalize without guessing unknown; aliases only when verified; 16 entries pending verification",
+      "Q5 Method vocabulary and Version absent/unknown: POLICY RECORDED PENDING VERIFICATION - method 0 candidates; version NONE 34 / UNKNOWN 1; no version-specific rule",
+      "Q6 raw printed Label variants: POLICY RECORDED PENDING VERIFICATION - each distinct raw label preserved as its own Rule.Label key; normalized mapping only when verified",
+      "Q7 pattern-width policy and enablement threshold: POLICY RECORDED - width per verified bank/form; unverified rules test/manual-review only; never automatic payment approval",
+      "Q8 owner-reviewed reference role and normalization rule: RESOLVED - 35 owner-reviewed rows provisional tune/development only; final independent labels and 3000 unique payment requirement preserved; normalization rule docs-only",
+      "Q9 G0 approval format: G0 STILL PENDING - unverified rules test/manual-review only; never automatic payment approval; independent labels and adjudication required before G0"
+    ],
+    "missingForIndependentHumanAnnotationsStatus": "STILL_REQUIRED_AFTER_OWNER_DECISION_2027-01-01; owner confirmed the 35 owner-reviewed rows are provisional tune/development only; final independent labels and the 3000 unique payment requirement are preserved"
+  },
+  "withdrawnCandidates": [
+    {
+      "ruleId": "PROPOSED-CANDIDATE-F16-TRACKING-9D",
+      "family": "F16",
+      "status": "WITHDRAWN",
+      "priorStatus": "CONTESTED-BY-OWNER-REVIEWED-R1",
+      "withdrawnAt": "2027-01-01",
+      "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran",
+      "withdrawalReason": "owner directed withdrawal of contradictory earlier 6/8/9-digit OCR-only candidates; pattern width is per verified bank/form",
+      "originalLocation": "rules[0]",
+      "retainedEvidenceLocation": "rulesEvidence[0] (evidence retained, not erased)",
+      "enabled": false,
+      "evidenceErased": false,
+      "rule": {
+        "bank": "OCR-CANDIDATE-F16-BANK-UNVERIFIED",
+        "method": "OCR-UNVERIFIED-METHOD",
+        "form": "OCR-CANDIDATE-F16-FORM-UNVERIFIED",
+        "version": "OCR-UNVERIFIED-VERSION",
+        "field": "tracking",
+        "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "pattern": "[0-9]{9}"
+      }
+    },
+    {
+      "ruleId": "CANDIDATE-PENDING-EVIDENCE-F12-TRACKING-9D",
+      "family": "F12",
+      "status": "WITHDRAWN",
+      "priorStatus": "CONTESTED-BY-OWNER-REVIEWED-R1",
+      "withdrawnAt": "2027-01-01",
+      "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran",
+      "withdrawalReason": "owner directed withdrawal of contradictory earlier 6/8/9-digit OCR-only candidates; pattern width is per verified bank/form",
+      "originalLocation": "candidateRulesPendingHumanEvidence[0]",
+      "retainedEvidenceLocation": "candidateRulesPendingHumanEvidence[0] (evidence retained in place)",
+      "enabled": false,
+      "evidenceErased": false,
+      "rule": {
+        "bank": "OCR-CANDIDATE-F12-BANK-UNVERIFIED",
+        "method": "OCR-UNVERIFIED-METHOD",
+        "form": "OCR-CANDIDATE-F12-FORM-UNVERIFIED",
+        "version": "OCR-UNVERIFIED-VERSION",
+        "field": "tracking",
+        "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "pattern": "[0-9]{9}"
+      }
+    },
+    {
+      "ruleId": "CANDIDATE-PENDING-EVIDENCE-F02-TRACKING-9D",
+      "family": "F02",
+      "status": "WITHDRAWN",
+      "priorStatus": "CONTESTED-BY-OWNER-REVIEWED-R1",
+      "withdrawnAt": "2027-01-01",
+      "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran",
+      "withdrawalReason": "owner directed withdrawal of contradictory earlier 6/8/9-digit OCR-only candidates; pattern width is per verified bank/form",
+      "originalLocation": "candidateRulesPendingHumanEvidence[1]",
+      "retainedEvidenceLocation": "candidateRulesPendingHumanEvidence[1] (evidence retained in place)",
+      "enabled": false,
+      "evidenceErased": false,
+      "rule": {
+        "bank": "OCR-CANDIDATE-F02-BANK-UNVERIFIED",
+        "method": "OCR-UNVERIFIED-METHOD",
+        "form": "OCR-CANDIDATE-F02-FORM-UNVERIFIED",
+        "version": "OCR-UNVERIFIED-VERSION",
+        "field": "tracking",
+        "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "pattern": "[0-9]{9}"
+      }
+    }
+  ],
+  "ownerDecisionResolution": {
+    "schema": "goldsettle-ocr-owner-decision-resolution-v1",
+    "recordedAt": "2027-01-01",
+    "approval": {
+      "approvedAtTehran": "2027-01-01 11:24:49 Tehran",
+      "answerId": "Sentinel_18e904f9d11081918bb4b9ee8303ac6a",
+      "option": "option0",
+      "replyingTo": "Sentinel_60c8f44f76a8819192506dda5862af18",
+      "verbatimOwnerDecisionText": "withdraw contradictory earlier 6/8/9-digit candidates, width per verified bank/form; preserve exact raw Latin token only count as part when verified; canonicalize bank/form/label without guessing unknown; 35 owner-reviewed provisional tune/development only, final independent labels and 3000 unique payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval",
+      "decisions": [
+        "withdraw contradictory earlier 6/8/9-digit candidates; width per verified bank/form",
+        "preserve exact raw Latin token; count it as part of the value only when verified",
+        "canonicalize bank/form/label without guessing unknown; aliases only when verified; distinct raw label and normalized mapping; unknown stays pending",
+        "the 35 owner-reviewed rows are provisional tune/development only; final independent labels and the 3000 unique payment requirement are preserved",
+        "unverified rules are test/manual-review only; never automatic payment approval"
+      ],
+      "g0ApprovalGranted": false,
+      "finalIndependentGroundTruthClaim": false,
+      "accuracyClaim": false,
+      "activationClaim": false,
+      "scope": "Owner decision resolution on the nine open OCR-04 questions; provisional tune/development reference only; G0 remains PENDING (not granted); no rule enabled; final independent labels and the 3000 unique payment locked-validation requirement are preserved; nothing here approves or activates any rule or payment."
+    },
+    "statusChanges": {
+      "withdrawnEarlierCandidates": [
+        {
+          "ruleId": "PROPOSED-CANDIDATE-F16-TRACKING-9D",
+          "family": "F16",
+          "priorStatus": "CONTESTED-BY-OWNER-REVIEWED-R1",
+          "newStatus": "WITHDRAWN",
+          "withdrawnAt": "2027-01-01",
+          "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran",
+          "originalLocation": "rules[0]",
+          "retainedEvidenceLocation": "rulesEvidence[0] (evidence retained, not erased)",
+          "enabled": false,
+          "evidenceErased": false
+        },
+        {
+          "ruleId": "CANDIDATE-PENDING-EVIDENCE-F12-TRACKING-9D",
+          "family": "F12",
+          "priorStatus": "CONTESTED-BY-OWNER-REVIEWED-R1",
+          "newStatus": "WITHDRAWN",
+          "withdrawnAt": "2027-01-01",
+          "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran",
+          "originalLocation": "candidateRulesPendingHumanEvidence[0]",
+          "retainedEvidenceLocation": "candidateRulesPendingHumanEvidence[0] (evidence retained in place)",
+          "enabled": false,
+          "evidenceErased": false
+        },
+        {
+          "ruleId": "CANDIDATE-PENDING-EVIDENCE-F02-TRACKING-9D",
+          "family": "F02",
+          "priorStatus": "CONTESTED-BY-OWNER-REVIEWED-R1",
+          "newStatus": "WITHDRAWN",
+          "withdrawnAt": "2027-01-01",
+          "withdrawnBy": "owner-decision-2027-01-01-11:24:49-Tehran",
+          "originalLocation": "candidateRulesPendingHumanEvidence[1]",
+          "retainedEvidenceLocation": "candidateRulesPendingHumanEvidence[1] (evidence retained in place)",
+          "enabled": false,
+          "evidenceErased": false
+        }
+      ],
+      "withdrawnCandidateCount": 3,
+      "proposedRulesRemaining": 0,
+      "evidenceErased": false,
+      "retainedEvidenceLocations": [
+        "rulesEvidence[0]",
+        "candidateRulesPendingHumanEvidence[0]",
+        "candidateRulesPendingHumanEvidence[1]",
+        "withdrawnCandidates[0]",
+        "withdrawnCandidates[1]",
+        "withdrawnCandidates[2]"
+      ],
+      "provisionalCandidateDeltas": {
+        "count": 6,
+        "status": "PROVISIONAL_TUNE_DEVELOPMENT_ONLY",
+        "enabled": false,
+        "usageScope": "test-or-manual-review-only",
+        "automaticPaymentApproval": false
+      },
+      "blockedPatternGroups": {
+        "count": 3,
+        "patternIsNull": true,
+        "exactRawLatinTokenPreserved": true,
+        "rawLatinTokenCountsAsPartOfValue": "ONLY-WHEN-VERIFIED"
+      },
+      "familyInventoryStatus": {
+        "F16": "withdrawn-no-proposed-rule",
+        "F12": "withdrawn-no-proposed-rule",
+        "F02": "withdrawn-no-proposed-rule"
+      }
+    },
+    "policies": {
+      "widthPolicy": {
+        "id": "WIDTH-PER-VERIFIED-BANK-FORM",
+        "rule": "pattern width is set per verified bank/form; unverified bank/form carries no rule; no single cross-bank width is assumed; owner-reviewed r1 widths remain provisional",
+        "verifyBankAndFormBeforePatternWidth": true
+      },
+      "rawLatinTokenPolicy": {
+        "id": "EXACT-RAW-LATIN-TOKEN-COUNT-ONLY-WHEN-VERIFIED",
+        "rule": "preserve the exact raw Latin token; count it as part of the value only when verified; until verified the group stays blocked with pattern null and no digits-only pattern is invented",
+        "exactRawTokenPreserved": true,
+        "countAsPartOnlyWhenVerified": true,
+        "currentlyCountedAsPart": false
+      },
+      "canonicalVocabularyPolicy": {
+        "id": "CANONICALIZE-WITHOUT-GUESSING-UNKNOWN",
+        "rule": "canonicalize bank/form/label without guessing unknown values; apply aliases only when verified; keep each distinct raw label and its normalized mapping; unknown stays pending/UNKNOWN",
+        "aliasesApplied": 0,
+        "verifiedAliases": 0,
+        "unknownStaysPending": true
+      },
+      "provisionalScopePolicy": {
+        "id": "OWNER-REVIEWED-PROVISIONAL-TUNE-DEVELOPMENT-ONLY",
+        "rule": "the 35 owner-reviewed rows are provisional tune/development reference only (not final independent labels); final independent labels and the 3000 unique payment locked-validation requirement are preserved",
+        "finalIndependentLabelsRequired": true,
+        "uniquePaymentRequirementPreserved": true,
+        "uniquePaymentRequirement": "3,000 unique payment locked validation",
+        "benchmarkAcceptance": false
+      },
+      "unverifiedRulesUsagePolicy": {
+        "id": "UNVERIFIED-RULES-TEST-OR-MANUAL-REVIEW-ONLY",
+        "rule": "unverified rules are for test/manual-review only; never automatic payment approval; no auto-pass; feature flag OFF; G0 approval required before enablement",
+        "automaticPaymentApproval": false,
+        "autoPass": false,
+        "featureFlag": "OFF"
+      }
+    },
+    "canonicalVocabulary": {
+      "schema": "goldsettle-ocr-canonical-vocabulary-proposal-v1",
+      "status": "PROPOSED_PENDING_VERIFICATION",
+      "aliasesApplied": 0,
+      "verifiedAliases": 0,
+      "bank": {
+        "policy": "canonicalize without guessing; aliases only when verified; unknown stays pending",
+        "entries": [
+          {
+            "code": "B_BAM",
+            "rows": 2,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "B_BAM_BMI_DOMAIN",
+            "rows": 3,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "B_BAM_DOMAIN",
+            "rows": 9,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "B_BLUBANK",
+            "rows": 1,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "B_KESHAVARZI",
+            "rows": 4,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "B_MEHRIRAN",
+            "rows": 1,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "B_MELLI",
+            "rows": 2,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "B_PASARGAD",
+            "rows": 1,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "B_REFAH_KARGARAN",
+            "rows": 1,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "B_SADERAT",
+            "rows": 2,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "B_TEJARAT",
+            "rows": 2,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "NONE",
+            "rows": 1,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "UNKNOWN",
+            "rows": 6,
+            "canonicalBank": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          }
+        ],
+        "unknownStaysPending": true,
+        "unverifiedGroupNotMerged": {
+          "codes": [
+            "B_BAM_DOMAIN",
+            "B_BAM_BMI_DOMAIN",
+            "B_BAM"
+          ],
+          "status": "UNVERIFIED_NOT_MERGED",
+          "note": "not asserted identical and not aliased; pending verification"
+        }
+      },
+      "form": {
+        "policy": "canonicalize without guessing; aliases only when verified",
+        "entries": [
+          {
+            "code": "FORM_01",
+            "rows": 13,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_02",
+            "rows": 4,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_03",
+            "rows": 4,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_04",
+            "rows": 2,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_05",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_06",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_07",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_08",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_09",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_10",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_11",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_12",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_13",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_14",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_15",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          },
+          {
+            "code": "FORM_16",
+            "rows": 1,
+            "canonicalForm": null,
+            "aliases": [],
+            "status": "PENDING_VERIFICATION"
+          }
+        ]
+      },
+      "method": {
+        "policy": "canonicalize without guessing; aliases only when verified",
+        "entries": [],
+        "canonicalMethod": null,
+        "candidates": 0,
+        "status": "PENDING_VERIFICATION"
+      },
+      "version": {
+        "policy": "canonicalize without guessing; aliases only when verified",
+        "entries": [],
+        "canonicalVersion": null,
+        "observed": {
+          "NONE": 34,
+          "UNKNOWN": 1
+        },
+        "confirmedVersionRows": 0,
+        "status": "PENDING_VERIFICATION"
+      },
+      "label": {
+        "policy": "each distinct raw printed label is preserved exactly as its own Rule.Label key; normalized mapping is recorded only when verified; no label is normalized or merged by guessing",
+        "entries": [
+          {
+            "code": "L_PEYGIRI_CODE",
+            "rawPreserved": true,
+            "distinctRuleLabelKey": true,
+            "normalizedKey": null,
+            "normalizedMapping": null,
+            "mappingStatus": "PENDING_VERIFICATION",
+            "aliases": []
+          },
+          {
+            "code": "L_PEYGIRI_NUM",
+            "rawPreserved": true,
+            "distinctRuleLabelKey": true,
+            "normalizedKey": null,
+            "normalizedMapping": null,
+            "mappingStatus": "PENDING_VERIFICATION",
+            "aliases": []
+          },
+          {
+            "code": "L_PEYGIRI_NUM_BAM",
+            "rawPreserved": true,
+            "distinctRuleLabelKey": true,
+            "normalizedKey": null,
+            "normalizedMapping": null,
+            "mappingStatus": "PENDING_VERIFICATION",
+            "aliases": []
+          },
+          {
+            "code": "L_PEYGIRI_NUM_COLON",
+            "rawPreserved": true,
+            "distinctRuleLabelKey": true,
+            "normalizedKey": null,
+            "normalizedMapping": null,
+            "mappingStatus": "PENDING_VERIFICATION",
+            "aliases": []
+          },
+          {
+            "code": "L_PEYGIRI_NUM_MARKAZI",
+            "rawPreserved": true,
+            "distinctRuleLabelKey": true,
+            "normalizedKey": null,
+            "normalizedMapping": null,
+            "mappingStatus": "PENDING_VERIFICATION",
+            "aliases": []
+          },
+          {
+            "code": "L_PEYGIRI_NUM_PAYA",
+            "rawPreserved": true,
+            "distinctRuleLabelKey": true,
+            "normalizedKey": null,
+            "normalizedMapping": null,
+            "mappingStatus": "PENDING_VERIFICATION",
+            "aliases": []
+          }
+        ],
+        "noneOrUnknownRows": 1
+      }
+    },
+    "resolutionByQuestion": [
+      {
+        "questionIndex": 1,
+        "topic": "width-value-conflict-and-earlier-candidates",
+        "ownerAnswer": "withdraw contradictory earlier 6/8/9-digit candidates; width per verified bank/form",
+        "resolution": "RESOLVED",
+        "action": "F16 [0-9]{9} proposed candidate and F12/F02 9-digit pending candidates marked WITHDRAWN (evidence retained in withdrawnCandidates/rulesEvidence/candidateRulesPendingHumanEvidence); pattern width policy set to per verified bank/form; 0 proposed rules remain"
+      },
+      {
+        "questionIndex": 2,
+        "topic": "raw-literal-latin-token-convention",
+        "ownerAnswer": "preserve exact raw Latin token; count it as part of the value only when verified",
+        "resolution": "POLICY_RECORDED_PENDING_VERIFICATION",
+        "action": "3 blocked pattern groups stay pattern null; exact raw Latin token preserved; counted as part of the value only when verified; no digits-only pattern invented"
+      },
+      {
+        "questionIndex": 3,
+        "topic": "canonical-bank-vocabulary",
+        "ownerAnswer": "canonicalize bank without guessing unknown; aliases only when verified",
+        "resolution": "POLICY_RECORDED_PENDING_VERIFICATION",
+        "action": "canonicalVocabulary.bank entries all PENDING_VERIFICATION; aliases applied 0; B_BAM_DOMAIN/B_BAM_BMI_DOMAIN/B_BAM not merged or asserted identical; UNKNOWN/NONE stay pending"
+      },
+      {
+        "questionIndex": 4,
+        "topic": "canonical-form-vocabulary",
+        "ownerAnswer": "canonicalize form without guessing unknown; aliases only when verified",
+        "resolution": "POLICY_RECORDED_PENDING_VERIFICATION",
+        "action": "canonicalVocabulary.form entries (16) all PENDING_VERIFICATION; aliases applied 0; no alias merged"
+      },
+      {
+        "questionIndex": 5,
+        "topic": "method-vocabulary-and-version-absent-unknown",
+        "ownerAnswer": "canonicalize without guessing unknown; aliases only when verified",
+        "resolution": "POLICY_RECORDED_PENDING_VERIFICATION",
+        "action": "method 0 candidates (pending); version observed NONE 34 / UNKNOWN 1, confirmed version rows 0, stays pending; no version-specific rule"
+      },
+      {
+        "questionIndex": 6,
+        "topic": "raw-printed-label-variants-vs-normalized",
+        "ownerAnswer": "canonicalize label without guessing unknown; distinct raw label and normalized mapping; aliases only when verified",
+        "resolution": "POLICY_RECORDED_PENDING_VERIFICATION",
+        "action": "each distinct raw printed label preserved exactly as its own Rule.Label key; normalized key and mapping null/pending verification; no label normalized or merged by guessing"
+      },
+      {
+        "questionIndex": 7,
+        "topic": "pattern-width-policy-and-enablement-threshold",
+        "ownerAnswer": "width per verified bank/form; unverified rules test/manual-review only; never automatic payment approval",
+        "resolution": "POLICY_RECORDED",
+        "action": "width per verified bank/form; 6 provisional candidate deltas remain disabled with width-per-verified-bank-form; enablement still requires independent human labels, verified identity/vocabulary and G0 approval"
+      },
+      {
+        "questionIndex": 8,
+        "topic": "owner-reviewed-reference-role-and-normalization-rule",
+        "ownerAnswer": "35 owner-reviewed rows are provisional tune/development only; final independent labels and 3000 unique payment requirement preserved",
+        "resolution": "RESOLVED",
+        "action": "ownerReviewedR1 marked provisional tune/development only (not final independent labels); negative-transfer normalization rule remains docs-only for future validation/approval documentation; benchmark_acceptance false; 3000 unique payment requirement preserved"
+      },
+      {
+        "questionIndex": 9,
+        "topic": "g0-approval-format",
+        "ownerAnswer": "unverified rules test/manual-review only; never automatic payment approval",
+        "resolution": "POLICY_RECORDED_G0_STILL_PENDING",
+        "action": "G0 remains PENDING/NOT GRANTED; 0 proposed rules enabled; provisional candidate deltas disabled and test/manual-review only; feature flag OFF; final independent labels and adjudication still required before G0"
+      }
+    ],
+    "independentRequirementsPreserved": {
+      "independentBlindHumanLabels": 0,
+      "finalIndependentLabelsRequired": true,
+      "uniquePaymentRequirementPreserved": true,
+      "uniquePaymentRequirement": "3,000 unique payment locked validation",
+      "benchmarkAcceptance": false,
+      "g0ApprovalGranted": false,
+      "rulesEnabled": false,
+      "provisionalTuneDevelopmentOnly": true
+    },
+    "provisionalContract": {
+      "status": "provisional",
+      "autoPass": false,
+      "finalApproval": false,
+      "rulesEnabled": false,
+      "finalGroundTruth": false,
+      "accuracyClaim": false,
+      "activationClaim": false,
+      "unknownOrWithdrawnPatternsRejected": true,
+      "trackerRevision": "4.15",
+      "ownerDecisionsSection": "OWNER-DECISIONS \u00a7AH"
+    },
+    "ownerReviewProvenance": {
+      "rows": 35,
+      "acceptedAsProposed": 33,
+      "nonReceiptRow": 22,
+      "signRuleCorrectedRow": 14,
+      "independentBlindHumanLabels": 0,
+      "officialHumanLabelsWritten": 0,
+      "aggregateOnly": true,
+      "provisionalTuneDevelopmentOnly": true
+    },
+    "deferredGates": {
+      "finalIndependentLabelAdjudicationRuleApproval": {
+        "task": "OCR-04B",
+        "ownerQuestion": "Q-OCR-LABELS",
+        "status": "PENDING_OWNER_GATE",
+        "note": "final independent labels, adjudication and final rule approval are OCR-04B; provisional/AI-derived labels cannot substitute"
+      },
+      "uniquePaymentRequirement": {
+        "tasks": [
+          "OCR-17",
+          "OCR-04B"
+        ],
+        "requirement": "3,000 unique payment locked validation",
+        "preserved": true
+      },
+      "finalG0Approval": {
+        "granted": false,
+        "status": "NOT_GRANTED",
+        "note": "only the provisional scope (owner approval \u00a7AH) is recorded; final G0 rule approval is not granted; no active rule"
+      }
+    }
   }
 }
