@@ -132,7 +132,7 @@ function Table({head, children}) {
 }
 const roleNames = {owner:'مالک', operator:'اپراتور', accountant:'حسابدار', manager:'مدیر', support:'پشتیبان'};
 const NAV_GROUPS = [
-  {label:'گردش کار روزانه', items:['inbox','trades','requests','reviews','orders']},
+  {label:'گردش کار روزانه', items:['inbox','trades','requests','reviews','orders','creditor']},
   {label:'مدیریت و پایش', items:['settlement','groups','customers','staff','dashboard','authority','activity']}
 ];
 const NAV_ICONS = {
@@ -147,7 +147,8 @@ const NAV_ICONS = {
   staff: <><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M18 9v6M15 12h6"/></>,
   dashboard: <><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></>,
   authority: <><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></>,
-  activity: <><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></>
+  activity: <><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></>,
+  creditor: <><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7M12 8.5c1.4 0 2.2.8 2.2 1.8s-.8 1.7-2.2 1.7-2.2.8-2.2 1.8.8 1.7 2.2 1.7"/></>
 };
 const navIcon = key => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{NAV_ICONS[key]}</svg>;
 
@@ -2178,8 +2179,9 @@ function App() {
     tomanToIrr(item.allocationToman ?? item.amount)), 0n);
   const customerCodes = data.customerCodes ?? ["12","21"];
   const paid = state.orders.reduce((sum,item) => sum + tomanToIrr(item.paidToman ?? item.paid), 0n);
-  const actions = {dashboard:'داشبورد تسویه',inbox:'صف پیام‌ها',trades:'معاملات و ارزش‌گذاری',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',customers:'مدیریت مشتریان',staff:'کاربران و دسترسی پنل',authority:'هشدار صف',activity:'سابقه ارسال و دریافت'};
+  const actions = {dashboard:'داشبورد تسویه',inbox:'صف پیام‌ها',trades:'معاملات و ارزش‌گذاری',requests:'درخواست‌های حساب',reviews:'صف بررسی فیش',settlement:'بستن روز و موارد زمانی',orders:'دستورهای پرداخت',groups:'اتصال گروه‌ها',customers:'مدیریت مشتریان',staff:'کاربران و دسترسی پنل',authority:'هشدار صف',activity:'سابقه ارسال و دریافت',creditor:'ماندهٔ طلبکار مشتری'};
   if (data.role==='accountant') {delete actions.reviews;delete actions.requests;delete actions.settlement;}
+  if (data.role!=='accountant') delete actions.creditor;
   if (data.role && data.role!=='owner') {delete actions.groups;delete actions.customers;delete actions.staff;delete actions.authority;delete actions.activity;}
   const openRow = id => {setTab('inbox');setSelected(id);setError('');setNotice('');};
   const canOwn = !data.role || data.role==='owner';
@@ -2312,7 +2314,8 @@ function App() {
       {tab==='dashboard' && <ManagerDashboard headers={headers} request={panelRequest}/>}
       {tab==='authority' && <QueueWarningPanel headers={headers}/>}
       {tab==='settlement' && <SettlementDay headers={headers} post={post} busy={busy} openRow={openRow}/>}
-      {tab==='reviews' && <ReviewQueue headers={headers} state={state} initialMessage={selected} download={download}/>}
+      {tab==='reviews' && <ReviewQueue headers={headers} state={state} initialMessage={selected} download={download} role={data.role}/>}
+      {tab==='creditor' && data.role==='accountant' && <CreditorBalanceScreen headers={headers}/>}
       {tab==='activity' && <section className="panel"><div className="panel-head"><h2>سابقه ارسال و دریافت</h2></div>
         {state.activity.length ? <Table head={['زمان تهران','عملیات','شناسه گروه','شناسه پیام','نتیجه']}>
         {[...state.activity].reverse().map((item,i)=><tr key={i}><td>{currentTime(item.at)}</td><td>{label(item.kind)}</td>
@@ -3111,6 +3114,188 @@ function NonCollectionPanel({item, headers, onChanged}) {
   </section>;
 }
 
+// D06BU — S-10 (Q-17 approved 2026-12-24; Q-10 approved 2026-12-25): customer creditor balance UI.
+// The approved split's overpayment surplus (500M debt + 550M payment → 50M example) becomes a
+// customer creditor balance only after Accountant preview/confirm of the exact surplus; the
+// Accountant may reject with a reason (no creditor balance created). Read from the existing D06B1
+// contract: splits[].creditorBalance on the review item and GET /api/customers/{id}/creditor-balance;
+// preview/confirm use POST /api/payment-splits/{paymentId}/creditor-balance/preview|confirm with
+// the existing independent Telegram approval. No disposition option selector, no refund/transfer/
+// assign/apply/auto-net control and no credit-ceiling edit exist here; SurplusCase stays record-only.
+const creditorStatusLabels = {
+  pending:'در انتظار تأیید حسابدار', approved:'تأییدشدهٔ حسابدار', rejected:'ردشدهٔ حسابدار'
+};
+const creditorStatusTags = {pending:'amber', approved:'green', rejected:'danger'};
+const creditorActionLabels = {
+  pending:'ثبت ماندهٔ در انتظار تأیید حسابدار', approve:'تأیید حسابدار', reject:'رد حسابدار با دلیل'
+};
+const creditorDecisionLabels = {approve:'تأیید ماندهٔ طلبکار مشتری', reject:'رد ماندهٔ طلبکار مشتری'};
+const creditorMoney = value => value == null ? '—' : fa.format(BigInt(value)) + ' ریال';
+const creditorApprovedNotice = 'ماندهٔ طلبکار مشتری با تأیید حسابدار ثبت شد.';
+const creditorRejectedNotice = 'ماندهٔ طلبکار مشتری رد شد؛ ماندهٔ طلبکاری ایجاد نشد.';
+
+function CreditorBalanceRecord({balance, headers, paymentId, canDecide, grossIrr, ordinaryIrr, extraIrr, onDecided}) {
+  const [reason, setReason] = useState('');
+  const [preview, setPreview] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const pending = balance.status === 'pending';
+  const targetPaymentId = paymentId ?? balance.paymentId;
+  const hasSplitAmounts = grossIrr != null || ordinaryIrr != null || extraIrr != null;
+
+  async function runPreview() {
+    setBusy('preview'); setError(''); setNotice(''); setPreview(null);
+    try {
+      const result = await panelRequest('payment-splits/' + targetPaymentId + '/creditor-balance/preview',
+        JSON.stringify({amountIrr: Number(balance.amountIrr), expectedVersion: balance.version, reason: reason.trim() || null}), headers);
+      const body = await result.json().catch(() => ({}));
+      if (!result.ok) throw new Error(body.error || 'پیش‌نمایش تصمیم ماندهٔ طلبکار مشتری ممکن نیست.');
+      setPreview(body);
+    } catch (problem) { setError(problem.message); }
+    finally { setBusy(''); }
+  }
+
+  async function decide(decision) {
+    const trimmed = reason.trim();
+    if (decision === 'reject' && !trimmed) { setError('دلیل رد ماندهٔ طلبکار الزامی است.'); return; }
+    setBusy(decision); setError(''); setNotice(''); setPreview(null);
+    try {
+      const result = await panelRequest('payment-splits/' + targetPaymentId + '/creditor-balance/confirm',
+        JSON.stringify({amountIrr: decision === 'reject' ? 0 : Number(balance.amountIrr), expectedVersion: balance.version, reason: trimmed || null}), headers);
+      const body = await result.json().catch(() => ({}));
+      if (!result.ok) throw new Error(body.error || 'ثبت تصمیم ماندهٔ طلبکار مشتری انجام نشد.');
+      setNotice(decision === 'reject' ? creditorRejectedNotice : creditorApprovedNotice);
+      setReason('');
+      onDecided?.(decision, body);
+    } catch (problem) { setError(problem.message); }
+    finally { setBusy(''); }
+  }
+
+  return <div className="creditor-balance-record">
+    {hasSplitAmounts
+      ? <div className="metrics creditor-balance-metrics">
+          <article><span>مبلغ کل پرداخت</span><strong>{creditorMoney(grossIrr)}</strong></article>
+          <article><span>سهم عادی / تعهدات تسویه‌شده</span><strong>{creditorMoney(ordinaryIrr)}</strong></article>
+          <article><span>مبلغ مازاد</span><strong>{creditorMoney(extraIrr)}</strong></article>
+          <article><span>ماندهٔ طلبکار مشتری</span><strong>{creditorMoney(balance.amountIrr)}</strong>
+            <small><span className={'tag ' + (creditorStatusTags[balance.status] ?? '')}>{creditorStatusLabels[balance.status] ?? balance.status}</span></small></article>
+        </div>
+      : <div className="metrics creditor-balance-metrics creditor-balance-metrics-simple">
+          <article><span>ماندهٔ طلبکار مشتری</span><strong>{creditorMoney(balance.amountIrr)}</strong>
+            <small><span className={'tag ' + (creditorStatusTags[balance.status] ?? '')}>{creditorStatusLabels[balance.status] ?? balance.status}</span></small></article>
+          <article><span>وضعیت تصمیم حسابدار</span><strong>{creditorStatusLabels[balance.status] ?? balance.status}</strong>
+            <small>بدون گزینه‌های تعیین تکلیف، بازپرداخت یا تهاتر خودکار</small></article>
+        </div>}
+    <dl className="creditor-balance-facts">
+      <dt>وضعیت ماندهٔ طلبکار مشتری</dt><dd>{creditorStatusLabels[balance.status] ?? balance.status}</dd>
+      <dt>شناسهٔ پرداخت</dt><dd><bdi>{balance.paymentId}</bdi></dd>
+      <dt>ثبت‌کننده</dt><dd><bdi>{balance.createdBy ?? '—'}</bdi> · {currentTime(balance.createdAt)}</dd>
+      {balance.approvedBy != null && <><dt>تصمیم‌گیرنده (حسابدار)</dt><dd><bdi>{balance.approvedBy}</bdi> · {currentTime(balance.approvedAt)}</dd></>}
+      {balance.reason && <><dt>{balance.status === 'rejected' ? 'دلیل رد' : 'دلیل/توضیح'}</dt><dd>{balance.reason}</dd></>}
+      <dt>کلید عملیات</dt><dd><bdi>{balance.operationKey ?? '—'}</bdi> · نسخهٔ {fa.format(balance.version)}</dd>
+    </dl>
+    <h4>سابقه و ممیزی ماندهٔ طلبکار مشتری</h4>
+    {(balance.history ?? []).length === 0
+      ? <p className="empty">سابقه‌ای برای ماندهٔ طلبکار مشتری ثبت نشده است</p>
+      : <ol className="creditor-balance-timeline">
+          {balance.history.map((event, index) => <li key={index}>
+            <strong>{creditorActionLabels[event.action] ?? event.action}</strong>
+            <small>{currentTime(event.at)} · عامل <bdi>{event.actor}</bdi> · مبلغ {creditorMoney(event.amountIrr)}
+              {' '}· وضعیت {creditorStatusLabels[event.status] ?? event.status}</small></li>)}
+        </ol>}
+    {pending && canDecide && <form className="entryform creditor-balance-decision" onSubmit={event => event.preventDefault()}>
+      <h4>تصمیم حسابدار دربارهٔ ماندهٔ طلبکار مشتری</h4>
+      <p className="note">تأیید فقط برای مبلغ دقیق مازاد ثبت‌شده اعمال می‌شود و نیازمند تأیید مستقل تلگرام است؛ رد با دلیل ماندهٔ طلبکاری ایجاد نمی‌کند. هیچ تهاتر خودکار، بازپرداخت یا تغییر سقف اعتباری انجام نمی‌شود.</p>
+      <label>دلیل/توضیح<textarea name="reason" maxLength={512} value={reason} onChange={event => { setReason(event.target.value); setPreview(null); }}/></label>
+      <div className="creditor-balance-actions">
+        <Button type="button" onClick={() => void runPreview()} disabled={!!busy}>پیش‌نمایش</Button>
+        <Button primary type="button" onClick={() => void decide('approve')} disabled={!!busy}>ثبت با تأیید حسابدار</Button>
+        <Button className="danger" type="button" onClick={() => void decide('reject')} disabled={!!busy}>رد با دلیل</Button>
+      </div>
+      {preview && <div className="creditor-balance-preview" role="status">
+        <p>پیش‌نمایش: {creditorDecisionLabels[preview.decision] ?? preview.decision} · وضعیت بعدی: {creditorStatusLabels[preview.nextStatus] ?? preview.nextStatus}</p>
+        <p>مبلغ {creditorMoney(preview.amountIrr)} · نسخهٔ {fa.format(preview.version)} · کلید عملیات <bdi>{preview.operationKey}</bdi>
+          {preview.reason && <> · دلیل: {preview.reason}</>}</p>
+      </div>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p className="note" role="status">{notice}</p>}
+    </form>}
+    {!canDecide && <p className="note" role="status">تأیید یا رد ماندهٔ طلبکار مشتری فقط توسط حسابدار ممکن است؛ این نقش فقط می‌تواند وضعیت و سابقه را ببیند.</p>}
+    {!pending && error && <p className="error" role="alert">{error}</p>}
+    {!pending && notice && <p className="note" role="status">{notice}</p>}
+  </div>;
+}
+
+function CreditorBalancePanel({item, headers, role, onChanged}) {
+  const splits = (item.splits ?? []).filter(split => split.creditorBalance);
+  if ((item.splits ?? []).length === 0) return null;
+  const canDecide = role === 'accountant';
+  return <section className="subpanel creditor-balance-panel" aria-label="ماندهٔ طلبکار مشتری">
+    <h3>ماندهٔ طلبکار مشتری</h3>
+    <p className="note">اضافه‌پرداخت باقی‌مانده پس از تسویهٔ تعهدات فقط با تأیید حسابدار به ماندهٔ طلبکار مشتری تبدیل می‌شود؛ بدون تهاتر خودکار با تعهدات دیگر، بدون بازپرداخت یا گزینهٔ تعیین تکلیف و بدون تغییر سقف اعتبار. سطر هر تعهد حفظ می‌شود و تأیید یا رد فقط توسط حسابدار ممکن است.</p>
+    {splits.length === 0
+      ? <p className="empty">ماندهٔ طلبکاری برای این پرداخت ثبت نشده است</p>
+      : splits.map(split => <CreditorBalanceRecord key={split.paymentId} balance={split.creditorBalance}
+          paymentId={split.paymentId} headers={headers} canDecide={canDecide}
+          grossIrr={split.grossIrr} ordinaryIrr={split.ordinaryIrr} extraIrr={split.extraIrr}
+          onDecided={() => onChanged?.()}/>)}
+  </section>;
+}
+
+// D06BU — Accountant-only customer creditor balance screen. The Accountant shell has no review
+// queue access (existing queueReaders = Owner/Operator), so the S-10 Accountant approval control
+// lives on this dedicated screen backed by the existing D06B1 read/decision routes. It shows the
+// customer's creditor balances (pending/approved/rejected), reason and audit/history, and allows
+// preview + confirm of the exact pending surplus or rejection with reason through the existing
+// independent Telegram approval. No disposition option selector, refund/transfer/assign/apply/
+// auto-net button and no credit-ceiling edit exist on this screen.
+function CreditorBalanceScreen({headers}) {
+  const [customerId, setCustomerId] = useState('');
+  const [view, setView] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function load(idOverride) {
+    const id = String(idOverride ?? customerId).trim();
+    if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id)) {
+      setError('شناسهٔ مشتری معتبر نیست.');
+      setView(null);
+      return;
+    }
+    setLoading(true); setError('');
+    try {
+      const result = await panelRequest('customers/' + id + '/creditor-balance', undefined, headers);
+      const body = await result.json().catch(() => ({}));
+      if (!result.ok) throw new Error(body.error || 'خواندن ماندهٔ طلبکار مشتری ممکن نیست.');
+      setView(body);
+    } catch (problem) { setError(problem.message); setView(null); }
+    finally { setLoading(false); }
+  }
+
+  return <section className="panel creditor-balance-screen" aria-label="ماندهٔ طلبکار مشتری">
+    <div className="panel-head"><h2>ماندهٔ طلبکار مشتری</h2></div>
+    <div className="padded">
+      <p className="note">اضافه‌پرداخت باقی‌مانده پس از تسویهٔ تعهدات فقط با تأیید حسابدار به ماندهٔ طلبکار مشتری تبدیل می‌شود؛ بدون تهاتر خودکار با تعهدات دیگر، بدون بازپرداخت یا گزینهٔ تعیین تکلیف و بدون تغییر سقف اعتبار. تأییدیهٔ هر تصمیم از طریق تأیید مستقل تلگرام ثبت می‌شود.</p>
+      <form className="creditor-balance-lookup" onSubmit={event => { event.preventDefault(); void load(); }}>
+        <label>شناسهٔ مشتری<input name="customerId" dir="ltr" value={customerId} onChange={event => setCustomerId(event.target.value)} required/></label>
+        <Button primary type="submit" disabled={loading}>{loading ? 'در حال خواندن…' : 'بارخوانی ماندهٔ طلبکار'}</Button>
+      </form>
+      {notice && <p className="note" role="status">{notice}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {view && <div className="creditor-balance-customer">
+        <p className="creditor-balance-identity">مشتری <bdi>{view.customer ?? '—'}</bdi> · مجموع ماندهٔ تأییدشده: <strong>{creditorMoney(view.approvedTotalIrr)}</strong></p>
+        {(view.balances ?? []).length === 0
+          ? <p className="empty">ماندهٔ طلبکاری برای این مشتری ثبت نشده است</p>
+          : (view.balances ?? []).map(balance => <CreditorBalanceRecord key={balance.id} balance={balance}
+            headers={headers} canDecide={true}
+            onDecided={(decision) => { setNotice(decision === 'reject' ? creditorRejectedNotice : creditorApprovedNotice); void load(); }}/>)}
+      </div>}
+    </div>
+  </section>;
+}
+
 const splitLabels = {verified:'دو مرجع تأیید شد',split_proposed:'در انتظار تأیید تقسیم',split_approved:'تقسیم تأیید شده',
   split_held:'متوقف برای بررسی',non_payment_reported:'عدم واریز گزارش شده',no_ordinary:'بدون مبلغ عادی'};
 
@@ -3163,7 +3348,7 @@ function SplitReview({item,submit,busy}) {
   </>;
 }
 
-function ReviewQueue({headers,state,initialMessage,download}) {
+function ReviewQueue({headers,state,initialMessage,download,role}) {
   const [items,setItems] = useState([]);
   const [filter,setFilter] = useState('');
   const [selected,setSelected] = useState(null);
@@ -3331,6 +3516,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
         <PostingReview item={item} submit={submitPaymentAction} busy={busy}/>
         <NonCollectionPanel item={item} headers={headers} onChanged={()=>{void load(filter);}}/>
         <SplitReview item={item} submit={submitPaymentAction} busy={busy}/>
+        <CreditorBalancePanel item={item} headers={headers} role={role} onChanged={()=>{void load(filter);}}/>
         {source?.receiptReadings?.length>0 && <ReceiptDetails readings={source.receiptReadings}/>}
         <p>نام در اصل <bdi>{item.originalDepositor??'نامشخص'}</bdi> · نام فعلی <bdi>{item.depositor??'نامشخص'}</bdi></p>
         <p>تأیید انسانی {item.depositorApproval ? <><bdi>{item.depositorApproval.actor}</bdi> · {currentTime(item.depositorApproval.at)} · {item.depositorApproval.source}</> : 'ثبت نشده'}</p>
