@@ -99,7 +99,7 @@ No `server/Program.cs`, no routes, no `web/`, no `StaffDirectory.cs`, no fixture
 
 ## Local commit and lease release
 
-- Implementation + tests + handoff commit: `a464fa45aeaf2e780de43b374ab28fd1834a74b6` — `AUTH-01: additive panel account and credential storage/validation (rev4.13)` on branch `plan/rev4.13/AUTH-01` (parent `d33521f8b40ff8a9ffe1c9e280db423329c4a1f0`; local only; **not pushed**; no upstream branch created; tracker NOT edited; no tracker lease held).
+- Implementation + tests + handoff commit: `aa8d4d91f0940db036d4866961bad5b0fc300be2` — `AUTH-01: additive panel account and credential storage/validation (rev4.13)` on branch `plan/rev4.13/AUTH-01` (parent `d33521f8b40ff8a9ffe1c9e280db423329c4a1f0`; local only; **not pushed**; no upstream branch created; tracker NOT edited; no tracker lease held).
 - Follow-up docs-only commit records this local SHA and the verified lease release in `handoffs/AUTH-01.md` (no code/tests changed after the frozen E2E/graphify evidence; source graph fingerprint `5a146164db4076bb4d2a492bfbc3c6629ac5829e7884405e0fdec542c112aeb0` unchanged).
 - Official release command after the branch-ready commit: `node scripts/concurrency-check.mjs release --task AUTH-01 --lane A --branch plan/rev4.13/AUTH-01` → `RELEASED task AUTH-01 (1 lease(s))` / `released core-schema (core-schema.json)` exit 0; `%TEMP%\gs-lane-locks\core-schema.json` removed; other sessions' lease files (`auth-prep`, `tracker` AUTH-00; `ui` D06AU) preserved untouched.
 - Remote verification is deferred to the independent Opus integration steward by instruction; this session did not push, did not touch `main`, and did not edit `docs/review/2026-12-23-task-tracker.json`.
