@@ -11512,7 +11512,7 @@
         "AUTH-03"
       ],
       "ownerGate": "ready — actual prerequisites AUTH-02 (done commitSha 24704d57352c7ac027d47ba410c2b925f97aa952) and AUTH-03 (done commitSha 33716f0c1d9bf5c2f414bd08f1a071e2306323c4; independently published 2027-01-01) satisfied; no other blocker; resources ui+fixture (do not launch concurrently with active D06BU ui). Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (selected option 0, «تایید هر ۵ مورد», replying to Sentinel_8829c6e208e881918bd966b8807af5f5), recorded in OWNER-DECISIONS §AG and rev4.14 plan recorded. Owner-approved existing S-17/S-16 visuals: all five roles (مالک، مدیر، اپراتور، حسابدار، پشتیبان) single-select on first login screen, no extra roles, no second role-picker UI, server-authorized roles only; username/password including Owner; NO 64-char access-key field/fallback; forced change/logout. Upstream Owner provisioning/recovery and explicit scope answers apply via deps; no numeric script ID 48/49/50 (48 occupied; 49 occupied twice; use next free ID validated at start); real browser->compiled panel->real API->disposable PG E2E; preserve existing login/access regressions; no unit/full suite; G4 n/a NOT RUN. No legacy 64-char panel key fallback; E2E-only acceptance with G4 n/a NOT RUN and no unit/focused/full backend suite; no numeric script IDs 48/49/50; preserve business Telegram, CustomerAppIdentity//api/customer-app and existing auth until safe replacement; no authority broadening beyond the exact owner answers.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W-AUTH",
       "parallelClass": "EXCLUSIVE",
@@ -11533,39 +11533,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/AUTH-05.md",
-      "commitSha": null,
+      "commitSha": "08c6541135238bbc9930de31217b4a20605d619b",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner approval 2027-01-01 11:20 Tehran (OWNER-DECISIONS §AG; Sentinel_809e23cdb6e481919d33371864e07f3b option 0 «تایید هر ۵ مورد»; Q-AUTH-11/Q-AUTH-13; rev4.14/rev4.17 approved): S-17 login UI — exactly five authorized roles (مالک، مدیر، اپراتور، حسابدار، پشتیبان) single-select on the first login screen, username/password including Owner, no 64-char access-key field/fallback, forced first-login change, logout, server-authorized role only. dependsOn AUTH-02 (done 24704d57352c7ac027d47ba410c2b925f97aa952) and AUTH-03 (done 33716f0c1d9bf5c2f414bd08f1a071e2306323c4) done; no open owner gate; official guard `node scripts/concurrency-check.mjs --task AUTH-05 --lane F --branch plan/rev4.17/AUTH-05 --pid 23336` ALLOW (EXCLUSIVE, locks=fixture,ui, V10-MERGED reached); no overlap with AUTH-04 lane A core-schema (preserved); official ui + fixture leases + exclusive tracker lease acquired for PID 23336 (2027-01-01T14:48:38.644Z / 13:48:38.644Z / 13:48:39.268Z); measured host resources CPU 45%, RAM 63.3% (<=75%). Scope: S-17 login UI + synthetic fixture/harness/manifest/test updates only; no server/API/schema/config change; no legacy key fallback; existing Telegram/customer-app/legacy direct-API auth preserved."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author builds on frozen d4a95cf89740ff2a46e63112847d79f8875fe888 (rebased 08c6541135238bbc9930de31217b4a20605d619b, 9/9 frozen blobs byte-identical): `dotnet build server/GoldSettle.csproj --nologo` -> 0 Warning(s) 0 Error(s); `dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo` -> 0 Warning(s) 0 Error(s) incremental (pre-existing test warnings only in untouched files); `cd web && npm run build` -> Vite build succeeded (dist emitted css 47.45 kB, js 558.68 kB, font 111.15 kB; pre-existing >500 kB chunk warning only). Steward on integrated rebased tree a1a6415 (impl 08c6541): server build -> 0 Warning(s) 0 Error(s) exit 0; web `npm run build` (temporary junction to author worktree node_modules, removed afterwards) -> `✓ built in 1.27s` exit 0; E2E harness published the compiled panel from the integrated tree. No server source/schema/config change."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a for this UI card — no server/API change; the real HTTP API is exercised through the real browser E2E in G3 (/api/auth/login, /api/auth/session, /api/auth/password/change, /api/auth/logout, /api/state, /api/customer-app/me), no mocks/interception."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author real browser→compiled panel→real API→disposable PostgreSQL E2E on frozen code (records verified by steward, all status passed exit 0, same frozen fingerprint head 8a4ef62 trackedDirty true dirtyCount 8 = the 8 frozen code/test files, trackedDirtySha256 79c1311f36d46534668b21e46b8a0e3421ead27d87ae8ae4543076f94eb03747, graphifySourcesSha256 8d97b06cd08bd7c907af081552d16675900b46fe0a6cbf9ba686fc14c606defd): 54-login-role.cjs -> 7/7 passed (185316ms; record sha256 f09cc2dd32a55ea963bff694c6db3b420b2827b238ee7d25e9175ace309d42e0); 30-login-access-states.cjs -> 6/6 passed (122929ms; record sha256 cb2d627587cb2a3b6b8d45dcbcf8ef2fe533ab8f1e4309091f1604cc497f85d9); 01-baseline-login-dashboard-report.cjs -> 8/8 passed (182310ms; record sha256 8f6b9b9a77dc1e33385f15da74872d19b311542a32eb913fdfcefe0ce6aa9aa8); zero /api/** interception; synthetic fixture only. Steward minimal relevant rerun on integrated tree a1a6415 (impl 08c6541, after rebase onto b00958a which adds unrelated OCR/D06BU/APR-01 changes; web blobs unchanged from author base): `node tests/e2e-real/54-login-role.cjs` with own disposable isolated PG container `gs-auth05-steward-pg` (`postgres:18-alpine`, loopback 127.0.0.1:25496, random synthetic password job-tmp only, deleted) -> exit 0, `54-login-role: 7/7 passed` (log sha256 306aff79f9925ddcce6c3391aff5a6268da60a63f76c7b1973743850ab1a9623; report 54-login-role-1798811557955.json evidenceClass L3-real task AUTH-05, all 7 steps pass, zero interception); 0 leftover goldsettle_stage_% DBs; container stopped/removed and temp password file deleted. HONEST: steward did NOT rerun 30 and 01 on the integrated tree (minimal relevant E2E only per instruction); their author frozen records on the identical 9/9 blobs are verified and cited, not claimed as steward reruns. G3 real browser L3-real; no unit/focused/full suite run."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — owner/card E2E-only scope (no unit/focused/full backend suite, no tests/e2e fixture UI suite); recorded as n/a (never PASS; omitted tests not erased); existing real 01/30 updated equivalent-or-stronger, no test removed/skipped/weakened; tests/e2e fixture UI scripts not edited/run; full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author pre-edit 5657 nodes, 23842 edges, 166 communities (224 files); author post-edit staged 5686 nodes, 23893 edges, 166 communities (225 files), --check exit 0, source SHA256 8d97b06cd08bd7c907af081552d16675900b46fe0a6cbf9ba686fc14c606defd. Steward pre-merge baseline on b00958a 5927 nodes, 24849 edges, 228 files, source SHA256 473933d1a822d92817341206d95e6a7a99da85bbcef407b9c842723dcf57c422. Steward post-merge refresh/check on integrated tree a1a6415 (impl 08c6541): 5956 nodes, 24900 edges, 229 files; Graphify current: 229 files, source SHA256 1007eb0fc7dacbd950d831e3dc4320c3f71fd35918d878b86097eb2e063e4f5e, exit 0; no source/test edit after final regeneration; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly 9 owned files changed vs b00958a (web/src/main.jsx, web/src/style.css, tests/GoldSettle.Tests/RealE2EFixture.cs, tests/e2e-real/lib/harness.cjs, tests/e2e/manifest.cjs, tests/e2e-real/01-baseline-login-dashboard-report.cjs, tests/e2e-real/30-login-access-states.cjs, new tests/e2e-real/54-login-role.cjs, handoffs/AUTH-05.md); 9/9 frozen blobs byte-identical after rebase; no server/API/schema/migration/UpgradeSchema/config/credential/app-DB change; schema stays 23; no legacy 64-char key field/fallback in new login UI; no token/password in DOM/localStorage/sessionStorage/console; synthetic fixture only (PBKDF2 hashes only persisted in disposable DB); existing Telegram/customer-app/legacy direct-API auth preserved; disposable loopback PG only (0 leftover goldsettle_stage_% DBs), container removed, temp password file deleted; gs-local-pg/goldsettle_stage_local and other project DBs untouched; .claude/ untracked unstaged; no secrets committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.17/AUTH-05 at e7d318ea0577412a3ba497c30752d18979d73064 (implementation d4a95cf89740ff2a46e63112847d79f8875fe888; docs-only lease record e7d318e; author ui+fixture leases released); active leases before acquisition only AUTH-04 core-schema lane A (preserved untouched; no overlap); official guard ALLOW lane F locks fixture,ui; official ui+fixture leases acquired via CLI for PID 23336 (2027-01-01T14:48:38.644Z, expires 15:48:38.644Z); exclusive tracker lease atomically acquired via wx (AUTH-05 lane F PID 23336, 13:48:39.268Z, expires 14:48:39.268Z); origin/main fetched at b00958a7f0bf8ddf564770381a044bde58519583; normal rebase onto b00958a replayed 2 commits (implementation d4a95cf -> 08c6541135238bbc9930de31217b4a20605d619b; docs-only lease record e7d318e -> a1a6415ac25f6ad3b1c965bd9417e48a38481864) with 9/9 frozen blobs byte-identical; steward server+web builds pass and minimal E2E script 54 rerun on integrated tree 7/7 PASS exit 0; graphify refreshed/current; closure docs commit adds tracker AUTH-05 done/commitSha 08c6541.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own ui+fixture+tracker leases released via official release after final verified push; AUTH-04 core-schema lease preserved; no other card changed; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md; docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2027-01-01-auth-inpanel-approval-contract.md; docs/review/2026-12-30-parallel-development-plan.md",
