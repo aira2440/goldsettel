@@ -457,12 +457,36 @@ sealed partial class Pilot : IDisposable
             // AUTH-02: an in-memory panel session whose single selected role is Owner for an active
             // Owner-primary panel account is authorized as Owner. Synthetic in-memory actor keys are
             // negative and belong to no Telegram/config identity; revoked/expired sessions are removed.
+            // APR-02B: the Owner/admin gate revalidates the live account and credential (version and
+            // forced password change) exactly like request session resolution, so a rotated/revoked
+            // credential or a pending forced change can never keep Owner authority inside a handler.
             if (!panelSessionIdsByActorKey.TryGetValue(actor, out var sessionId) ||
                 !panelSessionsById.TryGetValue(sessionId, out var session) ||
                 session.Role != StaffRole.Owner || clock.GetUtcNow() >= session.ExpiresAt) return false;
-            var account = state.PanelAccounts.FirstOrDefault(item => item.Id == session.AccountId);
+            var (account, credential) = PanelCredentialFor(session.AccountId);
             return account is { Active: true } && account.Version == session.AccountVersion &&
-                account.PrimaryRole == StaffRole.Owner && PanelRoleAuthorized(account, StaffRole.Owner);
+                account.PrimaryRole == StaffRole.Owner && PanelRoleAuthorized(account, StaffRole.Owner) &&
+                credential is not null && credential.Version == session.CredentialVersion && !credential.MustChangePassword;
+        }
+    }
+
+    // APR-02B — Owner/admin approval gate migration. Revalidates a challenge's recorded in-panel
+    // requester against the live in-memory session, active account, account/credential version,
+    // authorized selected role and forced-change state. The approval adapter uses this so an
+    // Owner/admin gate challenge is issued and consumed only while the requesting panel session is
+    // still live and authorized; legacy 64-character key requesters never carry a requester record.
+    internal bool PanelApprovalRequesterLive(CustomerApprovalRequester requester)
+    {
+        lock (gate)
+        {
+            if (!panelSessionsById.TryGetValue(requester.SessionId, out var session) ||
+                session.AccountId != requester.AccountId || session.Role != requester.Role ||
+                clock.GetUtcNow() >= session.ExpiresAt ||
+                !panelSessionIdsByActorKey.TryGetValue(session.ActorKey, out var mapped) || mapped != session.Id) return false;
+            var (account, credential) = PanelCredentialFor(session.AccountId);
+            return account is { Active: true } && account.Version == session.AccountVersion &&
+                credential is not null && credential.Version == session.CredentialVersion &&
+                !credential.MustChangePassword && PanelRoleAuthorized(account, session.Role);
         }
     }
 

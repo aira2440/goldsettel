@@ -19,6 +19,27 @@ internal sealed record CustomerApprovalChallenge(Guid Id, long Actor, CustomerAp
 internal sealed record CustomerApprovalPrompt(Guid Id, string? Command, DateTimeOffset Expires, string Action);
 internal sealed record CustomerApprovalReceipt(Guid CustomerId, string Stamp, CustomerApprovalAction Action = CustomerApprovalAction.Panel);
 
+// APR-02B — Owner/admin approval gate migration (backend). An Owner/admin gate is an existing
+// sensitive endpoint whose panel authority includes the Owner role, or an Owner-only endpoint that
+// invokes the approval adapter directly (for example the dossier evidence download). Panel-session
+// requesters on these gates are approved only through the published APR-01 independent Manager
+// in-panel channel: the in-panel challenge carries no Telegram command or secret, there is no
+// implicit Telegram fallback for the migrated panel action and no legacy 64-character key fallback
+// into that channel, and the recorded requester session is revalidated live when the challenge is
+// issued and when the exact-intent approval is consumed. Legacy access-key requesters keep the
+// unchanged Telegram-only gate (no in-panel fallback). No approver matrix, expiry, factor or role
+// policy is changed by this classification.
+internal static class OwnerAdminApprovalGate
+{
+    internal static bool Applies(HttpContext context)
+    {
+        var endpoint = context.GetEndpoint();
+        var access = endpoint?.Metadata.GetMetadata<PanelAccess>();
+        if (access is null || !access.Roles.Contains(StaffRole.Owner)) return false;
+        return access.Sensitive || endpoint?.Metadata.GetMetadata<PanelOperation>() is not null;
+    }
+}
+
 // Only explicitly scoped panel, CM and non-payment routes are enabled. All other sensitive routes retain their
 // existing default-deny behavior until their own version/intent contracts are reviewed.
 sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensitiveApproval
@@ -162,9 +183,30 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
             return true;
         }
         var session = context.Items[typeof(PanelSessionContext)] as PanelSessionContext;
+        // APR-02B — Owner/admin approval gate migration: an Owner/admin gate requested by a panel
+        // session is approved only inside the panel by an independent Manager (no `command`, no
+        // Telegram round-trip and no implicit Telegram fallback); StartCustomerApproval revalidates
+        // the recorded panel requester session live before the challenge is issued. A legacy
+        // 64-character key requester has no panel session and keeps the unchanged Telegram-only
+        // gate (no in-panel fallback).
+        var ownerAdmin = OwnerAdminApprovalGate.Applies(context);
         var requester = session is null ? null : new CustomerApprovalRequester(session.AccountId, session.SessionId,
             session.DisplayName, session.Username, session.Role);
         var prompt = pilot.StartCustomerApproval(account, intent, panel?.Label, requester);
+        if (ownerAdmin && session is not null && prompt.Command is not null)
+        {
+            // Defensive fail-closed invariant: a panel-session Owner/admin gate never downgrades to
+            // a Telegram command; retire the challenge instead of returning a secret.
+            pilot.CancelPanelApproval(account, prompt.Id);
+            return false;
+        }
+        if (ownerAdmin && session is null && prompt.Command is null)
+        {
+            // Defensive fail-closed invariant: a legacy access-key Owner/admin gate never downgrades
+            // into the in-panel channel.
+            pilot.CancelPanelApproval(account, prompt.Id);
+            return false;
+        }
         context.Response.StatusCode = 403;
         if (prompt.Command is null)
         {
@@ -303,6 +345,9 @@ sealed partial class Pilot
         lock (gate)
         {
             CheckIntent(actor, intent);
+            // APR-02B: an in-panel (Owner/admin gate) challenge binds the exact requesting panel
+            // session; the requester must still be a live, authorized session at issuance.
+            if (inPanelRequester is { } requester && !PanelApprovalRequesterLive(requester)) throw new ScopeDenied();
             var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
             var now = clock.GetUtcNow();
             var label = operation ?? ApprovalActionLabel(intent.Action);
@@ -350,6 +395,9 @@ sealed partial class Pilot
         {
             if (!customerApprovals.TryGetValue(id, out var challenge) || challenge.Actor != actor.TelegramId ||
                 !challenge.Confirmed || challenge.Expires <= clock.GetUtcNow()) return null;
+            // APR-02B: an in-panel Owner/admin gate approval is consumed once only while the recorded
+            // requesting panel session is still live and authorized; otherwise it fails closed.
+            if (challenge.InPanelRequester is { } panelRequester && !PanelApprovalRequesterLive(panelRequester)) return null;
             var original = challenge.Intent;
             if (original.CustomerId != intent.CustomerId || original.RepresentativeId != intent.RepresentativeId ||
                 original.Action != intent.Action || original.Method != intent.Method || original.Path != intent.Path ||
