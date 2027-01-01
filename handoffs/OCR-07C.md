@@ -120,4 +120,4 @@
 
 ## Lease release note (own lease only)
 
-- Pending — the own `ocr-service` lane D lease is released via the official CLI after this branch-ready handoff commit; the exact release result is recorded in the following docs-only commit (own lease only; other leases untouched).
+- `2027-01-01T09:23:47Z`: `node scripts/concurrency-check.mjs release --task OCR-07C --lane D --branch plan/rev4.15/OCR-07C` → **`RELEASED task OCR-07C (1 lease(s))` / `released ocr-service (ocr-service.json)`**, exit 0 (`lease-release.log`). Only the own `ocr-service` lease was removed; other leases present at release (`prep-tooling.json`, `tracker.json`) were untouched. Branch `plan/rev4.15/OCR-07C` remains local-only at the final docs-only commit (`f190659d9931b222e3714d187c8a5dbf6e1f0844` code+tests + handoff commits); no push, no tracker edit, no DONE claim.
