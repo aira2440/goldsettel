@@ -478,6 +478,47 @@ function writeReport(name, data) {
   return file;
 }
 
+// AUTH-06 (S-16): additive real-API helpers for panel-account E2E. A second actor panel session
+// (independent Manager) is obtained through the real username/password + role login endpoint;
+// approval inbox/approve use the real APR-01 in-panel channel (no Passkey, no Telegram).
+async function apiLogin(baseUrl, credentials) {
+  assertLoopback(baseUrl);
+  const response = await fetch(baseUrl + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: credentials.username, password: credentials.password, role: credentials.role }),
+    cache: 'no-store'
+  });
+  const text = await response.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+  return { status: response.status, ok: response.ok, json, text, token: json?.sessionToken || null };
+}
+
+async function apiInbox(baseUrl, managerSessionToken) {
+  assertLoopback(baseUrl);
+  const response = await fetch(baseUrl + '/api/approvals/inbox', {
+    headers: { Authorization: 'Bearer ' + managerSessionToken }, cache: 'no-store'
+  });
+  const text = await response.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+  return { status: response.status, ok: response.ok, json, text };
+}
+
+async function apiApproveInPanel(baseUrl, managerSessionToken, approvalId, body = {}) {
+  assertLoopback(baseUrl);
+  const response = await fetch(baseUrl + '/api/approvals/' + encodeURIComponent(approvalId) + '/approve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + managerSessionToken },
+    body: JSON.stringify(body), cache: 'no-store'
+  });
+  const text = await response.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+  return { status: response.status, ok: response.ok, json, text };
+}
+
 module.exports = {
   REPO_ROOT,
   DIST_ROOT,
@@ -499,5 +540,8 @@ module.exports = {
   scanForApiRouteInterception,
   writeReport,
   apiRequest: seed.apiRequest,
+  apiLogin,
+  apiInbox,
+  apiApproveInPanel,
   FIXTURE_TOKENS: seed.FIXTURE_TOKENS
 };

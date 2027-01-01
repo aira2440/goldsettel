@@ -1685,14 +1685,11 @@ function Trades({headers, role}) {
   </section>;
 }
 
-// C11U2 (Q-17 S-16 re-scoped rev 4.4): Owner-only panel staff management under the existing
-// 64-character access-key model and existing Telegram-based independent approval (panelRequest).
-// No username/password/session/recovery-code/WebAuthn UI; only key hashes exist server-side and
-// a newly issued raw key is shown exactly once inside the one-time key dialog.
+// Legacy S-15/C11B member-connect helpers (kept unchanged): the member «ایجاد/اتصال حساب پنل»
+// dialog still creates legacy Telegram-keyed staff through the existing 64-character access-key
+// model; the legacy /api/staff routes remain in force until AUTH-08.
 const staffRoleOptions = [['manager','مدیر'],['operator','اپراتور'],['accountant','حسابدار'],['support','پشتیبان']];
 const staffManagerScopeMessage = 'مدیر بدون دامنه به داده‌های مشتریان دسترسی ندارد';
-const staffLegacyWarning = 'پس از ویرایش یا غیرفعال‌سازی، کلید فعلی پیکربندی این کاربر بلافاصله نامعتبر می‌شود.';
-const staffOwnerNote = 'حساب مالک قابل تغییر نقش یا غیرفعال‌سازی نیست؛ برای تغییر کلید مالک، کلید جدید صادر کنید.';
 const staffCustomerLabel = customer => [
   customer?.kimiaCode,
   customer?.displayName || customer?.organizationName || [customer?.firstName, customer?.lastName].filter(Boolean).join(' ')
@@ -1701,17 +1698,6 @@ const staffErrorText = message => {
   const text = String(message ?? '');
   return text.includes('مدیر بدون دامنه') ? staffManagerScopeMessage : text;
 };
-function staffKeyValue(item) {
-  if (item.source === 'legacy-config') return 'فعال · از پیکربندی';
-  if (item.hasAccessKey) return 'فعال · صدور ' + formatPersianDate(item.keyIssuedAt, '—');
-  if (item.keyRevokedAt) return 'باطل · ' + formatPersianDate(item.keyRevokedAt, '—');
-  return 'بدون کلید';
-}
-function staffScopeText(item) {
-  if (item.roleKey !== 'manager') return '—';
-  const values = [...(item.managerCustomers ?? []), ...(item.managerGlobalEmergency ? ['همهٔ اضطراری'] : [])];
-  return values.length ? values.join('، ') : '—';
-}
 function validateStaffForm(form, mode) {
   if (mode === 'create') {
     const id = digit(form.telegramUserId ?? '').trim();
@@ -1741,6 +1727,86 @@ function StaffScopeFields({prefix, form, setForm, customers, customersError}) {
     <span className="help">حداقل یک مشتری انتخاب کنید، یا در صورت نیاز «دسترسی اضطراری سراسری» را فعال کنید.</span>
   </>;
 }
+
+// AUTH-06 (S-16 approved rev 4.14 / OWNER-DECISIONS §AG): Owner-only panel-account management UI
+// over the AUTH-04 /api/panel-accounts backend. Panel accounts are username accounts independent
+// of Telegram: primary role + additional non-Owner roles, explicit customer/group scope,
+// credential status and a one-time temporary-password dialog (shown once, cleared from state/DOM
+// on close). Every mutation goes through the in-panel independent Manager approval channel: the
+// Owner UI shows a waiting dialog for the exact-intent challenge (no Telegram command/secret, no
+// Passkey) and retries the identical request with X-GoldSettle-Approval once an independent
+// Manager session has approved it. No Telegram id, access-key or config-source columns/controls;
+// the Owner row has no credential/additional-role controls. No password/token/hash is stored in
+// state, storage, DOM after close, or logs.
+const panelAssignableRoleOptions = [['manager','مدیر'],['operator','اپراتور'],['accountant','حسابدار'],['support','پشتیبان']];
+const panelAccountOwnerNote = 'حساب مالک فقط از راه‌اندازی اولیه و کدهای بازیابی مدیریت می‌شود؛ تغییر نقش، دامنه و بازنشانی گذرواژه برای مالک مجاز نیست.';
+const panelCredentialStatus = item => {
+  if (!item.hasCredential) return { text:'بدون گذرواژه', cls:'' };
+  if (item.mustChangePassword) return { text:'گذرواژهٔ موقت · تغییر در نخستین ورود', cls:'amber' };
+  return { text:'فعال · گذرواژهٔ شخصی', cls:'green' };
+};
+const panelScopeText = values => (values ?? []).length ? (values ?? []).join('، ') : '—';
+const panelRolesText = values => {
+  const list = (values ?? []).map(role => roleNames[role] ?? role).filter(Boolean);
+  return list.length ? list.join('، ') : '—';
+};
+const staffGroupLabel = group => [group.title || 'گروه', String(group.chatIdText ?? group.chatId ?? '')].filter(Boolean).join(' · ');
+function validatePanelAccountForm(form, mode) {
+  if (mode === 'create') {
+    const username = String(form.username ?? '').trim().toLowerCase();
+    if (!username) return 'نام کاربری الزامی است.';
+    if (username.length > 64 || /\s/.test(username) || /[\u0000-\u001f\u007f]/.test(username)) return 'نام کاربری باید بدون فاصله و حداکثر ۶۴ نویسه باشد.';
+  }
+  const name = String(form.displayName ?? '').trim();
+  if (!name) return 'نام نمایشی الزامی است.';
+  if (name.length > 100) return 'نام نمایشی باید بین ۱ تا ۱۰۰ نویسه باشد.';
+  if (!panelAssignableRoleOptions.some(([value]) => value === form.primaryRole)) return 'نقش اصلی معتبر نیست.';
+  const extra = form.additionalRoles ?? [];
+  if (extra.some(role => !panelAssignableRoleOptions.some(([value]) => value === role))) return 'نقش‌های اضافه معتبر نیستند.';
+  if (extra.includes(form.primaryRole)) return 'نقش اضافه نمی‌تواند با نقش اصلی یکسان باشد.';
+  if (new Set(extra).size !== extra.length) return 'نقش‌های اضافه نباید تکراری باشند.';
+  return '';
+}
+function PanelRoleChecks({form, setForm}) {
+  return <fieldset className="staff-roles-field">
+    <legend>نقش‌های اضافه (غیر مالک)</legend>
+    <div className="staff-role-checks" role="group" aria-label="نقش‌های اضافه">
+      {panelAssignableRoleOptions.filter(([value]) => value !== form.primaryRole).map(([value, title]) =>
+        <label className="check" key={value}>
+          <input type="checkbox" name="additionalRoles" value={value} checked={(form.additionalRoles ?? []).includes(value)}
+            onChange={event => setForm(old => {
+              const current = new Set(old.additionalRoles ?? []);
+              if (event.target.checked) current.add(value); else current.delete(value);
+              return {...old, additionalRoles: [...current]};
+            })}/>
+          {title}
+        </label>)}
+    </div>
+  </fieldset>;
+}
+function PanelScopeFields({prefix, form, setForm, customerOptions, groupOptions, customersError, groupsError}) {
+  return <>
+    <label htmlFor={prefix+'-customers'}>دامنهٔ مشتریان (اختیاری)</label>
+    <select id={prefix+'-customers'} name="customerScope" multiple size={Math.min(Math.max(customerOptions.length, 2), 6)}
+      value={form.customerScope ?? []} onChange={event => {
+        const selected = [...event.target.selectedOptions].map(option => option.value);
+        setForm(old => ({...old, customerScope: selected}));
+      }}>
+      {customerOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+    {customersError && <span className="field-error" role="alert">{customersError}</span>}
+    <label htmlFor={prefix+'-groups'}>دامنهٔ گروه‌ها (اختیاری)</label>
+    <select id={prefix+'-groups'} name="groupScope" multiple size={Math.min(Math.max(groupOptions.length, 2), 6)}
+      value={form.groupScope ?? []} onChange={event => {
+        const selected = [...event.target.selectedOptions].map(option => option.value);
+        setForm(old => ({...old, groupScope: selected}));
+      }}>
+      {groupOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+    {groupsError && <span className="field-error" role="alert">{groupsError}</span>}
+    <span className="help">دامنهٔ صریح مستقل از تلگرام؛ خالی‌گذاشتن دامنه یعنی بدون دسترسی (هیچ دامنهٔ سراسری ضمنی وجود ندارد).</span>
+  </>;
+}
 function Staff({headers}) {
   const [items,setItems] = useState(null);
   const [loadError,setLoadError] = useState('');
@@ -1750,48 +1816,140 @@ function Staff({headers}) {
   const [reload,setReload] = useState(0);
   const [customers,setCustomers] = useState([]);
   const [customersError,setCustomersError] = useState('');
+  const [groups,setGroups] = useState([]);
+  const [groupsError,setGroupsError] = useState('');
   const [createOpen,setCreateOpen] = useState(false);
-  const [createForm,setCreateForm] = useState({telegramUserId:'', displayName:'', role:'manager', managerCustomers:[], managerGlobalEmergency:false});
+  const [createForm,setCreateForm] = useState({username:'', displayName:'', primaryRole:'operator', additionalRoles:[], customerScope:[], groupScope:[]});
   const [createError,setCreateError] = useState('');
   const [editTarget,setEditTarget] = useState(null);
-  const [editForm,setEditForm] = useState({displayName:'', role:'manager', managerCustomers:[], managerGlobalEmergency:false});
+  const [editForm,setEditForm] = useState({displayName:'', primaryRole:'operator', additionalRoles:[], customerScope:[], groupScope:[]});
   const [editError,setEditError] = useState('');
-  const [issuedKey,setIssuedKey] = useState(null);
+  const [tempPass,setTempPass] = useState(null);
   const [copyNote,setCopyNote] = useState('');
   const [copyError,setCopyError] = useState('');
-  const keyRef = useRef(null);
+  const secretRef = useRef(null);
+  const [approval,setApproval] = useState(null);
+  const approvalControl = useRef(null);
 
-  useEffect(()=>{
+  useEffect(() => () => { approvalControl.current?.stop?.(); }, []);
+
+  useEffect(() => {
     let alive = true;
     setLoadError('');
-    fetch('/api/staff', {headers, cache:'no-store'})
-      .then(async response=>{
+    fetch('/api/panel-accounts', {headers, cache:'no-store'})
+      .then(async response => {
         const value = await response.json().catch(()=>({}));
         if (!alive) return;
-        if (!response.ok) throw new Error(value.error || (response.status===401 ? 'کلید دسترسی پنل معتبر نیست.' : 'خواندن کاربران پنل ممکن نیست.'));
+        if (!response.ok) throw new Error(value.error || (response.status===401 ? 'نشست شما معتبر نیست؛ دوباره وارد شوید.' : 'خواندن حساب‌های پنل ممکن نیست.'));
         setItems(Array.isArray(value.items) ? value.items : []);
       })
-      .catch(failure=>{ if (alive) { setItems(null); setLoadError(failure.message); } });
-    return ()=>{ alive = false; };
+      .catch(failure => { if (alive) { setItems(null); setLoadError(failure.message); } });
+    return () => { alive = false; };
   }, [headers.Authorization, reload]);
 
-  useEffect(()=>{
+  useEffect(() => {
     let alive = true;
     setCustomersError('');
     fetch('/api/customers?page=1&pageSize=100', {headers, cache:'no-store'})
-      .then(async response=>{
+      .then(async response => {
         const value = await response.json().catch(()=>({}));
         if (!alive) return;
         if (!response.ok) throw new Error(value.error || 'خواندن فهرست مشتریان ممکن نیست.');
         setCustomers(value.items ?? []);
       })
-      .catch(failure=>{ if (alive) { setCustomers([]); setCustomersError(failure.message); } });
-    return ()=>{ alive = false; };
+      .catch(failure => { if (alive) { setCustomers([]); setCustomersError(failure.message); } });
+    return () => { alive = false; };
+  }, [headers.Authorization]);
+
+  useEffect(() => {
+    let alive = true;
+    setGroupsError('');
+    fetch('/api/state', {headers, cache:'no-store'})
+      .then(async response => {
+        const value = await response.json().catch(()=>({}));
+        if (!alive) return;
+        if (!response.ok) throw new Error(value.error || 'خواندن فهرست گروه‌ها ممکن نیست.');
+        setGroups(Array.isArray(value.state?.groups) ? value.state.groups : []);
+      })
+      .catch(failure => { if (alive) { setGroups([]); setGroupsError(failure.message); } });
+    return () => { alive = false; };
   }, [headers.Authorization]);
 
   const reloadRows = () => setReload(value => value + 1);
+  const openTempPassword = (password, account, fallbackName) => {
+    setTempPass({password, username: account?.username ?? '', displayName: account?.displayName ?? fallbackName ?? ''});
+    setCopyNote(''); setCopyError('');
+  };
+  const closeTempPassword = () => { setTempPass(null); setCopyNote(''); setCopyError(''); };
+
+  function waitForPanelApproval(prompt, send) {
+    return new Promise((resolve, reject) => {
+      let settled = false, inFlight = false, timer = null;
+      const control = {
+        stop: () => { settled = true; if (timer) { clearTimeout(timer); timer = null; } if (approvalControl.current === control) approvalControl.current = null; },
+        check: () => { if (timer) { clearTimeout(timer); timer = null; } void attempt(); },
+        cancel: async () => {
+          try { await fetch('/api/approvals/' + prompt.id + '/cancel', {method:'POST', headers, cache:'no-store'}); } catch { /* cancel is best effort */ }
+          if (!settled) { const failure = new Error('عملیات لغو شد.'); failure.cancelled = true; fail(failure); }
+        }
+      };
+      const cleanup = () => { if (timer) { clearTimeout(timer); timer = null; } if (approvalControl.current === control) approvalControl.current = null; setApproval(null); };
+      const finish = response => { if (settled) return; settled = true; cleanup(); resolve(response); };
+      const fail = failure => { if (settled) return; settled = true; cleanup(); reject(failure); };
+      async function attempt() {
+        if (settled || inFlight) return;
+        inFlight = true;
+        try {
+          const result = await send(prompt.id);
+          if (settled) return;
+          if (result.status === 403) {
+            const value = await result.clone().json().catch(()=>({}));
+            if (value.approvalPending) {
+              setApproval(current => current && current.id === prompt.id ? {...current, pending: true} : current);
+              return;
+            }
+          }
+          finish(result);
+        } catch { /* transient network issue: keep waiting */ }
+        finally { inFlight = false; if (!settled) timer = setTimeout(attempt, 1200); }
+      }
+      approvalControl.current = control;
+      setApproval({id: prompt.id, action: prompt.action, expires: prompt.expires, pending: false});
+      timer = setTimeout(attempt, 600);
+    });
+  }
+
+  async function requestPanelAccount(path, body, method) {
+    const send = approvalId => fetch('/api/' + path, {
+      method, body, cache:'no-store',
+      headers:{...headers, 'Content-Type':'application/json', ...(approvalId ? {'X-GoldSettle-Approval': approvalId} : {})}
+    });
+    const response = await send();
+    if (response.status !== 403) return response;
+    const value = await response.clone().json().catch(()=>({}));
+    if (!value.approvalRequired || !value.approval) return response;
+    const prompt = value.approval;
+    if (prompt.command) {
+      // Legacy Telegram adapter path (not produced for a panel session; the in-panel challenge
+      // carries no command/secret and never opens a Telegram prompt).
+      let hint = '';
+      while (true) {
+        const text = 'این عملیات نیازمند تأیید مستقل تلگرام است. فرمان تأیید را در گفت‌وگوی خصوصی ربات بفرستید.';
+        if (window.prompt(hint + text, prompt.command) === null) {
+          const cancelled = await fetch('/api/approvals/' + prompt.id + '/cancel', {method:'POST', headers, cache:'no-store'});
+          if (!cancelled.ok) throw new Error('لغو تأیید بررسی نشد. از فرمان قبلی استفاده نکنید.');
+          throw new Error('عملیات لغو شد.');
+        }
+        const result = await send(prompt.id);
+        if (result.status !== 403 || !(await result.clone().json().catch(()=>({}))).approvalPending) return result;
+        hint = 'تأیید هنوز دریافت نشده است. پس از پاسخ ربات دوباره تلاش کنید. ';
+      }
+    }
+    return await waitForPanelApproval(prompt, send);
+  }
+
   const openCreate = () => {
-    setCreateForm({telegramUserId:'', displayName:'', role:'manager', managerCustomers:[], managerGlobalEmergency:false});
+    setCreateForm({username:'', displayName:'', primaryRole:'operator', additionalRoles:[], customerScope:[], groupScope:[]});
     setCreateError(''); setError(''); setNotice(''); setCreateOpen(true);
   };
   const closeCreate = () => { if (busy) return; setCreateOpen(false); setCreateError(''); };
@@ -1799,22 +1957,24 @@ function Staff({headers}) {
   async function submitCreate() {
     if (busy) return;
     setCreateError(''); setError(''); setNotice('');
-    const invalid = validateStaffForm(createForm, 'create');
+    const invalid = validatePanelAccountForm(createForm, 'create');
     if (invalid) { setCreateError(invalid); return; }
     setBusy(true);
     try {
       const body = {
-        telegramUserId: digit(createForm.telegramUserId).trim(),
+        username: createForm.username.trim().toLowerCase(),
         displayName: createForm.displayName.trim(),
-        role: createForm.role,
-        managerCustomers: createForm.role === 'manager' ? createForm.managerCustomers : [],
-        managerGlobalEmergency: createForm.role === 'manager' && !!createForm.managerGlobalEmergency
+        primaryRole: createForm.primaryRole,
+        additionalRoles: (createForm.additionalRoles ?? []).filter(role => role !== createForm.primaryRole),
+        customerScope: createForm.customerScope ?? [],
+        groupScope: (createForm.groupScope ?? []).map(value => Number(value))
       };
-      const result = await panelRequest('staff', JSON.stringify(body), headers);
+      const result = await requestPanelAccount('panel-accounts', JSON.stringify(body), 'POST');
       const value = await result.json().catch(()=>({}));
-      if (!result.ok) throw new Error(value.error || 'ایجاد کاربر انجام نشد.');
+      if (!result.ok) throw new Error(staffErrorText(value.error || 'ایجاد حساب پنل انجام نشد.'));
       setCreateOpen(false);
-      setNotice('کاربر پنل ثبت شد. برای ورود، کلید دسترسی صادر کنید.');
+      setNotice('حساب پنل ساخته شد؛ گذرواژهٔ موقت را یک‌بار به کاربر بدهید.');
+      if (value.temporaryPassword) openTempPassword(value.temporaryPassword, value.account, createForm.displayName);
       reloadRows();
     } catch (failure) {
       setCreateError(staffErrorText(failure.message));
@@ -1825,9 +1985,10 @@ function Staff({headers}) {
     setEditTarget(item);
     setEditForm({
       displayName: item.displayName ?? '',
-      role: ['manager','operator','accountant','support'].includes(item.roleKey) ? item.roleKey : 'oper'+'ator',
-      managerCustomers: [...(item.managerCustomers ?? [])],
-      managerGlobalEmergency: !!item.managerGlobalEmergency
+      primaryRole: panelAssignableRoleOptions.some(([value]) => value === item.primaryRole) ? item.primaryRole : 'operator',
+      additionalRoles: [...(item.additionalRoles ?? [])].filter(role => panelAssignableRoleOptions.some(([value]) => value === role)),
+      customerScope: [...(item.customerScope ?? [])].map(String),
+      groupScope: [...(item.groupScope ?? [])].map(String)
     });
     setEditError(''); setError(''); setNotice('');
   };
@@ -1836,22 +1997,32 @@ function Staff({headers}) {
   async function submitEdit() {
     if (!editTarget || busy) return;
     setEditError(''); setError(''); setNotice('');
-    const invalid = validateStaffForm(editForm, 'edit');
-    if (invalid) { setEditError(invalid); return; }
+    const isOwner = editTarget.primaryRole === 'owner';
+    if (isOwner) {
+      const name = String(editForm.displayName ?? '').trim();
+      if (!name) { setEditError('نام نمایشی الزامی است.'); return; }
+      if (name.length > 100) { setEditError('نام نمایشی باید بین ۱ تا ۱۰۰ نویسه باشد.'); return; }
+    } else {
+      const invalid = validatePanelAccountForm(editForm, 'edit');
+      if (invalid) { setEditError(invalid); return; }
+    }
     setBusy(true);
     try {
-      const body = {
-        displayName: editForm.displayName.trim(),
-        role: editForm.role,
-        managerCustomers: editForm.role === 'manager' ? editForm.managerCustomers : [],
-        managerGlobalEmergency: editForm.role === 'manager' && !!editForm.managerGlobalEmergency,
-        expectedVersion: editTarget.version
-      };
-      const result = await panelRequest('staff/'+editTarget.telegramUserId, JSON.stringify(body), headers, 'PUT');
+      const body = isOwner
+        ? { displayName: editForm.displayName.trim(), expectedVersion: editTarget.version }
+        : {
+            displayName: editForm.displayName.trim(),
+            primaryRole: editForm.primaryRole,
+            additionalRoles: (editForm.additionalRoles ?? []).filter(role => role !== editForm.primaryRole),
+            customerScope: editForm.customerScope ?? [],
+            groupScope: (editForm.groupScope ?? []).map(value => Number(value)),
+            expectedVersion: editTarget.version
+          };
+      const result = await requestPanelAccount('panel-accounts/' + editTarget.id, JSON.stringify(body), 'PUT');
       const value = await result.json().catch(()=>({}));
       if (!result.ok) throw new Error(staffErrorText(value.error || 'ذخیرهٔ تغییرات انجام نشد.'));
       setEditTarget(null);
-      setNotice('تغییرات ذخیره شد.');
+      setNotice(isOwner ? 'نام نمایشی مالک ذخیره شد.' : 'تغییرات حساب پنل ذخیره شد.');
       reloadRows();
     } catch (failure) {
       setEditError(staffErrorText(failure.message));
@@ -1868,154 +2039,176 @@ function Staff({headers}) {
       setError(failure.message || 'عملیات انجام نشد.');
     } finally { setBusy(false); }
   }
-  const postStaff = async (path, item, failureText) => {
-    const result = await panelRequest(path, JSON.stringify({expectedVersion:item.version}), headers);
+  const postPanelAccount = async (path, body) => {
+    const result = await requestPanelAccount(path, JSON.stringify(body), 'POST');
     const value = await result.json().catch(()=>({}));
-    if (!result.ok) throw new Error(value.error || failureText);
+    if (!result.ok) throw new Error(value.error || 'عملیات انجام نشد.');
     return value;
   };
-  const deactivate = async item => {
-    if (!window.confirm('با غیرفعال‌سازی، کلید دسترسی فعلی باطل و دسترسی فوراً قطع می‌شود.')) return;
-    await rowAction(()=>postStaff('staff/'+item.telegramUserId+'/deactivate', item, 'غیرفعال‌سازی انجام نشد.'),
-      'کاربر غیرفعال شد؛ کلید دسترسی او باطل شد.');
+  const resetCredential = async item => {
+    if (!window.confirm('با بازنشانی گذرواژه، گذرواژهٔ قبلی نامعتبر و همهٔ نشست‌های این حساب فوراً قطع می‌شود.')) return;
+    await rowAction(async () => {
+      const value = await postPanelAccount(`panel-accounts/${item.id}/credential/reset`, { expectedVersion: item.version });
+      if (!value.temporaryPassword) throw new Error('گذرواژهٔ موقت صادر نشد.');
+      openTempPassword(value.temporaryPassword, value.account ?? item, item.displayName);
+    }, 'گذرواژهٔ موقت بازنشانی شد.');
   };
-  const reactivate = item => rowAction(()=>postStaff('staff/'+item.telegramUserId+'/reactivate', item, 'فعال‌سازی انجام نشد.'),
-    'کاربر فعال شد. برای ورود، کلید دسترسی جدید صادر کنید.');
-  const issueKey = async item => {
-    if (item.hasAccessKey && !window.confirm('کلید قبلی بلافاصله نامعتبر می‌شود.')) return;
-    await rowAction(async ()=>{
-      const value = await postStaff('staff/'+item.telegramUserId+'/access-key/issue', item, 'صدور کلید انجام نشد.');
-      if (!value.accessKey) throw new Error('کلید دسترسی صادر نشد.');
-      setIssuedKey({key: value.accessKey, name: item.displayName, userId: item.telegramUserId});
-      setCopyNote(''); setCopyError('');
-    }, 'کلید دسترسی صادر شد.');
+  const disableAccount = async item => {
+    if (!window.confirm('با غیرفعال‌سازی، دسترسی این حساب پنل فوراً قطع می‌شود.')) return;
+    await rowAction(() => postPanelAccount(`panel-accounts/${item.id}/disable`, { expectedVersion: item.version }), 'حساب پنل غیرفعال شد.');
   };
-  const revokeKey = async item => {
-    if (!window.confirm('کلید فعلی بلافاصله نامعتبر می‌شود؛ کاربر باید کلید جدید دریافت کند.')) return;
-    await rowAction(()=>postStaff('staff/'+item.telegramUserId+'/access-key/revoke', item, 'ابطال کلید انجام نشد.'),
-      'کلید دسترسی باطل شد.');
-  };
-  const closeIssuedKey = () => { setIssuedKey(null); setCopyNote(''); setCopyError(''); };
-  const copyIssuedKey = async () => {
-    if (!issuedKey) return;
+  const enableAccount = item => rowAction(() => postPanelAccount(`panel-accounts/${item.id}/enable`, { expectedVersion: item.version }), 'حساب پنل فعال شد.');
+
+  const copyTempPassword = async () => {
+    if (!tempPass) return;
     setCopyNote(''); setCopyError('');
-    const copied = await copyTextValue(issuedKey.key);
-    if (copied) setCopyNote('کلید کپی شد.');
+    const copied = await copyTextValue(tempPass.password);
+    if (copied) setCopyNote('گذرواژه کپی شد.');
     else {
-      setCopyError('کپی خودکار ممکن نیست؛ کلید را انتخاب و کپی کنید.');
-      keyRef.current?.focus();
-      keyRef.current?.select?.();
+      setCopyError('کپی خودکار ممکن نیست؛ گذرواژه را انتخاب و کپی کنید.');
+      secretRef.current?.focus();
+      secretRef.current?.select?.();
     }
   };
 
+  const customerOptions = (() => {
+    const map = new Map();
+    for (const customer of customers) if (customer?.kimiaCode) map.set(String(customer.kimiaCode), staffCustomerLabel(customer));
+    for (const item of (items ?? [])) for (const code of (item.customerScope ?? [])) if (!map.has(String(code))) map.set(String(code), String(code));
+    if (editTarget) for (const code of (editTarget.customerScope ?? [])) if (!map.has(String(code))) map.set(String(code), String(code));
+    return [...map.entries()].map(([value, label]) => ({value, label}));
+  })();
+  const groupOptions = (() => {
+    const map = new Map();
+    for (const group of groups) map.set(String(group.chatIdText ?? group.chatId), staffGroupLabel(group));
+    for (const item of (items ?? [])) for (const chat of (item.groupScope ?? [])) if (!map.has(String(chat))) map.set(String(chat), 'گروه ' + String(chat));
+    if (editTarget) for (const chat of (editTarget.groupScope ?? [])) if (!map.has(String(chat))) map.set(String(chat), 'گروه ' + String(chat));
+    return [...map.entries()].map(([value, label]) => ({value, label}));
+  })();
+
   const rows = items ?? [];
+  const editIsOwner = editTarget?.primaryRole === 'owner';
   return <section className="staff-screen" aria-label="کاربران و دسترسی پنل">
     <div className="page-head">
       <div>
         <h1>کاربران و دسترسی پنل</h1>
-        <p className="lede">ایجاد و مدیریت کاربران پنل، نقش‌ها و دامنهٔ مدیر — بدون ویرایش فایل تنظیمات و بدون راه‌اندازی مجدد. ورود با کلید دسترسی ۶۴ کاراکتری موجود است؛ ورود با نام کاربری/گذرواژه، بازیابی و WebAuthn/Passkey در جریان کاری آیندهٔ احراز هویت معوق است.</p>
+        <p className="lede">ایجاد و مدیریت حساب‌های پنل با نام کاربری، گذرواژهٔ موقت یک‌بارمصرف، نقش‌ها و دامنهٔ صریح مشتری/گروه — مستقل از تلگرام. ورود با نام کاربری و گذرواژه است و در نخستین ورود، تغییر گذرواژهٔ موقت الزامی است.</p>
       </div>
-      <button type="button" className="primary" disabled={busy} onClick={openCreate}>کاربر جدید</button>
+      <button type="button" className="primary" disabled={busy} onClick={openCreate}>حساب پنل جدید</button>
     </div>
-    <p className="note">هر تغییر با تأیید مستقل تلگرام انجام می‌شود. نقش گروه تلگرام و دسترسی اپ مشتری جداگانه‌اند و از این صفحه تغییر نمی‌شوند.</p>
+    <p className="note">هر تغییر با تأیید مستقل مدیر دیگر درون پنل انجام می‌شود (بدون گذرواژهٔ مجدد و بدون تلگرام). نقش گروه تلگرام و دسترسی اپ مشتری جداگانه‌اند و از این صفحه تغییر نمی‌کنند.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="note" role="status">{notice}</p>}
-    <section className="panel" aria-label="کاربران پنل">
-      <div className="panel-head"><div><h2>کاربران پنل</h2><p>کاربران پنل با شناسهٔ عددی تلگرام شناخته می‌شوند؛ نقش، دامنه و کلید دسترسی بلافاصله پس از تأیید اعمال می‌شود. ردیف‌های «از پیکربندی» کارکنان تنظیمات موجود هستند تا وقتی در پنل ویرایش یا غیرفعال نشوند.</p></div></div>
+    <section className="panel" aria-label="حساب‌های پنل">
+      <div className="panel-head"><div><h2>حساب‌های پنل</h2><p>حساب‌های پنل با نام کاربری شناخته می‌شوند؛ نقش اصلی، نقش‌های اضافهٔ غیر مالک، دامنهٔ صریح مشتری/گروه و وضعیت گذرواژه بلافاصله پس از تأیید اعمال می‌شود.</p></div></div>
       <div className="padded">
-        {items === null && !loadError && <p className="empty" role="status" aria-busy="true">در حال خواندن کاربران پنل…</p>}
+        {items === null && !loadError && <p className="empty" role="status" aria-busy="true">در حال خواندن حساب‌های پنل…</p>}
         {loadError && <p className="error" role="alert">{loadError} <button type="button" className="sm" onClick={reloadRows}>تلاش دوباره</button></p>}
-        {items !== null && rows.length === 0 && <p className="empty">کاربری ثبت نشده است</p>}
+        {items !== null && rows.length === 0 && <p className="empty">حسابی ثبت نشده است</p>}
         {items !== null && rows.length > 0 && <div className="table"><table className="r-table">
-          <thead><tr><th>شناسهٔ تلگرام</th><th>نام نمایشی</th><th>نقش پنل</th><th>دامنهٔ مدیر</th><th>وضعیت</th><th>کلید دسترسی</th><th>منبع</th><th>عملیات</th></tr></thead>
+          <thead><tr><th>نام کاربری</th><th>نام نمایشی</th><th>نقش اصلی</th><th>نقش‌های اضافه</th><th>دامنهٔ مشتریان</th><th>دامنهٔ گروه‌ها</th><th>وضعیت</th><th>وضعیت گذرواژه</th><th>عملیات</th></tr></thead>
           <tbody>{rows.map(item => {
-            const isOwner = item.roleKey === 'owner';
-            return <tr key={item.telegramUserId}>
-              <td data-l="شناسهٔ تلگرام"><bdi dir="ltr" className="bdi-box">{item.telegramUserId}</bdi></td>
+            const isOwner = item.primaryRole === 'owner';
+            const credential = panelCredentialStatus(item);
+            return <tr key={item.id}>
+              <td data-l="نام کاربری"><bdi dir="ltr" className="bdi-box">{item.username}</bdi></td>
               <td data-l="نام نمایشی">{item.displayName}</td>
-              <td data-l="نقش پنل"><span className={'tag '+(isOwner ? 'gold' : item.roleKey === 'manager' ? 'green' : '')}>{roleNames[item.roleKey] ?? item.roleKey}</span></td>
-              <td data-l="دامنهٔ مدیر">{staffScopeText(item)}</td>
+              <td data-l="نقش اصلی"><span className={'tag '+(isOwner ? 'gold' : item.primaryRole === 'manager' ? 'green' : '')}>{roleNames[item.primaryRole] ?? item.primaryRole}</span></td>
+              <td data-l="نقش‌های اضافه">{isOwner ? '—' : panelRolesText(item.additionalRoles)}</td>
+              <td data-l="دامنهٔ مشتریان">{panelScopeText(item.customerScope)}</td>
+              <td data-l="دامنهٔ گروه‌ها">{panelScopeText(item.groupScope)}</td>
               <td data-l="وضعیت">{item.active ? <span className="tag green">فعال</span> : <span className="tag amber">غیرفعال</span>}</td>
-              <td data-l="کلید دسترسی"><span className={'tag '+(item.hasAccessKey || item.source === 'legacy-config' ? 'green' : item.keyRevokedAt ? 'danger' : '')}>{staffKeyValue(item)}</span></td>
-              <td data-l="منبع">{item.source === 'legacy-config' ? <span className="tag amber">از پیکربندی</span> : 'دایرکتوری'}</td>
+              <td data-l="وضعیت گذرواژه"><span className={'tag '+credential.cls}>{credential.text}</span></td>
               <td data-l="عملیات">
                 <div className="actions-row">
                   {isOwner
-                    ? <><span className="muted">{staffOwnerNote}</span>
-                        <button type="button" className="sm" disabled={busy} onClick={()=>issueKey(item)}>صدور کلید جدید</button></>
+                    ? <><span className="muted">{panelAccountOwnerNote}</span>
+                        <button type="button" className="sm" disabled={busy} onClick={()=>openEdit(item)}>ویرایش نام نمایشی</button></>
                     : <>
                         <button type="button" className="sm" disabled={busy} onClick={()=>openEdit(item)}>ویرایش</button>
+                        <button type="button" className="sm" disabled={busy} onClick={()=>resetCredential(item)}>بازنشانی گذرواژه</button>
                         {item.active
-                          ? <button type="button" className="danger sm" disabled={busy} onClick={()=>deactivate(item)}>غیرفعال کردن</button>
-                          : <button type="button" className="sm" disabled={busy} onClick={()=>reactivate(item)}>فعال کردن</button>}
-                        {item.active && (item.hasAccessKey
-                          ? <><button type="button" className="sm" disabled={busy} onClick={()=>issueKey(item)}>صدور کلید جدید</button>
-                              <button type="button" className="danger sm" disabled={busy} onClick={()=>revokeKey(item)}>ابطال کلید دسترسی</button></>
-                          : <button type="button" className="sm" disabled={busy} onClick={()=>issueKey(item)}>صدور کلید دسترسی</button>)}
-                        {item.source === 'legacy-config' && <small className="help staff-legacy-warning">{staffLegacyWarning}</small>}
+                          ? <button type="button" className="danger sm" disabled={busy} onClick={()=>disableAccount(item)}>غیرفعال کردن</button>
+                          : <button type="button" className="sm" disabled={busy} onClick={()=>enableAccount(item)}>فعال کردن</button>}
                       </>}
                 </div>
               </td>
             </tr>;
           })}</tbody>
         </table></div>}
-        <p className="help">نقش‌های قابل تخصیص: مدیر، اپراتور، حسابدار، پشتیبان. حساب مالک فقط از پیکربندی/راه‌اندازی اولیه شناخته می‌شود و قابل تغییر نقش یا غیرفعال‌سازی نیست. کلید دسترسی در قالب موجود ۶۴ کاراکتری صادر می‌شود و فقط هش آن ذخیره می‌شود؛ کلید خام فقط یک‌بار در دیالوگ «کلید دسترسی جدید» نمایش داده می‌شود.</p>
+        <p className="help">نقش‌های قابل تخصیص: مدیر، اپراتور، حسابدار، پشتیبان. نقش مالک قابل تخصیص نیست؛ حساب مالک فقط از راه‌اندازی اولیه و کدهای بازیابی مدیریت می‌شود و کنترل گذرواژه یا نقش اضافه ندارد. هر حساب با نام کاربری و گذرواژهٔ موقت یک‌بارمصرف ساخته می‌شود که در نخستین ورود باید تغییر کند؛ فقط هش گذرواژه ذخیره می‌شود و گذرواژهٔ موقت فقط یک‌بار در دیالوگ «گذرواژهٔ موقت» نمایش داده می‌شود.</p>
       </div>
     </section>
 
-    {createOpen && <div className="modal-backdrop"><section className="panel modal-dialog staff-dialog" role="dialog" aria-modal="true" aria-label="کاربر پنل">
-      <h3>کاربر جدید</h3>
+    {createOpen && <div className="modal-backdrop"><section className="panel modal-dialog staff-dialog" role="dialog" aria-modal="true" aria-label="حساب پنل جدید">
+      <h3>حساب پنل جدید</h3>
       {createError && <p className="error" role="alert">{createError}</p>}
-      <label htmlFor="staff-create-id">شناسهٔ عددی تلگرام</label>
-      <input id="staff-create-id" name="telegramUserId" dir="ltr" inputMode="numeric" value={createForm.telegramUserId}
-        onChange={event=>setCreateForm(old=>({...old, telegramUserId:event.target.value}))}/>
-      <span className="help">کاربر پنل با همین شناسهٔ تلگرام شناخته می‌شود؛ باید در دایرکتوری و پیکربندی یکتا باشد.</span>
-      <label htmlFor="staff-create-name">نام نمایشی</label>
-      <input id="staff-create-name" name="displayName" maxLength={100} value={createForm.displayName}
+      <label htmlFor="panel-account-create-username">نام کاربری</label>
+      <input id="panel-account-create-username" name="username" dir="ltr" autoComplete="off" maxLength={64} value={createForm.username}
+        onChange={event=>setCreateForm(old=>({...old, username:event.target.value}))}/>
+      <span className="help">نام کاربری یکتا و مستقل از تلگرام؛ بدون فاصله و حداکثر ۶۴ نویسه.</span>
+      <label htmlFor="panel-account-create-name">نام نمایشی</label>
+      <input id="panel-account-create-name" name="displayName" maxLength={100} value={createForm.displayName}
         onChange={event=>setCreateForm(old=>({...old, displayName:event.target.value}))}/>
-      <label htmlFor="staff-create-role">نقش پنل</label>
-      <select id="staff-create-role" name="role" value={createForm.role}
-        onChange={event=>setCreateForm(old=>({...old, role:event.target.value}))}>
-        {staffRoleOptions.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+      <label htmlFor="panel-account-create-role">نقش اصلی</label>
+      <select id="panel-account-create-role" name="primaryRole" value={createForm.primaryRole}
+        onChange={event=>setCreateForm(old=>({...old, primaryRole:event.target.value, additionalRoles:(old.additionalRoles ?? []).filter(role=>role!==event.target.value)}))}>
+        {panelAssignableRoleOptions.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
       </select>
-      <span className="help">مدیر برای داشبورد تسویه و سیاست‌هاست؛ دامنهٔ مشتریان را تعیین کنید.</span>
-      {createForm.role === 'manager' && <StaffScopeFields prefix="staff-create" form={createForm} setForm={setCreateForm} customers={customers} customersError={customersError}/>}
+      <PanelRoleChecks form={createForm} setForm={setCreateForm}/>
+      <PanelScopeFields prefix="panel-account-create" form={createForm} setForm={setCreateForm}
+        customerOptions={customerOptions} groupOptions={groupOptions} customersError={customersError} groupsError={groupsError}/>
       <div className="form-actions">
-        <button type="button" className="primary" disabled={busy} onClick={submitCreate}>ایجاد کاربر</button>
+        <button type="button" className="primary" disabled={busy} onClick={submitCreate}>ایجاد حساب پنل</button>
         <button type="button" disabled={busy} onClick={closeCreate}>انصراف</button>
       </div>
     </section></div>}
 
-    {editTarget && <div className="modal-backdrop"><section className="panel modal-dialog staff-dialog" role="dialog" aria-modal="true" aria-label="ویرایش کاربر پنل">
-      <h3>ویرایش کاربر پنل</h3>
-      <p className="help">شناسهٔ تلگرام: <bdi dir="ltr" className="bdi-box">{editTarget.telegramUserId}</bdi> — شناسهٔ تلگرام قابل تغییر نیست.</p>
-      {editTarget.source === 'legacy-config' && <p className="note warn">{staffLegacyWarning}</p>}
+    {editTarget && <div className="modal-backdrop"><section className="panel modal-dialog staff-dialog" role="dialog" aria-modal="true" aria-label={editIsOwner ? 'ویرایش نام نمایشی مالک' : 'ویرایش حساب پنل'}>
+      <h3>{editIsOwner ? 'ویرایش نام نمایشی مالک' : 'ویرایش حساب پنل'}</h3>
+      <p className="help">نام کاربری: <bdi dir="ltr" className="bdi-box">{editTarget.username}</bdi> — نام کاربری قابل تغییر نیست.</p>
+      {editIsOwner && <p className="note">حساب مالک فقط نام نمایشی قابل ویرایش دارد؛ نقش، دامنه، وضعیت و گذرواژهٔ مالک از این صفحه قابل تغییر نیستند.</p>}
       {editError && <p className="error" role="alert">{editError}</p>}
-      <label htmlFor="staff-edit-name">نام نمایشی</label>
-      <input id="staff-edit-name" name="displayName" maxLength={100} value={editForm.displayName}
+      <label htmlFor="panel-account-edit-name">نام نمایشی</label>
+      <input id="panel-account-edit-name" name="displayName" maxLength={100} value={editForm.displayName}
         onChange={event=>setEditForm(old=>({...old, displayName:event.target.value}))}/>
-      <label htmlFor="staff-edit-role">نقش پنل</label>
-      <select id="staff-edit-role" name="role" value={editForm.role}
-        onChange={event=>setEditForm(old=>({...old, role:event.target.value}))}>
-        {staffRoleOptions.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
-      </select>
-      {editForm.role === 'manager' && <StaffScopeFields prefix="staff-edit" form={editForm} setForm={setEditForm} customers={customers} customersError={customersError}/>}
+      {!editIsOwner && <>
+        <label htmlFor="panel-account-edit-role">نقش اصلی</label>
+        <select id="panel-account-edit-role" name="primaryRole" value={editForm.primaryRole}
+          onChange={event=>setEditForm(old=>({...old, primaryRole:event.target.value, additionalRoles:(old.additionalRoles ?? []).filter(role=>role!==event.target.value)}))}>
+          {panelAssignableRoleOptions.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+        </select>
+        <PanelRoleChecks form={editForm} setForm={setEditForm}/>
+        <PanelScopeFields prefix="panel-account-edit" form={editForm} setForm={setEditForm}
+          customerOptions={customerOptions} groupOptions={groupOptions} customersError={customersError} groupsError={groupsError}/>
+      </>}
       <div className="form-actions">
-        <button type="button" className="primary" disabled={busy} onClick={submitEdit}>ذخیره تغییرات</button>
+        <button type="button" className="primary" disabled={busy} onClick={submitEdit}>ذخیرهٔ تغییرات</button>
         <button type="button" disabled={busy} onClick={closeEdit}>انصراف</button>
       </div>
     </section></div>}
 
-    {issuedKey && <div className="modal-backdrop"><section className="panel modal-dialog staff-dialog staff-key-dialog" role="dialog" aria-modal="true" aria-label="کلید دسترسی جدید">
-      <h3>کلید دسترسی جدید</h3>
-      <p className="help">کلید دسترسی کاربر «{issuedKey.name}» (<bdi dir="ltr" className="bdi-box">{issuedKey.userId}</bdi>)</p>
-      <p className="note">این کلید فقط یک‌بار نمایش داده می‌شود؛ آن را در جای امن نگه دارید. پنل این کلید را ذخیره نمی‌کند.</p>
+    {approval && <div className="modal-backdrop"><section className="panel modal-dialog staff-dialog staff-approval-dialog" role="dialog" aria-modal="true" aria-label="در انتظار تأیید مستقل مدیر">
+      <h3>در انتظار تأیید مستقل مدیر</h3>
+      <p className="help">عملیات «{approval.action}» نیازمند تأیید مستقل یک مدیر دیگر درون پنل است؛ هیچ گذرواژهٔ مجدد یا تأیید تلگرامی لازم نیست.</p>
+      <p className="note" role="status">{approval.pending ? 'تأیید هنوز ثبت نشده است؛ پس از تأیید مدیر، عملیات به‌صورت خودکار ادامه می‌یابد.' : 'در انتظار تأیید مدیر…'}</p>
+      <p className="help">اعتبار درخواست تا {currentTime(approval.expires)}</p>
+      <div className="form-actions">
+        <button type="button" className="primary" onClick={()=>approvalControl.current?.check()}>بررسی و ادامه</button>
+        <button type="button" onClick={()=>approvalControl.current?.cancel()}>لغو درخواست</button>
+      </div>
+    </section></div>}
+
+    {tempPass && <div className="modal-backdrop"><section className="panel modal-dialog staff-dialog staff-key-dialog" role="dialog" aria-modal="true" aria-label="گذرواژهٔ موقت">
+      <h3>گذرواژهٔ موقت</h3>
+      <p className="help">گذرواژهٔ موقت حساب «{tempPass.displayName}» (نام کاربری: <bdi dir="ltr" className="bdi-box">{tempPass.username}</bdi>)</p>
+      <p className="note">این گذرواژه فقط یک‌بار نمایش داده می‌شود؛ آن را در جای امن به کاربر بدهید. پنل آن را ذخیره نمی‌کند و در نخستین ورود باید تغییر کند.</p>
       {copyNote && <p className="note" role="status">{copyNote}</p>}
       {copyError && <p className="error" role="alert">{copyError}</p>}
-      <div className="staff-key-box" dir="ltr"><code ref={keyRef}>{issuedKey.key}</code></div>
+      <div className="staff-key-box temp-pass-box" dir="ltr"><code ref={secretRef}>{tempPass.password}</code></div>
       <div className="form-actions">
-        <button type="button" onClick={copyIssuedKey}>کپی کلید</button>
-        <button type="button" className="primary" onClick={closeIssuedKey}>بستن</button>
+        <button type="button" onClick={copyTempPassword}>کپی گذرواژه</button>
+        <button type="button" className="primary" onClick={closeTempPassword}>بستن</button>
       </div>
     </section></div>}
   </section>;

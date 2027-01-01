@@ -1,30 +1,17 @@
 'use strict';
-// E08 — XE2Y-07 staff directory & access-key lifecycle journey (L3-real).
-// Real Chromium → real compiled panel → real API host → disposable PostgreSQL.
-// Zero /api/** interception; no non-loopback requests; the real existing Telegram
-// approval provider is used with only the outbound Telegram transport replaced by the
-// synthetic in-process handler in tests/GoldSettle.Tests/RealE2EPolicyHost.cs.
+// AUTH-06 (rewrites E08) — E2E-AUTH06-46-1..5 S-16 panel-account credential lifecycle (L3-real):
+// real Chromium → real compiled panel (loopback) → real API host → disposable PostgreSQL.
+// Zero /api/** interception; no non-loopback requests; synthetic fixture data only.
 //
-// Existing 64-character access-key authentication and the existing Telegram-based
-// independent approval are preserved; no username/password, recovery, session or
-// WebAuthn/Passkey scope (deferred authentication redesign).
-//
-// E2E-E08-1 Owner (existing config key) logs in → S-16 create Manager with scope via
-//             existing Telegram approval → issue key (shown once) → Manager logs in with
-//             Bearer 64-char key and reaches only permitted scoped features.
-// E2E-E08-2 key rotation (old 401 / new 200), revoke (401), deactivate (401 immediately),
-//             reactivate + new key works, edit scope/name persisted; Owner rotation works
-//             (old key 401 immediately) and Owner revoke/role-change/deactivate/reactivate
-//             are rejected before and after rotation.
-// E2E-E08-3 legacy config Operator deactivated and Accountant edited from S-16 → their
-//             config tokens 401 immediately; untouched legacy config staff still 200.
-// E2E-E08-4 real host restart restores directory/scopes/revocations/keys from PostgreSQL;
-//             audit rows carry no raw key or hash; no raw key remains in the DOM after the
-//             one-time dialog closes; financial rows untouched; no deferred-auth routes.
-// E2E-E08-5 non-owner 403/no nav; loading/error/validation/approval/key-dialog S-16 states
-//             (empty state is structurally unreachable against real configured staff and is
-//             covered by the L1 fixture contract tests/e2e/15-staff-users.cjs); dark/mobile
-//             no overflow; zero console/page errors; zero page.route interception.
+// Equivalent-or-stronger coverage for the E08 staff directory & access-key lifecycle journey
+// after the approved rev 4.14 / §AG redesign: username accounts, one-time temporary password
+// dialog shown once (cleared from state/DOM on close), credential reset/rotation (old password
+// and sessions invalid immediately), disable/enable (immediate revocation; reactivation keeps
+// the forced-change requirement), edit scope/roles/name with immediate session revocation,
+// Owner row protection (no credential/additional-role controls; API rejects except display
+// name), legacy 64-char config tokens + legacy /api/staff and customer-app preserved unchanged,
+// restart persistence, audit without secrets, real loading/error states, dark/mobile, clean
+// console, zero /api/** interception.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -33,22 +20,32 @@ const h = require('./lib/harness.cjs');
 
 const NAME = '46-staff-access-keys';
 const TITLE = 'کاربران و دسترسی پنل';
-const LEDE = 'ایجاد و مدیریت کاربران پنل، نقش‌ها و دامنهٔ مدیر — بدون ویرایش فایل تنظیمات و بدون راه‌اندازی مجدد. ورود با کلید دسترسی ۶۴ کاراکتری موجود است؛ ورود با نام کاربری/گذرواژه، بازیابی و WebAuthn/Passkey در جریان کاری آیندهٔ احراز هویت معوق است.';
-const PAGE_NOTE = 'هر تغییر با تأیید مستقل تلگرام انجام می‌شود. نقش گروه تلگرام و دسترسی اپ مشتری جداگانه‌اند و از این صفحه تغییر نمی‌شوند.';
-const OWNER_NOTE = 'حساب مالک قابل تغییر نقش یا غیرفعال‌سازی نیست؛ برای تغییر کلید مالک، کلید جدید صادر کنید.';
-const LEGACY_WARNING = 'پس از ویرایش یا غیرفعال‌سازی، کلید فعلی پیکربندی این کاربر بلافاصله نامعتبر می‌شود.';
-const KEY_WARNING = 'این کلید فقط یک‌بار نمایش داده می‌شود؛ آن را در جای امن نگه دارید. پنل این کلید را ذخیره نمی‌کند.';
-const HEADERS = ['شناسهٔ تلگرام', 'نام نمایشی', 'نقش پنل', 'دامنهٔ مدیر', 'وضعیت', 'کلید دسترسی', 'منبع', 'عملیات'];
-const STAFF_ITEM_KEYS = [
-  'active', 'createdAt', 'displayName', 'hasAccessKey', 'keyIssuedAt', 'keyRevokedAt', 'keyVersion',
-  'managerCustomers', 'managerGlobalEmergency', 'role', 'roleKey', 'source', 'telegramUserId', 'updatedAt', 'version'
-];
-const CREATED_ID = '882001';
-const LOADING_TEXT = 'در حال خواندن کاربران پنل…';
-const AUTH_ERROR_TEXT = 'کلید دسترسی پنل معتبر نیست.';
-const OWNER_PROTECTED = 'حساب مالک قابل تغییر نقش یا غیرفعال‌سازی نیست.';
-const OWNER_KEY_ROTATE = 'برای تغییر کلید مالک، کلید جدید صادر کنید.';
-const OWNER_ACTIVE = 'کاربر پنل فعال است.';
+const LEDE = 'ایجاد و مدیریت حساب‌های پنل با نام کاربری، گذرواژهٔ موقت یک‌بارمصرف، نقش‌ها و دامنهٔ صریح مشتری/گروه — مستقل از تلگرام. ورود با نام کاربری و گذرواژه است و در نخستین ورود، تغییر گذرواژهٔ موقت الزامی است.';
+const PAGE_NOTE = 'هر تغییر با تأیید مستقل مدیر دیگر درون پنل انجام می‌شود (بدون گذرواژهٔ مجدد و بدون تلگرام). نقش گروه تلگرام و دسترسی اپ مشتری جداگانه‌اند و از این صفحه تغییر نمی‌کنند.';
+const OWNER_NOTE = 'حساب مالک فقط از راه‌اندازی اولیه و کدهای بازیابی مدیریت می‌شود؛ تغییر نقش، دامنه و بازنشانی گذرواژه برای مالک مجاز نیست.';
+const HEADERS = ['نام کاربری', 'نام نمایشی', 'نقش اصلی', 'نقش‌های اضافه', 'دامنهٔ مشتریان', 'دامنهٔ گروه‌ها', 'وضعیت', 'وضعیت گذرواژه', 'عملیات'];
+const ACCOUNT_VIEW_KEYS = ['active', 'additionalRoles', 'createdAt', 'customerScope', 'displayName', 'groupScope', 'hasCredential', 'id', 'mustChangePassword', 'primaryRole', 'updatedAt', 'username', 'version'];
+const CRED_TEMP = 'گذرواژهٔ موقت · تغییر در نخستین ورود';
+const CRED_ACTIVE = 'فعال · گذرواژهٔ شخصی';
+const LOADING_TEXT = 'در حال خواندن حساب‌های پنل…';
+const AUTH_ERROR_TEXT = 'اطلاعات احراز هویت معتبر نیست یا نشست منقضی شده است.';
+const CREATE_NOTICE = 'حساب پنل ساخته شد؛ گذرواژهٔ موقت را یک‌بار به کاربر بدهید.';
+const EDIT_NOTICE = 'تغییرات حساب پنل ذخیره شد.';
+const RESET_NOTICE = 'گذرواژهٔ موقت بازنشانی شد.';
+const DISABLE_NOTICE = 'حساب پنل غیرفعال شد.';
+const ENABLE_NOTICE = 'حساب پنل فعال شد.';
+const TEMP_WARNING = 'این گذرواژه فقط یک‌بار نمایش داده می‌شود؛ آن را در جای امن به کاربر بدهید. پنل آن را ذخیره نمی‌کند و در نخستین ورود باید تغییر کند.';
+const WAITING_TITLE = 'در انتظار تأیید مستقل مدیر';
+const PENDING_TEXT = 'تأیید هنوز ثبت نشده است؛ پس از تأیید مدیر، عملیات به‌صورت خودکار ادامه می‌یابد.';
+const OWNER_RESET_ERROR = 'بازنشانی گذرواژه برای حساب مالک مجاز نیست.';
+const FORBIDDEN_SCREEN_TEXT = ['شناسهٔ تلگرام', 'کلید دسترسی', 'از پیکربندی', 'دایرکتوری', 'منبع'];
+const USER = 'manager.s46';
+const DISPLAY = 'مدیر کلید آزمایشی ۴۶';
+const DISPLAY_EDIT = 'مدیر کلید آزمایشی ۴۶ ویرایش';
+const PASS_A = 'AUTH06-Synthetic-Pass-46a';
+const PASS_B = 'AUTH06-Synthetic-Pass-46b';
+const PASS_C = 'AUTH06-Synthetic-Pass-46c';
+const OWNER_NEW_DISPLAY = 'مالک آزمایشی ۴۶';
 
 if (!process.env.GOLDSETTLE_REAL_E2E_SUPPORT) process.env.GOLDSETTLE_REAL_E2E_SUPPORT = '1';
 if (!process.env.GOLDSETTLE_REAL_E2E_ACCOUNTANT) process.env.GOLDSETTLE_REAL_E2E_ACCOUNTANT = '1';
@@ -73,22 +70,23 @@ async function waitFor(predicate, label, timeout = 30000) {
   while (Date.now() < deadline) {
     const value = await predicate();
     if (value) return value;
-    await delay(100);
+    await delay(120);
   }
   throw new Error(`timed out waiting for ${label}`);
 }
+const escapeRegex = text => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function rowFor(page, id) {
-  const cell = page.locator('td[data-l="شناسهٔ تلگرام"]').filter({ hasText: new RegExp(`^\\s*${id}\\s*$`) });
+function accountRow(page, username) {
+  const cell = page.locator('td[data-l="نام کاربری"]').filter({ hasText: new RegExp(`^\\s*${escapeRegex(username)}\\s*$`) });
   return page.locator('.staff-screen table.r-table tbody tr').filter({ has: cell });
 }
 
-function trackStaff(page) {
+function trackPanelAccounts(page) {
   const requests = [];
   const responses = [];
   page.on('request', request => {
     const url = new URL(request.url());
-    if (!url.pathname.startsWith('/api/staff')) return;
+    if (!url.pathname.startsWith('/api/panel-accounts')) return;
     requests.push({
       method: request.method(), path: url.pathname,
       approval: request.headers()['x-goldsettle-approval'] || null,
@@ -97,7 +95,7 @@ function trackStaff(page) {
   });
   page.on('response', response => {
     const url = new URL(response.url());
-    if (!url.pathname.startsWith('/api/staff')) return;
+    if (!url.pathname.startsWith('/api/panel-accounts')) return;
     const entry = { method: response.request().method(), path: url.pathname, status: response.status(), body: null };
     responses.push(entry);
     response.json().then(body => { entry.body = body; }).catch(() => { entry.body = null; });
@@ -105,41 +103,21 @@ function trackStaff(page) {
   return { requests, responses };
 }
 
-function staffRequests(requests, method, apiPath) {
-  return requests.filter(entry => entry.method === method && entry.path === apiPath);
-}
-function staffResponses(responses, method, apiPath) {
-  return responses.filter(entry => entry.method === method && entry.path === apiPath);
-}
-
-// Asserts a JSON value carries no 64-hex key/hash and no deferred-auth credential fields.
-function assertNoSecretInJson(value, label) {
-  const text = JSON.stringify(value);
-  assert.equal(/[0-9a-f]{64}/i.test(text), false, `${label} must not contain a 64-hex key/hash`);
-  assert.equal(/tokenSha256|"accessKey"\s*:|"hash"\s*:|"password"\s*:|"passkey"\s*:|recoveryCode|"username"\s*:/i.test(text), false,
-    `${label} must not expose key/hash/password/passkey/recovery/username fields`);
-}
-
-function assertNoRawKeys(value, keys, label) {
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
-  for (const key of keys) {
-    assert.equal(text.includes(key), false, `${label} must not contain a raw access key`);
-  }
-}
-
-function assertStaffItemShape(item) {
-  assert.deepEqual(Object.keys(item).sort(), STAFF_ITEM_KEYS, 'GET /api/staff item exposes only the existing access-key contract fields');
-}
-
-function cleanPanel(panel, expected = {}) {
-  const allowed403 = expected.challenge403 ?? [];
+function cleanPanel(panel, allowed = {}) {
+  const allow403 = allowed.challenge403 ?? [];
+  const allow409 = allowed.conflict409 ?? [];
+  const allow401 = allowed.unauthorized401 ?? [];
+  const allowOther403 = allowed.expected403 ?? [];
   let excluded = 0;
   panel.failedResponses = panel.failedResponses.filter(entry => {
-    const pathAllowed = allowed403.some(pattern => pattern.endsWith('*')
-      ? entry.path.startsWith(pattern.slice(0, -1)) : entry.path === pattern);
-    const challenge = entry.status === 403 && (entry.method === 'POST' || entry.method === 'PUT') &&
-      entry.path.startsWith('/api/staff') && pathAllowed;
-    if (challenge) { excluded += 1; return false; }
+    const match = patterns => patterns.some(pattern =>
+      (pattern.method ? pattern.method === entry.method : true) &&
+      (pattern.path.endsWith('*') ? entry.path.startsWith(pattern.path.slice(0, -1)) : entry.path === pattern.path));
+    const challenge = entry.status === 403 && match(allow403);
+    const conflict = entry.status === 409 && match(allow409);
+    const unauthorized = entry.status === 401 && match(allow401);
+    const expectedForbidden = entry.status === 403 && match(allowOther403);
+    if (challenge || conflict || unauthorized || expectedForbidden) { excluded += 1; return false; }
     return true;
   });
   h.assertClean(panel);
@@ -149,18 +127,29 @@ function cleanPanel(panel, expected = {}) {
   return excluded;
 }
 
-async function apiApprove(baseUrl, method, apiPath, body, token, actorId) {
-  const first = await h.apiRequest(baseUrl, apiPath, { token, method, body });
-  assert.equal(first.status, 403, `${method} ${apiPath} first call is challenged`);
-  assert.equal(first.json?.approvalRequired, true, `${method} ${apiPath} requires independent approval`);
-  const approval = first.json.approval;
-  const control = await fetch(baseUrl + '/__test/telegram/approve', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ command: approval.command, userId: actorId })
+function assertNoRawSecrets(value, secrets, label) {
+  const text = JSON.stringify(value);
+  for (const secret of secrets) {
+    if (!secret) continue;
+    assert.equal(text.includes(secret), false, `${label} must not contain a temporary password`);
+  }
+}
+
+async function storageSnapshot(page) {
+  return await page.evaluate(() => {
+    const storage = [];
+    try { for (let i = 0; i < localStorage.length; i++) storage.push(`local:${localStorage.key(i)}=${localStorage.getItem(localStorage.key(i))}`); } catch { /* none */ }
+    try { for (let i = 0; i < sessionStorage.length; i++) storage.push(`session:${sessionStorage.key(i)}=${sessionStorage.getItem(sessionStorage.key(i))}`); } catch { /* none */ }
+    return { html: document.documentElement.outerHTML, text: document.body ? document.body.innerText : '', storage };
   });
-  assert.equal(control.status, 204, 'synthetic Telegram approval accepted');
-  const retry = await h.apiRequest(baseUrl, apiPath, { token, method, body, headers: { 'X-GoldSettle-Approval': approval.id } });
-  return { first, approval, retry };
+}
+function assertNoSecretsInSnapshot(snapshot, secrets, label) {
+  for (const secret of secrets) {
+    if (!secret) continue;
+    assert.equal(snapshot.html.includes(secret), false, `${label}: DOM HTML must not contain a secret`);
+    assert.equal(snapshot.text.includes(secret), false, `${label}: DOM text must not contain a secret`);
+    assert.equal(snapshot.storage.some(entry => entry.includes(secret)), false, `${label}: web storage must not contain a secret`);
+  }
 }
 
 (async () => {
@@ -168,43 +157,88 @@ async function apiApprove(baseUrl, method, apiPath, body, token, actorId) {
   let host;
   let browser;
   const panels = [];
-  let ownerPanel = null;
-  let ownerTrack = null;
-  let ownerDialogs = null;
-  let owner2Panel = null;
-  let owner2Track = null;
-  let owner2Dialogs = null;
-  const record = { scenario: 'E2E-E08-1..5', task: 'E08', steps: [], screenshots: [] };
-  // Raw keys live only in memory; never written to the report or logged.
-  const rawKeys = [];
+  const tempSecrets = [];
   const consoleTexts = [];
+  const claimedChallenges = new Set();
+  const confirms = [];
+  let ownerPanel = null;
+  let tracker = null;
+  let ownerCreds = null;
+  let managerToken = null;
+  let ownerApiToken = null;
+  let accountId = null;
+  let configShaBefore = null;
+  const record = { scenario: 'E2E-AUTH06-46-1..5', task: 'AUTH-06', rewrites: 'E08/XE2Y-07', steps: [] };
 
-  const attachApprovalDialogs = (page, ownerId) => {
-    const dialogs = { prompts: [], confirms: [] };
-    page.on('dialog', async dialog => {
-      if (dialog.type() === 'prompt') {
-        const command = dialog.defaultValue();
-        const message = dialog.message();
-        const response = await fetch(env.baseUrl + '/__test/telegram/approve', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ command, userId: ownerId })
-        }).catch(error => ({ ok: false, status: 0, error }));
-        dialogs.prompts.push({ command, message, approved: response.ok, status: response.status });
-        if (!response.ok) { await dialog.dismiss().catch(() => {}); return; }
-        await dialog.accept().catch(() => {});
-        return;
-      }
-      dialogs.confirms.push({ type: dialog.type(), message: dialog.message() });
-      await dialog.accept().catch(() => {});
-    });
-    return dialogs;
+  const nextChallenge = (method, path, label) => waitFor(() => {
+    const hit = tracker.responses.find(entry => entry.method === method && entry.path === path && entry.status === 403 &&
+      entry.body && entry.body.approvalRequired === true && entry.body.approval && !claimedChallenges.has(entry.body.approval.id));
+    if (!hit) return null;
+    claimedChallenges.add(hit.body.approval.id);
+    return hit.body.approval;
+  }, label);
+
+  const apiPanelRequest = async (requestToken, method, apiPath, body) => {
+    const first = await h.apiRequest(host.baseUrl, apiPath, { token: requestToken, method, body });
+    assert.equal(first.status, 403, `${method} ${apiPath} first call is challenged`);
+    assert.equal(first.json?.approvalRequired, true);
+    assert.equal('command' in (first.json.approval ?? {}), false, 'in-panel challenge carries no Telegram command/secret');
+    const approvalId = first.json.approval.id;
+    const approve = await h.apiApproveInPanel(host.baseUrl, managerToken, approvalId, {});
+    assert.equal(approve.status, 204, 'independent Manager approval accepted without Passkey');
+    const retry = await h.apiRequest(host.baseUrl, apiPath, { token: requestToken, method, body, headers: { 'X-GoldSettle-Approval': approvalId } });
+    return { first, approvalId, retry };
   };
 
-  const ownerLogin = async (panel, token) => {
-    const page = panel.page;
+  const readTempPasswordDialog = async page => {
+    const dialog = page.getByRole('dialog', { name: 'گذرواژهٔ موقت', exact: true });
+    await dialog.waitFor();
+    await dialog.getByText(TEMP_WARNING, { exact: true }).waitFor();
+    const password = (await dialog.locator('.temp-pass-box code').innerText()).trim();
+    assert.match(password, /^[A-Za-z0-9_-]{32}$/, 'one-time temporary password is 32 base64url characters');
+    assert.equal((await page.locator('body').innerText()).split(password).length - 1, 1, 'raw temporary password appears exactly once (inside the dialog)');
+    tempSecrets.push(password);
+    return { dialog, password };
+  };
+  const closeTempPasswordDialog = async (page, dialog, password) => {
+    await dialog.getByRole('button', { name: 'بستن', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal((await page.content()).includes(password), false, 'closed temporary-password dialog leaves no password in the DOM');
+    assert.equal((await page.locator('body').innerText()).includes(password), false, 'closed temporary-password dialog leaves no password in visible text');
+    assert.equal(consoleTexts.some(text => text.includes(password)), false, 'console never logs the temporary password');
+  };
+
+  const approveUiMutation = async ({ method, path, action, ownerToken = ownerApiToken }) => {
+    const challenge = await nextChallenge(method, path, `${action} challenge`);
+    assert.equal(challenge.action, action);
+    const waiting = ownerPanel.page.getByRole('dialog', { name: WAITING_TITLE, exact: true });
+    await waiting.waitFor();
+    assert.ok((await waiting.innerText()).includes(action));
+    await waiting.getByText(PENDING_TEXT, { exact: true }).waitFor({ timeout: 15000 });
+    const pendingRequests = tracker.requests.filter(entry => entry.method === method && entry.path === path && entry.approval === challenge.id);
+    assert.ok(pendingRequests.length >= 1, 'the UI retried with X-GoldSettle-Approval while pending');
+    const firstIndex = tracker.requests.indexOf(pendingRequests[0]);
+    const firstRequest = tracker.requests.slice(0, firstIndex).reverse().find(entry => entry.method === method && entry.path === path && entry.approval === null);
+    assert.ok(firstRequest);
+    assert.equal(firstRequest.postData, pendingRequests[0].postData, 'approval retry replays the identical body');
+    if (ownerToken !== null) {
+      assert.equal((await h.apiApproveInPanel(host.baseUrl, ownerToken, challenge.id, {})).status, 403, 'requester Owner cannot approve its own request');
+      assert.equal((await h.apiInbox(host.baseUrl, ownerToken)).status, 403, 'Owner session has no Manager inbox');
+    }
+    const inbox = await h.apiInbox(host.baseUrl, managerToken);
+    assert.equal(inbox.status, 200);
+    const item = inbox.json.items.find(entry => entry.id === challenge.id);
+    assert.ok(item, 'Manager inbox lists the pending request');
+    assert.equal(item.operation, action);
+    assert.equal('command' in item || 'digest' in item || 'requestSha256' in item, false, 'inbox item carries no secret/digest');
+    assert.equal((await h.apiApproveInPanel(host.baseUrl, managerToken, challenge.id, {})).status, 204, `independent Manager approved ${action}`);
+    return { challenge, item };
+  };
+
+  const ownerLoginUi = async (page, credentials) => {
     await page.goto(env.baseUrl + '/');
     await h.waitForLogin(page);
-    await h.login(page, token);
+    await h.login(page, credentials);
     await page.getByRole('heading', { name: 'صف پیام‌ها', level: 2, exact: true }).waitFor();
   };
   const openStaff = async page => {
@@ -212,82 +246,14 @@ async function apiApprove(baseUrl, method, apiPath, body, token, actorId) {
     await page.getByRole('heading', { name: TITLE, level: 1, exact: true }).waitFor();
     await page.locator('.staff-screen table.r-table tbody tr').first().waitFor();
   };
-  const openCreate = async page => {
-    await page.getByRole('button', { name: 'کاربر جدید', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'کاربر پنل', exact: true });
-    await dialog.waitFor();
-    return dialog;
-  };
-  const readKeyDialog = async dialog => {
-    const box = dialog.locator('.staff-key-box code');
-    await box.waitFor();
-    const key = (await box.innerText()).trim();
-    assert.match(key, /^[0-9a-f]{64}$/, 'one-time key is 64 lowercase hex characters');
-    return key;
-  };
-  const closeKeyDialog = async (page, dialog, key) => {
-    await dialog.getByRole('button', { name: 'بستن', exact: true }).click();
-    await dialog.waitFor({ state: 'hidden' });
-    assert.equal((await page.content()).includes(key), false, 'closed one-time dialog leaves no key in the DOM');
-    assert.equal((await page.locator('body').innerText()).includes(key), false, 'closed one-time dialog leaves no key in visible text');
-  };
-  const assertChallenge403s = responses => {
-    const challenged = responses.filter(entry => entry.status === 403);
-    assert.ok(challenged.length >= 1, 'at least one real approval challenge was recorded');
-    for (const entry of challenged) {
-      assert.ok(entry.body && (entry.body.approvalRequired === true || entry.body.approvalPending === true),
-        `403 on ${entry.path} is a verified real approval challenge`);
-    }
-    return challenged.length;
-  };
-  const staffList = async token => {
-    const listed = await h.apiRequest(host.baseUrl, '/api/staff', { token });
-    assert.equal(listed.status, 200, 'GET /api/staff owner-only read succeeds');
-    assertNoSecretInJson(listed.json, 'GET /api/staff');
-    assertNoRawKeys(listed.json, rawKeys, 'GET /api/staff');
-    for (const item of listed.json.items) assertStaffItemShape(item);
-    return listed.json.items;
-  };
-  const openManagerPanel = async (token, label, expectedScope) => {
-    const panel = await h.openPanel(browser, env.baseUrl, { width: 1440, height: 900, colorScheme: 'light' });
-    panels.push(panel);
-    await panel.page.goto(env.baseUrl + '/');
-    await h.waitForLogin(panel.page);
-    await h.login(panel.page, token);
-    await panel.page.getByRole('heading', { name: 'داشبورد تسویه', level: 2, exact: true }).waitFor();
-    assert.equal(await panel.page.locator('.rail-shell').count(), 0, `${label} keeps the plain dashboard shell`);
-    assert.equal(await panel.page.locator('.rail-link').filter({ hasText: TITLE }).count(), 0, `${label} sees no staff nav item`);
-    assert.equal((await panel.page.locator('body').innerText()).includes(TITLE), false, `${label} body mentions no staff screen`);
-    if (expectedScope) {
-      await waitFor(async () => (await panel.page.locator('#dashboard-customer option').count()) >= 2, `${label} dashboard scope options`);
-      assert.deepEqual(await panel.page.locator('#dashboard-customer option').evaluateAll(options => options.map(option => option.value)),
-        ['', ...expectedScope], `${label} dashboard offers only the permitted customer scope`);
-    }
-    cleanPanel(panel);
-    await panel.context.close();
-    const index = panels.indexOf(panel);
-    if (index >= 0) panels.splice(index, 1);
-  };
 
   try {
     env = await h.createEnvironment();
     browser = await h.launch();
     const manifest = env.manifest;
-    const ownerToken = manifest.ownerToken;
-    const operatorToken = manifest.operatorToken;
-    const managerToken = manifest.managerToken;
-    const accountantToken = manifest.accountantToken;
-    const supportToken = manifest.supportToken;
-    const ownerId = manifest.ownerId;
-    assert.ok(accountantToken && supportToken, 'fixture seeds optional synthetic Support and Accountant legacy staff');
-    const expectedLegacyIds = ['101', '102', '103', String(manifest.supportId), String(manifest.accountantId)];
-    const configPath = manifest.configPath;
-    const configShaBefore = crypto.createHash('sha256').update(fs.readFileSync(configPath)).digest('hex');
-    record.fixture = {
-      panelPort: manifest.panelPort, database: manifest.database,
-      supportId: manifest.supportId, accountantId: manifest.accountantId,
-      stageSourceSha256: manifest.stageSourceSha256
-    };
+    ownerCreds = manifest.panelLogins.owner;
+    configShaBefore = crypto.createHash('sha256').update(fs.readFileSync(manifest.configPath)).digest('hex');
+    record.fixture = { panelPort: manifest.panelPort, database: manifest.database, stageSourceSha256: manifest.stageSourceSha256 };
 
     await step('static-zero-api-interception', async () => {
       const hits = h.scanForApiRouteInterception();
@@ -299,51 +265,57 @@ async function apiApprove(baseUrl, method, apiPath, body, token, actorId) {
     await step('start-real-host-against-disposable-postgresql', async () => {
       host = await h.startPolicyHost(env);
       assert.equal(host.ready, true);
-      assert.equal(host.port, env.port, 'host relay listens on the fixture loopback port');
       assert.ok(fs.existsSync(path.join(manifest.dataPath, 'store.postgres')), 'PostgreSQL activation marker missing');
-      const items = await staffList(ownerToken);
-      assert.deepEqual(items.map(item => item.telegramUserId).sort(), [...expectedLegacyIds].sort());
-      for (const item of items) {
+      const ownerLogin = await h.apiLogin(host.baseUrl, ownerCreds);
+      assert.equal(ownerLogin.status, 200);
+      ownerApiToken = ownerLogin.token;
+      const managerLogin = await h.apiLogin(host.baseUrl, manifest.panelLogins.manager);
+      assert.equal(managerLogin.status, 200);
+      managerToken = managerLogin.token;
+      const list = await h.apiRequest(host.baseUrl, '/api/panel-accounts', { token: ownerApiToken });
+      assert.equal(list.status, 200);
+      assert.equal(list.json.items.length, 6);
+      for (const item of list.json.items) assert.deepEqual(Object.keys(item).sort(), ACCOUNT_VIEW_KEYS);
+      assert.equal(/"(password|hash|salt|accessKey|telegramUserId|configSource|sessionToken)"\s*:/i.test(JSON.stringify(list.json)), false, 'panel-account list exposes no secret/Telegram/key fields');
+      const legacy = await h.apiRequest(host.baseUrl, '/api/staff', { token: manifest.ownerToken });
+      assert.equal(legacy.status, 200);
+      const legacyIds = legacy.json.items.map(item => String(item.telegramUserId)).sort();
+      assert.deepEqual(legacyIds, ['101', '102', '103', String(manifest.supportId), String(manifest.accountantId)].sort());
+      for (const item of legacy.json.items) {
         assert.equal(item.source, 'legacy-config');
         assert.equal(item.active, true);
         assert.equal(item.hasAccessKey, true);
-        assert.equal(item.version, 0);
-        assert.equal(item.keyIssuedAt, null);
       }
-      const legacyManager = items.find(item => item.telegramUserId === '103');
-      assert.equal(legacyManager.roleKey, 'manager');
-      assert.deepEqual(legacyManager.managerCustomers, ['12']);
-      assert.equal(items.find(item => item.telegramUserId === '102').roleKey, 'operator');
-      assert.equal(items.find(item => item.telegramUserId === String(manifest.accountantId)).roleKey, 'accountant');
-      const state = await h.apiRequest(host.baseUrl, '/api/state', { token: ownerToken });
+      const state = await h.apiRequest(host.baseUrl, '/api/state', { token: ownerApiToken });
       assert.equal(state.status, 200);
       const snapshot = state.json.state;
       baseline = {
+        accounts: list.json.items.length,
+        legacyIds,
         orders: snapshot.orders.length,
         entries: snapshot.entries.length,
         messages: snapshot.messages.length,
         groups: snapshot.groups.length,
-        receiveRequests: snapshot.receiveRequests.length,
-        activityKinds: [...new Set((snapshot.activity ?? []).map(item => String(item.kind)))].sort()
+        receiveRequests: (snapshot.receiveRequests ?? []).length
       };
-      record.baseline = { ...baseline, legacyIds: expectedLegacyIds, ownerRole: state.json.role };
+      record.baseline = baseline;
     });
 
-    await step('e2e-e08-5-non-owner-no-nav-and-direct-403', async () => {
+    await step('e2e-auth06-46-5-non-owner-no-nav-and-direct-403', async () => {
       const nonOwners = [
-        ['operator', operatorToken, 'shell'],
-        ['manager', managerToken, 'manager'],
-        ['accountant', accountantToken, 'shell'],
-        ['support', supportToken, 'support']
+        ['operator', manifest.panelLogins.operator, 'shell'],
+        ['manager', manifest.panelLogins.manager, 'manager'],
+        ['accountant', manifest.panelLogins.accountant, 'shell'],
+        ['support', manifest.panelLogins.support, 'support']
       ];
       const observed = [];
-      for (const [role, token, shape] of nonOwners) {
+      for (const [role, credentials, shape] of nonOwners) {
         const panel = await h.openPanel(browser, env.baseUrl, { width: 1440, height: 900, colorScheme: 'light' });
         panels.push(panel);
         const page = panel.page;
         await page.goto(env.baseUrl + '/');
         await h.waitForLogin(page);
-        await h.login(page, token);
+        await h.login(page, credentials);
         if (shape === 'manager') {
           await page.getByRole('heading', { name: 'داشبورد تسویه', level: 2, exact: true }).waitFor();
           assert.equal(await page.locator('.rail-shell').count(), 0, 'manager keeps the plain dashboard shell');
@@ -352,401 +324,298 @@ async function apiApprove(baseUrl, method, apiPath, body, token, actorId) {
           assert.equal(await page.locator('.rail-link').count(), 0, 'support has no tabs');
         } else {
           await page.getByRole('heading', { name: 'صف پیام‌ها', level: 2, exact: true }).waitFor();
-          assert.ok(await page.locator('.rail-link').count() > 0, `${role} has its panel tabs`);
         }
-        assert.equal(await page.locator('.rail-link').filter({ hasText: TITLE }).count(), 0, `${role} has no staff nav item`);
-        assert.equal((await page.locator('body').innerText()).includes(TITLE), false, `${role} body mentions no staff screen`);
+        assert.equal(await page.locator('.rail-link').filter({ hasText: TITLE }).count(), 0, `${role} has no panel-account nav item`);
+        assert.equal((await page.locator('body').innerText()).includes(TITLE), false, `${role} body mentions no panel-account screen`);
+        const session = await h.apiLogin(host.baseUrl, credentials);
+        assert.equal(session.status, 200);
         for (const [method, apiPath, body] of [
-          ['GET', '/api/staff', undefined],
-          ['POST', '/api/staff', { telegramUserId: '889901', displayName: 'x', role: 'operator' }],
-          ['PUT', '/api/staff/103', { displayName: 'x', expectedVersion: 0 }],
-          ['POST', '/api/staff/103/deactivate', { expectedVersion: 0 }],
-          ['POST', '/api/staff/103/reactivate', { expectedVersion: 0 }],
-          ['POST', '/api/staff/103/access-key/issue', { expectedVersion: 0 }],
-          ['POST', '/api/staff/103/access-key/revoke', { expectedVersion: 0 }]
+          ['GET', '/api/panel-accounts', undefined],
+          ['POST', '/api/panel-accounts', { username: 'blocked.46', displayName: 'x', primaryRole: 'operator' }],
+          ['PUT', '/api/panel-accounts/00000000-0000-0000-0000-000000000001', { displayName: 'x', expectedVersion: 1 }],
+          ['POST', '/api/panel-accounts/00000000-0000-0000-0000-000000000001/credential/reset', { expectedVersion: 1 }],
+          ['POST', '/api/panel-accounts/00000000-0000-0000-0000-000000000001/disable', { expectedVersion: 1 }],
+          ['POST', '/api/panel-accounts/00000000-0000-0000-0000-000000000001/enable', { expectedVersion: 1 }]
         ]) {
-          const outcome = await h.apiRequest(host.baseUrl, apiPath, { token, method, body });
+          const outcome = await h.apiRequest(host.baseUrl, apiPath, { token: session.token, method, body });
           assert.equal(outcome.status, 403, `${role} ${method} ${apiPath} must be 403 (saw ${outcome.status})`);
         }
-        cleanPanel(panel);
+        if (role === 'manager') {
+          assert.ok(panel.failedResponses.some(entry => entry.path === '/api/manager-reports' && entry.status === 403), 'unscoped fixture Manager fails closed on manager reports');
+          cleanPanel(panel, { expected403: [{ method: 'GET', path: '/api/manager-reports' }, { method: 'GET', path: '/api/review/queue/settings' }] });
+        } else {
+          cleanPanel(panel);
+        }
         observed.push(role);
         await panel.context.close();
         const index = panels.indexOf(panel);
         if (index >= 0) panels.splice(index, 1);
       }
       record.nonOwners = observed;
-      assert.equal((await staffList(ownerToken)).length, expectedLegacyIds.length, 'non-owner attempts created no staff row');
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/panel-accounts', { token: ownerApiToken })).json.items.length, baseline.accounts, 'non-owner attempts created no account');
     });
 
-    let key1, key2, key3, key4, ownerKey2, ownerKey3;
-    await step('e2e-e08-1-owner-login-s16-states-create-manager-issue-key-scoped-access', async () => {
+    let temp1, temp2;
+    await step('e2e-auth06-46-1-owner-login-s16-states-create-temp-password-once-scoped-access', async () => {
       ownerPanel = await h.openPanel(browser, env.baseUrl, { width: 1440, height: 900, colorScheme: 'light' });
       panels.push(ownerPanel);
       const page = ownerPanel.page;
-      record.consoleTexts = consoleTexts;
       page.on('console', message => consoleTexts.push(message.text()));
-      ownerDialogs = attachApprovalDialogs(page, ownerId);
-      ownerTrack = trackStaff(page);
-      const { prompts: promptLog, confirms: confirmLog } = ownerDialogs;
+      page.on('dialog', async dialog => {
+        confirms.push({ type: dialog.type(), message: dialog.message() });
+        if (dialog.type() === 'confirm') await dialog.accept().catch(() => {});
+        else await dialog.dismiss().catch(() => {});
+      });
+      tracker = trackPanelAccounts(page);
+      await ownerLoginUi(page, ownerCreds);
 
-      // Existing Owner config-key login (requires no directory entry yet).
-      await ownerLogin(ownerPanel, ownerToken);
-
-      // Loading state: real request latency via Chromium CDP (no interception, no mocked responses).
+      // Real loading state: request latency via Chromium CDP (no interception, no mocked responses).
       const cdp = await ownerPanel.context.newCDPSession(page);
       await cdp.send('Network.enable');
-      await cdp.send('Network.emulateNetworkConditions', {
-        offline: false, latency: 600, downloadThroughput: -1, uploadThroughput: -1
-      });
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 600, downloadThroughput: -1, uploadThroughput: -1 });
       await page.locator('.rail-nav .rail-link').filter({ hasText: TITLE }).click();
       await page.getByRole('heading', { name: TITLE, level: 1, exact: true }).waitFor();
-      await page.getByText(LOADING_TEXT, { exact: true }).waitFor({ timeout: 5000 });
-      await page.locator('.staff-screen table.r-table tbody tr').first().waitFor({ timeout: 15000 });
-      await cdp.send('Network.emulateNetworkConditions', {
-        offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1
-      });
+      await page.getByText(LOADING_TEXT, { exact: true }).waitFor({ timeout: 8000 });
+      await page.locator('.staff-screen table.r-table tbody tr').first().waitFor({ timeout: 20000 });
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
       assert.equal(await page.getByText(LOADING_TEXT, { exact: true }).count(), 0, 'loading state clears once rows arrive');
       record.loadingStateObserved = true;
 
       // S-16 screen contract.
       assert.equal((await page.locator('.staff-screen h1').innerText()).trim(), TITLE);
-      assert.ok((await page.locator('.staff-screen').innerText()).includes(LEDE), 'lede is shown');
-      assert.ok((await page.locator('.staff-screen').innerText()).includes(PAGE_NOTE), 'approval note is shown');
-      assert.equal((await page.locator('.staff-screen .panel h2').innerText()).trim(), 'کاربران پنل');
+      assert.ok((await page.locator('.staff-screen').innerText()).includes(LEDE));
+      assert.ok((await page.locator('.staff-screen').innerText()).includes(PAGE_NOTE));
+      assert.equal((await page.locator('.staff-screen .panel h2').innerText()).trim(), 'حساب‌های پنل');
       assert.deepEqual((await page.locator('.staff-screen table.r-table thead th').allTextContents()).map(text => text.trim()), HEADERS);
-      assert.equal(await page.locator('.staff-screen table.r-table tbody tr').count(), expectedLegacyIds.length);
-      const ownerRow = rowFor(page, '101');
-      assert.ok((await ownerRow.innerText()).includes(OWNER_NOTE), 'Owner row shows the protected-account note');
-      assert.deepEqual(await ownerRow.locator('button').allTextContents(), ['صدور کلید جدید']);
-      for (const id of ['102', '103', String(manifest.supportId), String(manifest.accountantId)]) {
-        const row = rowFor(page, id);
-        assert.ok((await row.locator('td[data-l="منبع"]').innerText()).includes('از پیکربندی'));
-        assert.equal((await row.locator('td[data-l="کلید دسترسی"]').innerText()).trim(), 'فعال · از پیکربندی');
-        assert.ok((await row.innerText()).includes(LEGACY_WARNING), `legacy row ${id} carries the warning`);
-      }
-
-      // Create Manager with scope via real dialog + existing Telegram approval.
-      const dialog = await openCreate(page);
-      const role = dialog.getByLabel('نقش پنل', { exact: true });
-      assert.deepEqual(await role.locator('option').allTextContents(), ['مدیر', 'اپراتور', 'حسابدار', 'پشتیبان']);
-      assert.deepEqual(await role.locator('option').evaluateAll(options => options.map(option => option.value)),
-        ['manager', 'operator', 'accountant', 'support']);
-      assert.equal(await role.inputValue(), 'manager');
-      await dialog.getByLabel('شناسهٔ عددی تلگرام', { exact: true }).fill(CREATED_ID);
-      await dialog.getByLabel('نام نمایشی', { exact: true }).fill('مدیر کلید آزمایشی');
-      const scope = dialog.getByLabel('دامنهٔ مدیر', { exact: true });
-      const scopeValues = await scope.locator('option').evaluateAll(options => options.map(option => option.value));
-      assert.ok(scopeValues.includes('12') && scopeValues.includes('21'), `customer picker lists existing customers (${scopeValues})`);
-      await scope.selectOption(['12']);
-      await dialog.getByRole('button', { name: 'ایجاد کاربر', exact: true }).click();
-      await page.getByText('کاربر پنل ثبت شد. برای ورود، کلید دسترسی صادر کنید.', { exact: true }).waitFor();
-      await dialog.waitFor({ state: 'hidden' });
-      await rowFor(page, CREATED_ID).waitFor();
-      assert.equal((await rowFor(page, CREATED_ID).locator('td[data-l="کلید دسترسی"]').innerText()).trim(), 'بدون کلید');
-      assert.ok((await rowFor(page, CREATED_ID).locator('td[data-l="وضعیت"]').innerText()).includes('فعال'));
-      assert.equal((await rowFor(page, CREATED_ID).locator('td[data-l="دامنهٔ مدیر"]').innerText()).trim(), '12');
-      assert.equal((await rowFor(page, CREATED_ID).locator('td[data-l="منبع"]').innerText()).trim(), 'دایرکتوری');
-
-      const createResponses = staffResponses(ownerTrack.responses, 'POST', '/api/staff');
-      await waitFor(() => createResponses.length >= 2 && createResponses[0].body && createResponses[1].status === 200, 'create responses');
-      assert.equal(createResponses[0].status, 403);
-      assert.equal(createResponses[0].body.approvalRequired, true);
-      assert.equal(createResponses[0].body.approval.action, 'ایجاد کاربر پنل');
-      assert.equal(createResponses[1].status, 200);
-      const createRequests = staffRequests(ownerTrack.requests, 'POST', '/api/staff');
-      assert.equal(createRequests[0].approval, null);
-      assert.equal(createRequests[1].approval, createResponses[0].body.approval.id);
-      assert.equal(createRequests[0].postData, createRequests[1].postData, 'approval retry replays the identical body');
-      assert.deepEqual(JSON.parse(createRequests[0].postData), {
-        telegramUserId: CREATED_ID, displayName: 'مدیر کلید آزمایشی', role: 'manager',
-        managerCustomers: ['12'], managerGlobalEmergency: false
-      });
-      const createPrompt = promptLog.at(-1);
-      assert.ok(createPrompt.message.includes('ایجاد کاربر پنل'), `prompt names the operation (${createPrompt.message})`);
-      assert.match(createPrompt.command, /^\/approve [0-9A-F]{32}$/);
-      assert.equal(createPrompt.approved, true);
-
-      let listed = await staffList(ownerToken);
-      const created = listed.find(item => item.telegramUserId === CREATED_ID);
-      assert.ok(created, 'created Manager is persisted and listed from PostgreSQL');
-      assert.equal(created.displayName, 'مدیر کلید آزمایشی');
-      assert.equal(created.roleKey, 'manager');
-      assert.deepEqual(created.managerCustomers, ['12']);
-      assert.equal(created.active, true);
-      assert.equal(created.source, 'directory');
-      assert.equal(created.hasAccessKey, false);
-      assert.equal(created.version, 1);
-
-      // Issue the Manager key: shown once in the one-time dialog.
-      await rowFor(page, CREATED_ID).getByRole('button', { name: 'صدور کلید دسترسی', exact: true }).click();
-      const keyDialog = page.getByRole('dialog', { name: 'کلید دسترسی جدید', exact: true });
-      await keyDialog.waitFor();
-      key1 = await readKeyDialog(keyDialog);
-      rawKeys.push(key1);
-      await keyDialog.getByText(KEY_WARNING, { exact: true }).waitFor();
-      assert.ok((await keyDialog.innerText()).includes('مدیر کلید آزمایشی'));
-      assert.equal((await page.locator('body').innerText()).split(key1).length - 1, 1, 'raw key appears exactly once (inside the dialog)');
-      await closeKeyDialog(page, keyDialog, key1);
-      await waitFor(async () => (await rowFor(page, CREATED_ID).locator('td[data-l="کلید دسترسی"]').innerText()).startsWith('فعال · صدور'),
-        'row shows the active key');
-      const issuePrompt = promptLog.at(-1);
-      assert.ok(issuePrompt.message.includes('صدور کلید دسترسی'));
-      assert.equal(issuePrompt.approved, true);
-      assert.equal(confirmLog.length, 0, 'issuing on a keyless row needs no rotation confirm');
-      listed = await staffList(ownerToken);
-      const issuedItem = listed.find(item => item.telegramUserId === CREATED_ID);
-      assert.deepEqual(issuedItem.managerCustomers, ['12']);
-      assert.equal(issuedItem.hasAccessKey, true);
-      assert.equal(issuedItem.version, 2);
-      assert.equal(JSON.stringify(listed).includes(key1), false, 'list never exposes the raw key');
-
-      // Manager logs in with the issued 64-char key and only reaches permitted scoped features.
-      await openManagerPanel(key1, 'Manager', ['12']);
-      const managerState = await h.apiRequest(host.baseUrl, '/api/state', { token: key1 });
-      assert.equal(managerState.status, 200);
-      assert.equal(managerState.json.role, 'manager');
-      assert.equal(managerState.json.state, undefined, 'Manager state is the reduced scoped view');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/dashboard?customer=12', { token: key1 })).status, 200, 'scoped customer 12 dashboard');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/dashboard?customer=21', { token: key1 })).status, 403, 'out-of-scope customer 21 denied');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/manager-reports', { token: key1 })).status, 200, 'manager reports allowed');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/staff', { token: key1 })).status, 403, 'owner-only staff list denied');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/customers?page=1&pageSize=100', { token: key1 })).status, 403, 'owner-only customers denied');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/staff', {
-        token: key1, method: 'POST', body: { telegramUserId: '889902', displayName: 'x', role: 'operator' }
-      })).status, 403, 'manager cannot create staff');
-      assert.equal((await h.apiRequest(host.baseUrl, `/api/staff/${CREATED_ID}/access-key/issue`, {
-        token: key1, method: 'POST', body: { expectedVersion: 2 }
-      })).status, 403, 'manager cannot issue keys');
-      record.e08_1 = {
-        createdId: CREATED_ID, keyLength: key1.length,
-        approvalAction: createResponses[0].body.approval.action,
-        managerScoped: true, managerOwnerOnly403: true
-      };
-    });
-
-    await step('e2e-e08-2-key-rotation-revoke-deactivate-reactivate-edit', async () => {
-      const page = ownerPanel.page;
-      const { prompts: promptLog, confirms: confirmLog } = ownerDialogs;
-
-      // Rotation: old key 401, new key 200.
-      let confirmBefore = confirmLog.length;
-      await rowFor(page, CREATED_ID).getByRole('button', { name: 'صدور کلید جدید', exact: true }).click();
-      await waitFor(() => confirmLog.length === confirmBefore + 1, 'rotation confirm');
-      assert.equal(confirmLog.at(-1).message, 'کلید قبلی بلافاصله نامعتبر می‌شود.');
-      const keyDialog = page.getByRole('dialog', { name: 'کلید دسترسی جدید', exact: true });
-      await keyDialog.waitFor();
-      key2 = await readKeyDialog(keyDialog);
-      rawKeys.push(key2);
-      assert.notEqual(key2, key1, 'rotation issues a fresh key');
-      await closeKeyDialog(page, keyDialog, key2);
-      await waitFor(async () => (await h.apiRequest(host.baseUrl, '/api/state', { token: key2 })).status === 200, 'rotated key works');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: key1 })).status, 401, 'old key is invalid immediately');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/dashboard?customer=12', { token: key2 })).status, 200);
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/dashboard?customer=21', { token: key2 })).status, 403);
-      assert.ok(promptLog.length > 0);
-      assert.ok(promptLog.at(-1).message.includes('صدور کلید دسترسی'));
-
-      // Revoke: key 401 immediately.
-      confirmBefore = confirmLog.length;
-      await rowFor(page, CREATED_ID).getByRole('button', { name: 'ابطال کلید دسترسی', exact: true }).click();
-      await waitFor(() => confirmLog.length === confirmBefore + 1, 'revoke confirm');
-      assert.equal(confirmLog.at(-1).message, 'کلید فعلی بلافاصله نامعتبر می‌شود؛ کاربر باید کلید جدید دریافت کند.');
-      await page.getByText('کلید دسترسی باطل شد.', { exact: true }).waitFor();
-      await waitFor(async () => (await rowFor(page, CREATED_ID).locator('td[data-l="کلید دسترسی"]').innerText()).startsWith('باطل ·'),
-        'row shows revoked key');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: key2 })).status, 401, 'revoked key is invalid immediately');
-
-      // Issue a new key from the revoked row (no rotation confirm).
-      confirmBefore = confirmLog.length;
-      await rowFor(page, CREATED_ID).getByRole('button', { name: 'صدور کلید دسترسی', exact: true }).click();
-      await keyDialog.waitFor();
-      key3 = await readKeyDialog(keyDialog);
-      rawKeys.push(key3);
-      await closeKeyDialog(page, keyDialog, key3);
-      assert.equal(confirmLog.length, confirmBefore, 'issuing from a revoked/keyless row needs no rotation confirm');
-      await waitFor(async () => (await h.apiRequest(host.baseUrl, '/api/state', { token: key3 })).status === 200, 'new key works');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/dashboard?customer=12', { token: key3 })).status, 200);
-
-      // Deactivate: key 401 immediately, row inactive.
-      confirmBefore = confirmLog.length;
-      await rowFor(page, CREATED_ID).getByRole('button', { name: 'غیرفعال کردن', exact: true }).click();
-      await waitFor(() => confirmLog.length === confirmBefore + 1, 'deactivate confirm');
-      assert.equal(confirmLog.at(-1).message, 'با غیرفعال‌سازی، کلید دسترسی فعلی باطل و دسترسی فوراً قطع می‌شود.');
-      await page.getByText('کاربر غیرفعال شد؛ کلید دسترسی او باطل شد.', { exact: true }).waitFor();
-      await waitFor(async () => (await rowFor(page, CREATED_ID).locator('td[data-l="وضعیت"]').innerText()).trim() === 'غیرفعال', 'row inactive');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: key3 })).status, 401, 'deactivated key is 401');
-      assert.ok(promptLog.at(-1).message.includes('غیرفعال‌سازی کاربر پنل'));
-      assert.equal(await rowFor(page, CREATED_ID).getByRole('button', { name: 'صدور کلید دسترسی', exact: true }).count(), 0);
-      assert.equal(await rowFor(page, CREATED_ID).getByRole('button', { name: 'ابطال کلید دسترسی', exact: true }).count(), 0);
-
-      // Reactivate: keyless until a new key is issued.
-      await rowFor(page, CREATED_ID).getByRole('button', { name: 'فعال کردن', exact: true }).click();
-      await page.getByText('کاربر فعال شد. برای ورود، کلید دسترسی جدید صادر کنید.', { exact: true }).waitFor();
-      await waitFor(async () => (await rowFor(page, CREATED_ID).locator('td[data-l="وضعیت"]').innerText()).trim() === 'فعال', 'row active');
-      assert.ok(promptLog.at(-1).message.includes('فعال‌سازی کاربر پنل'));
-      assert.equal(await rowFor(page, CREATED_ID).getByRole('button', { name: 'صدور کلید دسترسی', exact: true }).count(), 1);
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: key3 })).status, 401, 'old key stays invalid after reactivation');
-
-      await rowFor(page, CREATED_ID).getByRole('button', { name: 'صدور کلید دسترسی', exact: true }).click();
-      await keyDialog.waitFor();
-      key4 = await readKeyDialog(keyDialog);
-      rawKeys.push(key4);
-      await closeKeyDialog(page, keyDialog, key4);
-      await waitFor(async () => (await h.apiRequest(host.baseUrl, '/api/state', { token: key4 })).status === 200, 'reactivated new key works');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/dashboard?customer=12', { token: key4 })).status, 200);
-
-      // Edit scope 12 -> 21 and display name through the real PUT approval flow.
-      await rowFor(page, CREATED_ID).getByRole('button', { name: 'ویرایش', exact: true }).click();
-      const editDialog = page.getByRole('dialog', { name: 'ویرایش کاربر پنل', exact: true });
-      await editDialog.waitFor();
-      assert.equal(await editDialog.locator('input[name="telegramUserId"]').count(), 0, 'Telegram id is not editable');
-      await editDialog.getByLabel('نام نمایشی', { exact: true }).fill('مدیر کلید آزمایشی ۲');
-      await editDialog.getByLabel('دامنهٔ مدیر', { exact: true }).selectOption(['21']);
-      await editDialog.getByRole('button', { name: 'ذخیره تغییرات', exact: true }).click();
-      await page.getByText('تغییرات ذخیره شد.', { exact: true }).waitFor();
-      await editDialog.waitFor({ state: 'hidden' });
-      await waitFor(async () => (await rowFor(page, CREATED_ID).locator('td[data-l="دامنهٔ مدیر"]').innerText()).trim() === '21', 'scope updated in row');
-      assert.ok((await rowFor(page, CREATED_ID).innerText()).includes('مدیر کلید آزمایشی ۲'));
-      const putResponses = staffResponses(ownerTrack.responses, 'PUT', `/api/staff/${CREATED_ID}`);
-      await waitFor(() => putResponses.length >= 2 && putResponses[0].body && putResponses[1].status === 200, 'edit responses');
-      assert.equal(putResponses[0].status, 403);
-      assert.equal(putResponses[0].body.approval.action, 'ویرایش کاربر پنل');
-      assert.equal(putResponses[1].status, 200);
-      const putRequests = staffRequests(ownerTrack.requests, 'PUT', `/api/staff/${CREATED_ID}`);
-      assert.equal(putRequests[0].approval, null);
-      assert.equal(putRequests[1].approval, putResponses[0].body.approval.id);
-      assert.deepEqual(JSON.parse(putRequests[0].postData), {
-        displayName: 'مدیر کلید آزمایشی ۲', role: 'manager', managerCustomers: ['21'],
-        managerGlobalEmergency: false, expectedVersion: 8
-      });
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/dashboard?customer=21', { token: key4 })).status, 200);
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/dashboard?customer=12', { token: key4 })).status, 403);
-      // Scoped UI reflects the edited scope immediately (fresh Manager login with the same key).
-      await openManagerPanel(key4, 'rescoped Manager', ['21']);
-
-      // Owner protection before rotation (config-only Owner).
-      const ownerRow = rowFor(page, '101');
+      assert.equal(await page.locator('.staff-screen table.r-table tbody tr').count(), baseline.accounts);
+      const screenText = await page.locator('.staff-screen').innerText();
+      for (const forbidden of FORBIDDEN_SCREEN_TEXT) assert.equal(screenText.includes(forbidden), false, `S-16 screen must not show «${forbidden}»`);
+      const ownerRow = accountRow(page, 'owner.panel');
       assert.ok((await ownerRow.innerText()).includes(OWNER_NOTE));
-      assert.deepEqual(await ownerRow.locator('button').allTextContents(), ['صدور کلید جدید']);
-      for (const hidden of ['ویرایش', 'غیرفعال کردن', 'ابطال کلید دسترسی']) {
-        assert.equal(await ownerRow.getByRole('button', { name: hidden, exact: true }).count(), 0, `Owner row has no ${hidden}`);
-      }
-      const ownerPut = await apiApprove(host.baseUrl, 'PUT', '/api/staff/101', {
-        displayName: 'مالک', role: 'manager', managerCustomers: ['12'], managerGlobalEmergency: false, expectedVersion: 0
-      }, ownerToken, ownerId);
-      assert.equal(ownerPut.first.json.approval.action, 'ویرایش کاربر پنل');
-      assert.equal(ownerPut.retry.status, 400, 'Owner role change rejected');
-      assert.equal(ownerPut.retry.json.error, OWNER_PROTECTED);
-      const ownerDeactivate = await apiApprove(host.baseUrl, 'POST', '/api/staff/101/deactivate', { expectedVersion: 0 }, ownerToken, ownerId);
-      assert.equal(ownerDeactivate.first.json.approval.action, 'غیرفعال‌سازی کاربر پنل');
-      assert.equal(ownerDeactivate.retry.status, 400, 'Owner deactivate rejected');
-      assert.equal(ownerDeactivate.retry.json.error, OWNER_PROTECTED);
-      const ownerRevoke = await apiApprove(host.baseUrl, 'POST', '/api/staff/101/access-key/revoke', { expectedVersion: 0 }, ownerToken, ownerId);
-      assert.equal(ownerRevoke.first.json.approval.action, 'ابطال کلید دسترسی');
-      assert.equal(ownerRevoke.retry.status, 400, 'Owner revoke rejected');
-      assert.equal(ownerRevoke.retry.json.error, OWNER_KEY_ROTATE);
-      const ownerReactivate = await apiApprove(host.baseUrl, 'POST', '/api/staff/101/reactivate', { expectedVersion: 0 }, ownerToken, ownerId);
-      assert.equal(ownerReactivate.first.json.approval.action, 'فعال‌سازی کاربر پنل');
-      assert.equal(ownerReactivate.retry.status, 400, 'Owner reactivate rejected');
-      assert.equal(ownerReactivate.retry.json.error, OWNER_ACTIVE);
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: ownerToken })).status, 200, 'rejected Owner actions leave the config key working');
+      assert.deepEqual(await ownerRow.locator('button').allTextContents(), ['ویرایش نام نمایشی']);
+      assert.equal((await accountRow(page, 'operator.temp').locator('td[data-l="وضعیت گذرواژه"]').innerText()).trim(), CRED_TEMP);
 
-      // Clean owner panel before the rotation invalidates this panel's in-memory key.
-      for (const response of ownerTrack.responses.filter(entry => entry.status === 403)) {
-        assert.ok(response.body && (response.body.approvalRequired === true || response.body.approvalPending === true),
-          `403 on ${response.method} ${response.path} is a real approval challenge`);
-      }
-      const excluded = cleanPanel(ownerPanel, { challenge403: ['/api/staff*'] });
-      record.ownerPanel = { excluded, challenges: assertChallenge403s(ownerTrack.responses) };
+      // Create Manager with scope via real dialog + in-panel independent approval + one-time dialog.
+      await page.getByRole('button', { name: 'حساب پنل جدید', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'حساب پنل جدید', exact: true });
+      await dialog.waitFor();
+      assert.equal(await dialog.locator('input[name="telegramUserId"], input[name="telegramId"], input[name="accessKey"], input[name="key"], input[name="configSource"]').count(), 0, 'no Telegram id/access-key/config-source input');
+      await dialog.getByLabel('نام کاربری', { exact: true }).fill(USER);
+      await dialog.getByLabel('نام نمایشی', { exact: true }).fill(DISPLAY);
+      await dialog.getByLabel('نقش اصلی', { exact: true }).selectOption('manager');
+      assert.deepEqual(await dialog.locator('input[name="additionalRoles"]').evaluateAll(inputs => inputs.map(input => input.value)), ['operator', 'accountant', 'support'], 'additional-role checks exclude the primary role and Owner');
+      await dialog.locator('input[name="additionalRoles"][value="accountant"]').check();
+      const customers = dialog.getByLabel('دامنهٔ مشتریان (اختیاری)', { exact: true });
+      const groups = dialog.getByLabel('دامنهٔ گروه‌ها (اختیاری)', { exact: true });
+      await waitFor(async () => (await customers.locator('option').evaluateAll(options => options.map(option => option.value))).includes('12'), 'customer 12 option');
+      await waitFor(async () => (await groups.locator('option').evaluateAll(options => options.map(option => option.value))).includes('-1201'), 'group -1201 option');
+      await customers.selectOption(['12']);
+      await groups.selectOption(['-1201']);
+      await dialog.getByRole('button', { name: 'ایجاد حساب پنل', exact: true }).click();
+      await approveUiMutation({ method: 'POST', path: '/api/panel-accounts', action: 'ایجاد حساب پنل' });
+      const { dialog: tempDialog, password } = await readTempPasswordDialog(page);
+      temp1 = password;
+      await closeTempPasswordDialog(page, tempDialog, temp1);
+      await dialog.waitFor({ state: 'hidden' });
+      await page.getByText(CREATE_NOTICE, { exact: true }).waitFor();
+      const row = accountRow(page, USER);
+      await row.waitFor();
+      assert.equal((await row.locator('td[data-l="نام نمایشی"]').innerText()).trim(), DISPLAY);
+      assert.equal((await row.locator('td[data-l="نقش اصلی"]').innerText()).trim(), 'مدیر');
+      assert.equal((await row.locator('td[data-l="نقش‌های اضافه"]').innerText()).trim(), 'حسابدار');
+      assert.equal((await row.locator('td[data-l="دامنهٔ مشتریان"]').innerText()).trim(), '12');
+      assert.equal((await row.locator('td[data-l="دامنهٔ گروه‌ها"]').innerText()).trim(), '-1201');
+      assert.equal((await row.locator('td[data-l="وضعیت گذرواژه"]').innerText()).trim(), CRED_TEMP);
+      const posts = tracker.requests.filter(entry => entry.method === 'POST' && entry.path === '/api/panel-accounts');
+      assert.ok(posts.length >= 2);
+      assert.equal(posts[0].approval, null);
+      assert.equal(posts[0].postData, posts.at(-1).postData, 'approval retry replays the identical body');
+      assert.deepEqual(JSON.parse(posts.at(-1).postData), {
+        username: USER, displayName: DISPLAY, primaryRole: 'manager',
+        additionalRoles: ['accountant'], customerScope: ['12'], groupScope: [-1201]
+      });
+      const create201 = tracker.responses.filter(entry => entry.method === 'POST' && entry.path === '/api/panel-accounts' && entry.status === 201).at(-1);
+      assert.ok(create201);
+      assert.equal(create201.body.temporaryPassword, temp1);
+      assert.equal(create201.body.account.mustChangePassword, true);
+      const list = await h.apiRequest(host.baseUrl, '/api/panel-accounts', { token: ownerApiToken });
+      const created = list.json.items.find(item => item.username === USER);
+      accountId = created.id;
+      assert.equal(created.primaryRole, 'manager');
+      assert.deepEqual(created.additionalRoles, ['accountant']);
+      assert.deepEqual(created.customerScope, ['12']);
+      assert.deepEqual(created.groupScope, [-1201]);
+      assert.equal(created.active, true);
+      assert.equal(created.hasCredential, true);
+      assert.equal(created.mustChangePassword, true);
 
-      // Owner rotation via the real UI: old config key 401 immediately, new 64-char key works.
-      // Align with the panel's 5-second state poll so reading/closing the one-time Owner key
-      // dialog completes right after a poll tick, before the next poll can react to the 401.
-      const ownerPollsBefore = ownerPanel.api.filter(entry => entry.method === 'GET' && entry.path === '/api/state').length;
-      await waitFor(() => ownerPanel.api.filter(entry => entry.method === 'GET' && entry.path === '/api/state').length > ownerPollsBefore,
-        'next owner state poll tick before rotation', 8000);
-      confirmBefore = confirmLog.length;
-      await rowFor(page, '101').getByRole('button', { name: 'صدور کلید جدید', exact: true }).click();
-      await waitFor(() => confirmLog.length === confirmBefore + 1, 'Owner rotation confirm');
-      assert.equal(confirmLog.at(-1).message, 'کلید قبلی بلافاصله نامعتبر می‌شود.');
-      const ownerKeyDialog = page.getByRole('dialog', { name: 'کلید دسترسی جدید', exact: true });
-      await ownerKeyDialog.waitFor();
-      ownerKey2 = await readKeyDialog(ownerKeyDialog);
-      rawKeys.push(ownerKey2);
-      assert.notEqual(ownerKey2, ownerToken, 'Owner rotation issues a fresh key');
-      await closeKeyDialog(page, ownerKeyDialog, ownerKey2);
-      assert.ok(promptLog.at(-1).message.includes('صدور کلید دسترسی'));
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: ownerToken })).status, 401, 'old Owner config key is 401 immediately');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/staff', { token: ownerToken })).status, 401, 'old Owner config key cannot list staff');
-      const rotatedState = await h.apiRequest(host.baseUrl, '/api/state', { token: ownerKey2 });
-      assert.equal(rotatedState.status, 200, 'rotated Owner key works');
-      assert.equal(rotatedState.json.role, 'owner');
-      assert.equal(rotatedState.json.state.owner, ownerId);
-      const afterOwnerRotation = await staffList(ownerKey2);
-      const ownerDir = afterOwnerRotation.find(item => item.telegramUserId === '101');
-      assert.equal(ownerDir.roleKey, 'owner');
-      assert.equal(ownerDir.active, true);
-      assert.equal(ownerDir.source, 'directory');
-      assert.equal(ownerDir.hasAccessKey, true);
-      assert.equal(ownerDir.keyVersion, 1);
-      assert.equal(ownerDir.version, 1);
+      // Manager logs in with the temporary password in the real browser → forced change → scoped shell.
+      const managerPanel = await h.openPanel(browser, env.baseUrl, { width: 1440, height: 900, colorScheme: 'light' });
+      panels.push(managerPanel);
+      const page2 = managerPanel.page;
+      await page2.goto(env.baseUrl + '/');
+      await h.waitForLogin(page2);
+      await h.login(page2, { username: USER, password: temp1, role: 'manager' });
+      await page2.getByRole('heading', { name: 'تغییر گذرواژه', level: 1, exact: true }).waitFor();
+      await page2.getByLabel('گذرواژهٔ فعلی', { exact: true }).fill(temp1);
+      await page2.getByLabel('گذرواژهٔ جدید', { exact: true }).fill(PASS_A);
+      await page2.getByLabel('تکرار گذرواژهٔ جدید', { exact: true }).fill(PASS_A);
+      await page2.getByRole('button', { name: 'ذخیرهٔ گذرواژه', exact: true }).click();
+      await page2.getByRole('heading', { name: 'داشبورد تسویه', level: 2, exact: true }).waitFor();
+      assertNoSecretsInSnapshot(await storageSnapshot(page2), [temp1, PASS_A], 'manager shell after forced change');
+      cleanPanel(managerPanel);
+      await managerPanel.context.close();
+      const managerIndex = panels.indexOf(managerPanel);
+      if (managerIndex >= 0) panels.splice(managerIndex, 1);
 
-      // Owner protection also holds for the directory Owner entry after rotation.
-      const dirOwnerRevoke = await apiApprove(host.baseUrl, 'POST', '/api/staff/101/access-key/revoke', { expectedVersion: 1 }, ownerKey2, ownerId);
-      assert.equal(dirOwnerRevoke.retry.status, 400);
-      assert.equal(dirOwnerRevoke.retry.json.error, OWNER_KEY_ROTATE);
-      const dirOwnerPut = await apiApprove(host.baseUrl, 'PUT', '/api/staff/101', {
-        displayName: 'مالک', role: 'operator', managerCustomers: [], managerGlobalEmergency: false, expectedVersion: 1
-      }, ownerKey2, ownerId);
-      assert.equal(dirOwnerPut.retry.status, 400);
-      assert.equal(dirOwnerPut.retry.json.error, OWNER_PROTECTED);
-      const dirOwnerDeactivate = await apiApprove(host.baseUrl, 'POST', '/api/staff/101/deactivate', { expectedVersion: 1 }, ownerKey2, ownerId);
-      assert.equal(dirOwnerDeactivate.retry.status, 400);
-      assert.equal(dirOwnerDeactivate.retry.json.error, OWNER_PROTECTED);
-
-      record.e08_2a = {
-        rotated: true, old401: true, new200: true, revoked: true, deactivated: true,
-        reactivatedNewKey: true, editScope: true, ownerRotated: true,
-        ownerProtectedBeforeAndAfter: true
-      };
-
-      // This panel's in-memory key was the rotated config key; close it immediately
-      // (its post-rotation reload is expected to be challenged 401).
-      await ownerPanel.context.close();
-      const panelIndex = panels.indexOf(ownerPanel);
-      if (panelIndex >= 0) panels.splice(panelIndex, 1);
-      ownerPanel = null;
+      assert.equal((await h.apiLogin(host.baseUrl, { username: USER, password: temp1, role: 'manager' })).status, 401, 'one-time temporary password is dead after first change');
+      const managerLogin = await h.apiLogin(host.baseUrl, { username: USER, password: PASS_A, role: 'manager' });
+      assert.equal(managerLogin.status, 200);
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: managerLogin.token })).status, 200);
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/policies?customer=12&due=2026-01-15', { token: managerLogin.token })).status, 200, 'explicit customer scope 12 allowed');
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/policies?customer=21&due=2026-01-15', { token: managerLogin.token })).status, 403, 'customer outside explicit scope denied');
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/panel-accounts', { token: managerLogin.token })).status, 403, 'Manager cannot manage panel accounts');
+      const accountantLogin = await h.apiLogin(host.baseUrl, { username: USER, password: PASS_A, role: 'accountant' });
+      assert.equal(accountantLogin.status, 200, 'additional non-Owner role accountant logs in');
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: accountantLogin.token })).status, 200);
+      record.e08_1 = { username: USER, tempShownOnce: true, forcedChange: true, scoped: true };
     });
 
-    await step('e2e-e08-2b-s16-error-state-and-second-owner-rotation', async () => {
-      // Real S-16 error state: an open panel holding a key that becomes invalid after an
-      // Owner rotation performed through the real API + real Telegram approval.
+    await step('e2e-auth06-46-2-credential-reset-disable-enable-edit-lifecycle', async () => {
+      const page = ownerPanel.page;
+
+      // Reset (credential rotation): old password + sessions die; fresh one-time temporary password.
+      const beforeReset = await h.apiLogin(host.baseUrl, { username: USER, password: PASS_A, role: 'manager' });
+      assert.equal(beforeReset.status, 200);
+      const oldSession = beforeReset.token;
+      const confirmBefore = confirms.length;
+      await accountRow(page, USER).getByRole('button', { name: 'بازنشانی گذرواژه', exact: true }).click();
+      await waitFor(() => confirms.length === confirmBefore + 1, 'reset confirm');
+      assert.equal(confirms.at(-1).message, 'با بازنشانی گذرواژه، گذرواژهٔ قبلی نامعتبر و همهٔ نشست‌های این حساب فوراً قطع می‌شود.');
+      await approveUiMutation({ method: 'POST', path: `/api/panel-accounts/${accountId}/credential/reset`, action: 'بازنشانی گذرواژهٔ حساب پنل' });
+      const { dialog: resetDialog, password: resetPassword } = await readTempPasswordDialog(page);
+      temp2 = resetPassword;
+      assert.notEqual(temp2, temp1, 'reset issues a fresh temporary password');
+      await closeTempPasswordDialog(page, resetDialog, temp2);
+      await page.getByText(RESET_NOTICE, { exact: true }).waitFor();
+      const resetPosts = tracker.requests.filter(entry => entry.method === 'POST' && entry.path === `/api/panel-accounts/${accountId}/credential/reset`);
+      assert.ok(resetPosts.length >= 2);
+      assert.equal(resetPosts[0].approval, null);
+      assert.equal(resetPosts[0].postData, resetPosts.at(-1).postData);
+      assert.deepEqual(JSON.parse(resetPosts[0].postData), { expectedVersion: 1 });
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: oldSession })).status, 401, 'reset revokes existing sessions immediately');
+      assert.equal((await h.apiLogin(host.baseUrl, { username: USER, password: PASS_A, role: 'manager' })).status, 401, 'old password dead after reset');
+      const tempLogin = await h.apiLogin(host.baseUrl, { username: USER, password: temp2, role: 'manager' });
+      assert.equal(tempLogin.status, 200);
+      assert.equal(tempLogin.json.mustChangePassword, true);
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: tempLogin.token })).status, 403, 'forced-change gate blocks panel data');
+      const changeB = await h.apiRequest(host.baseUrl, '/api/auth/password/change', {
+        token: tempLogin.token, method: 'POST', body: { currentPassword: temp2, newPassword: PASS_B }
+      });
+      assert.equal(changeB.status, 200, 'forced change after reset completes');
+      const passBSession = await h.apiLogin(host.baseUrl, { username: USER, password: PASS_B, role: 'manager' });
+      assert.equal(passBSession.status, 200);
+
+      // Disable: session 401 immediately, login rejected, row inactive.
+      const disableConfirmBefore = confirms.length;
+      await accountRow(page, USER).getByRole('button', { name: 'غیرفعال کردن', exact: true }).click();
+      await waitFor(() => confirms.length === disableConfirmBefore + 1, 'disable confirm');
+      assert.equal(confirms.at(-1).message, 'با غیرفعال‌سازی، دسترسی این حساب پنل فوراً قطع می‌شود.');
+      await approveUiMutation({ method: 'POST', path: `/api/panel-accounts/${accountId}/disable`, action: 'غیرفعال‌سازی حساب پنل' });
+      await page.getByText(DISABLE_NOTICE, { exact: true }).waitFor();
+      await waitFor(async () => (await accountRow(page, USER).locator('td[data-l="وضعیت"]').innerText()).trim() === 'غیرفعال', 'row inactive');
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: passBSession.token })).status, 401, 'disabled account session is 401 immediately');
+      assert.equal((await h.apiLogin(host.baseUrl, { username: USER, password: PASS_B, role: 'manager' })).status, 401, 'disabled account cannot log in');
+      const disabledRow = accountRow(page, USER);
+      assert.equal(await disabledRow.getByRole('button', { name: 'فعال کردن', exact: true }).count(), 1);
+      assert.equal(await disabledRow.getByRole('button', { name: 'غیرفعال کردن', exact: true }).count(), 0);
+
+      // Enable: reactivation keeps the forced-change requirement and the existing credential.
+      await accountRow(page, USER).getByRole('button', { name: 'فعال کردن', exact: true }).click();
+      await approveUiMutation({ method: 'POST', path: `/api/panel-accounts/${accountId}/enable`, action: 'فعال‌سازی حساب پنل' });
+      await page.getByText(ENABLE_NOTICE, { exact: true }).waitFor();
+      await waitFor(async () => (await accountRow(page, USER).locator('td[data-l="وضعیت"]').innerText()).trim() === 'فعال', 'row active again');
+      assert.equal((await accountRow(page, USER).locator('td[data-l="وضعیت گذرواژه"]').innerText()).trim(), CRED_ACTIVE, 'reactivation keeps the already-changed personal credential (no reset)');
+      const reLogin = await h.apiLogin(host.baseUrl, { username: USER, password: PASS_B, role: 'manager' });
+      assert.equal(reLogin.status, 200);
+      assert.equal(reLogin.json.mustChangePassword, false, 'reactivation kept the already-changed credential');
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: passBSession.token })).status, 401, 'previous session stays 401 after reactivation');
+
+      // Edit scope/roles/name: persisted immediately, sessions revoked.
+      await accountRow(page, USER).getByRole('button', { name: 'ویرایش', exact: true }).click();
+      const editDialog = page.getByRole('dialog', { name: 'ویرایش حساب پنل', exact: true });
+      await editDialog.waitFor();
+      assert.equal(await editDialog.locator('input[name="username"], input[name="telegramUserId"]').count(), 0, 'username/Telegram id not editable');
+      await editDialog.getByLabel('نام نمایشی', { exact: true }).fill(DISPLAY_EDIT);
+      await editDialog.locator('input[name="additionalRoles"][value="accountant"]').uncheck();
+      await editDialog.locator('input[name="additionalRoles"][value="support"]').check();
+      const customers = editDialog.getByLabel('دامنهٔ مشتریان (اختیاری)', { exact: true });
+      const groups = editDialog.getByLabel('دامنهٔ گروه‌ها (اختیاری)', { exact: true });
+      await waitFor(async () => (await customers.locator('option').evaluateAll(options => options.map(option => option.value))).includes('21'), 'customer 21 option');
+      await customers.selectOption(['21']);
+      await groups.selectOption([]);
+      await editDialog.getByRole('button', { name: 'ذخیرهٔ تغییرات', exact: true }).click();
+      await approveUiMutation({ method: 'PUT', path: `/api/panel-accounts/${accountId}`, action: 'ویرایش حساب پنل' });
+      await editDialog.waitFor({ state: 'hidden' });
+      await page.getByText(EDIT_NOTICE, { exact: true }).waitFor();
+      await waitFor(async () => (await accountRow(page, USER).locator('td[data-l="دامنهٔ مشتریان"]').innerText()).trim() === '21', 'scope updated in row');
+      const row = accountRow(page, USER);
+      assert.equal((await row.locator('td[data-l="نام نمایشی"]').innerText()).trim(), DISPLAY_EDIT);
+      assert.equal((await row.locator('td[data-l="نقش‌های اضافه"]').innerText()).trim(), 'پشتیبان');
+      assert.equal((await row.locator('td[data-l="دامنهٔ گروه‌ها"]').innerText()).trim(), '—');
+      const puts = tracker.requests.filter(entry => entry.method === 'PUT' && entry.path === `/api/panel-accounts/${accountId}`);
+      assert.ok(puts.length >= 2);
+      assert.deepEqual(JSON.parse(puts[0].postData), {
+        displayName: DISPLAY_EDIT, primaryRole: 'manager', additionalRoles: ['support'],
+        customerScope: ['21'], groupScope: [], expectedVersion: 4
+      });
+      assert.equal(puts[0].postData, puts.at(-1).postData);
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: reLogin.token })).status, 401, 'edit revokes sessions immediately');
+      const freshManager = await h.apiLogin(host.baseUrl, { username: USER, password: PASS_B, role: 'manager' });
+      assert.equal(freshManager.status, 200);
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/policies?customer=21&due=2026-01-15', { token: freshManager.token })).status, 200, 'new scope 21 allowed');
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/policies?customer=12&due=2026-01-15', { token: freshManager.token })).status, 403, 'old scope 12 denied');
+      assert.equal((await h.apiLogin(host.baseUrl, { username: USER, password: PASS_B, role: 'accountant' })).status, 401, 'removed accountant role rejected');
+      assert.equal((await h.apiLogin(host.baseUrl, { username: USER, password: PASS_B, role: 'support' })).status, 200, 'added support role logs in');
+      record.e08_2 = { reset: true, disable: true, enable: true, edit: true, revocation: true };
+
+      // Owner protection: API rejects reset/disable/role/scope/active even after approval.
+      const ownerId = (await h.apiRequest(host.baseUrl, '/api/panel-accounts', { token: ownerApiToken })).json.items.find(item => item.username === 'owner.panel').id;
+      const ownerReset = await apiPanelRequest(ownerApiToken, 'POST', `/api/panel-accounts/${ownerId}/credential/reset`, { expectedVersion: 1 });
+      assert.equal(ownerReset.retry.status, 400);
+      assert.equal(ownerReset.retry.json.error, OWNER_RESET_ERROR);
+      const ownerDisable = await apiPanelRequest(ownerApiToken, 'POST', `/api/panel-accounts/${ownerId}/disable`, { expectedVersion: 1 });
+      assert.equal(ownerDisable.retry.status, 400);
+      assert.ok(ownerDisable.retry.json.error.includes('مالک'));
+      for (const body of [{ primaryRole: 'operator', expectedVersion: 1 }, { additionalRoles: ['operator'], expectedVersion: 1 }, { customerScope: ['12'], expectedVersion: 1 }, { active: false, expectedVersion: 1 }]) {
+        const outcome = await apiPanelRequest(ownerApiToken, 'PUT', `/api/panel-accounts/${ownerId}`, body);
+        assert.equal(outcome.retry.status, 400, `Owner change ${JSON.stringify(body)} rejected`);
+      }
+      const ownerRow = accountRow(page, 'owner.panel');
+      assert.ok((await ownerRow.innerText()).includes(OWNER_NOTE));
+      assert.deepEqual(await ownerRow.locator('button').allTextContents(), ['ویرایش نام نمایشی']);
+      record.ownerProtected = { reset: true, disable: true, role: true, scope: true, active: true };
+    });
+
+    await step('e2e-auth06-46-2b-s16-error-state-and-owner-display-edit', async () => {
+      // A separate Owner panel holds a session as the Owner display-name edit (real API + in-panel
+      // Manager approval) revokes every Owner session; navigating to S-16 then shows the real 401
+      // error state with its retry control (no interception).
       const errorPanel = await h.openPanel(browser, env.baseUrl, { width: 1440, height: 900, colorScheme: 'light' });
       panels.push(errorPanel);
       const page = errorPanel.page;
-      await ownerLogin(errorPanel, ownerKey2);
-      await openStaff(page);
-      // Align with the panel's 5-second state poll so the rotation and the error-state
-      // assertions below run right after a poll tick, leaving the full poll interval.
+      await ownerLoginUi(page, ownerCreds);
       const statePollsBefore = errorPanel.api.filter(entry => entry.method === 'GET' && entry.path === '/api/state').length;
-      await waitFor(() => errorPanel.api.filter(entry => entry.method === 'GET' && entry.path === '/api/state').length > statePollsBefore,
-        'next owner state poll tick', 8000);
+      await waitFor(() => errorPanel.api.filter(entry => entry.method === 'GET' && entry.path === '/api/state').length > statePollsBefore, 'next owner state poll tick', 8000);
+      const ownerFresh = await h.apiLogin(host.baseUrl, ownerCreds);
+      assert.equal(ownerFresh.status, 200);
+      const editOwner = await apiPanelRequest(ownerFresh.token, 'PUT', '/api/panel-accounts/20260115-0000-0000-0000-0000000a0501', { displayName: OWNER_NEW_DISPLAY, expectedVersion: 1 });
+      assert.equal(editOwner.retry.status, 200, 'Owner display-name edit approved by independent Manager');
+      assert.equal(editOwner.retry.json.account.displayName, OWNER_NEW_DISPLAY);
+      assert.equal(editOwner.retry.json.account.primaryRole, 'owner');
+      assert.equal(editOwner.retry.json.account.active, true);
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/panel-accounts', { token: ownerApiToken })).status, 401, 'Owner edit revokes earlier Owner sessions');
 
-      const rotation = await apiApprove(host.baseUrl, 'POST', '/api/staff/101/access-key/issue', { expectedVersion: 1 }, ownerKey2, ownerId);
-      assert.equal(rotation.first.json.approval.action, 'صدور کلید دسترسی');
-      assert.equal(rotation.retry.status, 200, 'second Owner rotation succeeds through the real approval flow');
-      ownerKey3 = String(rotation.retry.json.accessKey ?? '');
-      assert.match(ownerKey3, /^[0-9a-f]{64}$/);
-      assert.equal(rotation.retry.json.keyVersion, 2);
-      assert.notEqual(ownerKey3, ownerKey2);
-      rawKeys.push(ownerKey3);
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: ownerKey2 })).status, 401, 'previous Owner directory key is 401 immediately');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: ownerKey3 })).status, 200, 'new Owner key works');
-
-      // Trigger the Staff read with the invalidated key: the real S-16 error state renders
-      // with the retry control, and retry repeats the real 401 request.
-      await page.locator('.rail-nav .rail-link').filter({ hasText: 'صف پیام‌ها' }).click();
-      await page.getByRole('heading', { name: 'صف پیام‌ها', level: 2, exact: true }).waitFor();
       await page.locator('.rail-nav .rail-link').filter({ hasText: TITLE }).click();
       await page.getByRole('heading', { name: TITLE, level: 1, exact: true }).waitFor();
       const errorBox = page.locator('.staff-screen .error');
@@ -754,11 +623,9 @@ async function apiApprove(baseUrl, method, apiPath, body, token, actorId) {
       assert.ok((await errorBox.innerText()).includes(AUTH_ERROR_TEXT), 'S-16 error state shows the real 401 message');
       const retry = errorBox.getByRole('button', { name: 'تلاش دوباره', exact: true });
       assert.equal(await retry.count(), 1, 'S-16 error state offers the retry control');
-      await waitFor(() => errorPanel.api.some(entry => entry.method === 'GET' && entry.path === '/api/staff' && entry.status === 401),
-        'first 401 staff read');
+      await waitFor(() => errorPanel.api.some(entry => entry.method === 'GET' && entry.path === '/api/panel-accounts' && entry.status === 401), 'first 401 panel-account read');
       await retry.click();
-      await waitFor(() => errorPanel.api.filter(entry => entry.method === 'GET' && entry.path === '/api/staff' && entry.status === 401).length >= 2,
-        'retry 401 staff read');
+      await waitFor(() => errorPanel.api.filter(entry => entry.method === 'GET' && entry.path === '/api/panel-accounts' && entry.status === 401).length >= 2, 'retry 401 panel-account read');
       assert.ok((await errorBox.innerText()).includes(AUTH_ERROR_TEXT), 'retry keeps the real error state');
       assert.equal(errorPanel.interceptCalls.length, 0, 'error panel used zero interception');
       assert.equal(errorPanel.nonLoopback.length, 0, 'error panel stayed on loopback');
@@ -766,293 +633,216 @@ async function apiApprove(baseUrl, method, apiPath, body, token, actorId) {
       assert.equal(errorPanel.consoleErrors.filter(entry => !entry.network).length, 0, 'error panel has zero non-network console errors');
       for (const entry of errorPanel.failedResponses) {
         const probe = entry.method === 'GET' && entry.path === '/api/state' && entry.status === 401 && !entry.hasAuth;
-        const invalidStaff = entry.method === 'GET' && entry.path === '/api/staff' && entry.status === 401;
-        const invalidPicker = entry.method === 'GET' && entry.path === '/api/customers' && entry.status === 401;
-        assert.ok(probe || invalidStaff || invalidPicker,
-          `unexpected failed response on error panel: ${entry.method} ${entry.path} ${entry.status}`);
+        const invalidRead = entry.method === 'GET' && ['/api/panel-accounts', '/api/customers', '/api/state'].includes(entry.path) && entry.status === 401;
+        assert.ok(probe || invalidRead, `unexpected failed response on error panel: ${entry.method} ${entry.path} ${entry.status}`);
       }
-      const stateAfterRotation = await staffList(ownerKey3);
-      const ownerEntry = stateAfterRotation.find(item => item.telegramUserId === '101');
-      assert.equal(ownerEntry.source, 'directory');
-      assert.equal(ownerEntry.keyVersion, 2);
-      assert.equal(ownerEntry.version, 2);
       record.errorState = {
         observed: true, retryObserved: true,
-        staff401Responses: errorPanel.api.filter(entry => entry.method === 'GET' && entry.path === '/api/staff' && entry.status === 401).length
+        panelAccount401: errorPanel.api.filter(entry => entry.method === 'GET' && entry.path === '/api/panel-accounts' && entry.status === 401).length
       };
       await errorPanel.context.close();
-      const panelIndex = panels.indexOf(errorPanel);
-      if (panelIndex >= 0) panels.splice(panelIndex, 1);
+      const index = panels.indexOf(errorPanel);
+      if (index >= 0) panels.splice(index, 1);
     });
 
-    await step('e2e-e08-3-legacy-config-staff-superseded', async () => {
-      // Fresh owner panel with the current directory Owner key.
-      owner2Panel = await h.openPanel(browser, env.baseUrl, { width: 1440, height: 900, colorScheme: 'light' });
-      panels.push(owner2Panel);
-      const page = owner2Panel.page;
-      owner2Dialogs = attachApprovalDialogs(page, ownerId);
-      owner2Track = trackStaff(page);
-      const { confirms: confirmLog } = owner2Dialogs;
-      await ownerLogin(owner2Panel, ownerKey3);
-      await openStaff(page);
-      assert.equal((await rowFor(page, '101').locator('td[data-l="منبع"]').innerText()).trim(), 'دایرکتوری');
-
-      // All legacy config tokens work before the legacy rows are touched.
-      for (const [label, token] of [['operator', operatorToken], ['accountant', accountantToken], ['manager', managerToken], ['support', supportToken]]) {
-        assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token })).status, 200, `${label} config token valid before supersede`);
-      }
-
-      // Deactivate legacy Operator 102 from S-16 → config token 401 immediately.
-      let confirmBefore = confirmLog.length;
-      await rowFor(page, '102').getByRole('button', { name: 'غیرفعال کردن', exact: true }).click();
-      await waitFor(() => confirmLog.length === confirmBefore + 1, 'legacy operator deactivate confirm');
-      assert.equal(confirmLog.at(-1).message, 'با غیرفعال‌سازی، کلید دسترسی فعلی باطل و دسترسی فوراً قطع می‌شود.');
-      await page.getByText('کاربر غیرفعال شد؛ کلید دسترسی او باطل شد.', { exact: true }).waitFor();
-      await waitFor(async () => (await rowFor(page, '102').locator('td[data-l="وضعیت"]').innerText()).trim() === 'غیرفعال', 'legacy operator inactive');
-      assert.equal((await rowFor(page, '102').locator('td[data-l="منبع"]').innerText()).trim(), 'دایرکتوری');
-      assert.ok((await rowFor(page, '102').locator('td[data-l="کلید دسترسی"]').innerText()).trim().startsWith('باطل ·'),
-        'deactivated legacy operator row shows the revoked key label');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: operatorToken })).status, 401, 'superseded legacy operator config token is 401 immediately');
-
-      // Edit legacy Accountant 105 from S-16 → config token 401 immediately.
-      await rowFor(page, String(manifest.accountantId)).getByRole('button', { name: 'ویرایش', exact: true }).click();
-      const editDialog = page.getByRole('dialog', { name: 'ویرایش کاربر پنل', exact: true });
-      await editDialog.waitFor();
-      assert.ok((await editDialog.innerText()).includes(LEGACY_WARNING), 'legacy edit dialog warns about the config key');
-      await editDialog.getByLabel('نام نمایشی', { exact: true }).fill('حسابدار تبدیل‌شده');
-      await editDialog.getByRole('button', { name: 'ذخیره تغییرات', exact: true }).click();
-      await page.getByText('تغییرات ذخیره شد.', { exact: true }).waitFor();
-      await editDialog.waitFor({ state: 'hidden' });
-      assert.equal(confirmLog.length, confirmBefore + 1, 'legacy edit needs no confirm dialog');
-      await waitFor(async () => (await rowFor(page, String(manifest.accountantId)).locator('td[data-l="منبع"]').innerText()).trim() === 'دایرکتوری', 'edited legacy accountant is directory');
-      assert.equal((await rowFor(page, String(manifest.accountantId)).locator('td[data-l="کلید دسترسی"]').innerText()).trim(), 'بدون کلید');
-      assert.ok((await rowFor(page, String(manifest.accountantId)).innerText()).includes('حسابدار تبدیل‌شده'));
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: accountantToken })).status, 401, 'superseded legacy accountant config token is 401 immediately');
-
-      // Untouched legacy config staff keep working.
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: managerToken })).status, 200, 'untouched legacy Manager token still valid');
-      const legacyManagerState = await h.apiRequest(host.baseUrl, '/api/state', { token: managerToken });
-      assert.equal(legacyManagerState.json.role, 'manager');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: supportToken })).status, 200, 'untouched legacy Support token still valid');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: key4 })).status, 200, 'directory Manager key still valid');
-
-      // Approval challenge evidence and clean panel.
-      const deactivateResponses = staffResponses(owner2Track.responses, 'POST', '/api/staff/102/deactivate');
-      await waitFor(() => deactivateResponses.length >= 2 && deactivateResponses[0].body && deactivateResponses[1].status === 200, 'legacy deactivate responses');
-      assert.equal(deactivateResponses[0].status, 403);
-      assert.equal(deactivateResponses[0].body.approval.action, 'غیرفعال‌سازی کاربر پنل');
-      const editResponses = staffResponses(owner2Track.responses, 'PUT', `/api/staff/${manifest.accountantId}`);
-      await waitFor(() => editResponses.length >= 2 && editResponses[0].body && editResponses[1].status === 200, 'legacy edit responses');
-      assert.equal(editResponses[0].status, 403);
-      assert.equal(editResponses[0].body.approval.action, 'ویرایش کاربر پنل');
-      const excluded = cleanPanel(owner2Panel, { challenge403: ['/api/staff*'] });
-      record.legacyPanel = { excluded, challenges: assertChallenge403s(owner2Track.responses) };
-
-      // Deferred authentication routes must not exist (no username/password/session/recovery/passkey).
-      for (const [method, apiPath] of [
-        ['GET', '/api/sessions'],
-        ['POST', '/api/auth/login'],
-        ['POST', '/api/auth/recover-owner'],
-        ['GET', '/api/auth/session'],
-        ['POST', '/api/staff/101/password'],
-        ['POST', '/api/staff/101/passkey'],
-        ['POST', '/api/staff/101/recovery-codes']
+    await step('e2e-auth06-46-3-legacy-config-preserved-no-legacy-key-for-panel-accounts', async () => {
+      // Untouched legacy config staff keep working through the unchanged legacy direct-API path.
+      for (const [label, token] of [
+        ['owner', manifest.ownerToken], ['operator', manifest.operatorToken], ['manager', manifest.managerToken],
+        ['support', manifest.supportToken], ['accountant', manifest.accountantToken]
       ]) {
-        const outcome = await h.apiRequest(host.baseUrl, apiPath, { token: ownerKey3, method, body: method === 'POST' ? {} : undefined });
-        assert.equal(outcome.status, 404, `deferred auth route ${method} ${apiPath} must not exist`);
+        assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token })).status, 200, `untouched legacy config ${label} token still 200`);
       }
-      record.e08_3 = { operatorSuperseded401: true, accountantSuperseded401: true, untouchedManager200: true, untouchedSupport200: true, deferredRoutes404: true };
+      const legacy = await h.apiRequest(host.baseUrl, '/api/staff', { token: manifest.ownerToken });
+      assert.equal(legacy.status, 200);
+      assert.deepEqual(legacy.json.items.map(item => String(item.telegramUserId)).sort(), baseline.legacyIds, 'legacy directory lists only the configured staff');
+      assert.equal(JSON.stringify(legacy.json).includes(USER), false, 'panel accounts are never listed in legacy staff directory');
+      assert.equal(legacy.json.items.some(item => item.source !== 'legacy-config'), false, 'legacy directory stays unchanged');
+      const managerOnLegacy = await h.apiRequest(host.baseUrl, '/api/staff', { token: manifest.managerToken });
+      assert.equal(managerOnLegacy.status, 403, 'legacy non-owner remains denied on legacy staff route');
+      // CustomerAppIdentity /api/customer-app is preserved on the real compiled panel (the test-only
+      // policy host disables app simulation by design). Briefly swap the policy host for the real
+      // compiled panel on the same fixture port, probe, then restart the policy host.
+      await host.stop();
+      const compiled = await env.startServer();
+      try {
+        assert.equal(compiled.ready, true, 'compiled panel starts against the disposable PostgreSQL database');
+        const appMe = await h.apiRequest(compiled.baseUrl, '/api/customer-app/me', { token: manifest.appToken });
+        assert.equal(appMe.status, 200, 'CustomerAppIdentity /api/customer-app/me preserved unchanged');
+        const ownerLegacyOnCompiled = await h.apiRequest(compiled.baseUrl, '/api/state', { token: manifest.ownerToken });
+        assert.equal(ownerLegacyOnCompiled.status, 200, 'legacy owner token still reaches the real panel');
+        assert.equal(ownerLegacyOnCompiled.json.role, 'owner');
+        const legacyPanelRead = await h.apiRequest(compiled.baseUrl, '/api/panel-accounts', { token: manifest.ownerToken });
+        assert.equal(legacyPanelRead.status, 200, 'legacy Owner read of /api/panel-accounts unchanged until AUTH-08');
+      } finally {
+        await compiled.stop();
+      }
+      host = await h.startPolicyHost(env);
+      assert.equal(host.ready, true, 'policy host restarted after the compiled-panel preservation probe');
+      const reOwner = await h.apiLogin(host.baseUrl, ownerCreds);
+      assert.equal(reOwner.status, 200);
+      ownerApiToken = reOwner.token;
+      const reManager = await h.apiLogin(host.baseUrl, manifest.panelLogins.manager);
+      assert.equal(reManager.status, 200);
+      managerToken = reManager.token;
+
+      // No deferred/removed auth artifacts exist (no legacy per-user password/passkey/recovery routes).
+      for (const [method, apiPath, body] of [
+        ['GET', '/api/sessions', undefined],
+        ['POST', '/api/staff/101/password', {}],
+        ['POST', '/api/staff/101/passkey', {}],
+        ['POST', '/api/staff/101/recovery-codes', {}],
+        ['POST', '/api/auth/webauthn/register', {}],
+        ['POST', '/api/auth/passkey', {}]
+      ]) {
+        const outcome = await h.apiRequest(host.baseUrl, apiPath, { token: manifest.ownerToken, method, body });
+        assert.equal(outcome.status, 404, `removed/deferred route ${method} ${apiPath} must not exist`);
+      }
+      const configShaNow = crypto.createHash('sha256').update(fs.readFileSync(manifest.configPath)).digest('hex');
+      assert.equal(configShaNow, configShaBefore, 'fixture config file was not modified by panel-account operations');
+      record.e08_3 = { legacyConfigPreserved: true, customerAppPreserved: true, removedRoutes404: true, configUntouched: true };
     });
 
-    let snapshotBeforeRestart;
-    await step('e2e-e08-4-restart-persistence-audit-and-no-secrets', async () => {
-      // Audit rows: staff_* rows carry no raw key/hash; state holds no raw key anywhere.
-      const stateBefore = await h.apiRequest(host.baseUrl, '/api/state', { token: ownerKey3 });
+    await step('e2e-auth06-46-4-restart-persistence-audit-no-secrets', async () => {
+      assert.equal(tracker.responses.filter(entry => entry.path.startsWith('/api/panel-accounts') && entry.status === 403)
+        .every(entry => entry.body && (entry.body.approvalRequired === true || entry.body.approvalPending === true)), true, 'every 403 is a real approval challenge/pending');
+      const excluded = cleanPanel(ownerPanel, {
+        challenge403: [{ path: '/api/panel-accounts*' }],
+        conflict409: [{ method: 'PUT', path: '/api/panel-accounts*' }, { method: 'POST', path: '/api/panel-accounts' }],
+        unauthorized401: [{ method: 'GET', path: '/api/state' }, { method: 'GET', path: '/api/panel-accounts' }, { method: 'GET', path: '/api/customers' }]
+      });
+      record.ownerClean = { excluded, challenges: claimedChallenges.size };
+      await ownerPanel.context.close();
+      const ownerIndex = panels.indexOf(ownerPanel);
+      if (ownerIndex >= 0) panels.splice(ownerIndex, 1);
+      ownerPanel = null;
+
+      const freshOwner = await h.apiLogin(host.baseUrl, ownerCreds);
+      assert.equal(freshOwner.status, 200);
+      const stateBefore = await h.apiRequest(host.baseUrl, '/api/state', { token: freshOwner.token });
       assert.equal(stateBefore.status, 200);
-      const activityBefore = stateBefore.json.state.activity ?? [];
-      const staffActivity = activityBefore.filter(item => String(item.kind).startsWith('staff_'));
-      const activityText = JSON.stringify(staffActivity);
-      for (const kind of ['staff_created', 'staff_updated', 'staff_key_issued', 'staff_key_revoked', 'staff_deactivated', 'staff_reactivated']) {
+      const activity = stateBefore.json.state.activity ?? [];
+      const accountActivity = activity.filter(item => String(item.kind).startsWith('panel_account_'));
+      const activityText = JSON.stringify(accountActivity);
+      for (const kind of ['panel_account_created', 'panel_account_updated', 'panel_account_credential_reset', 'panel_account_disabled', 'panel_account_enabled']) {
         assert.match(activityText, new RegExp(kind), `audit contains ${kind}`);
       }
-      assert.match(activityText, /actor=101;target=882001/);
-      assert.match(activityText, /actor=101;target=101/);
-      assert.equal(/[0-9a-f]{64}/i.test(activityText), false, 'staff audit rows never store a 64-hex key or hash');
-      assertNoRawKeys(staffActivity, rawKeys, 'staff audit rows');
-      assertNoRawKeys(stateBefore.json, rawKeys, 'GET /api/state');
-      assert.equal(consoleTexts.some(text => rawKeys.some(key => text.includes(key))), false, 'console never logs a raw key');
-      for (const key of rawKeys) {
-        assert.equal(
-          ownerTrack.requests.some(entry => (entry.postData ?? '').includes(key)),
-          false, 'raw key is never sent in a request body');
-        assert.equal(
-          owner2Track.requests.some(entry => (entry.postData ?? '').includes(key)),
-          false, 'raw key is never sent in a request body');
-      }
-
-      // Financial lists and non-staff activity are untouched by the staff lifecycle.
+      assert.equal(/"password"\s*:|temporaryPassword|[0-9a-f]{64}/i.test(activityText), false, 'panel_account audit rows carry no password/hash/key material');
+      assertNoRawSecrets(activity.filter(item => String(item.kind).startsWith('panel_account_') || item.kind === 'sensitive_approval'), tempSecrets, 'panel_account/sensitive_approval audit rows');
+      assert.equal(consoleTexts.some(text => tempSecrets.some(secret => text.includes(secret))), false, 'console never logs a temporary password');
+      assert.equal(tracker.requests.some(entry => tempSecrets.some(secret => (entry.postData ?? '').includes(secret))), false, 'temporary passwords are never sent in request bodies');
+      assertNoRawSecrets(stateBefore.json, tempSecrets, 'GET /api/state');
       const snapshot = stateBefore.json.state;
       assert.equal(snapshot.orders.length, baseline.orders, 'orders untouched');
       assert.equal(snapshot.entries.length, baseline.entries, 'entries untouched');
       assert.equal(snapshot.messages.length, baseline.messages, 'messages untouched');
       assert.equal(snapshot.groups.length, baseline.groups, 'groups untouched');
-      assert.equal(snapshot.receiveRequests.length, baseline.receiveRequests, 'receive requests untouched');
-      const auditOnly = new Set(['sensitive_approval', 'authorization_denied']);
-      const nonStaffKinds = [...new Set(activityBefore.map(item => String(item.kind))
-        .filter(kind => !kind.startsWith('staff_') && !auditOnly.has(kind)))].sort();
-      assert.deepEqual(nonStaffKinds, baseline.activityKinds, 'no unrelated activity kinds introduced');
+      assert.equal((snapshot.receiveRequests ?? []).length, baseline.receiveRequests, 'receive requests untouched');
+      const configSha = crypto.createHash('sha256').update(fs.readFileSync(manifest.configPath)).digest('hex');
+      assert.equal(configSha, configShaBefore, 'fixture config file unchanged');
 
-      // No config file writes.
-      const configShaAfter = crypto.createHash('sha256').update(fs.readFileSync(configPath)).digest('hex');
-      assert.equal(configShaAfter, configShaBefore, 'fixture config file was not modified by panel staff operations');
-
-      snapshotBeforeRestart = await staffList(ownerKey3);
-      const beforeManager = snapshotBeforeRestart.find(item => item.telegramUserId === CREATED_ID);
-      assert.equal(beforeManager.displayName, 'مدیر کلید آزمایشی ۲');
-      assert.deepEqual(beforeManager.managerCustomers, ['21']);
-      assert.equal(beforeManager.version, 9);
-      assert.equal(beforeManager.keyVersion, 4);
-      assert.equal(beforeManager.hasAccessKey, true);
+      const beforeRestart = await h.apiRequest(host.baseUrl, '/api/panel-accounts', { token: freshOwner.token });
+      const beforeAccount = beforeRestart.json.items.find(item => item.id === accountId);
+      assert.equal(beforeAccount.displayName, DISPLAY_EDIT);
+      assert.deepEqual(beforeAccount.additionalRoles, ['support']);
+      assert.deepEqual(beforeAccount.customerScope, ['21']);
+      assert.equal(beforeAccount.active, true);
+      assert.equal(beforeAccount.mustChangePassword, false);
 
       await host.stop();
       host = await h.startPolicyHost(env);
       assert.equal(host.ready, true, 'real host restarted against the same disposable PostgreSQL database');
 
-      // Owner directory key and directory state persist.
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: ownerKey3 })).status, 200, 'Owner directory key works after restart');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: ownerKey2 })).status, 401, 'previous Owner directory key stays 401 after restart');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: ownerToken })).status, 401, 'original Owner config key stays 401 after restart');
-      const after = await staffList(ownerKey3);
-      const ownerEntry = after.find(item => item.telegramUserId === '101');
-      assert.equal(ownerEntry.source, 'directory');
-      assert.equal(ownerEntry.roleKey, 'owner');
-      assert.equal(ownerEntry.active, true);
-      assert.equal(ownerEntry.hasAccessKey, true);
-      assert.equal(ownerEntry.version, 2);
-      assert.equal(ownerEntry.keyVersion, 2);
-      const manager = after.find(item => item.telegramUserId === CREATED_ID);
-      assert.equal(manager.source, 'directory');
-      assert.equal(manager.displayName, 'مدیر کلید آزمایشی ۲');
-      assert.equal(manager.roleKey, 'manager');
-      assert.deepEqual(manager.managerCustomers, ['21']);
-      assert.equal(manager.active, true);
-      assert.equal(manager.hasAccessKey, true);
-      assert.equal(manager.version, 9);
-      assert.equal(manager.keyVersion, 4);
-      const operatorRow = after.find(item => item.telegramUserId === '102');
-      assert.equal(operatorRow.source, 'directory');
-      assert.equal(operatorRow.active, false);
-      assert.equal(operatorRow.hasAccessKey, false);
-      assert.equal(operatorRow.version, 1);
-      const accountantRow = after.find(item => item.telegramUserId === String(manifest.accountantId));
-      assert.equal(accountantRow.source, 'directory');
-      assert.equal(accountantRow.displayName, 'حسابدار تبدیل‌شده');
-      assert.equal(accountantRow.active, true);
-      assert.equal(accountantRow.hasAccessKey, false);
-      assert.equal(accountantRow.version, 1);
-      const legacyManager = after.find(item => item.telegramUserId === '103');
-      assert.equal(legacyManager.source, 'legacy-config');
-      assert.equal(legacyManager.active, true);
-      const legacySupport = after.find(item => item.telegramUserId === String(manifest.supportId));
-      assert.equal(legacySupport.source, 'legacy-config');
-      assert.equal(legacySupport.active, true);
-
-      // Keys and revocations persist across restart.
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: key4 })).status, 200, 'current Manager key works after restart');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/dashboard?customer=21', { token: key4 })).status, 200, 'persisted scope 21 works after restart');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/dashboard?customer=12', { token: key4 })).status, 403, 'old scope 12 stays denied after restart');
-      for (const [label, token] of [['key1', key1], ['key2', key2], ['key3', key3]]) {
-        assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token })).status, 401, `${label} stays invalid after restart`);
+      assert.equal((await h.apiRequest(host.baseUrl, '/api/panel-accounts', { token: freshOwner.token })).status, 401, 'pre-restart session is invalidated by restart');
+      const postOwner = await h.apiLogin(host.baseUrl, ownerCreds);
+      assert.equal(postOwner.status, 200);
+      const after = await h.apiRequest(host.baseUrl, '/api/panel-accounts', { token: postOwner.token });
+      const persisted = after.json.items.find(item => item.id === accountId);
+      assert.ok(persisted, 'panel account persisted across restart');
+      assert.equal(persisted.displayName, DISPLAY_EDIT);
+      assert.equal(persisted.primaryRole, 'manager');
+      assert.deepEqual(persisted.additionalRoles, ['support']);
+      assert.deepEqual(persisted.customerScope, ['21']);
+      assert.deepEqual(persisted.groupScope, []);
+      assert.equal(persisted.active, true);
+      assert.equal(persisted.hasCredential, true);
+      assert.equal(persisted.mustChangePassword, false);
+      assert.equal(persisted.version, beforeAccount.version);
+      const ownerAfter = after.json.items.find(item => item.username === 'owner.panel');
+      assert.equal(ownerAfter.displayName, OWNER_NEW_DISPLAY);
+      assert.equal(ownerAfter.primaryRole, 'owner');
+      assert.equal(ownerAfter.active, true);
+      assert.equal((await h.apiLogin(host.baseUrl, { username: USER, password: PASS_B, role: 'manager' })).status, 200, 'persisted credential works after restart');
+      assert.equal((await h.apiLogin(host.baseUrl, { username: USER, password: PASS_B, role: 'manager' })).status, 200);
+      assert.equal((await h.apiLogin(host.baseUrl, { username: USER, password: PASS_A, role: 'manager' })).status, 401, 'older password stays invalid after restart');
+      assert.equal((await h.apiLogin(host.baseUrl, { username: USER, password: temp2, role: 'manager' })).status, 401, 'one-time temporary password stays dead after the change and restart');
+      for (const [label, token] of [['operator', manifest.operatorToken], ['manager', manifest.managerToken], ['support', manifest.supportToken], ['accountant', manifest.accountantToken]]) {
+        assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token })).status, 200, `untouched legacy ${label} token stays 200 after restart`);
       }
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: operatorToken })).status, 401, 'superseded legacy operator stays 401 after restart');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: accountantToken })).status, 401, 'superseded legacy accountant stays 401 after restart');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: managerToken })).status, 200, 'untouched legacy Manager stays 200 after restart');
-      assert.equal((await h.apiRequest(host.baseUrl, '/api/state', { token: supportToken })).status, 200, 'untouched legacy Support stays 200 after restart');
-
-      // Audit persists after restart with no secrets.
-      const stateAfter = await h.apiRequest(host.baseUrl, '/api/state', { token: ownerKey3 });
-      const staffAfter = (stateAfter.json.state.activity ?? []).filter(item => String(item.kind).startsWith('staff_'));
-      assert.ok(staffAfter.length >= staffActivity.length, 'staff audit rows persisted across restart');
-      assert.equal(/[0-9a-f]{64}/i.test(JSON.stringify(staffAfter)), false, 'persisted staff audit rows carry no key/hash');
-      assertNoRawKeys(stateAfter.json, rawKeys, 'GET /api/state after restart');
-
-      // Post-restart UI: Manager key still gets only the dashboard.
-      await openManagerPanel(key4, 'post-restart Manager', ['21']);
-      record.e08_4 = {
-        restartPersisted: true, directoryKeysWork: true, revokedKeys401: true,
-        legacySuperseded401: true, untouchedLegacy200: true,
-        staffAuditRows: staffAfter.length, rawKeysInAudit: 0, rawKeysInState: 0
-      };
+      const legacyAfter = await h.apiRequest(host.baseUrl, '/api/staff', { token: manifest.ownerToken });
+      assert.deepEqual(legacyAfter.json.items.map(item => String(item.telegramUserId)).sort(), baseline.legacyIds, 'legacy directory unchanged after restart');
+      const stateAfter = await h.apiRequest(host.baseUrl, '/api/state', { token: postOwner.token });
+      assertNoRawSecrets(stateAfter.json, tempSecrets, 'GET /api/state after restart');
+      const auditAfter = (stateAfter.json.state.activity ?? []).filter(item => String(item.kind).startsWith('panel_account_'));
+      assert.ok(auditAfter.length >= accountActivity.length, 'panel-account audit rows persisted across restart');
+      record.e08_4 = { restartPersisted: true, credentialsPersisted: true, auditNoSecrets: true, legacyPreserved: true };
     });
 
-    await step('e2e-e08-5-dark-mobile-clean-reload', async () => {
-      // Fresh owner desktop after restart: persisted rows visible, no key in DOM.
+    await step('e2e-auth06-46-5-dark-mobile-clean-reload', async () => {
       const desktop = await h.openPanel(browser, env.baseUrl, { width: 1440, height: 900, colorScheme: 'light' });
       panels.push(desktop);
-      await ownerLogin(desktop, ownerKey3);
+      await ownerLoginUi(desktop.page, ownerCreds);
       await openStaff(desktop.page);
-      assert.ok((await rowFor(desktop.page, CREATED_ID).innerText()).includes('مدیر کلید آزمایشی ۲'));
-      assert.equal((await rowFor(desktop.page, CREATED_ID).locator('td[data-l="دامنهٔ مدیر"]').innerText()).trim(), '21');
-      assert.equal((await rowFor(desktop.page, '102').locator('td[data-l="وضعیت"]').innerText()).trim(), 'غیرفعال');
-      assert.equal((await rowFor(desktop.page, String(manifest.accountantId)).locator('td[data-l="کلید دسترسی"]').innerText()).trim(), 'بدون کلید');
-      assertNoRawKeys(await desktop.page.content(), rawKeys, 'owner desktop DOM');
+      assert.ok((await accountRow(desktop.page, USER).innerText()).includes(DISPLAY_EDIT));
+      assert.equal((await accountRow(desktop.page, USER).locator('td[data-l="دامنهٔ مشتریان"]').innerText()).trim(), '21');
+      assert.equal((await accountRow(desktop.page, USER).locator('td[data-l="وضعیت گذرواژه"]').innerText()).trim(), CRED_ACTIVE);
+      assertNoSecretsInSnapshot(await storageSnapshot(desktop.page), tempSecrets, 'owner desktop DOM after restart');
       cleanPanel(desktop);
       await desktop.context.close();
 
-      // Dark theme 1440: clean render, no overflow.
       const dark = await h.openPanel(browser, env.baseUrl, { width: 1440, height: 900, colorScheme: 'dark' });
       panels.push(dark);
-      await ownerLogin(dark, ownerKey3);
+      await ownerLoginUi(dark.page, ownerCreds);
       await openStaff(dark.page);
       assert.equal(await dark.page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches), true, 'dark scheme active');
       const darkBg = await dark.page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       assert.notEqual(darkBg, 'rgb(244, 241, 234)', 'dark surface is not the light paper color');
-      assert.equal(await dark.page.locator('.staff-screen table.r-table tbody tr').count() > 0, true);
-      assert.equal(await dark.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no horizontal overflow in dark desktop');
+      assert.equal(await dark.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no dark desktop overflow');
       cleanPanel(dark);
       await dark.context.close();
 
-      // Mobile 390px: drawer opens, screen becomes cards, no overflow, clean console.
       const mobile = await h.openPanel(browser, env.baseUrl, { width: 390, height: 844, colorScheme: 'light' });
       panels.push(mobile);
       const mobilePage = mobile.page;
       await mobilePage.goto(env.baseUrl + '/');
       await h.waitForLogin(mobilePage);
-      await h.login(mobilePage, ownerKey3);
+      await h.login(mobilePage, ownerCreds);
       await mobilePage.getByRole('heading', { name: 'صف پیام‌ها', level: 2, exact: true }).waitFor();
       await mobilePage.locator('.nav-burger').click();
       await mobilePage.locator('.rail').waitFor({ state: 'visible' });
       await mobilePage.locator('.rail-nav .rail-link').filter({ hasText: TITLE }).click();
       await mobilePage.getByRole('heading', { name: TITLE, level: 1, exact: true }).waitFor();
-      await mobilePage.locator('td[data-l="شناسهٔ تلگرام"]').first().waitFor();
+      await mobilePage.locator('td[data-l="نام کاربری"]').first().waitFor();
       await waitFor(async () => (await mobilePage.locator('.rail-open').count()) === 0, 'mobile drawer closes after nav');
-      const mobileOverflow = await mobilePage.evaluate(() => ({
-        ok: document.documentElement.scrollWidth <= window.innerWidth,
-        sw: document.documentElement.scrollWidth, iw: window.innerWidth
-      }));
-      assert.equal(mobileOverflow.ok, true, `no horizontal overflow on mobile (${mobileOverflow.sw} > ${mobileOverflow.iw})`);
+      const mobileOverflow = await mobilePage.evaluate(() => ({ ok: document.documentElement.scrollWidth <= window.innerWidth, sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+      assert.equal(mobileOverflow.ok, true, `no mobile horizontal overflow (${mobileOverflow.sw} > ${mobileOverflow.iw})`);
       assert.equal(await mobilePage.locator('.staff-screen thead').isVisible(), false, 'table headers collapse into cards on mobile');
-      assert.equal(await mobilePage.locator('td[data-l="کلید دسترسی"]').first().isVisible(), true, 'mobile cards expose labelled cells');
-      assert.equal(await mobilePage.getByRole('button', { name: 'کاربر جدید', exact: true }).isVisible(), true, 'primary action visible on mobile');
-      assertNoRawKeys(await mobilePage.content(), rawKeys, 'mobile DOM');
+      assert.equal(await mobilePage.locator('td[data-l="وضعیت گذرواژه"]').first().isVisible(), true, 'mobile cards expose labelled cells');
+      assert.equal(await mobilePage.getByRole('button', { name: 'حساب پنل جدید', exact: true }).isVisible(), true, 'primary action visible on mobile');
+      assertNoSecretsInSnapshot(await storageSnapshot(mobilePage), tempSecrets, 'mobile DOM');
       cleanPanel(mobile);
       await mobile.context.close();
       record.e08_5 = { dark: true, mobile: true, overflow: false, consoleErrors: 0 };
     });
 
-    record.dialogCounts = {
-      prompts: ownerDialogs.prompts.length + owner2Dialogs.prompts.length,
-      confirms: ownerDialogs.confirms.length + owner2Dialogs.confirms.length
-    };
     for (const entry of results) record.steps.push(entry);
     const reportFile = h.writeReport(NAME, record);
     console.log(`REPORT ${reportFile}`);
     console.log(`${results.length}/${results.length} steps passed`);
   } catch (error) {
     console.error(error.stack || error.message);
-    try { if (ownerDialogs) console.error('owner dialogs: ' + JSON.stringify(ownerDialogs)); } catch { /* ignore */ }
     try { if (ownerPanel) console.error('owner API tail: ' + JSON.stringify(ownerPanel.api.slice(-15))); } catch { /* ignore */ }
-    try { if (owner2Panel) console.error('owner2 API tail: ' + JSON.stringify(owner2Panel.api.slice(-15))); } catch { /* ignore */ }
+    try { if (tracker) console.error('panel-account tail: ' + JSON.stringify(tracker.responses.slice(-8))); } catch { /* ignore */ }
     process.exitCode = 1;
   } finally {
     try { if (browser) await browser.close(); } catch { /* ignore */ }
