@@ -1,0 +1,175 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.11",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.11-host-admission-interop-registration-plan.md",
+  "baseline": {
+    "originMain": "07eeef98103f10a402313125c3b85351c7ce08eb",
+    "trackerRevision": "4.10",
+    "tasks": 138,
+    "counts": {
+      "done": 67,
+      "ready": 6,
+      "blocked-owner": 11,
+      "blocked-prereq": 33,
+      "blocked-external": 1,
+      "deferred": 20
+    }
+  },
+  "ownerApproval": {
+    "approvalSentinel": "Sentinel_88a4ac377c788191b883b79d694c380e",
+    "replyingTo": "Sentinel_396ae923b3d0819186cef25c67172cbd",
+    "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §AD",
+    "scope": "Explicit owner approval of six-card cross-project host-admission interoperability registration and execution (Gold V12/V13; PM PROC-05/06/07/08 registered separately in the PM project).",
+    "bindingDirection": [
+      "Gold docs-only registration: V12 (prep-tooling EXCLUSIVE; depends on verified PM PROC-05 canonical v2 freeze) and V13 (tracker-only activation; depends on verified PM PROC-07 interop, measured calibration and coordinated window).",
+      "PM contract freeze is registered separately when its T0 engineering slot is free.",
+      "Cross-project gates remain blocked-prereq until actual external evidence is verified/published; no external gate is claimed by Gold.",
+      "Reconcile only stale blocked-prereq statuses OCR-07A (OCR-06B done), D02B1A (D02A done), D08A2 (D08A1 done) after individual verification; no other status/dependency/gate change.",
+      "Preserve current policy pending activation, maxLanes fallback and all existing statuses; do not activate or implement code.",
+      "Cards are Claude Sonnet 5.6, effort high."
+    ]
+  },
+  "sixCardMap": {
+    "gold": [
+      { "id": "V12", "role": "GoldSettle canonical v2 interoperability (prep-tooling EXCLUSIVE)" },
+      { "id": "V13", "role": "Tracker-only activation after verified cross-project evidence" }
+    ],
+    "externalPmGates": [
+      { "id": "PROC-05", "role": "Canonical v2 contract freeze (docs-only)" },
+      { "id": "PROC-06", "role": "PM canonical v2 implementation" },
+      { "id": "PROC-07", "role": "Two-CLI interop gate (real PM and Gold CLIs on canonical fixtures)" },
+      { "id": "PROC-08", "role": "PM-side activation in the coordinated window" }
+    ],
+    "note": "External PM task IDs are not Gold tracker dependsOn entries (scripts/next-review.mjs requires dependsOn entries to exist in the Gold tracker); V12/V13 record them as externalDependsOn and ownerGate and remain blocked-prereq until verified."
+  },
+  "taskChanges": {
+    "added": [
+      {
+        "id": "V12",
+        "status": "blocked-prereq",
+        "dependsOn": ["V11"],
+        "externalDependsOn": [
+          "PM PROC-05 canonical v2 contract freeze (verified and published on origin/main; not yet registered/published)"
+        ],
+        "preparatory": true,
+        "wave": "W0",
+        "parallelClass": "EXCLUSIVE",
+        "resources": ["prep-tooling"],
+        "ownedFiles": [
+          "scripts/concurrency-check.mjs",
+          "tests/e2e-real/47-adaptive-host-admission.cjs",
+          "tests/e2e-real/49-host-admission-interop.cjs (new)",
+          "handoffs/V12.md"
+        ],
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "estimatedDays": 1.5
+      },
+      {
+        "id": "V13",
+        "status": "blocked-prereq",
+        "dependsOn": ["V12"],
+        "externalDependsOn": [
+          "PM PROC-07 two-CLI interop gate verified using real PM and Gold CLIs on canonical fixtures",
+          "measured calibration evidence (no fabricated/default demand, threshold or capacity)",
+          "owner/coordinator coordinated activation window including PM PROC-08"
+        ],
+        "preparatory": true,
+        "wave": "W0",
+        "parallelClass": "EXCLUSIVE",
+        "resources": ["tracker"],
+        "ownedFiles": [
+          "docs/review/2026-12-23-task-tracker.json (tracker-only activation fields only)",
+          "handoffs/V13.md"
+        ],
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "estimatedDays": 0.5
+      }
+    ],
+    "statusReconciled": [
+      {
+        "id": "OCR-07A",
+        "from": "blocked-prereq",
+        "to": "ready",
+        "dependsOn": ["OCR-06B"],
+        "dependsOnStatus": "done",
+        "dependsOnCommitSha": "5af7705457220333a6d6f210cf1d6844cba73cab",
+        "otherBlockerCheck": "E07 done (a4b04ff0d37a18bf3697b365dd1a9fe6a7893f7e), OCR priority owner decision applies, no other blocker; ocr-service resource not held"
+      },
+      {
+        "id": "D02B1A",
+        "from": "blocked-prereq",
+        "to": "ready",
+        "dependsOn": ["D02A"],
+        "dependsOnStatus": "done",
+        "dependsOnCommitSha": "35d17ab1b5a8204a96e3ed44f396cea62ad7dc3b",
+        "otherBlockerCheck": "no other blocker; split of D02B1 recorded; no open owner gate"
+      },
+      {
+        "id": "D08A2",
+        "from": "blocked-prereq",
+        "to": "ready",
+        "dependsOn": ["D08A1"],
+        "dependsOnStatus": "done",
+        "dependsOnCommitSha": "2eab9ca6b5af7ae2ca40ee6fa287b6d5f66914f2",
+        "otherBlockerCheck": "Q-03 approved 2026-12-25 (§J), B-02 approved 2026-12-23; no open owner gate"
+      }
+    ],
+    "unchanged": "All other tasks, statuses, dependencies, gates, handoffs, commitSha values and evidence; adaptiveHostAdmissionPolicy (status approved-pending-activation) and parallelPlan.maxLanes=3 preserved."
+  },
+  "policyPreserved": {
+    "adaptiveHostAdmissionPolicyStatus": "approved-pending-activation",
+    "parallelPlanMaxLanes": 3,
+    "liveGuard": "scripts/concurrency-check.mjs unchanged",
+    "activation": false,
+    "codeChange": false,
+    "businessGates": "all preserved",
+    "P01_D10": "blocked",
+    "OCR-04": "tracker-ready but evidence-blocked (zero independent human labels)"
+  },
+  "countsBefore": {
+    "tasks": 138,
+    "done": 67,
+    "ready": 6,
+    "blocked-owner": 11,
+    "blocked-prereq": 33,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "countsAfter": {
+    "tasks": 140,
+    "done": 67,
+    "ready": 9,
+    "blocked-owner": 11,
+    "blocked-prereq": 32,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "applied": true,
+  "verification": {
+    "trackerJson": "valid JSON; revision 4.11; 140 tasks; order includes V12/V13 after V11",
+    "selector": "node scripts/next-review.mjs — structural validation, counts, approval and next eligible task",
+    "docsOnly": true,
+    "graphifyRequired": false
+  },
+  "governanceMutex": {
+    "resource": "tracker",
+    "task": "V05",
+    "lane": "integration",
+    "branch": "worktree-steward-readiness-20270101",
+    "pid": 23336,
+    "acquiredAt": "2027-01-01T00:12:48.578Z",
+    "expiresAt": "2027-01-01T01:12:48.578Z",
+    "procedure": "Owner-approved V05 governance identity; documented atomic wx exclusive tracker lease; other active leases preserved untouched (D07U core-schema/ui, OCR-16B gpu-model, OCR-04 ocr-prep-rules)"
+  },
+  "notes": [
+    "No product, guard, test-suite, configuration, database, network or live-service change.",
+    "No activation: adaptiveHostAdmissionPolicy remains approved-pending-activation; V13 is the future tracker-only activation card and is blocked-prereq.",
+    "V12 and V13 remain blocked-prereq until verified external PM evidence is published; no cross-project gate claimed.",
+    "Revision 4.10 approval preserved in revisionApprovalHistory; revision 4.11 approval required only for V12/V13."
+  ]
+}

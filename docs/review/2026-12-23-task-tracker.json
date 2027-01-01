@@ -78,6 +78,8 @@
     "C11G",
     "V10",
     "V11",
+    "V12",
+    "V13",
     "C11H",
     "C11I",
     "C11J",
@@ -3340,6 +3342,249 @@
       ]
     },
     {
+      "id": "V12",
+      "title": "Host-admission canonical v2 interoperability — GoldSettle client/DTO convergence, calibrate command, released/gold-absent lifecycle + real CLI E2E fixtures (prep)",
+      "dependsOn": [
+        "V11"
+      ],
+      "externalDependsOn": [
+        "PM PROC-05 canonical v2 contract freeze (verified and published on origin/main; not yet registered/published in PM project)"
+      ],
+      "ownerGate": "Preparatory tooling card approved by owner 2027-01-01 — six-card cross-project host-admission interoperability registration and execution (OWNER-DECISIONS §AD; Sentinel_88a4ac377c788191b883b79d694c380e replying to Sentinel_396ae923b3d0819186cef25c67172cbd); §AC adaptive host-admission policy applies. Model: claude-sonnet-5-6, effort high. BLOCKED-PREREQ: depends on verified PM PROC-05 canonical v2 freeze (external; not yet registered/published); no implementation before that freeze is verified on origin/main. When ready: prep-tooling EXCLUSIVE only (scripts/concurrency-check.mjs, tests/e2e-real/47-adaptive-host-admission.cjs, new tests/e2e-real/49-host-admission-interop.cjs, handoffs/V12.md); implement the exact canonical v2 contract frozen by PM PROC-05 — no independent GoldSettle dialect (GoldSettle namespace casing, lock body, reservation state reserved|active|released and percent/MB demand, canonical profile/telemetry schemas); add real calibrate command from measured run history only; implement released-state/gold-absent lifecycle per frozen contract; real CLI E2E on temporary fixtures only (real D:/PMCopilot-Parallel/host-admission root never written); no product/app/API/schema/config/DB/secret/other-project change; adaptiveHostAdmissionPolicy remains approved-pending-activation, live guard fallback and parallelPlan.maxLanes=3 unchanged until V13 coordinated activation; all business gates, true resource locks, single tracker, runtime/financial isolation preserved; P01/D10 blocked; OCR-04 evidence-blocked.",
+      "status": "blocked-prereq",
+      "preparatory": true,
+      "wave": "W0",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "prep-tooling"
+      ],
+      "ownedFiles": [
+        "scripts/concurrency-check.mjs",
+        "tests/e2e-real/47-adaptive-host-admission.cjs",
+        "tests/e2e-real/49-host-admission-interop.cjs (new)",
+        "handoffs/V12.md"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/V12.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.11-host-admission-interop-registration-plan.md; docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md",
+      "acceptanceCriteria": [
+        "Implements exactly the verified PM PROC-05 canonical v2 wire contract; no independent GoldSettle dialect; resolves the known v1 divergences (GoldSettle namespace casing, lock body, reservation state reserved|active|released and percent/MB demand units, canonical profile/telemetry); corrupt/unknown/unsupported/foreign entries fail closed and stay read-only.",
+        "Real calibrate CLI path emits canonical profile from genuinely supplied measured run history only; missing/unknown/ambiguous/stale measurement fails closed; no fabricated/default demand, threshold or capacity.",
+        "Released-state and gold-absent lifecycle implemented exactly per verified freeze (own-only retention/cleanup; genuinely absent GoldSettle namespace not misreported as unknown; foreign PMCopilot entries never modified/deleted).",
+        "Real CLI E2E on temporary fixtures only: 47-adaptive-host-admission.cjs still passes plus new 49-host-admission-interop.cjs covers canonical PM-v2-shaped fixtures, Gold canonical output, shared admission.lock atomic race exactly one ALLOW, refusal leaves no lease/registry/telemetry/lock, calibrate, released/gold-absent lifecycle, legacy V10/V11 fallback; real D:/PMCopilot-Parallel/host-admission root never written.",
+        "No activation and no product change: adaptiveHostAdmissionPolicy remains approved-pending-activation, live guard fallback and parallelPlan.maxLanes=3 unchanged; no server/web/API/schema/config/DB/secret/other-project change; P01/D10 blocked; no real Kimia/Ganjineh/provider/financial traffic.",
+        "G0-G7 evidence with real CLI E2E output/exit codes, graphify fresh + --check, synthetic/mock safety, handoff + commit + push + verified remote SHA; G4 n/a NOT RUN (E2E-only scope, never PASS); no test/assertion removed, skipped or weakened."
+      ],
+      "verification": [
+        "node --check scripts/concurrency-check.mjs",
+        "node --check tests/e2e-real/49-host-admission-interop.cjs",
+        "node tests/e2e-real/47-adaptive-host-admission.cjs",
+        "node tests/e2e-real/49-host-admission-interop.cjs",
+        "G1-G7; graphify fresh + --check (tooling code changed)"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Read the verified PM PROC-05 canonical v2 contract freeze after it is published on origin/main; do not start before that freeze is verified (blocked-prereq).",
+          "Converge scripts/concurrency-check.mjs to the exact canonical v2 wire contract: GoldSettle namespace casing, lock body schema, reservation schema with explicit state reserved|active|released and percent/MB demand, canonical profile and telemetry schemas. No independent GoldSettle dialect; foreign entries read-only and corrupt/unknown/unsupported fail closed.",
+          "Add the real calibrate CLI path that emits the canonical profile from genuinely supplied measured run history only; missing/unknown/ambiguous/stale measurement fails closed; no fabricated/default numeric demand, threshold or capacity.",
+          "Implement released-state and gold-absent lifecycle exactly as frozen (own-only cleanup/retention; genuinely absent GoldSettle namespace is not misreported as unknown; foreign entries never modified/deleted).",
+          "Keep tests/e2e-real/47-adaptive-host-admission.cjs passing and add tests/e2e-real/49-host-admission-interop.cjs real CLI E2E on temporary fixtures: PM-v2-shaped fixtures read by Gold CLI, Gold-written canonical entries schema-valid, shared admission.lock atomic race, refusal leaves no lease/registry/telemetry/lock, calibrate measurement-only, released/gold-absent lifecycle, legacy V10/V11 fallback.",
+          "Run G1-G7 (G4 n/a NOT RUN under owner-directed E2E-only scope), graphify fresh + --check on changed tooling code, write handoff, normal push + verified remote SHA; do not activate adaptive admission or change parallelPlan.maxLanes."
+        ],
+        "ownedFiles": [
+          "scripts/concurrency-check.mjs",
+          "tests/e2e-real/47-adaptive-host-admission.cjs",
+          "tests/e2e-real/49-host-admission-interop.cjs (new)",
+          "handoffs/V12.md"
+        ],
+        "acceptance": [
+          "Implements exactly the verified PM PROC-05 canonical v2 wire contract; no independent GoldSettle dialect; resolves the known v1 divergences (GoldSettle namespace casing, lock body, reservation state reserved|active|released and percent/MB demand units, canonical profile/telemetry); corrupt/unknown/unsupported/foreign entries fail closed and stay read-only.",
+          "Real calibrate CLI path emits canonical profile from genuinely supplied measured run history only; missing/unknown/ambiguous/stale measurement fails closed; no fabricated/default demand, threshold or capacity.",
+          "Released-state and gold-absent lifecycle implemented exactly per verified freeze (own-only retention/cleanup; genuinely absent GoldSettle namespace not misreported as unknown; foreign PMCopilot entries never modified/deleted).",
+          "Real CLI E2E on temporary fixtures only: 47-adaptive-host-admission.cjs still passes plus new 49-host-admission-interop.cjs covers canonical PM-v2-shaped fixtures, Gold canonical output, shared admission.lock atomic race exactly one ALLOW, refusal leaves no lease/registry/telemetry/lock, calibrate, released/gold-absent lifecycle, legacy V10/V11 fallback; real D:/PMCopilot-Parallel/host-admission root never written.",
+          "No activation and no product change: adaptiveHostAdmissionPolicy remains approved-pending-activation, live guard fallback and parallelPlan.maxLanes=3 unchanged; no server/web/API/schema/config/DB/secret/other-project change; P01/D10 blocked; no real Kimia/Ganjineh/provider/financial traffic.",
+          "G0-G7 evidence with real CLI E2E output/exit codes, graphify fresh + --check, synthetic/mock safety, handoff + commit + push + verified remote SHA; G4 n/a NOT RUN (E2E-only scope, never PASS); no test/assertion removed, skipped or weakened."
+        ],
+        "verification": [
+          "node --check scripts/concurrency-check.mjs",
+          "node --check tests/e2e-real/49-host-admission-interop.cjs",
+          "node tests/e2e-real/47-adaptive-host-admission.cjs",
+          "node tests/e2e-real/49-host-admission-interop.cjs",
+          "G1-G7; graphify fresh + --check (tooling code changed)"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "real CLI E2E command output/exit codes",
+          "graphify fingerprint and --check",
+          "no private values or product changes",
+          "concurrency preflight output recorded"
+        ]
+      },
+      "e2eScenarios": [
+        "E2E-V12-1 Gold CLI reads PM canonical v2 lock/reservation/profile/telemetry fixtures and applies the 75% projection/no-double-count/fail-closed rules (no v1 dialect)",
+        "E2E-V12-2 Gold CLI writes canonical v2 reservation in GoldSettle namespace with state reserved|active|released and percent/MB demand; PM-v2-shaped reader accepts the fixture",
+        "E2E-V12-3 shared admission.lock atomic race with PM-shaped holder admits exactly one; refusal leaves no lease/registry/telemetry/lock",
+        "E2E-V12-4 released-state and gold-absent lifecycle: own-only retention/cleanup, genuinely absent GoldSettle namespace per freeze, foreign PMCopilot entries read-only/byte-identical",
+        "E2E-V12-5 calibrate derives canonical profile from supplied measured runs only; missing/unknown/ambiguous/stale fails closed; no fabricated/default numeric values",
+        "E2E-V12-6 legacy V10/V11 behavior and 47-adaptive-host-admission.cjs pass pending activation; maxLanes=3 fallback unchanged",
+        "E2E-V12-7 unknown/corrupt/unsupported DTO fails closed; temporary fixtures only, real shared root never created/written"
+      ]
+    },
+    {
+      "id": "V13",
+      "title": "Coordinated adaptive host-admission activation — tracker-only policy flip after verified PM PROC-07 two-CLI interop, measured calibration and coordinated window",
+      "dependsOn": [
+        "V12"
+      ],
+      "externalDependsOn": [
+        "PM PROC-07 two-CLI interop gate verified using real PM and Gold CLIs on canonical fixtures",
+        "measured calibration evidence (no fabricated/default demand, threshold or capacity)",
+        "owner/coordinator coordinated activation window including PM PROC-08"
+      ],
+      "ownerGate": "Tracker-only activation approved by owner 2027-01-01 — six-card cross-project host-admission interoperability registration and execution (OWNER-DECISIONS §AD; Sentinel_88a4ac377c788191b883b79d694c380e replying to Sentinel_396ae923b3d0819186cef25c67172cbd); §AC adaptive host-admission policy applies. Model: claude-sonnet-5-6, effort high. BLOCKED-PREREQ: depends on verified PM PROC-07 interop, measured calibration and coordinated window (external; including PM PROC-08) and published V12; no activation before all external evidence is verified on origin/main. When ready: single integration steward under exclusive tracker lock; tracker-only activation fields + handoffs/V13.md; no product/guard/API/schema/config/DB/network/secret change; preserve 75% measured-hardware + genuine-concurrency-risk policy, no-double-count, fail-closed, true locks, single tracker and all business gates; parallelPlan.maxLanes=3 retained as legacy fallback/rollback; adaptiveHostAdmissionPolicy remains approved-pending-activation until activation; P01/D10 blocked; OCR-04 evidence-blocked.",
+      "status": "blocked-prereq",
+      "preparatory": true,
+      "wave": "W0",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "tracker"
+      ],
+      "ownedFiles": [
+        "docs/review/2026-12-23-task-tracker.json (tracker-only activation fields only)",
+        "handoffs/V13.md"
+      ],
+      "estimatedDays": 0.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/V13.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.11-host-admission-interop-registration-plan.md; docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md",
+      "acceptanceCriteria": [
+        "All activation preconditions verified on origin/main with actual evidence before any flip: PM PROC-05 canonical v2 freeze and Gold V12 published; PM PROC-06 implementation published; PM PROC-07 two-CLI interop gate verified using real PM and Gold CLIs on canonical fixtures; measured calibration evidence recorded (genuine measurement/calibrate profiles; no fabricated/default demand, threshold or capacity); explicit owner/coordinator coordinated activation window including PM PROC-08. Missing/unknown/ambiguous evidence keeps adaptiveHostAdmissionPolicy.status=approved-pending-activation (fail closed).",
+        "Tracker-only activation sets adaptiveHostAdmissionPolicy.status=active and records activation evidence (PM PROC-07 result, calibration provenance, coordinated window, activation actor/time) in tracker + handoffs/V13.md; no guard code, product, API, schema, config, DB, network or secret change; 75% measured-hardware + genuine-concurrency-risk policy, no-double-count, fail-closed, true locks, single tracker and all business gates preserved; no arbitrary fixed lane/session/worker cap introduced.",
+        "parallelPlan.maxLanes=3 retained as the legacy V10/V11 fallback/rollback value (ignored with warning in adaptive mode by the V11 guard); not replaced by a new arbitrary fixed cap.",
+        "Rollback is a single docs-only tracker revert restoring approved-pending-activation; no force release or modification of existing leases; no cross-project file touched; P01/D10 blocked; OCR-04 evidence-blocked unchanged; no production/real provider/finance/secrets.",
+        "G0-G7 evidence recorded in handoff/tracker; docs-only commit and normal fast-forward push; verified remote SHA; own tracker lease released after verification."
+      ],
+      "verification": [
+        "Evidence review: verified PM PROC-05/PROC-07 outputs, measured calibration provenance, PM PROC-06/08 publication, coordinated window recorded",
+        "node scripts/next-review.mjs (tracker structural validation)",
+        "node scripts/concurrency-check.mjs --task V13 --lane integration --branch worktree-steward-readiness-20270101 --pid 23336 --json with own tracker lease (before activation; ALLOW required)",
+        "G0-G7; no build/graphify required for tracker-only change"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Verify on origin/main all external prerequisites: PM PROC-05 canonical v2 freeze, PM PROC-06 implementation, PM PROC-07 two-CLI interop result with real CLIs, measured calibration evidence, coordinated activation window including PM PROC-08; if any missing/unknown/ambiguous, keep approved-pending-activation (fail closed).",
+          "Acquire exclusive tracker lock as single integration steward; make no code or product change.",
+          "Set adaptiveHostAdmissionPolicy.status=active and record activation evidence (PM PROC-07 result, calibration provenance, coordinated window, actor/time) in tracker + handoffs/V13.md; keep parallelPlan.maxLanes=3 as legacy fallback/rollback and all existing policy/business gates unchanged.",
+          "Validate with node scripts/next-review.mjs; docs-only commit, normal push, verify remote SHA; release own tracker lease. Rollback = revert this docs-only activation commit."
+        ],
+        "ownedFiles": [
+          "docs/review/2026-12-23-task-tracker.json (tracker-only activation fields only)",
+          "handoffs/V13.md"
+        ],
+        "acceptance": [
+          "All activation preconditions verified on origin/main with actual evidence before any flip: PM PROC-05 canonical v2 freeze and Gold V12 published; PM PROC-06 implementation published; PM PROC-07 two-CLI interop gate verified using real PM and Gold CLIs on canonical fixtures; measured calibration evidence recorded (genuine measurement/calibrate profiles; no fabricated/default demand, threshold or capacity); explicit owner/coordinator coordinated activation window including PM PROC-08. Missing/unknown/ambiguous evidence keeps adaptiveHostAdmissionPolicy.status=approved-pending-activation (fail closed).",
+          "Tracker-only activation sets adaptiveHostAdmissionPolicy.status=active and records activation evidence (PM PROC-07 result, calibration provenance, coordinated window, activation actor/time) in tracker + handoffs/V13.md; no guard code, product, API, schema, config, DB, network or secret change; 75% measured-hardware + genuine-concurrency-risk policy, no-double-count, fail-closed, true locks, single tracker and all business gates preserved; no arbitrary fixed lane/session/worker cap introduced.",
+          "parallelPlan.maxLanes=3 retained as the legacy V10/V11 fallback/rollback value (ignored with warning in adaptive mode by the V11 guard); not replaced by a new arbitrary fixed cap.",
+          "Rollback is a single docs-only tracker revert restoring approved-pending-activation; no force release or modification of existing leases; no cross-project file touched; P01/D10 blocked; OCR-04 evidence-blocked unchanged; no production/real provider/finance/secrets.",
+          "G0-G7 evidence recorded in handoff/tracker; docs-only commit and normal fast-forward push; verified remote SHA; own tracker lease released after verification."
+        ],
+        "verification": [
+          "Evidence review of verified PM PROC-05/PROC-06/PROC-07/PROC-08 outputs + measured calibration + coordinated window",
+          "node scripts/next-review.mjs",
+          "node scripts/concurrency-check.mjs --task V13 --lane integration --branch worktree-steward-readiness-20270101 --pid 23336 --json (with own tracker lease before activation)"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "PM PROC-07 verified result and calibration provenance (sanitized)",
+          "coordinated activation window record",
+          "no private values or product/guard changes",
+          "concurrency preflight/lease output recorded"
+        ]
+      },
+      "e2eScenarios": [
+        "E2E-V13-1 fail-closed: any missing/unverified precondition keeps adaptiveHostAdmissionPolicy approved-pending-activation (no activation)",
+        "E2E-V13-2 coordinated activation after verified PM PROC-07 + calibration + window: status active, fallback maxLanes=3 retained, no code change",
+        "E2E-V13-3 rollback restores approved-pending-activation without touching leases or products"
+      ]
+    },
+    {
       "id": "C11H",
       "title": "Restricted Telegram membership respects is_member (A04)",
       "dependsOn": [
@@ -4380,7 +4625,7 @@
         "OCR-06B"
       ],
       "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
-      "status": "blocked-prereq",
+      "status": "ready",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -6692,7 +6937,7 @@
         "D08A1"
       ],
       "ownerGate": "Q-03 APPROVED 2026-12-25 (§J) for authoritative balance source; B-02 classification approved 2026-12-23. No open owner gate.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "handoff": "handoffs/D08A2.md",
       "commitSha": null,
       "gates": {
@@ -7091,7 +7336,7 @@
         "D02A"
       ],
       "ownerGate": "Split of existing D02B1 (owner 2026-12-30 model constraint). Parent D02B1 removed and replaced by D02B1A then D02B1B; both claude-sonnet-5-6 medium.",
-      "status": "blocked-prereq",
+      "status": "ready",
       "preparatory": false,
       "wave": "W2",
       "parallelClass": "EXCLUSIVE",
@@ -10900,7 +11145,7 @@
     }
   ],
   "updated": "2027-01-01",
-  "revision": "4.10",
+  "revision": "4.11",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -11184,16 +11429,17 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.10",
+    "revision": "4.11",
     "approved": true,
     "date": "2027-01-01",
-    "approvedAt": "2026-12-31 19:45 Asia/Tehran (owner directive; applying 2027-01-01)",
+    "approvedAt": "2027-01-01 (coordinator-recorded owner approval; applying docs-only revision 4.11)",
     "requiredFor": [
-      "V11"
+      "V12",
+      "V13"
     ],
-    "designDoc": "docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md",
-    "quote": "Owner directly authorized applying adaptive redesign and only 75% hardware + genuine concurrency risk (Sentinel_f63d2c6d75dc8191a93ac20c55cccca6; Sentinel_e68664e581888191bc95401cbfdc1511); latest exact directive 19:45 Tehran: admission limits ONLY relevant host hardware utilization <=75% and actual concurrency risk; no arbitrary fixed session count; measure relevant CPU/RAM/GPU/VRAM/disk throughput where applicable and projected new demand; fail closed if unknown; no new session when any dependency, overlap, shared/exclusive resource, PG/fixture/GPU/financial, tracker, lease-integrity or approval/security risk exists; keep existing business gates, all true resource locks and single tracker. This approval records planning direction and V11 prep scope only; no product/guard/maxLanes change before V11 is tested and published.",
-    "note": "Applied documentation-only as revision 4.10 on baseline origin/main commit 1c4edde2dbc59812b65071a6c2fa41ecf19c8b1a (tracker rev 4.9, 137 tasks: done 58, ready 10, blocked-owner 11, blocked-prereq 37, blocked-external 1, deferred 20). Added only V11 ready prep card after V10; 138 tasks = done 58, ready 11, blocked-owner 11, blocked-prereq 37, blocked-external 1, deferred 20; selector next eligible V11. Current live guard and parallelPlan.maxLanes=3 unchanged until V11 code is tested and published (pending activation). Existing three lanes/leases untouched; no other status/dependency/gate/code change; OCR-04 evidence-blocked; no OCR-08 partition; all business approvals preserved."
+    "designDoc": "docs/review/2027-01-01-rev4.11-host-admission-interop-registration-plan.md",
+    "quote": "Owner explicitly approved six-card cross-project host-admission interoperability registration and execution (Sentinel_88a4ac377c788191b883b79d694c380e replying to Sentinel_396ae923b3d0819186cef25c67172cbd): register Gold V12 (prep-tooling EXCLUSIVE; depends on verified PM PROC-05 canonical v2 freeze) and V13 (tracker-only activation; depends on verified PM PROC-07 interop, measured calibration and coordinated window); reconcile only the three stale blocked-prereq statuses after individual verification; preserve current policies pending activation, maxLanes fallback and all existing statuses; cross-project gates remain blocked until actual external evidence; no activation or code implementation in this docs-only transaction; cards are Claude Sonnet 5.6 effort high.",
+    "note": "Applied documentation-only as revision 4.11 on baseline origin/main 07eeef98103f10a402313125c3b85351c7ce08eb (tracker rev 4.10, 138 tasks: done 67, ready 6, blocked-owner 11, blocked-prereq 33, blocked-external 1, deferred 20). Added V12 and V13 blocked-prereq prep cards after V11; reconciled OCR-07A (OCR-06B done), D02B1A (D02A done), D08A2 (D08A1 done) blocked-prereq -> ready. 140 tasks = done 67, ready 9, blocked-owner 11, blocked-prereq 32, blocked-external 1 (D10), deferred 20. adaptiveHostAdmissionPolicy remains approved-pending-activation; parallelPlan.maxLanes=3 and live guard unchanged; no product/guard/test/config/DB/network/live change."
   },
   "openOwnerGates": [
     "Q-15",
@@ -11445,6 +11691,18 @@
       "designDoc": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md",
       "quote": "Owner decisions recorded 2026-12-31: 14:18 Tehran KG-12/KG-13/KG-15 planning direction, mock-only Kimia, authentication after OCR; 14:48 «اصلاح کنه و سریع شروع کن» for corrected base mock/auth plan; 15:22 Tehran selected option «تأیید تفکیک و شروع بعد از E07» (Sentinel_429acf95984481918eaed010211e464f) approving OCR-05 split and start only after E07. This approval does NOT answer KG-12/13/15 business values, 9 AUTH questions, 2 KIM questions, or revised S-17/S-16 visual gates; those remain blocked-owner gates. No new operational authorization.",
       "note": "Applied documentation-only as revision 4.9 on baseline tracker 4.8 at origin/main commit 2d765e59b7154c8e9814cf47b75b7099b11ffde5 (E07 published done; 125 tasks). 137 tasks = done 55, ready 11, blocked-owner 11, blocked-prereq 39, blocked-external 1, deferred 20. OCR-05 replaced by OCR-05A/OCR-05B; AUTH-01..07 and KIM-01..04 added. OCR-05A and OCR-16A reconciled ready after E07 done; OCR-04 human-label gate and OCR-05B remain; KIM/AUTH blocked-owner; all active development cards Sonnet 5.6 High; KIM uses existing core-schema; no new locks; e2e-real-run steward/manual."
+    },
+    {
+      "revision": "4.10",
+      "approved": true,
+      "date": "2027-01-01",
+      "approvedAt": "2026-12-31 19:45 Asia/Tehran (owner directive; applying 2027-01-01)",
+      "requiredFor": [
+        "V11"
+      ],
+      "designDoc": "docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md",
+      "quote": "Owner directly authorized applying adaptive redesign and only 75% hardware + genuine concurrency risk (Sentinel_f63d2c6d75dc8191a93ac20c55cccca6; Sentinel_e68664e581888191bc95401cbfdc1511); latest exact directive 19:45 Tehran: admission limits ONLY relevant host hardware utilization <=75% and actual concurrency risk; no arbitrary fixed session count; measure relevant CPU/RAM/GPU/VRAM/disk throughput where applicable and projected new demand; fail closed if unknown; no new session when any dependency, overlap, shared/exclusive resource, PG/fixture/GPU/financial, tracker, lease-integrity or approval/security risk exists; keep existing business gates, all true resource locks and single tracker. This approval records planning direction and V11 prep scope only; no product/guard/maxLanes change before V11 is tested and published.",
+      "note": "Applied documentation-only as revision 4.10 on baseline origin/main commit 1c4edde2dbc59812b65071a6c2fa41ecf19c8b1a (tracker rev 4.9, 137 tasks: done 58, ready 10, blocked-owner 11, blocked-prereq 37, blocked-external 1, deferred 20). Added only V11 ready prep card after V10; 138 tasks = done 58, ready 11, blocked-owner 11, blocked-prereq 37, blocked-external 1, deferred 20; selector next eligible V11. Current live guard and parallelPlan.maxLanes=3 unchanged until V11 code is tested and published (pending activation). Existing three lanes/leases untouched; no other status/dependency/gate/code change; OCR-04 evidence-blocked; no OCR-08 partition; all business approvals preserved."
     }
   ],
   "concurrencySafetyRule": "Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates. If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified. Mark such tasks explicitly as SEQUENTIAL or EXCLUSIVE in the plan. This check must be enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.",
