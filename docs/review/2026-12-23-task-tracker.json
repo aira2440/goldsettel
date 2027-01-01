@@ -111,13 +111,19 @@
     "OCR-16A",
     "OCR-16B",
     "OCR-17",
+    "AUTH-00",
     "AUTH-01",
     "AUTH-02",
     "AUTH-03",
+    "APR-01",
     "AUTH-04",
     "AUTH-05",
     "AUTH-06",
     "AUTH-07",
+    "AUTH-08",
+    "APR-02",
+    "APR-03",
+    "APR-04",
     "KIM-01",
     "KIM-02",
     "KIM-03",
@@ -8276,8 +8282,8 @@
         "D06A1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-09) + Q-09 APPROVED 2026-12-25 (§J); no open owner gate.",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-09) + Q-09 APPROVED 2026-12-25 (§J); no open owner gate. Readiness reconciled 2027-01-01 revision 4.13 after verifying D06A1 done (commitSha c18ffa77f0a56a651695f212be098a2a19e1ce4d; complete G0-G7 evidence) and E01 done; Q-17 S-09 APPROVED 2026-12-24 + Q-09 APPROVED 2026-12-25 (§J); no open owner gate; no other blocker. Approved scope preserved: S-09 UI only, existing D06A1 correction flow (obligation-share non-collection/correction remains out of scope/fail-closed under D06A2) / D06B1 creditor balance (no netting/refund/ceiling change); E2E-only scope: real browser->compiled panel->real API->disposable PG, G4 n/a NOT RUN (no full backend suite), no unit-only acceptance; avoid duplicate numeric script IDs 08/09/48/49/50 in the shared runner — use next free validated e2e-real ID, record in handoff. Visual/owner gate remains approved as recorded; no scope or policy invented.",
+      "status": "ready",
       "handoff": "handoffs/D06AU.md",
       "commitSha": null,
       "gates": {
@@ -8316,10 +8322,10 @@
       },
       "designRef": "docs/review/2026-12-23-ui-specs.md §11 (S-09) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §10; design pack screen collection",
       "implementation": {
-        "files": "screen per spec, tests/e2e-real/08-non-collection.cjs (or approved script name recorded in handoff), handoffs/D06AU.md",
+        "files": "screen per spec, tests/e2e-real/<next-free-validated-id>-non-collection.cjs (08/09/48/49/50 not used; record in handoff) (or approved script name recorded in handoff), handoffs/D06AU.md",
         "uiSpec": "Operator non-collection report form/status with 18:00 Tehran same-day deadline; late-report flag/reconciliation review display; Operator-only report controls role-aware; audit/history; no positive collection-confirmation or objection-period controls (removed by Q-09); no assumed bank collection label; existing payment screens preserved; RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API conflict or any positive-collection-confirmation/objection-period UI contradicting Q-09 -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/08-non-collection.cjs; affected L1 payment scripts. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real browser script\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/<next-free-validated-id>-non-collection.cjs (08/09/48/49/50 not used; record in handoff); affected L1 payment scripts. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high"
       },
@@ -8337,7 +8343,7 @@
         "ui"
       ],
       "lane": "ui",
-      "ownedFiles": "screen per spec, tests/e2e-real/08-non-collection.cjs (or approved script name recorded in handoff), handoffs/D06AU.md",
+      "ownedFiles": "screen per spec, tests/e2e-real/<next-free-validated-id>-non-collection.cjs (08/09/48/49/50 not used; record in handoff) (or approved script name recorded in handoff), handoffs/D06AU.md",
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high"
     },
@@ -8439,8 +8445,8 @@
         "D06B1",
         "E01"
       ],
-      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-10) + Q-10 APPROVED 2026-12-25 (§J); no open owner gate.",
-      "status": "blocked-prereq",
+      "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-10) + Q-10 APPROVED 2026-12-25 (§J); no open owner gate. Readiness reconciled 2027-01-01 revision 4.13 after verifying D06B1 done (commitSha 69d60e3e2744522f51d01b4a0125df88eac8a1ab; complete G0-G7 evidence) and E01 done; Q-17 S-10 APPROVED 2026-12-24 + Q-10 APPROVED 2026-12-25 (§J); no open owner gate; no other blocker. Approved scope preserved: S-10 UI only, existing D06A1 correction flow (obligation-share non-collection/correction remains out of scope/fail-closed under D06A2) / D06B1 creditor balance (no netting/refund/ceiling change); E2E-only scope: real browser->compiled panel->real API->disposable PG, G4 n/a NOT RUN (no full backend suite), no unit-only acceptance; avoid duplicate numeric script IDs 08/09/48/49/50 in the shared runner — use next free validated e2e-real ID, record in handoff. Visual/owner gate remains approved as recorded; no scope or policy invented.",
+      "status": "ready",
       "handoff": "handoffs/D06BU.md",
       "commitSha": null,
       "gates": {
@@ -8479,10 +8485,10 @@
       },
       "designRef": "docs/review/2026-12-23-ui-specs.md §12 (S-10) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §11; design pack screen surplus",
       "implementation": {
-        "files": "surplus/creditor-balance screen, tests/e2e-real/09-creditor-balance.cjs, handoffs/D06BU.md",
+        "files": "surplus/creditor-balance screen, tests/e2e-real/<next-free-validated-id>-creditor-balance.cjs (08/09/48/49/50 not used; record in handoff), handoffs/D06BU.md",
         "uiSpec": "Shows surplus amount (e.g. 50M), customer creditor balance status pending/approved/rejected, Accountant approval control role-aware, reason/audit; NO disposition-option selector, refund button, auto-netting button or credit-ceiling edit; existing split UI contracts preserved; RTL/dark/mobile.",
         "stopConditions": "dependency not done; design/API conflict or any netting/refund/ceiling UI contradicting Q-10 -> stop/report; no test run -> no success claim.",
-        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/09-creditor-balance.cjs\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/09-creditor-balance.cjs; L1 tests/ui-payment-split.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
+        "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check + L3-real: tests/e2e-real/<next-free-validated-id>-creditor-balance.cjs (08/09/48/49/50 not used; record in handoff)\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: L3-real tests/e2e-real/<next-free-validated-id>-creditor-balance.cjs (08/09/48/49/50 not used; record in handoff); L1 tests/ui-payment-split.cjs. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high"
       },
@@ -8499,7 +8505,7 @@
         "ui"
       ],
       "lane": "ui",
-      "ownedFiles": "surplus/creditor-balance screen, tests/e2e-real/09-creditor-balance.cjs, handoffs/D06BU.md",
+      "ownedFiles": "surplus/creditor-balance screen, tests/e2e-real/<next-free-validated-id>-creditor-balance.cjs (08/09/48/49/50 not used; record in handoff), handoffs/D06BU.md",
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high"
     },
@@ -10026,13 +10032,105 @@
       }
     },
     {
-      "id": "AUTH-01",
-      "title": "Auth schema v+1: PanelCredential and StaffAdditionalRole storage/validation — backend only",
-      "dependsOn": [
-        "OCR-17"
+      "id": "AUTH-00",
+      "title": "AUTH + in-panel approval contract prep (docs only; approved decisions only; Q-AUTH-10..13/S-18 pending)",
+      "dependsOn": [],
+      "ownerGate": "Approved owner direction 2027-01-01 (relayed in steward instruction; read-only planner transcript 3437d0a2 final 2027-01-01 09:49 Tehran) permits independent docs-only contract prep with no product/default-auth change; no open owner gate for docs-only prep. Must record approved owner decisions only and explicitly flag Q-AUTH-10..13 and Q-APR-V as pending without claiming answers; no legacy 64-char key fallback, no full backend suite, no conflicting numeric script IDs (48/49 occupied; validated free ID required), no speculative approval policy; preserve business Telegram, non-panel service auth (CustomerAppIdentity /api/customer-app) and existing auth until safe replacement; no security weakening; Sonnet 5.6 high.",
+      "status": "ready",
+      "preparatory": true,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "auth-prep"
       ],
-      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
-      "status": "blocked-owner",
+      "ownedFiles": [
+        "docs/review/2027-01-01-auth-inpanel-approval-contract.md (new only)",
+        "handoffs/AUTH-00.md"
+      ],
+      "estimatedDays": 0.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-00.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "New docs/review/2027-01-01-auth-inpanel-approval-contract.md exists and records approved decisions only: panel-only management; independent panel accounts/no Telegram numeric ID; username/password incl. Owner with NO old 64-char key login/fallback; no migration/revocation workflow; one server-authorized role per session selected on first login screen; independent Manager approval; 12h absolute non-sliding in-memory sessions/immediate revocation/restart invalidation; one-time temporary password forced change; preserve business Telegram/non-panel service auth/existing auth until safe replacement.",
+        "Exact draft HTTP/JSON contract for login/role-on-first-screen, password change/logout/session and admin/inbox/approve-reject boundaries; approved behaviour and pending owner questions clearly separated; no speculative approval matrix, expiry, factor, group-scope, bootstrap/recovery policy or legacy fallback.",
+        "S-17/S-16/S-18 delta checklist: S-17/S-16 approved visual deltas (all five roles on first login screen, no extra roles/second picker, username/password, no key field/fallback); S-18 re-scope marked pending Q-APR-V; script numeric ID collisions (48/49/50) flagged and not assigned.",
+        "E2E scenario map identifies where real browser->API->PG coverage applies and where G4 is n/a NOT RUN; no product/test/config/DB/change in this docs-only card; no secrets/private data."
+      ],
+      "verification": [
+        "documentation-only; G1/G2/G3/G4/G5 n/a (no product build/test/graphify required); git diff --check; G6 safety review; G7 steward commit/push/remote verification"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Write the new contract document from approved owner decisions only; list pending Q-AUTH-10..13/Q-APR-V as unanswered questions; include S-17/S-16/S-18 delta checklist and E2E map; verify no product/test/config/DB change and no secrets."
+        ],
+        "ownedFiles": [
+          "docs/review/2027-01-01-auth-inpanel-approval-contract.md (new only)",
+          "handoffs/AUTH-00.md"
+        ],
+        "acceptance": [
+          "New docs/review/2027-01-01-auth-inpanel-approval-contract.md exists and records approved decisions only: panel-only management; independent panel accounts/no Telegram numeric ID; username/password incl. Owner with NO old 64-char key login/fallback; no migration/revocation workflow; one server-authorized role per session selected on first login screen; independent Manager approval; 12h absolute non-sliding in-memory sessions/immediate revocation/restart invalidation; one-time temporary password forced change; preserve business Telegram/non-panel service auth/existing auth until safe replacement.",
+          "Exact draft HTTP/JSON contract for login/role-on-first-screen, password change/logout/session and admin/inbox/approve-reject boundaries; approved behaviour and pending owner questions clearly separated; no speculative approval matrix, expiry, factor, group-scope, bootstrap/recovery policy or legacy fallback.",
+          "S-17/S-16/S-18 delta checklist: S-17/S-16 approved visual deltas (all five roles on first login screen, no extra roles/second picker, username/password, no key field/fallback); S-18 re-scope marked pending Q-APR-V; script numeric ID collisions (48/49/50) flagged and not assigned.",
+          "E2E scenario map identifies where real browser->API->PG coverage applies and where G4 is n/a NOT RUN; no product/test/config/DB/change in this docs-only card; no secrets/private data."
+        ],
+        "verification": [
+          "documentation-only; G1/G2/G3/G4/G5 n/a (no product build/test/graphify required); git diff --check; G6 safety review; G7 steward commit/push/remote verification"
+        ],
+        "evidenceRequired": [
+          "new docs contract diff",
+          "pending gates explicitly unanswered",
+          "no product/test/config/DB change",
+          "no secrets/private data",
+          "handoff"
+        ]
+      },
+      "e2eScenarios": null
+    },
+    {
+      "id": "AUTH-01",
+      "title": "AUTH panel account and credential additive storage/validation only (no auth/identity switch; no legacy fallback)",
+      "dependsOn": [],
+      "ownerGate": "Owner approved 2027-01-01 (relayed in steward instruction; planner transcript 3437d0a2 final 2027-01-01 09:49 Tehran): panel accounts independent of Telegram numeric ID; username/password including Owner with NO old 64-char key login/fallback; no migration/revocation workflow; one server-authorized role per session selected on first login screen; additional non-Owner roles allowed; Owner role never grantable; independent Manager approval direction; absolute 12h non-sliding in-memory sessions; one-time temporary password forced change. This card is narrowed to safe additive storage/validation only (PanelAccount/PanelCredential) with NO routes/UI/login/auth-path/identity/role-authorization change and NO dependency on pending Q-AUTH-10..13/Q-APR-V; existing StaffDirectory/64-char auth unchanged and safe until replacement; no Owner bootstrap/recovery codes, no Manager/customer scope, no approval engine/matrix, no session/token, no legacy fallback. OCR-17 dependency removed: storage is independent of OCR (verified no edge; owner approved removal if independent). Sonnet 5.6 high.",
+      "status": "ready",
       "preparatory": false,
       "wave": "W-AUTH",
       "parallelClass": "EXCLUSIVE",
@@ -10041,11 +10139,14 @@
       ],
       "ownedFiles": [
         "server/Authorization.cs",
+        "server/Pilot.cs",
         "server/RuntimeStore.cs",
         "server/TransactionalStore.cs",
-        "tests/GoldSettle.Tests/PanelCredentialStoreTests.cs"
+        "server/PanelAccounts.cs (new)",
+        "tests/GoldSettle.Tests/PanelCredentialStoreTests.cs",
+        "handoffs/AUTH-01.md"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1.5,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/AUTH-01.md",
@@ -10084,63 +10185,74 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
       "acceptanceCriteria": [
-        "Schema upgrade/restart/roundtrip tests pass (JSON + disposable PG)",
-        "Invalid credential/role data fails closed; old states load empty",
-        "Existing StaffManagement/Baseline/access-key behaviour green; no plaintext secret; local PG policy evidence recorded"
+        "Additive trailing optional SecurityProjection lists PanelAccounts/PanelCredentials (+ PilotState default-empty lists, RuntimeStore load/save, LegacyStage import); old v23 JSON/projections load empty; CurrentSchemaVersion stays 23; no DDL/UpgradeSchema change; no routes/UI/Program auth-path change.",
+        "PanelAccount storage validates unique normalized username, non-empty display name, defined primary role, additional roles unique/non-Owner/not primary, active/version/timestamps; independent of Telegram numeric id (no Telegram id required or stored); invalid persisted data fails closed.",
+        "PanelCredential storage validates one credential per account, salted slow password hash with stored salt/parameters (PBKDF2-HMAC-SHA256 or stronger standard helper; no plaintext/reversible secret), MustChangePassword, credential version/timestamps; no plaintext secret in state/logs/audit; invalid data fails closed.",
+        "Genuine executable disposable PostgreSQL E2E on a real V01 task DB (no PostgreSQL mocks; V02 record) covers old-projection load, save/restart roundtrip, LegacyStage import, invalid-data fail-closed and no-plaintext; build clean; graphify fresh/--check; G4 n/a NOT RUN (explicit owner E2E-only scope; no unit-only acceptance, no focused/full backend suite).",
+        "Existing access-key authentication/StaffDirectory/Baseline behavior unchanged; shared app DB untouched; local PG policy recorded for disposable test DB only."
       ],
       "verification": [
         "python scripts/code_graph.py before/after and --check",
         "dotnet build server/GoldSettle.csproj --nologo",
-        "focused dotnet test filter PanelCredentialStore|StaffManagement|Stage",
-        "G3 existing L3-real 01,30,42,46 regressions",
-        "G4 full backend suite",
-        "G5 graphify",
-        "G0-G7"
+        "V02-recorded executable E2E on actual disposable PostgreSQL (V01 task DB goldsettle_stage_task_auth01_a; filter FullyQualifiedName~PanelCredentialStore; no PostgreSQL mocks)",
+        "G4 n/a NOT RUN — owner E2E-only scope; full backend suite not adopted",
+        "G5 graphify fresh + --check",
+        "G0-G7 truthful"
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high",
         "steps": [
-          "Add PanelCredential and StaffAdditionalRole records and trailing optional SecurityProjection lists; bump CurrentSchemaVersion from actual version at session start; idempotent forward upgrade; restore/save/LegacyStage preserve; validation rules; no routes/UI"
+          "Add PanelAccount/PanelCredential records and validation in server/PanelAccounts.cs; append trailing optional SecurityProjection lists (Authorization.cs), PilotState default-empty lists (Pilot.cs), load/save (RuntimeStore.cs), LegacyStage import (TransactionalStore.cs); no auth path/routes/UI; preserve old state compatibility.",
+          "Add executable disposable-PG E2E tests in PanelCredentialStoreTests.cs; do not modify existing auth/StaffDirectory code or tests; record local PG policy/disposable DB cleanup."
         ],
         "ownedFiles": [
           "server/Authorization.cs",
+          "server/Pilot.cs",
           "server/RuntimeStore.cs",
           "server/TransactionalStore.cs",
+          "server/PanelAccounts.cs (new)",
           "tests/GoldSettle.Tests/PanelCredentialStoreTests.cs"
         ],
         "acceptance": [
-          "Schema upgrade/restart/roundtrip tests pass (JSON + disposable PG)",
-          "Invalid credential/role data fails closed; old states load empty",
-          "Existing StaffManagement/Baseline/access-key behaviour green; no plaintext secret; local PG policy evidence recorded"
+          "Additive trailing optional SecurityProjection lists PanelAccounts/PanelCredentials (+ PilotState default-empty lists, RuntimeStore load/save, LegacyStage import); old v23 JSON/projections load empty; CurrentSchemaVersion stays 23; no DDL/UpgradeSchema change; no routes/UI/Program auth-path change.",
+          "PanelAccount storage validates unique normalized username, non-empty display name, defined primary role, additional roles unique/non-Owner/not primary, active/version/timestamps; independent of Telegram numeric id (no Telegram id required or stored); invalid persisted data fails closed.",
+          "PanelCredential storage validates one credential per account, salted slow password hash with stored salt/parameters (PBKDF2-HMAC-SHA256 or stronger standard helper; no plaintext/reversible secret), MustChangePassword, credential version/timestamps; no plaintext secret in state/logs/audit; invalid data fails closed.",
+          "Genuine executable disposable PostgreSQL E2E on a real V01 task DB (no PostgreSQL mocks; V02 record) covers old-projection load, save/restart roundtrip, LegacyStage import, invalid-data fail-closed and no-plaintext; build clean; graphify fresh/--check; G4 n/a NOT RUN (explicit owner E2E-only scope; no unit-only acceptance, no focused/full backend suite).",
+          "Existing access-key authentication/StaffDirectory/Baseline behavior unchanged; shared app DB untouched; local PG policy recorded for disposable test DB only."
         ],
         "verification": [
           "python scripts/code_graph.py before/after and --check",
           "dotnet build server/GoldSettle.csproj --nologo",
-          "focused dotnet test filter PanelCredentialStore|StaffManagement|Stage",
-          "G3 existing L3-real 01,30,42,46 regressions",
-          "G4 full backend suite",
-          "G5 graphify",
-          "G0-G7"
+          "V02-recorded executable E2E on actual disposable PostgreSQL (V01 task DB goldsettle_stage_task_auth01_a; filter FullyQualifiedName~PanelCredentialStore; no PostgreSQL mocks)",
+          "G4 n/a NOT RUN — owner E2E-only scope; full backend suite not adopted",
+          "G5 graphify fresh + --check",
+          "G0-G7 truthful"
         ],
         "evidenceRequired": [
           "G0..G7 gate evidence",
           "commands + pass/fail/skip counts",
-          "graphify fingerprint and --check",
+          "graphify fingerprint and --check when code",
           "no private values/secrets in repo",
           "concurrency preflight output recorded"
         ]
-      }
+      },
+      "e2eScenarios": [
+        "E2E-AUTH01-1 additive PanelAccounts/PanelCredentials projection: old v23 state loads empty, save/restart roundtrip succeeds, schema stays 23",
+        "E2E-AUTH01-2 invalid account/credential persisted data fails closed; no plaintext/reversible secret in state/logs/audit",
+        "E2E-AUTH01-3 LegacyStage import preserves new lists; existing access-key/StaffDirectory auth behavior unchanged (no changed path executed as new auth)"
+      ]
     },
     {
       "id": "AUTH-02",
-      "title": "Username/password login, role-selection challenge, in-memory sessions and password-change backend core",
+      "title": "Username/password login, role-on-first-screen and 12h in-memory session backend core (no legacy key fallback)",
       "dependsOn": [
+        "AUTH-00",
         "AUTH-01"
       ],
-      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "ownerGate": "blocked-owner — owner-approved direction 2027-01-01: username/password login including Owner; independent panel account/no Telegram numeric id; one server-authorized role per session selected on the first login screen (no second role-picker/challenge, no union, logout/relogin); no old 64-char key login/fallback in new auth; no migration/revocation workflow; one-time temporary password forced change; absolute 12h non-sliding in-memory session, restart invalidates, immediate revoke; generic 401; no default credentials/secrets; existing access-key auth remains safe until AUTH-08; business Telegram and non-panel service auth unchanged. Material unanswered owner gate: Q-AUTH-12 Operator/Accountant group-scoped access without Telegram id and identity/role mapping for independent panel accounts — no group-scope/identity model may be invented; stop/report if acceptance needs it. Q-AUTH-10/11/13 and Q-APR-V remain pending outside this card. blocked-owner until Q-AUTH-12 is answered (also depends AUTH-00/AUTH-01); no legacy fallback; no full backend suite; no numeric script IDs; Sonnet 5.6 high.",
       "status": "blocked-owner",
       "preparatory": false,
       "wave": "W-AUTH",
@@ -10151,7 +10263,11 @@
       "ownedFiles": [
         "server/PanelAuth.cs",
         "server/Program.cs",
-        "tests/GoldSettle.Tests/PanelAuthLoginTests.cs"
+        "server/Authorization.cs",
+        "server/Pilot.cs",
+        "tests/GoldSettle.Tests/PanelAuthLoginTests.cs",
+        "tests/GoldSettle.Tests/PanelSessionAuthorizationTests.cs",
+        "handoffs/AUTH-02.md"
       ],
       "estimatedDays": 1.5,
       "recommendedModel": "claude-sonnet-5-6",
@@ -10192,66 +10308,57 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
       "acceptanceCriteria": [
-        "Single-role auto session; multi-role requires server-issued selection",
-        "Role outside server set or tampered/expired/reused challenge rejected",
-        "5x failure lock 15m generic 401; restart clears sessions",
-        "Password change revokes other sessions; no secret in API/audit; existing auth tests green"
+        "After Q-AUTH-12 answer and AUTH-00/AUTH-01 done: login accepts username/password + selected role from first login screen only; only server-authorized roles (primary/additional non-Owner; Owner only Owner) accepted; exactly one role per session, no union; no second role-picker endpoint; generic 401 for invalid credentials/role; no account enumeration.",
+        "In-memory session registry only (token/hash not persisted; absolute 12h non-sliding; restart clears; logout/immediate revoke; per-request active-account/credential-version/role check; MustChangePassword gate; password change revokes other sessions and continues only if role still authorized); audit/logs no secrets; no unapproved lockout/expiry policy invented.",
+        "No legacy 64-char key fallback inside new auth; existing access-key authentication path remains unchanged until AUTH-08 safe replacement; no migration/revocation workflow; no default credentials; no Telegram dependency for login; business Telegram/non-panel service auth unchanged.",
+        "Real HTTP API + disposable PG executable E2E (login/role/session/password/restart/negative) after gate answered; build/graphify; G4 n/a NOT RUN; no unit-only/full suite."
       ],
       "verification": [
-        "python scripts/code_graph.py before/after and --check",
-        "dotnet build",
-        "focused dotnet test filter PanelAuthLogin|StaffManagement|Baseline",
-        "G3 existing L3-real 01,30,42,46 regressions",
-        "G4 full backend suite",
-        "G5 graphify",
-        "G0-G7"
+        "No implementation/tests authorized until Q-AUTH-12 answered and AUTH-00/AUTH-01 done; then graphify/build/real HTTP+disposable PG E2E/graphify; G4 NOT RUN (owner E2E-only; no full backend suite)."
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high",
         "steps": [
-          "Implement credential verification/lockout and server-authoritative role set",
-          "Implement single-use role-selection challenge, in-memory session registry (SHA-256 only), logout/session/password change",
-          "Wire endpoints and audit without secrets; no admin routes/UI"
+          "Await owner answer to Q-AUTH-12; do not choose a group-scope or identity mapping. After approval: implement username/password verification, role-on-first-screen validation, in-memory session registry, logout/session/password-change, MustChangePassword gate and audit without secrets; preserve existing auth path until AUTH-08."
         ],
         "ownedFiles": [
           "server/PanelAuth.cs",
           "server/Program.cs",
-          "tests/GoldSettle.Tests/PanelAuthLoginTests.cs"
+          "server/Authorization.cs",
+          "server/Pilot.cs",
+          "tests/GoldSettle.Tests/PanelAuthLoginTests.cs",
+          "tests/GoldSettle.Tests/PanelSessionAuthorizationTests.cs",
+          "handoffs/AUTH-02.md"
         ],
         "acceptance": [
-          "Single-role auto session; multi-role requires server-issued selection",
-          "Role outside server set or tampered/expired/reused challenge rejected",
-          "5x failure lock 15m generic 401; restart clears sessions",
-          "Password change revokes other sessions; no secret in API/audit; existing auth tests green"
+          "After Q-AUTH-12 answer and AUTH-00/AUTH-01 done: login accepts username/password + selected role from first login screen only; only server-authorized roles (primary/additional non-Owner; Owner only Owner) accepted; exactly one role per session, no union; no second role-picker endpoint; generic 401 for invalid credentials/role; no account enumeration.",
+          "In-memory session registry only (token/hash not persisted; absolute 12h non-sliding; restart clears; logout/immediate revoke; per-request active-account/credential-version/role check; MustChangePassword gate; password change revokes other sessions and continues only if role still authorized); audit/logs no secrets; no unapproved lockout/expiry policy invented.",
+          "No legacy 64-char key fallback inside new auth; existing access-key authentication path remains unchanged until AUTH-08 safe replacement; no migration/revocation workflow; no default credentials; no Telegram dependency for login; business Telegram/non-panel service auth unchanged.",
+          "Real HTTP API + disposable PG executable E2E (login/role/session/password/restart/negative) after gate answered; build/graphify; G4 n/a NOT RUN; no unit-only/full suite."
         ],
         "verification": [
-          "python scripts/code_graph.py before/after and --check",
-          "dotnet build",
-          "focused dotnet test filter PanelAuthLogin|StaffManagement|Baseline",
-          "G3 existing L3-real 01,30,42,46 regressions",
-          "G4 full backend suite",
-          "G5 graphify",
-          "G0-G7"
+          "No implementation/tests authorized until Q-AUTH-12 answered and AUTH-00/AUTH-01 done; then graphify/build/real HTTP+disposable PG E2E/graphify; G4 NOT RUN (owner E2E-only; no full backend suite)."
         ],
         "evidenceRequired": [
           "G0..G7 gate evidence",
           "commands + pass/fail/skip counts",
-          "graphify fingerprint and --check",
+          "graphify fingerprint and --check when code",
           "no private values/secrets in repo",
           "concurrency preflight output recorded"
         ]
-      }
+      },
+      "e2eScenarios": null
     },
     {
       "id": "AUTH-03",
-      "title": "Owner-approved credential lifecycle and additional-role admin backend (issue/reset/disable, access-key conflict guard)",
+      "title": "First Owner provisioning and Owner recovery (owner-gated; Q-AUTH-10 pending)",
       "dependsOn": [
         "AUTH-02"
       ],
-      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "ownerGate": "blocked-owner — Q-AUTH-10 Owner bootstrap/recovery is NOT answered: host-local one-time CLI bootstrap, one-time recovery codes, Manager approval/reset never applying to Owner, and secret handling have not been decided; no default credentials, no network/Telegram bootstrap, no recovery-code design or implementation may be invented; owner answer required before start; existing auth/Owner access preserved until safe replacement; Sonnet 5.6 high.",
       "status": "blocked-owner",
       "preparatory": false,
       "wave": "W-AUTH",
@@ -10259,12 +10366,8 @@
       "resources": [
         "core-schema"
       ],
-      "ownedFiles": [
-        "server/StaffDirectory.cs",
-        "server/Program.cs",
-        "tests/GoldSettle.Tests/PanelCredentialAdminTests.cs"
-      ],
-      "estimatedDays": 1.5,
+      "ownedFiles": "not yet allocated — owner answer to Q-AUTH-10 must fix design/ownership; no implementation authorized",
+      "estimatedDays": null,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/AUTH-03.md",
@@ -10303,66 +10406,41 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
       "acceptanceCriteria": [
-        "Temp password shown once; only hash stored; old directory key 401 immediately",
-        "Reset invalidates sessions/old password; disable ends login without auto key",
-        "Non-owner/unauthorized 403; missing/replayed approval no state change",
-        "Additional roles never Owner/primary/owner-entry; no secrets in view/audit; existing 42/E08 workflows green"
+        "Owner answer to Q-AUTH-10 is required before any implementation; proposed bootstrap/recovery designs are not adopted.",
+        "No default credentials or secrets; no network/Telegram bootstrap; existing Owner auth remains safe until approved replacement."
       ],
       "verification": [
-        "python scripts/code_graph.py before/after and --check",
-        "dotnet build",
-        "focused dotnet test filter PanelCredentialAdmin|StaffManagement|MemberAccess",
-        "G3 existing L3-real 42-staff-users.cjs and 46-staff-access-keys.cjs",
-        "G4 full backend suite",
-        "G5 graphify",
-        "G0-G7"
+        "No implementation or tests authorized until Q-AUTH-10 is answered; no success claimed."
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high",
         "steps": [
-          "Add credential/additional-role helpers and atomic directory access-key revocation on credential issue",
-          "Wire Owner-only ownerSensitive routes through existing Telegram approval and audit; reset/disable/additional roles; reject access-key issue while credential active",
-          "Extend staff view with username/login status/additionalRoles only (no hashes/secrets)"
+          "Await Q-AUTH-10 owner decision, then scope/own files and implement only what is approved without security weakening."
         ],
-        "ownedFiles": [
-          "server/StaffDirectory.cs",
-          "server/Program.cs",
-          "tests/GoldSettle.Tests/PanelCredentialAdminTests.cs"
-        ],
+        "ownedFiles": "not yet allocated — owner answer to Q-AUTH-10 must fix design/ownership; no implementation authorized",
         "acceptance": [
-          "Temp password shown once; only hash stored; old directory key 401 immediately",
-          "Reset invalidates sessions/old password; disable ends login without auto key",
-          "Non-owner/unauthorized 403; missing/replayed approval no state change",
-          "Additional roles never Owner/primary/owner-entry; no secrets in view/audit; existing 42/E08 workflows green"
+          "Owner answer to Q-AUTH-10 is required before any implementation; proposed bootstrap/recovery designs are not adopted.",
+          "No default credentials or secrets; no network/Telegram bootstrap; existing Owner auth remains safe until approved replacement."
         ],
         "verification": [
-          "python scripts/code_graph.py before/after and --check",
-          "dotnet build",
-          "focused dotnet test filter PanelCredentialAdmin|StaffManagement|MemberAccess",
-          "G3 existing L3-real 42-staff-users.cjs and 46-staff-access-keys.cjs",
-          "G4 full backend suite",
-          "G5 graphify",
-          "G0-G7"
+          "No implementation or tests authorized until Q-AUTH-10 is answered; no success claimed."
         ],
         "evidenceRequired": [
-          "G0..G7 gate evidence",
-          "commands + pass/fail/skip counts",
-          "graphify fingerprint and --check",
-          "no private values/secrets in repo",
-          "concurrency preflight output recorded"
+          "Owner answer to Q-AUTH-10 before any implementation"
         ]
-      }
+      },
+      "e2eScenarios": null
     },
     {
-      "id": "AUTH-04",
-      "title": "Session role authorization, middleware integration, immediate revocation and legacy access-key fallback",
+      "id": "APR-01",
+      "title": "In-panel independent approval channel backend (owner-gated; Q-AUTH-11/Q-AUTH-13 pending)",
       "dependsOn": [
-        "AUTH-03"
+        "AUTH-02"
       ],
-      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
+      "ownerGate": "blocked-owner — owner direction 2027-01-01 approves panel-only management/approval and independent Manager approval (no self-approval, no privilege elevation, Owner role never grantable), but Q-AUTH-11 approver authority matrix and Q-AUTH-13 approval factor (session-authenticated different active account vs WebAuthn/Passkey) are NOT answered; Q-AUTH-12 group-scoped access without Telegram id also pending where applicable; no approval matrix, expiry window, factor, role/scope rule or other speculative approval policy may be invented; existing Telegram-based independent approval remains in force until safe replacement; C11S/C11U5/WebAuthn/Passkey remain deferred; no implementation authorized; Sonnet 5.6 high.",
       "status": "blocked-owner",
       "preparatory": false,
       "wave": "W-AUTH",
@@ -10370,13 +10448,90 @@
       "resources": [
         "core-schema"
       ],
-      "ownedFiles": [
-        "server/Authorization.cs",
-        "server/Program.cs",
-        "server/Pilot.cs",
-        "tests/GoldSettle.Tests/PanelSessionAuthorizationTests.cs"
+      "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13 (and Q-AUTH-12 where applicable) must fix design/ownership; no implementation authorized",
+      "estimatedDays": null,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/APR-01.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Owner answers to Q-AUTH-11/Q-AUTH-13 (and Q-AUTH-12 where applicable) are required before any implementation; no matrix/expiry/factor/role rule invented; existing approval preserved; audit no secrets; no self-approval/privilege elevation/Owner role grant."
       ],
-      "estimatedDays": 1.0,
+      "verification": [
+        "No implementation or tests authorized until owner answers; no success claimed."
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Await owner answers to Q-AUTH-11/Q-AUTH-13 (and Q-AUTH-12); then define approved design and implement without weakening existing approval/security."
+        ],
+        "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13 (and Q-AUTH-12 where applicable) must fix design/ownership; no implementation authorized",
+        "acceptance": [
+          "Owner answers to Q-AUTH-11/Q-AUTH-13 (and Q-AUTH-12 where applicable) are required before any implementation; no matrix/expiry/factor/role rule invented; existing approval preserved; audit no secrets; no self-approval/privilege elevation/Owner role grant."
+        ],
+        "verification": [
+          "No implementation or tests authorized until owner answers; no success claimed."
+        ],
+        "evidenceRequired": [
+          "Owner answers to Q-AUTH-11/Q-AUTH-13 (+ Q-AUTH-12 where applicable) before any implementation"
+        ]
+      },
+      "e2eScenarios": null
+    },
+    {
+      "id": "AUTH-04",
+      "title": "Panel account credential lifecycle and additional-role admin backend (owner-gated in-panel approval; Q-AUTH-11/Q-AUTH-13 pending)",
+      "dependsOn": [
+        "AUTH-02",
+        "AUTH-03",
+        "APR-01"
+      ],
+      "ownerGate": "blocked-owner — owner direction 2027-01-01 approves panel-only management, independent Manager approval (no self-approval, no privilege elevation, Owner role never grantable; one authorized role per session), username/password independent accounts, and additional non-Owner roles; but authority matrix Q-AUTH-11 (who may approve each operation class, Manager reset boundaries, role-grant boundary) and approval factor Q-AUTH-13 (session-authenticated different active account vs WebAuthn/Passkey) are NOT answered; Q-AUTH-12 group scope also pending; no approver matrix, expiry, factor or speculative approval policy may be invented; APR-01 in-panel approval engine is separately blocked; pending answers required before start; preserve existing Telegram approval and existing auth until safe replacement; no legacy key issuance for panel accounts; Sonnet 5.6 high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13 (+ Q-AUTH-12) and approved APR-01 design must fix design/ownership; no implementation authorized",
+      "estimatedDays": null,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/AUTH-04.md",
@@ -10415,67 +10570,43 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
       "acceptanceCriteria": [
-        "Lower-role session denied higher-role routes; selected role never union",
-        "Role removed/deactivated/reset/restart -> 401 immediately",
-        "MustChangePassword allows only password/logout/session; legacy keys non-migrated 200/migrated 401",
-        "Existing role/authorization tests and full suite green"
+        "After Q-AUTH-11/Q-AUTH-13 answer and dependencies done: panel account creation/credential lifecycle (one-time temporary password shown once, hash only, forced change), reset/disable/enable, additional non-Owner roles, immediate session revoke, audit without secrets; no Owner role grant/self-approval/privilege elevation beyond approved matrix; no legacy access-key issuance for panel accounts; existing access-key/StaffDirectory behavior preserved until AUTH-08.",
+        "Real HTTP API + disposable PG E2E (and real browser for changed UI when a UI card depends) after owner answers; G4 n/a NOT RUN; no speculative policy; no unit/full suite."
       ],
       "verification": [
-        "python scripts/code_graph.py before/after and --check",
-        "dotnet build",
-        "focused dotnet test filter PanelSessionAuthorization|PanelAuthLogin|StaffManagement|Baseline",
-        "G3 existing L3-real 01,30,42,46",
-        "G4 full backend suite",
-        "G5 graphify",
-        "G0-G7"
+        "No implementation/tests authorized until Q-AUTH-11/Q-AUTH-13 answered; no success claimed."
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high",
         "steps": [
-          "Session-first authentication then existing access-key path unchanged; actor carries selected role only",
-          "Per-request active staff/credential/version/role-authorized checks; immediate revocation; MustChangePassword gate; current-actor guard updated; no UI"
+          "Await owner answers to Q-AUTH-11/Q-AUTH-13 and approved APR-01 design; then implement only the approved matrix/factor and account lifecycle without inventing policy."
         ],
-        "ownedFiles": [
-          "server/Authorization.cs",
-          "server/Program.cs",
-          "server/Pilot.cs",
-          "tests/GoldSettle.Tests/PanelSessionAuthorizationTests.cs"
-        ],
+        "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13 (+ Q-AUTH-12) and approved APR-01 design must fix design/ownership; no implementation authorized",
         "acceptance": [
-          "Lower-role session denied higher-role routes; selected role never union",
-          "Role removed/deactivated/reset/restart -> 401 immediately",
-          "MustChangePassword allows only password/logout/session; legacy keys non-migrated 200/migrated 401",
-          "Existing role/authorization tests and full suite green"
+          "After Q-AUTH-11/Q-AUTH-13 answer and dependencies done: panel account creation/credential lifecycle (one-time temporary password shown once, hash only, forced change), reset/disable/enable, additional non-Owner roles, immediate session revoke, audit without secrets; no Owner role grant/self-approval/privilege elevation beyond approved matrix; no legacy access-key issuance for panel accounts; existing access-key/StaffDirectory behavior preserved until AUTH-08.",
+          "Real HTTP API + disposable PG E2E (and real browser for changed UI when a UI card depends) after owner answers; G4 n/a NOT RUN; no speculative policy; no unit/full suite."
         ],
         "verification": [
-          "python scripts/code_graph.py before/after and --check",
-          "dotnet build",
-          "focused dotnet test filter PanelSessionAuthorization|PanelAuthLogin|StaffManagement|Baseline",
-          "G3 existing L3-real 01,30,42,46",
-          "G4 full backend suite",
-          "G5 graphify",
-          "G0-G7"
+          "No implementation/tests authorized until Q-AUTH-11/Q-AUTH-13 answered; no success claimed."
         ],
         "evidenceRequired": [
-          "G0..G7 gate evidence",
-          "commands + pass/fail/skip counts",
-          "graphify fingerprint and --check",
-          "no private values/secrets in repo",
-          "concurrency preflight output recorded"
+          "Owner answers to Q-AUTH-11/Q-AUTH-13 before any implementation"
         ]
-      }
+      },
+      "e2eScenarios": null
     },
     {
       "id": "AUTH-05",
-      "title": "S-17 login UI: username/password, server-authorized role picker, forced change, logout and access-key fallback",
+      "title": "S-17 login UI: username/password, role-on-first-screen, forced change, logout (no access-key fallback)",
       "dependsOn": [
-        "AUTH-04"
+        "AUTH-02",
+        "AUTH-03"
       ],
-      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval and revised S-17/S-16 visual approval (Q-AUTH-8) is NOT granted; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
-      "status": "blocked-owner",
+      "ownerGate": "blocked-prereq on AUTH-02/AUTH-03; owner approved existing S-17/S-16 visuals with all five roles (مالک، مدیر، اپراتور، حسابدار، پشتیبان) shown as single-select on the first login screen, no extra roles, no second role-picker UI, only server-authorized roles; username/password including Owner; NO 64-char access-key fallback/key field; forced change/logout. Visual gate approved; upstream Q-AUTH-10/Q-AUTH-12 must be answered via deps; no numeric script ID 48/49/50 (48 occupied; 49 occupied twice; use next free ID validated at start); no full backend suite; real browser->compiled panel->real API->disposable PG E2E; preserve existing login/access regressions; Sonnet 5.6 high.",
+      "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W-AUTH",
       "parallelClass": "EXCLUSIVE",
@@ -10486,10 +10617,11 @@
       "ownedFiles": [
         "web/src/main.jsx",
         "web/src/style.css",
-        "tests/e2e-real/48-login-role.cjs",
+        "tests/e2e-real/<next-free-validated-id>-login-role.cjs",
         "tests/e2e-real/lib/harness.cjs",
         "tests/GoldSettle.Tests/RealE2EFixture.cs",
-        "tests/e2e/manifest.cjs"
+        "tests/e2e/manifest.cjs",
+        "handoffs/AUTH-05.md"
       ],
       "estimatedDays": 1.5,
       "recommendedModel": "claude-sonnet-5-6",
@@ -10530,71 +10662,55 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
       "acceptanceCriteria": [
-        "Real browser->compiled panel->real API->disposable PG, zero /api/** interception",
-        "Role list exactly server-issued; unavailable role cannot be selected",
-        "Forced change unblocks only after password change; logout revokes",
-        "Access-key fallback works only for unmigrated account; no token/password in DOM/localStorage/logs; responsive/dark/mobile/no console errors; existing login/access regressions green"
+        "Real browser->compiled panel->real API->disposable PG (zero /api/** interception); first login screen shows exactly five roles, selection there only; unauthorized role rejected; no second picker; no key field/fallback; Owner username/password login; forced change/logout; no token/password in DOM/localStorage/logs; dark/mobile/RTL/no console errors; existing login/access regressions updated only additively/without weakening.",
+        "No numeric script ID 48/49/50; validated free script ID recorded in handoff; G4 n/a NOT RUN; no unit-only acceptance."
       ],
       "verification": [
-        "python scripts/code_graph.py before/after and --check",
-        "dotnet build + cd web && npm run build",
-        "focused L3-real 48-login-role.cjs",
-        "regressions 01-baseline,30-login-access-states,42-staff-users,46-staff-access-keys",
-        "L1 manifest/UI scripts",
-        "G4 full backend suite",
-        "G5 graphify",
-        "G0-G7"
+        "No implementation/tests until deps done; then graphify/build (server if changed)+web build, real-browser E2E with validated free script ID, targeted existing 01/30 login regressions, G4 NOT RUN (owner E2E-only; no full backend suite)."
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high",
         "steps": [
-          "Implement revised S-17 username/password, server-issued role picker only, forced-change, logout, access-key fallback",
-          "Add additive synthetic credential/role fixture seed and harness helper; real-browser E2E 48-login-role.cjs; update additive manifest/UI selectors without weakening old assertions"
+          "Await AUTH-02/AUTH-03; implement revised S-17 without key fallback; use validated next free e2e-real ID (not 48/49/50); add additive synthetic fixture/harness; run real-browser E2E and update 01/30 expectations without weakening."
         ],
         "ownedFiles": [
           "web/src/main.jsx",
           "web/src/style.css",
-          "tests/e2e-real/48-login-role.cjs",
+          "tests/e2e-real/<next-free-validated-id>-login-role.cjs",
           "tests/e2e-real/lib/harness.cjs",
           "tests/GoldSettle.Tests/RealE2EFixture.cs",
-          "tests/e2e/manifest.cjs"
+          "tests/e2e/manifest.cjs",
+          "handoffs/AUTH-05.md"
         ],
         "acceptance": [
-          "Real browser->compiled panel->real API->disposable PG, zero /api/** interception",
-          "Role list exactly server-issued; unavailable role cannot be selected",
-          "Forced change unblocks only after password change; logout revokes",
-          "Access-key fallback works only for unmigrated account; no token/password in DOM/localStorage/logs; responsive/dark/mobile/no console errors; existing login/access regressions green"
+          "Real browser->compiled panel->real API->disposable PG (zero /api/** interception); first login screen shows exactly five roles, selection there only; unauthorized role rejected; no second picker; no key field/fallback; Owner username/password login; forced change/logout; no token/password in DOM/localStorage/logs; dark/mobile/RTL/no console errors; existing login/access regressions updated only additively/without weakening.",
+          "No numeric script ID 48/49/50; validated free script ID recorded in handoff; G4 n/a NOT RUN; no unit-only acceptance."
         ],
         "verification": [
-          "python scripts/code_graph.py before/after and --check",
-          "dotnet build + cd web && npm run build",
-          "focused L3-real 48-login-role.cjs",
-          "regressions 01-baseline,30-login-access-states,42-staff-users,46-staff-access-keys",
-          "L1 manifest/UI scripts",
-          "G4 full backend suite",
-          "G5 graphify",
-          "G0-G7"
+          "No implementation/tests until deps done; then graphify/build (server if changed)+web build, real-browser E2E with validated free script ID, targeted existing 01/30 login regressions, G4 NOT RUN (owner E2E-only; no full backend suite)."
         ],
         "evidenceRequired": [
           "G0..G7 gate evidence",
           "commands + pass/fail/skip counts",
-          "graphify fingerprint and --check",
+          "graphify fingerprint and --check when code",
           "no private values/secrets in repo",
           "concurrency preflight output recorded"
         ]
-      }
+      },
+      "e2eScenarios": null
     },
     {
       "id": "AUTH-06",
-      "title": "S-16 staff management UI: username credential issue/reset/disable and additional roles",
+      "title": "S-16 staff/panel-account management UI: username credential issue/reset/disable and additional roles",
       "dependsOn": [
+        "AUTH-04",
         "AUTH-05"
       ],
-      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval and revised S-17/S-16 visual approval (Q-AUTH-8) is NOT granted; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
-      "status": "blocked-owner",
+      "ownerGate": "blocked-prereq on AUTH-04/AUTH-05; owner approved existing S-16 visuals: username accounts, credential status, additional non-Owner roles, one-time temp-password dialog, no Telegram id columns/access-key/config-source rows; Owner row lacks credential/additional-role controls; in-panel approval direction approved but Q-AUTH-11 authority matrix and Q-AUTH-13 approval factor pending via AUTH-04/APR-01; use validated free e2e-real script ID, not 49; no full backend suite; real browser->API->disposable PG; preserve existing 42/46/01/30 regressions; Sonnet 5.6 high.",
+      "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W-AUTH",
       "parallelClass": "EXCLUSIVE",
@@ -10605,10 +10721,13 @@
       "ownedFiles": [
         "web/src/main.jsx",
         "web/src/style.css",
-        "tests/e2e-real/49-staff-login-controls.cjs",
+        "tests/e2e-real/<next-free-validated-id>-staff-login-controls.cjs",
         "tests/e2e-real/lib/harness.cjs",
         "tests/GoldSettle.Tests/RealE2EFixture.cs",
-        "tests/e2e/manifest.cjs"
+        "tests/e2e/manifest.cjs",
+        "tests/e2e-real/42-staff-users.cjs",
+        "tests/e2e-real/46-staff-access-keys.cjs",
+        "handoffs/AUTH-06.md"
       ],
       "estimatedDays": 1.5,
       "recommendedModel": "claude-sonnet-5-6",
@@ -10649,71 +10768,55 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
       "acceptanceCriteria": [
-        "Temp password shown once, absent from DOM after close",
-        "Issue revokes old directory key; disable ends login; additional roles server-authorized",
-        "Owner row lacks credential/additional-role controls; non-owner no controls/API 403",
-        "No secrets in DOM/audit; existing 42/E08 workflows green"
+        "After deps done: S-16 username accounts/credential status/additional roles; one-time temp password shown once and absent after close; issue/reset/disable; Owner row lacks credential/additional-role controls; no Telegram id/access-key/config-source controls; unauthorized 403; audit/DOM no secrets; real browser->API->disposable PG E2E; rewrite 42/46 coverage equivalent-or-stronger; no numeric 49; G4 NOT RUN; no full backend suite."
       ],
       "verification": [
-        "python scripts/code_graph.py before/after and --check",
-        "dotnet build + cd web && npm run build",
-        "focused L3-real 49-staff-login-controls.cjs",
-        "regressions 42,46,01,30",
-        "L1 manifest/UI scripts",
-        "G4 full backend suite",
-        "G5 graphify",
-        "G0-G7"
+        "No implementation/tests until deps done; then graphify/build + web build, real-browser E2E with validated free ID, targeted 42/46/01/30 regressions, G4 NOT RUN."
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high",
         "steps": [
-          "Add S-16 username/login status, credential issue/reset/disable one-time temp-password dialog, additional roles never Owner; existing Telegram approval flow",
-          "Add additive fixture/manifest and real-browser E2E 49-staff-login-controls.cjs; preserve existing 42/46/01/30 regressions"
+          "Await AUTH-04/AUTH-05; implement approved S-16 changes without inventing approval matrix/factor; use validated next free e2e-real ID (not 49); add additive fixture/manifest; rewrite 42/46 coverage equivalent-or-stronger."
         ],
         "ownedFiles": [
           "web/src/main.jsx",
           "web/src/style.css",
-          "tests/e2e-real/49-staff-login-controls.cjs",
+          "tests/e2e-real/<next-free-validated-id>-staff-login-controls.cjs",
           "tests/e2e-real/lib/harness.cjs",
           "tests/GoldSettle.Tests/RealE2EFixture.cs",
-          "tests/e2e/manifest.cjs"
+          "tests/e2e/manifest.cjs",
+          "tests/e2e-real/42-staff-users.cjs",
+          "tests/e2e-real/46-staff-access-keys.cjs",
+          "handoffs/AUTH-06.md"
         ],
         "acceptance": [
-          "Temp password shown once, absent from DOM after close",
-          "Issue revokes old directory key; disable ends login; additional roles server-authorized",
-          "Owner row lacks credential/additional-role controls; non-owner no controls/API 403",
-          "No secrets in DOM/audit; existing 42/E08 workflows green"
+          "After deps done: S-16 username accounts/credential status/additional roles; one-time temp password shown once and absent after close; issue/reset/disable; Owner row lacks credential/additional-role controls; no Telegram id/access-key/config-source controls; unauthorized 403; audit/DOM no secrets; real browser->API->disposable PG E2E; rewrite 42/46 coverage equivalent-or-stronger; no numeric 49; G4 NOT RUN; no full backend suite."
         ],
         "verification": [
-          "python scripts/code_graph.py before/after and --check",
-          "dotnet build + cd web && npm run build",
-          "focused L3-real 49-staff-login-controls.cjs",
-          "regressions 42,46,01,30",
-          "L1 manifest/UI scripts",
-          "G4 full backend suite",
-          "G5 graphify",
-          "G0-G7"
+          "No implementation/tests until deps done; then graphify/build + web build, real-browser E2E with validated free ID, targeted 42/46/01/30 regressions, G4 NOT RUN."
         ],
         "evidenceRequired": [
           "G0..G7 gate evidence",
           "commands + pass/fail/skip counts",
-          "graphify fingerprint and --check",
+          "graphify fingerprint and --check when code",
           "no private values/secrets in repo",
           "concurrency preflight output recorded"
         ]
-      }
+      },
+      "e2eScenarios": null
     },
     {
       "id": "AUTH-07",
-      "title": "Real browser auth acceptance: role non-elevation, immediate revocation, migration fallback, negative matrix",
+      "title": "Real-browser AUTH acceptance: role non-elevation, immediate revocation and negative matrix",
       "dependsOn": [
+        "AUTH-05",
         "AUTH-06"
       ],
-      "ownerGate": "Revision 4.9 APPROVED 2026-12-31 §AB (planning direction only): blocked-owner — Q-AUTH-1..9 are NOT answered by this approval; answers must be recorded before start; OCR-17 must be done/merged first (dependency also pending). Active 64-char access-key model and existing Telegram approval preserved; C11A/C11S/C11U1/C11U5 remain deferred; no Owner recovery/WebAuthn/Passkey/S-18 scope; model claude-sonnet-5-6, effort high.",
-      "status": "blocked-owner",
+      "ownerGate": "blocked-prereq on AUTH-05/AUTH-06; owner-approved auth decisions apply (one role/session, no union, no self-approval/privilege elevation, Owner role never grantable, immediate revocation, 12h absolute non-sliding memory session, restart invalidates, no old key fallback); upstream Q-AUTH-11/Q-AUTH-12/Q-AUTH-13/Q-APR-V must be answered via deps (especially group scope Q-AUTH-12); no speculative approval policy/matrix/factor; use validated free e2e-real script ID, not 50; real browser->API->disposable PG, zero /api/** interception; no full backend suite; G4 NOT RUN; Sonnet 5.6 high.",
+      "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W-AUTH",
       "parallelClass": "EXCLUSIVE",
@@ -10721,13 +10824,14 @@
         "fixture"
       ],
       "ownedFiles": [
-        "tests/e2e-real/50-auth-role-negative.cjs",
+        "tests/e2e-real/<next-free-validated-id>-auth-role-negative.cjs",
         "tests/e2e-real/lib/harness.cjs",
         "tests/e2e-real/lib/fixtures.cjs",
         "tests/GoldSettle.Tests/RealE2EFixture.cs",
-        "tests/e2e/manifest.cjs"
+        "tests/e2e/manifest.cjs",
+        "handoffs/AUTH-07.md"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 1.5,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/AUTH-07.md",
@@ -10766,59 +10870,398 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
       "acceptanceCriteria": [
-        "All negative/positive paths pass real browser->compiled panel->real API->disposable PG",
-        "Zero /api/** interception; no real Telegram",
-        "No secret in DOM/logs/audit",
-        "Full L3-real round and backend suite green; no skipped/weakened assertions"
+        "All identified positive/negative auth paths pass real browser->compiled panel->real API->disposable PG; zero /api/** interception; no real Telegram; role non-elevation/no union/no self-approval/privilege elevation/Owner role never grantable; immediate revocation/restart invalidation; no secret in DOM/logs/audit; no numeric 50; targeted regressions only; G4 NOT RUN; no full backend suite."
       ],
       "verification": [
-        "python scripts/code_graph.py before/after and --check",
-        "dotnet build + cd web && npm run build if web changed",
-        "focused L3-real 50-auth-role-negative.cjs",
-        "full L3-real round",
-        "G4 full backend suite",
-        "G5 graphify",
-        "G0-G7"
+        "No implementation/tests until deps done; then graphify/build + web build, real-browser negative E2E with validated free ID, targeted regressions, G4 NOT RUN."
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high",
         "steps": [
-          "Add additive synthetic multi-role/credential fixtures; write real-browser positive/negative journey 50",
-          "Run full L3-real round and full backend suite"
+          "Await AUTH-05/AUTH-06; add additive synthetic fixtures; write real-browser positive/negative journey with validated free e2e-real ID (not 50); run targeted regressions; do not claim full backend suite."
         ],
         "ownedFiles": [
-          "tests/e2e-real/50-auth-role-negative.cjs",
+          "tests/e2e-real/<next-free-validated-id>-auth-role-negative.cjs",
           "tests/e2e-real/lib/harness.cjs",
           "tests/e2e-real/lib/fixtures.cjs",
           "tests/GoldSettle.Tests/RealE2EFixture.cs",
-          "tests/e2e/manifest.cjs"
+          "tests/e2e/manifest.cjs",
+          "handoffs/AUTH-07.md"
         ],
         "acceptance": [
-          "All negative/positive paths pass real browser->compiled panel->real API->disposable PG",
-          "Zero /api/** interception; no real Telegram",
-          "No secret in DOM/logs/audit",
-          "Full L3-real round and backend suite green; no skipped/weakened assertions"
+          "All identified positive/negative auth paths pass real browser->compiled panel->real API->disposable PG; zero /api/** interception; no real Telegram; role non-elevation/no union/no self-approval/privilege elevation/Owner role never grantable; immediate revocation/restart invalidation; no secret in DOM/logs/audit; no numeric 50; targeted regressions only; G4 NOT RUN; no full backend suite."
         ],
         "verification": [
-          "python scripts/code_graph.py before/after and --check",
-          "dotnet build + cd web && npm run build if web changed",
-          "focused L3-real 50-auth-role-negative.cjs",
-          "full L3-real round",
-          "G4 full backend suite",
-          "G5 graphify",
-          "G0-G7"
+          "No implementation/tests until deps done; then graphify/build + web build, real-browser negative E2E with validated free ID, targeted regressions, G4 NOT RUN."
         ],
         "evidenceRequired": [
           "G0..G7 gate evidence",
           "commands + pass/fail/skip counts",
-          "graphify fingerprint and --check",
+          "graphify fingerprint and --check when code",
           "no private values/secrets in repo",
           "concurrency preflight output recorded"
         ]
-      }
+      },
+      "e2eScenarios": null
+    },
+    {
+      "id": "AUTH-08",
+      "title": "Legacy panel access-key removal and non-panel auth preservation (after safe replacement)",
+      "dependsOn": [
+        "AUTH-05",
+        "AUTH-06"
+      ],
+      "ownerGate": "blocked-prereq on AUTH-05/AUTH-06; remove panel 64-char access-key authentication only after username/password + approved in-panel authorization fully replace it; owner approved NO old panel access-key login/fallback and no migration/revocation workflow; preserve non-panel service auth (CustomerAppIdentity /api/customer-app) and business Telegram channels; no security weakening; upstream Q-AUTH-10..13/Q-APR-V must be answered via deps; affected real browser/L3-real regressions only; no full backend suite; G4 NOT RUN; Sonnet 5.6 high.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema",
+        "ui",
+        "fixture"
+      ],
+      "ownedFiles": [
+        "server/Authorization.cs",
+        "server/StaffDirectory.cs",
+        "server/Program.cs",
+        "tests/e2e-real/lib/harness.cjs",
+        "tests/GoldSettle.Tests/RealE2EFixture.cs",
+        "tests/GoldSettle.Tests/StaffManagementTests.cs",
+        "tests/e2e-real/affected-login-staff-access-scripts (IDs validated at start; not 48/49/50)",
+        "handoffs/AUTH-08.md"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/AUTH-08.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "After deps done: panel 64-char access-key login path and old panel key routes/artifacts removed; new auth has no fallback; prove CustomerAppIdentity//api/customer-app unchanged and business Telegram channels unchanged; targeted real browser/L3-real regressions; no security weakening; no test weakened; G4 NOT RUN; no full backend suite."
+      ],
+      "verification": [
+        "No implementation/tests until deps done; then graphify/build + web build, targeted real-browser/L3-real regressions, G4 NOT RUN."
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Await AUTH-05/AUTH-06 and all upstream owner questions; remove only legacy panel key path after safe replacement; update affected harness/scripts and prove non-panel service auth/business Telegram preserved."
+        ],
+        "ownedFiles": [
+          "server/Authorization.cs",
+          "server/StaffDirectory.cs",
+          "server/Program.cs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/GoldSettle.Tests/StaffManagementTests.cs",
+          "tests/e2e-real/affected-login-staff-access-scripts (IDs validated at start; not 48/49/50)",
+          "handoffs/AUTH-08.md"
+        ],
+        "acceptance": [
+          "After deps done: panel 64-char access-key login path and old panel key routes/artifacts removed; new auth has no fallback; prove CustomerAppIdentity//api/customer-app unchanged and business Telegram channels unchanged; targeted real browser/L3-real regressions; no security weakening; no test weakened; G4 NOT RUN; no full backend suite."
+        ],
+        "verification": [
+          "No implementation/tests until deps done; then graphify/build + web build, targeted real-browser/L3-real regressions, G4 NOT RUN."
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check when code",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      },
+      "e2eScenarios": null
+    },
+    {
+      "id": "APR-02",
+      "title": "Owner/admin approval gates migration to in-panel approval (owner-gated; S-18 re-scope Q-APR-V pending)",
+      "dependsOn": [
+        "APR-01"
+      ],
+      "ownerGate": "blocked-owner — owner direction approves panel-only management, but Q-AUTH-11 approver authority matrix, Q-AUTH-13 approval factor and Q-APR-V S-18 re-scope visual approval (in-panel inbox/approve/reject without Passkey/Telegram; old S-18 Passkey approval is design history) are NOT answered; no speculative approval policy/UI/owner matrix invented; existing Telegram approval remains until safe replacement; business Telegram preserved; no implementation authorized; Sonnet 5.6 high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema",
+        "ui",
+        "fixture"
+      ],
+      "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13/Q-APR-V and approved APR-01 design must fix design/ownership; no implementation authorized",
+      "estimatedDays": null,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/APR-02.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Owner answers to Q-AUTH-11/Q-AUTH-13 and visual approval Q-APR-V are required before any implementation; no matrix/factor/UI policy invented; existing approval and business flows preserved until safe replacement."
+      ],
+      "verification": [
+        "No implementation or tests authorized until owner answers and Q-APR-V visual approval; no success claimed."
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Await owner answers to Q-AUTH-11/Q-AUTH-13 and Q-APR-V; only then migrate approved Owner/admin gates without inventing policy or removing existing approval before replacement."
+        ],
+        "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13/Q-APR-V and approved APR-01 design must fix design/ownership; no implementation authorized",
+        "acceptance": [
+          "Owner answers to Q-AUTH-11/Q-AUTH-13 and visual approval Q-APR-V are required before any implementation; no matrix/factor/UI policy invented; existing approval and business flows preserved until safe replacement."
+        ],
+        "verification": [
+          "No implementation or tests authorized until owner answers and Q-APR-V visual approval; no success claimed."
+        ],
+        "evidenceRequired": [
+          "Owner answers to Q-AUTH-11/Q-AUTH-13 and Q-APR-V before any implementation"
+        ]
+      },
+      "e2eScenarios": null
+    },
+    {
+      "id": "APR-03",
+      "title": "Operator/Accountant/Manager approval gates migration to in-panel approval (owner-gated)",
+      "dependsOn": [
+        "APR-01"
+      ],
+      "ownerGate": "blocked-owner — Q-AUTH-11 authority matrix, Q-AUTH-13 approval factor and Q-AUTH-12 Operator/Accountant group-scoped access without Telegram id are NOT answered; no speculative approval policy/matrix/factor invented; existing Telegram approval and business flows preserved until safe replacement; no implementation authorized; Sonnet 5.6 high.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema",
+        "ui",
+        "fixture"
+      ],
+      "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13/Q-AUTH-12 and approved APR-01 design must fix design/ownership; no implementation authorized",
+      "estimatedDays": null,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/APR-03.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Owner answers to Q-AUTH-11/Q-AUTH-13/Q-AUTH-12 are required before any implementation; no matrix/factor/group-scope policy invented; existing approval and business flows preserved until safe replacement."
+      ],
+      "verification": [
+        "No implementation or tests authorized until owner answers; no success claimed."
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Await owner answers to Q-AUTH-11/Q-AUTH-13/Q-AUTH-12; only then migrate approved Operator/Accountant/Manager gates without inventing policy or removing existing approval before replacement."
+        ],
+        "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13/Q-AUTH-12 and approved APR-01 design must fix design/ownership; no implementation authorized",
+        "acceptance": [
+          "Owner answers to Q-AUTH-11/Q-AUTH-13/Q-AUTH-12 are required before any implementation; no matrix/factor/group-scope policy invented; existing approval and business flows preserved until safe replacement."
+        ],
+        "verification": [
+          "No implementation or tests authorized until owner answers; no success claimed."
+        ],
+        "evidenceRequired": [
+          "Owner answers to Q-AUTH-11/Q-AUTH-13/Q-AUTH-12 before any implementation"
+        ]
+      },
+      "e2eScenarios": null
+    },
+    {
+      "id": "APR-04",
+      "title": "Retire Telegram admin dependency after approved in-panel approval parity; preserve business Telegram",
+      "dependsOn": [
+        "APR-02",
+        "APR-03",
+        "AUTH-08"
+      ],
+      "ownerGate": "blocked-prereq on APR-02/APR-03/AUTH-08; owner direction approves panel-only management; Q-AUTH-11/Q-AUTH-13/Q-APR-V must be answered before compatible in-panel parity is defined; business Telegram receipts/notifications/customer-group messaging and non-panel service auth preserved; no admin requires Telegram only after safe parity; no implementation until deps; no full backend suite; Sonnet 5.6 high.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema",
+        "fixture"
+      ],
+      "ownedFiles": "not yet allocated — after approved APR-02/APR-03/AUTH-08 designs; business Telegram and non-panel service auth preserved; no implementation authorized",
+      "estimatedDays": null,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/APR-04.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "After deps done: no administrative action requires Telegram; business Telegram receipt/notification/customer-group channels preserved; non-panel service auth preserved; targeted real browser/L3-real regression; no security weakening; G4 NOT RUN; no full backend suite."
+      ],
+      "verification": [
+        "No implementation/tests until deps done; then graphify/build, targeted E2E, G4 NOT RUN."
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Await APR-02/APR-03/AUTH-08; retire only Telegram admin dependency after approved parity; preserve business Telegram and non-panel service auth."
+        ],
+        "ownedFiles": "not yet allocated — after approved APR-02/APR-03/AUTH-08 designs; business Telegram and non-panel service auth preserved; no implementation authorized",
+        "acceptance": [
+          "After deps done: no administrative action requires Telegram; business Telegram receipt/notification/customer-group channels preserved; non-panel service auth preserved; targeted real browser/L3-real regression; no security weakening; G4 NOT RUN; no full backend suite."
+        ],
+        "verification": [
+          "No implementation/tests until deps done; then graphify/build, targeted E2E, G4 NOT RUN."
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check when code",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      },
+      "e2eScenarios": null
     },
     {
       "id": "KIM-01",
@@ -11255,7 +11698,7 @@
     }
   ],
   "updated": "2027-01-01",
-  "revision": "4.12",
+  "revision": "4.13",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -11445,6 +11888,11 @@
       "date": "2027-01-01",
       "ref": "revision 4.10 (OWNER-DECISIONS §AC) — adaptive host-resource admission policy + V11 prep card",
       "summary": "Applied narrow docs-only rev 4.10 on origin/main 1c4edde2dbc59812b65071a6c2fa41ecf19c8b1a (rev 4.9, 137 tasks): added V11 ready prep card (dependsOn V10; Sonnet 5.6 high; resources prep-tooling; owned scripts/concurrency-check.mjs, new tests/e2e-real/47-adaptive-host-admission.cjs, handoffs/V11.md), inserted immediately after V10; recorded approved adaptive policy (only 75% measured CPU/RAM/GPU-when-needed/VRAM/disk throughput + genuine concurrency risk; no arbitrary fixed session/lane count; no 60% or fixed floor; measured active load not double-counted, only defensible incremental/pending reservations; storage occupancy not workload load; fail closed unknown; cross-project atomic observation/admission; all business gates/locks/single tracker preserved). Live guard and parallelPlan.maxLanes=3 unchanged pending V11 code tested/published; existing 3 lanes/leases untouched; no other status/dep/gate/code change; OCR-04 remains evidence-blocked; no OCR-08 partition; counts 138 = done 58, ready 11, blocked-owner 11, blocked-prereq 37, blocked-external 1, deferred 20; next eligible V11. Cross-project contract reconciled with PM PROC-04: D:/PMCopilot-Parallel/host-admission/ + pmcopilot-host-admission/1.0 (admission.lock, registry/<project>/<sessionId>.json, profiles/<project>/<class>.json, telemetry/<project>/*.jsonl; GoldSettle namespace goldsettle; no separate mutexes; no arbitrary fixed disk floor)."
+    },
+    {
+      "date": "2027-01-01",
+      "ref": "revision 4.13 (OWNER-DECISIONS §AF) — AUTH / in-panel approval registration; safe AUTH-00/AUTH-01 ready only",
+      "summary": "Applied docs-only revision 4.13 on origin/main 13747e9 (rev 4.12, 141 tasks) from owner-approved 2027-01-01 AUTH direction and read-only planner transcript 3437d0a2 (final 2027-01-01 09:49 Tehran; not applied as-is). Replaced blocked-owner AUTH-01..07 with 13 cards AUTH-00, AUTH-01..08, APR-01..04 in order before KIM-01: AUTH-00 docs-only contract prep and AUTH-01 additive PanelAccount/PanelCredential storage/validation are ready; AUTH-02 blocked-owner on Q-AUTH-12 with AUTH-00/AUTH-01 deps; AUTH-03 blocked-owner Q-AUTH-10; AUTH-04 blocked-owner Q-AUTH-11/Q-AUTH-13; AUTH-05/06/07/08 blocked-prereq by deps; APR-01/02/03 blocked-owner Q-AUTH-11/Q-AUTH-13 (+Q-APR-V/Q-AUTH-12); APR-04 blocked-prereq by deps. Removed answered Q-AUTH-1..9 from open gates/pending questions; added Q-AUTH-10..13 and Q-APR-V; updated ownerReviewFlags/deferredWorkstreams; added auth-prep lock. Reconciled only D06AU and D06BU from blocked-prereq to ready after verifying D06A1/D06B1+E01 done with complete G0-G7 evidence and Q-17 S-09/S-10 + Q-09/Q-10 approved; approved scope preserved (D06AU existing correction flow only, D06BU creditor balance); E2E-only; stale script IDs 08/09 removed from card commands/owned files (use next free validated e2e-real ID). Explicitly rejected planner transitional legacy key fallback, full backend suite, script IDs 48/49/50, speculative approval policy; preserved business Telegram, non-panel service auth, existing auth until safe replacement, all statuses/evidence/gates. Counts 147 = done 76, ready 8 (OCR-04, OCR-16B, D08A2, D02B1A, AUTH-00, AUTH-01, D06AU, D06BU), blocked-owner 11, blocked-prereq 31, blocked-external 1, deferred 20; selector next eligible OCR-04 (evidence-blocked). No product/test/config/DB/network/live change."
     }
   ],
   "uiDesignPack": {
@@ -11539,32 +11987,39 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.12",
+    "revision": "4.13",
     "approved": true,
     "date": "2027-01-01",
-    "approvedAt": "2027-01-01 09:19 Tehran (owner approval; applying docs-only registration)",
+    "approvedAt": "2027-01-01 (owner approval relayed in steward instruction; docs-only registration applied after D06A1/D06B1 publication)",
     "requiredFor": [
-      "D06A1",
-      "D06A2"
+      "AUTH-00",
+      "AUTH-01",
+      "AUTH-02",
+      "AUTH-03",
+      "APR-01",
+      "AUTH-04",
+      "AUTH-05",
+      "AUTH-06",
+      "AUTH-07",
+      "AUTH-08",
+      "APR-02",
+      "APR-03",
+      "APR-04"
     ],
-    "designDoc": "docs/review/discovery-v0.9/OWNER-DECISIONS.md",
-    "quote": "Owner approval 2027-01-01 09:19 Tehran (Sentinel_9e67cd2444e88191aecd4fc2b09eb8ef replying to Sentinel_47f793e9d5ec81919f8851e94d799502): APPROVED narrowing D06A1 only to the existing correction flow and explicitly recording obligation-share non-collection/correction as a separate owner-gated follow-up (D06A2), fail-closed until an approved accounting contract; no new accounting invented. Register the exact narrow D06A1 acceptance clarification plus the new owner-gated follow-up through the sanctioned legitimate docs governance mutex; preserve all tracker statuses and existing gates; no product changes.",
-    "note": "Applied documentation-only as revision 4.12 on baseline origin/main 2a88d472a022df9452562591fa7df1730d92c0aa (tracker rev 4.11, 140 tasks: done 74, ready 6, blocked-owner 11, blocked-prereq 28, blocked-external 1, deferred 20). Added D06A2 blocked-owner (depends D05A2 + D06A1) immediately after D06A1 in order; D06A1 scope clarified to existing correction flow only; D06A1 remains ready with existing gates not-run; no status changes to existing tasks; no product/guard/test/config/DB/network/live change; revision 4.11 approval preserved in revisionApprovalHistory."
+    "designDoc": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md",
+    "quote": "Owner approved 2027-01-01 (relayed in steward instruction; read-only planner transcript 3437d0a2 final 2027-01-01 09:49 Tehran): panel-only management; independent panel accounts/no Telegram numeric ID; username/password including Owner with NO old 64-char key fallback; no migration; one authorized role from the first screen; independent Manager approval in-panel (no self-approval/privilege elevation, Owner role never grantable); 12h absolute non-sliding in-memory sessions with immediate revocation/restart invalidation; one-time temporary password forced change; preserve business Telegram, non-panel service auth and existing auth until safe replacement; no security weakening. Register only safe AUTH-00 docs contract prep and AUTH-01 storage/validation; all other AUTH/APR blocked by deps or pending Q-AUTH-10..13/Q-APR-V; no legacy key fallback, no full backend suite, no conflicting numeric IDs 48/49/50, no speculative approval policy.",
+    "note": "Applied documentation-only as revision 4.13 on baseline origin/main 13747e9a5b961d2f2a410b07cda98970005782f9 (tracker rev 4.12, 141 tasks: done 76, ready 4, blocked-owner 12, blocked-prereq 28, blocked-external 1, deferred 20). Replaced blocked-owner AUTH-01..07 (all gates not-run, no evidence existed) with AUTH-00, AUTH-01..08 and APR-01..04 in order immediately before KIM-01; AUTH-00/AUTH-01 ready only; all other AUTH/APR blocked-owner/blocked-prereq; owner gates/pending questions updated; rev 4.12 approval preserved in revisionApprovalHistory; no product/test/config/DB/network/live change; D06A1/D06B1/D06A2 and all existing statuses/evidence preserved."
   },
   "openOwnerGates": [
     "Q-15",
     "Q-26",
     "Q-KIM-1",
     "Q-KIM-2",
-    "Q-AUTH-1",
-    "Q-AUTH-2",
-    "Q-AUTH-3",
-    "Q-AUTH-4",
-    "Q-AUTH-5",
-    "Q-AUTH-6",
-    "Q-AUTH-7",
-    "Q-AUTH-8",
-    "Q-AUTH-9",
+    "Q-AUTH-10",
+    "Q-AUTH-11",
+    "Q-AUTH-12",
+    "Q-AUTH-13",
+    "Q-APR-V",
     "KG-12",
     "KG-13",
     "KG-15"
@@ -11582,7 +12037,7 @@
         "C11E",
         "C11U4"
       ],
-      "summary": "Group binding/disconnect/conflict resolution and member representative actions keep using the existing Telegram-based independent approval challenge (WithPanelApproval / WithCustomerApproval; Telegram /approve); the deferred in-panel approval channel (C11S/C11U5) is not implemented. The panel-only-without-Telegram goal is deferred with the authentication workstream. Plan approval of revision 4.4 recorded 2026-12-26 (§Q)."
+      "summary": "Group binding/disconnect/conflict resolution and member representative actions keep using the existing Telegram-based independent approval challenge (WithPanelApproval / WithCustomerApproval; Telegram /approve); the deferred in-panel approval channel (C11S/C11U5) is not implemented. The panel-only-without-Telegram goal is deferred with the authentication workstream. Plan approval of revision 4.4 recorded 2026-12-26 (§Q). Revision 4.13 (2027-01-01): owner direction approves panel-only management/in-panel approval, but Q-AUTH-11/Q-AUTH-13/Q-APR-V remain unanswered and APR cards are blocked-owner; existing Telegram approval and business Telegram remain in force until safe replacement; no speculative policy."
     },
     {
       "id": "KIM-Q",
@@ -11599,19 +12054,19 @@
     },
     {
       "id": "AUTH-Q",
-      "date": "2026-12-31",
+      "date": "2027-01-01",
       "status": "owner-answer-required",
-      "subject": "Username/password + role-selection questions and visual gates",
+      "subject": "Remaining AUTH/in-panel approval questions Q-AUTH-10..13 and Q-APR-V",
       "tasks": [
-        "AUTH-01",
         "AUTH-02",
         "AUTH-03",
         "AUTH-04",
-        "AUTH-05",
-        "AUTH-06",
-        "AUTH-07"
+        "AUTH-07",
+        "APR-01",
+        "APR-02",
+        "APR-03"
       ],
-      "summary": "Q-AUTH-1..9 and revised S-17/S-16 visual approval (Q-AUTH-8) were not answered by the 2026-12-31 revision 4.9 approval; AUTH cards blocked-owner until recorded."
+      "summary": "Q-AUTH-1..9 answered by owner approval 2027-01-01 (AUTH-00/AUTH-01 registered safe/ready only). Q-AUTH-10 Owner bootstrap/recovery, Q-AUTH-11 authority matrix, Q-AUTH-12 group-scoped access without Telegram id, Q-AUTH-13 approval factor and Q-APR-V S-18 re-scope visual approval remain unanswered; no policy/design invented; AUTH-02..08/APR blocked accordingly."
     },
     {
       "id": "KG-12/13/15-VALUES",
@@ -11620,6 +12075,16 @@
       "subject": "Business values for approved KG-12/13/15 scope direction",
       "tasks": [],
       "summary": "Planning direction approved; no company accounts/paths, rounding/Weight750 values or dynamic deadline values chosen. Q-21 and fixed 18:00 Tehran remain unchanged until explicit answers."
+    },
+    {
+      "id": "APR-S18-VISUAL",
+      "date": "2027-01-01",
+      "status": "owner-answer-required",
+      "subject": "S-18 re-scope in-panel approval visual approval",
+      "tasks": [
+        "APR-02"
+      ],
+      "summary": "Owner direction approves panel-only management, but S-18 must be re-scoped from the old Passkey visual to an approved in-panel approval UI; Q-APR-V is not answered/approved; no UI implementation until owner visual approval."
     }
   ],
   "deferredWorkstreams": [
@@ -11638,7 +12103,7 @@
         "S-17",
         "S-18"
       ],
-      "note": "Authentication REDESIGN (username/password login, sessions, Owner recovery codes and passkey login — C11A, C11S, C11U1, C11U5; screens S-17/S-18) deferred — not done, not cancelled. Existing 64-char static access-key authentication, authorization and Telegram-based independent approval are preserved. Revision 4.4 split: staff directory, role/scope management and existing-format access-key issue/revoke are now ACTIVE (C11B/C11U2/E08; S-16 re-scoped); AUTH-DEP-1 is closed. AUTH-DEP-2: active sensitive actions keep the existing Telegram approval channel. Revision 4.9 (2026-12-31 §AB): C11A/C11S/C11U1/C11U5 remain deferred. New AUTH-01..07 cover only approved future username/password + role-selection subset, blocked-owner pending Q-AUTH-1..9 and visual gates; Owner recovery, WebAuthn/Passkey and S-18 remain deferred/excluded."
+      "note": "Authentication REDESIGN (WebAuthn/Passkey, Owner recovery passkey, S-18 passkey step-up — C11A, C11S, C11U1, C11U5) remains PENDING/DEFERRED — not done, not cancelled. Existing 64-char static access-key authentication and Telegram-based independent approval remain in force until separately approved safe replacement. Revision 4.4 split staff directory/role/access-key work active (C11B/C11U2/E08); revision 4.9 added AUTH-01..07; revision 4.13 (2027-01-01 §AF): owner approved username/password + role-on-first-screen + independent panel accounts direction and registered safe AUTH-00 docs prep and AUTH-01 additive storage ready; AUTH-02..08 and APR-01..04 are blocked by dependencies or pending owner questions Q-AUTH-10..13/Q-APR-V; in-panel approval policy is not invented; business Telegram and non-panel service auth preserved."
     },
     {
       "id": "product-analytics",
@@ -11826,6 +12291,19 @@
       "designDoc": "docs/review/2027-01-01-rev4.11-host-admission-interop-registration-plan.md",
       "quote": "Owner explicitly approved six-card cross-project host-admission interoperability registration and execution (Sentinel_88a4ac377c788191b883b79d694c380e replying to Sentinel_396ae923b3d0819186cef25c67172cbd): register Gold V12 (prep-tooling EXCLUSIVE; depends on verified PM PROC-05 canonical v2 freeze) and V13 (tracker-only activation; depends on verified PM PROC-07 interop, measured calibration and coordinated window); reconcile only the three stale blocked-prereq statuses after individual verification; preserve current policies pending activation, maxLanes fallback and all existing statuses; cross-project gates remain blocked until actual external evidence; no activation or code implementation in this docs-only transaction; cards are Claude Sonnet 5.6 effort high.",
       "note": "Applied documentation-only as revision 4.11 on baseline origin/main 07eeef98103f10a402313125c3b85351c7ce08eb (tracker rev 4.10, 138 tasks: done 67, ready 6, blocked-owner 11, blocked-prereq 33, blocked-external 1, deferred 20). Added V12 and V13 blocked-prereq prep cards after V11; reconciled OCR-07A (OCR-06B done), D02B1A (D02A done), D08A2 (D08A1 done) blocked-prereq -> ready. 140 tasks = done 67, ready 9, blocked-owner 11, blocked-prereq 32, blocked-external 1 (D10), deferred 20. adaptiveHostAdmissionPolicy remains approved-pending-activation; parallelPlan.maxLanes=3 and live guard unchanged; no product/guard/test/config/DB/network/live change."
+    },
+    {
+      "revision": "4.12",
+      "approved": true,
+      "date": "2027-01-01",
+      "approvedAt": "2027-01-01 09:19 Tehran (owner approval; applying docs-only registration)",
+      "requiredFor": [
+        "D06A1",
+        "D06A2"
+      ],
+      "designDoc": "docs/review/discovery-v0.9/OWNER-DECISIONS.md",
+      "quote": "Owner approval 2027-01-01 09:19 Tehran (Sentinel_9e67cd2444e88191aecd4fc2b09eb8ef replying to Sentinel_47f793e9d5ec81919f8851e94d799502): APPROVED narrowing D06A1 only to the existing correction flow and explicitly recording obligation-share non-collection/correction as a separate owner-gated follow-up (D06A2), fail-closed until an approved accounting contract; no new accounting invented. Register the exact narrow D06A1 acceptance clarification plus the new owner-gated follow-up through the sanctioned legitimate docs governance mutex; preserve all tracker statuses and existing gates; no product changes.",
+      "note": "Applied documentation-only as revision 4.12 on baseline origin/main 2a88d472a022df9452562591fa7df1730d92c0aa (tracker rev 4.11, 140 tasks: done 74, ready 6, blocked-owner 11, blocked-prereq 28, blocked-external 1, deferred 20). Added D06A2 blocked-owner (depends D05A2 + D06A1) immediately after D06A1 in order; D06A1 scope clarified to existing correction flow only; D06A1 remains ready with existing gates not-run; no status changes to existing tasks; no product/guard/test/config/DB/network/live change; revision 4.11 approval preserved in revisionApprovalHistory."
     }
   ],
   "concurrencySafetyRule": "Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates. If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified. Mark such tasks explicitly as SEQUENTIAL or EXCLUSIVE in the plan. This check must be enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.",
@@ -11857,6 +12335,7 @@
       "ocr-service",
       "gpu-model",
       "tracker",
+      "auth-prep",
       "e2e-real-run"
     ],
     "portRanges": {
@@ -11982,58 +12461,34 @@
       "proposedDefault": "None"
     },
     {
-      "id": "Q-AUTH-1",
+      "id": "Q-AUTH-10",
       "scope": "AUTH",
-      "question": "Confirm account may hold primary role plus additional non-Owner roles assigned by Owner, and login selects exactly one authorized role (fixed session, no union, logout/re-login to switch)?",
-      "proposedDefault": "Yes"
+      "question": "Owner bootstrap/recovery: confirm host-local one-time CLI bootstrap and/or one-time recovery codes, no default credentials/network/Telegram bootstrap, and that Manager approval/reset never applies to Owner?",
+      "proposedDefault": "None recorded; owner answer required before AUTH-03; no implementation authorized"
     },
     {
-      "id": "Q-AUTH-2",
+      "id": "Q-AUTH-11",
       "scope": "AUTH",
-      "question": "Confirm only Owner via existing Telegram approval may add/remove additional roles; Owner role never assignable; Owner account has only Owner?",
-      "proposedDefault": "Yes"
+      "question": "In-panel approver authority matrix: who may approve each operation class (Owner-initiated actions with a single Owner, Manager reset boundaries, role grants, split/release approvals, privilege-elevation boundary)?",
+      "proposedDefault": "None recorded; owner answer required before AUTH-04/APR-01/APR-02/APR-03; no matrix or policy invented"
     },
     {
-      "id": "Q-AUTH-3",
+      "id": "Q-AUTH-12",
       "scope": "AUTH",
-      "question": "May Owner account get username/password before Owner recovery/break-glass is separately approved?",
-      "proposedDefault": "No; Owner remains 64-char access key in this phase"
+      "question": "Operator/Accountant group-scoped access without a Telegram id: explicit panel-side customer/group scope per account, role grants all bound groups, or optional Telegram link?",
+      "proposedDefault": "None recorded; owner answer required before AUTH-02/APR-03/scope acceptance; no group-scope/identity model invented"
     },
     {
-      "id": "Q-AUTH-4",
+      "id": "Q-AUTH-13",
       "scope": "AUTH",
-      "question": "Must every username/password account have existing positive Telegram id, or are panel-only accounts required?",
-      "proposedDefault": "Existing positive Telegram id only; negative/local actor ids deferred"
+      "question": "Approval factor for financial/secret-adjacent in-panel approvals: session-authenticated different active account sufficient, or WebAuthn/Passkey required before any in-panel approval?",
+      "proposedDefault": "None recorded; owner answer required before AUTH-04/APR-01/APR-02/APR-03; C11S/C11U5 remain deferred"
     },
     {
-      "id": "Q-AUTH-5",
-      "scope": "AUTH",
-      "question": "Confirm Owner issues server-generated one-time temporary passwords shown once, forced change on first login, current session continues after change?",
-      "proposedDefault": "Yes, shown once, forced change, session continues if role authorized"
-    },
-    {
-      "id": "Q-AUTH-6",
-      "scope": "AUTH",
-      "question": "Confirm issuing username/password immediately revokes actor 64-char access key (no dual login), unmigrated accounts keep access keys unchanged?",
-      "proposedDefault": "Yes, immediate cutover at issuance; no dual login"
-    },
-    {
-      "id": "Q-AUTH-7",
-      "scope": "AUTH",
-      "question": "Confirm absolute 12h session, no sliding refresh, restart invalidates sessions, reset/role-removal/deactivation immediate?",
-      "proposedDefault": "Yes"
-    },
-    {
-      "id": "Q-AUTH-8",
-      "scope": "AUTH",
-      "question": "Owner visual approval of revised S-17 login (username/password, role picker, forced change, logout, access-key fallback) and revised S-16 additive credential/additional-role controls including RTL/Persian copy?",
-      "proposedDefault": "Required before AUTH-05/AUTH-06"
-    },
-    {
-      "id": "Q-AUTH-9",
-      "scope": "AUTH",
-      "question": "Confirm Owner-only reset via existing Telegram approval is sufficient; no self-service forgot-password/Owner recovery in scope?",
-      "proposedDefault": "Yes; Owner reset of Owner out of scope"
+      "id": "Q-APR-V",
+      "scope": "APR",
+      "question": "Owner visual approval of S-18 re-scoped in-panel approval UI (inbox/waiting/approve/reject without Passkey or Telegram; old S-18 Passkey visual is design history)?",
+      "proposedDefault": "None recorded; pending owner visual approval before APR-02 UI; no speculative UI/policy"
     },
     {
       "id": "Q-KIM-1",

@@ -1,0 +1,366 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.13",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md",
+  "baseline": {
+    "originMain": "13747e9a5b961d2f2a410b07cda98970005782f9",
+    "trackerRevision": "4.12",
+    "tasks": 141,
+    "counts": {
+      "done": 76,
+      "deferred": 20,
+      "blocked-prereq": 28,
+      "ready": 4,
+      "blocked-owner": 12,
+      "blocked-external": 1
+    }
+  },
+  "ownerApproval": {
+    "source": "Owner approval relayed in the 2027-01-01 steward instruction; read-only planner transcript 3437d0a2 final assistant output 2027-01-01T06:19:43Z (09:49 Tehran) read as input only",
+    "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §AF",
+    "approvedDirection": [
+      "Panel-only management: all administrative management/approvals inside the product; independent Manager approval in-panel (no Telegram requirement for approval); no self-approval; no privilege elevation; Owner role never grantable.",
+      "Independent panel accounts without Telegram numeric ID; business Telegram remains a separate plane; preserve non-panel service auth CustomerAppIdentity /api/customer-app.",
+      "Username/password login including Owner; old 64-char panel access-key login is NOT retained for Owner or any panel account; NO legacy key fallback; no migration/revocation workflow for existing panel users; existing auth remains safe until replacement.",
+      "One server-authorized role per session selected on the first login screen; no union; no extra roles/second role-picker UI; logout/re-login to switch.",
+      "One-time temporary password shown once, forced change on first login; absolute 12h non-sliding in-memory sessions; immediate revocation; restart invalidates; in-product reset with independent Manager approval; no default credentials/secrets.",
+      "Existing S-17/S-16 visuals approved with all five roles on first login screen, selection there, no extra roles/second picker; S-18 re-scope visual gate Q-APR-V remains pending owner."
+    ],
+    "pendingOwnerQuestions": [
+      "Q-AUTH-10",
+      "Q-AUTH-11",
+      "Q-AUTH-12",
+      "Q-AUTH-13",
+      "Q-APR-V"
+    ],
+    "notAdoptedFromPlanner": [
+      "stale baseline rev 4.11 and revision 4.12 collision",
+      "transitional legacy 64-char key fallback in AUTH-02",
+      "full backend suite gate",
+      "conflicting numeric e2e-real script IDs 49/48/50",
+      "speculative approval policy (matrix, expiry window, factor, group-scope/bootstrap/recovery design)"
+    ]
+  },
+  "taskChanges": {
+    "removed": [
+      "AUTH-01",
+      "AUTH-02",
+      "AUTH-03",
+      "AUTH-04",
+      "AUTH-05",
+      "AUTH-06",
+      "AUTH-07 (all blocked-owner, no gates/evidence)"
+    ],
+    "added": [
+      {
+        "id": "AUTH-00",
+        "status": "ready",
+        "dependsOn": [],
+        "resources": [
+          "auth-prep"
+        ],
+        "ownedFiles": [
+          "docs/review/2027-01-01-auth-inpanel-approval-contract.md (new only)",
+          "handoffs/AUTH-00.md"
+        ],
+        "ownerGateSummary": "Approved owner direction 2027-01-01 (relayed in steward instruction; read-only planner transcript 3437d0a2 final 2027-01-01 09:49 Tehran) permits independent docs-only contract prep with no product/default-auth change; no open owner gate fo"
+      },
+      {
+        "id": "AUTH-01",
+        "status": "ready",
+        "dependsOn": [],
+        "resources": [
+          "core-schema"
+        ],
+        "ownedFiles": [
+          "server/Authorization.cs",
+          "server/Pilot.cs",
+          "server/RuntimeStore.cs",
+          "server/TransactionalStore.cs",
+          "server/PanelAccounts.cs (new)",
+          "tests/GoldSettle.Tests/PanelCredentialStoreTests.cs",
+          "handoffs/AUTH-01.md"
+        ],
+        "ownerGateSummary": "Owner approved 2027-01-01 (relayed in steward instruction; planner transcript 3437d0a2 final 2027-01-01 09:49 Tehran): panel accounts independent of Telegram numeric ID; username/password including Owner with NO old 64-char key login/fallba"
+      },
+      {
+        "id": "AUTH-02",
+        "status": "blocked-owner",
+        "dependsOn": [
+          "AUTH-00",
+          "AUTH-01"
+        ],
+        "resources": [
+          "core-schema"
+        ],
+        "ownedFiles": [
+          "server/PanelAuth.cs",
+          "server/Program.cs",
+          "server/Authorization.cs",
+          "server/Pilot.cs",
+          "tests/GoldSettle.Tests/PanelAuthLoginTests.cs",
+          "tests/GoldSettle.Tests/PanelSessionAuthorizationTests.cs",
+          "handoffs/AUTH-02.md"
+        ],
+        "ownerGateSummary": "blocked-owner — owner-approved direction 2027-01-01: username/password login including Owner; independent panel account/no Telegram numeric id; one server-authorized role per session selected on the first login screen (no second role-picker"
+      },
+      {
+        "id": "AUTH-03",
+        "status": "blocked-owner",
+        "dependsOn": [
+          "AUTH-02"
+        ],
+        "resources": [
+          "core-schema"
+        ],
+        "ownedFiles": "not yet allocated — owner answer to Q-AUTH-10 must fix design/ownership; no implementation authorized",
+        "ownerGateSummary": "blocked-owner — Q-AUTH-10 Owner bootstrap/recovery is NOT answered: host-local one-time CLI bootstrap, one-time recovery codes, Manager approval/reset never applying to Owner, and secret handling have not been decided; no default credential"
+      },
+      {
+        "id": "APR-01",
+        "status": "blocked-owner",
+        "dependsOn": [
+          "AUTH-02"
+        ],
+        "resources": [
+          "core-schema"
+        ],
+        "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13 (and Q-AUTH-12 where applicable) must fix design/ownership; no implementation authorized",
+        "ownerGateSummary": "blocked-owner — owner direction 2027-01-01 approves panel-only management/approval and independent Manager approval (no self-approval, no privilege elevation, Owner role never grantable), but Q-AUTH-11 approver authority matrix and Q-AUTH-1"
+      },
+      {
+        "id": "AUTH-04",
+        "status": "blocked-owner",
+        "dependsOn": [
+          "AUTH-02",
+          "AUTH-03",
+          "APR-01"
+        ],
+        "resources": [
+          "core-schema"
+        ],
+        "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13 (+ Q-AUTH-12) and approved APR-01 design must fix design/ownership; no implementation authorized",
+        "ownerGateSummary": "blocked-owner — owner direction 2027-01-01 approves panel-only management, independent Manager approval (no self-approval, no privilege elevation, Owner role never grantable; one authorized role per session), username/password independent a"
+      },
+      {
+        "id": "AUTH-05",
+        "status": "blocked-prereq",
+        "dependsOn": [
+          "AUTH-02",
+          "AUTH-03"
+        ],
+        "resources": [
+          "ui",
+          "fixture"
+        ],
+        "ownedFiles": [
+          "web/src/main.jsx",
+          "web/src/style.css",
+          "tests/e2e-real/<next-free-validated-id>-login-role.cjs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/e2e/manifest.cjs",
+          "handoffs/AUTH-05.md"
+        ],
+        "ownerGateSummary": "blocked-prereq on AUTH-02/AUTH-03; owner approved existing S-17/S-16 visuals with all five roles (مالک، مدیر، اپراتور، حسابدار، پشتیبان) shown as single-select on the first login screen, no extra roles, no second role-picker UI, only server"
+      },
+      {
+        "id": "AUTH-06",
+        "status": "blocked-prereq",
+        "dependsOn": [
+          "AUTH-04",
+          "AUTH-05"
+        ],
+        "resources": [
+          "ui",
+          "fixture"
+        ],
+        "ownedFiles": [
+          "web/src/main.jsx",
+          "web/src/style.css",
+          "tests/e2e-real/<next-free-validated-id>-staff-login-controls.cjs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/e2e/manifest.cjs",
+          "tests/e2e-real/42-staff-users.cjs",
+          "tests/e2e-real/46-staff-access-keys.cjs",
+          "handoffs/AUTH-06.md"
+        ],
+        "ownerGateSummary": "blocked-prereq on AUTH-04/AUTH-05; owner approved existing S-16 visuals: username accounts, credential status, additional non-Owner roles, one-time temp-password dialog, no Telegram id columns/access-key/config-source rows; Owner row lacks "
+      },
+      {
+        "id": "AUTH-07",
+        "status": "blocked-prereq",
+        "dependsOn": [
+          "AUTH-05",
+          "AUTH-06"
+        ],
+        "resources": [
+          "fixture"
+        ],
+        "ownedFiles": [
+          "tests/e2e-real/<next-free-validated-id>-auth-role-negative.cjs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/e2e-real/lib/fixtures.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/e2e/manifest.cjs",
+          "handoffs/AUTH-07.md"
+        ],
+        "ownerGateSummary": "blocked-prereq on AUTH-05/AUTH-06; owner-approved auth decisions apply (one role/session, no union, no self-approval/privilege elevation, Owner role never grantable, immediate revocation, 12h absolute non-sliding memory session, restart inv"
+      },
+      {
+        "id": "AUTH-08",
+        "status": "blocked-prereq",
+        "dependsOn": [
+          "AUTH-05",
+          "AUTH-06"
+        ],
+        "resources": [
+          "core-schema",
+          "ui",
+          "fixture"
+        ],
+        "ownedFiles": [
+          "server/Authorization.cs",
+          "server/StaffDirectory.cs",
+          "server/Program.cs",
+          "tests/e2e-real/lib/harness.cjs",
+          "tests/GoldSettle.Tests/RealE2EFixture.cs",
+          "tests/GoldSettle.Tests/StaffManagementTests.cs",
+          "tests/e2e-real/affected-login-staff-access-scripts (IDs validated at start; not 48/49/50)",
+          "handoffs/AUTH-08.md"
+        ],
+        "ownerGateSummary": "blocked-prereq on AUTH-05/AUTH-06; remove panel 64-char access-key authentication only after username/password + approved in-panel authorization fully replace it; owner approved NO old panel access-key login/fallback and no migration/revoca"
+      },
+      {
+        "id": "APR-02",
+        "status": "blocked-owner",
+        "dependsOn": [
+          "APR-01"
+        ],
+        "resources": [
+          "core-schema",
+          "ui",
+          "fixture"
+        ],
+        "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13/Q-APR-V and approved APR-01 design must fix design/ownership; no implementation authorized",
+        "ownerGateSummary": "blocked-owner — owner direction approves panel-only management, but Q-AUTH-11 approver authority matrix, Q-AUTH-13 approval factor and Q-APR-V S-18 re-scope visual approval (in-panel inbox/approve/reject without Passkey/Telegram; old S-18 P"
+      },
+      {
+        "id": "APR-03",
+        "status": "blocked-owner",
+        "dependsOn": [
+          "APR-01"
+        ],
+        "resources": [
+          "core-schema",
+          "ui",
+          "fixture"
+        ],
+        "ownedFiles": "not yet allocated — owner answers to Q-AUTH-11/Q-AUTH-13/Q-AUTH-12 and approved APR-01 design must fix design/ownership; no implementation authorized",
+        "ownerGateSummary": "blocked-owner — Q-AUTH-11 authority matrix, Q-AUTH-13 approval factor and Q-AUTH-12 Operator/Accountant group-scoped access without Telegram id are NOT answered; no speculative approval policy/matrix/factor invented; existing Telegram appro"
+      },
+      {
+        "id": "APR-04",
+        "status": "blocked-prereq",
+        "dependsOn": [
+          "APR-02",
+          "APR-03",
+          "AUTH-08"
+        ],
+        "resources": [
+          "core-schema",
+          "fixture"
+        ],
+        "ownedFiles": "not yet allocated — after approved APR-02/APR-03/AUTH-08 designs; business Telegram and non-panel service auth preserved; no implementation authorized",
+        "ownerGateSummary": "blocked-prereq on APR-02/APR-03/AUTH-08; owner direction approves panel-only management; Q-AUTH-11/Q-AUTH-13/Q-APR-V must be answered before compatible in-panel parity is defined; business Telegram receipts/notifications/customer-group mess"
+      }
+    ],
+    "orderInsertedBefore": "KIM-01"
+  },
+  "uiReadinessReconciliation": [
+    {
+      "id": "D06AU",
+      "from": "blocked-prereq",
+      "to": "ready",
+      "dependsOn": [
+        "D06A1",
+        "E01"
+      ],
+      "dependsOnVerified": "D06A1 done (commitSha c18ffa77f0a56a651695f212be098a2a19e1ce4d; complete G0-G7 evidence) and E01 done; Q-17 S-09 APPROVED 2026-12-24 + Q-09 APPROVED 2026-12-25 (§J); no open owner gate",
+      "note": "owner UI gate satisfied; approved scope/E2E-only preserved; script ID 08/09 not assigned to shared runner; gates remain not-run"
+    },
+    {
+      "id": "D06BU",
+      "from": "blocked-prereq",
+      "to": "ready",
+      "dependsOn": [
+        "D06B1",
+        "E01"
+      ],
+      "dependsOnVerified": "D06B1 done (commitSha 69d60e3e2744522f51d01b4a0125df88eac8a1ab; complete G0-G7 evidence) and E01 done; Q-17 S-10 APPROVED 2026-12-24 + Q-10 APPROVED 2026-12-25 (§J); no open owner gate",
+      "note": "owner UI gate satisfied; approved scope/E2E-only preserved; script ID 08/09 not assigned to shared runner; gates remain not-run"
+    }
+  ],
+  "openOwnerGates": [
+    "Q-15",
+    "Q-26",
+    "Q-KIM-1",
+    "Q-KIM-2",
+    "Q-AUTH-10",
+    "Q-AUTH-11",
+    "Q-AUTH-12",
+    "Q-AUTH-13",
+    "Q-APR-V",
+    "KG-12",
+    "KG-13",
+    "KG-15"
+  ],
+  "pendingOwnerQuestionsAdded": [
+    {
+      "id": "Q-AUTH-10",
+      "scope": "AUTH",
+      "question": "Owner bootstrap/recovery: confirm host-local one-time CLI bootstrap and/or one-time recovery codes, no default credentials/network/Telegram bootstrap, and that Manager approval/reset never applies to Owner?",
+      "proposedDefault": "None recorded; owner answer required before AUTH-03; no implementation authorized"
+    },
+    {
+      "id": "Q-AUTH-11",
+      "scope": "AUTH",
+      "question": "In-panel approver authority matrix: who may approve each operation class (Owner-initiated actions with a single Owner, Manager reset boundaries, role grants, split/release approvals, privilege-elevation boundary)?",
+      "proposedDefault": "None recorded; owner answer required before AUTH-04/APR-01/APR-02/APR-03; no matrix or policy invented"
+    },
+    {
+      "id": "Q-AUTH-12",
+      "scope": "AUTH",
+      "question": "Operator/Accountant group-scoped access without a Telegram id: explicit panel-side customer/group scope per account, role grants all bound groups, or optional Telegram link?",
+      "proposedDefault": "None recorded; owner answer required before AUTH-02/APR-03/scope acceptance; no group-scope/identity model invented"
+    },
+    {
+      "id": "Q-AUTH-13",
+      "scope": "AUTH",
+      "question": "Approval factor for financial/secret-adjacent in-panel approvals: session-authenticated different active account sufficient, or WebAuthn/Passkey required before any in-panel approval?",
+      "proposedDefault": "None recorded; owner answer required before AUTH-04/APR-01/APR-02/APR-03; C11S/C11U5 remain deferred"
+    },
+    {
+      "id": "Q-APR-V",
+      "scope": "APR",
+      "question": "Owner visual approval of S-18 re-scoped in-panel approval UI (inbox/waiting/approve/reject without Passkey or Telegram; old S-18 Passkey visual is design history)?",
+      "proposedDefault": "None recorded; pending owner visual approval before APR-02 UI; no speculative UI/policy"
+    }
+  ],
+  "countsAfter": {
+    "done": 76,
+    "ready": 8,
+    "blocked-owner": 11,
+    "blocked-prereq": 31,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "governance": {
+    "trackerMutex": "atomic wx under documented V05 governance identity (task V05, lane integration, branch worktree-steward-readiness-20270101, PID 23336, acquired 2027-01-01T07:01:32.069Z, expires 08:01:32.069Z); leases empty before acquisition; release after final verified push",
+    "noProductTestsDbNetworkChange": true
+  }
+}
