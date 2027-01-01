@@ -7011,7 +7011,7 @@
       "title": "OCR project-scoped implicit locks in concurrency guard (ocr-extraction / ocr-parsing / ocr-contracts)",
       "dependsOn": [],
       "ownerGate": "ready — read-only OCR partition planner 3437d0a2 final 2027-01-01 12:19:04 Tehran and steward instruction (OWNER-DECISIONS §AJ): exact narrow guard implicit-lock partition for OCR-05C/OCR-09A/OCR-10A. Owner standing directives: maximize safe parallel within temporary Gold-only fallback parallelPlan.maxLanes=10 (NOT a target), measured relevant host hardware utilization <=75% and genuine conflicts/risks only (OWNER-DECISIONS §AI; §AC adaptive policy remains approved-pending-activation, no activation). Implementation by Sonnet 5.6 high only after the current V14 prep-tooling lease is released (same EXCLUSIVE resource; never concurrent with V14). Scope: scripts/concurrency-check.mjs implicit lock mapping + new real CLI E2E tests/e2e-real/52-ocr-project-locks.cjs + handoffs/V15.md only; no product/OCR business rule/schema/tracker/contract/OpenAPI/ReceiptReading change; no whole-solution builds; real CLI E2E only, no unit/focused/full; no bypass; G4 n/a NOT RUN.",
-      "status": "ready",
+      "status": "done",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "EXCLUSIVE",
@@ -7027,39 +7027,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/V15.md",
-      "commitSha": null,
+      "commitSha": "41ac205ad6444c48dd1abf034a0055acc31a71c6",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Registered rev4.16 (OWNER-DECISIONS §AJ; planner 3437d0a2 2027-01-01 12:19:04 Tehran); owner standing directives §AI (temporary Gold-only fallback maxLanes=10 not target; measured <=75% + genuine conflicts only); rev4.17 approved; dependsOn []; no open owner gate; launch only after V14 prep-tooling lease released (done). Official guard ALLOW (EXCLUSIVE, locks=prep-tooling, V10-MERGED reached); official prep-tooling lease + exclusive tracker lease acquired for PID 23336 (2027-01-01T10:04:24.164Z / 10:04:24.711Z). Scope: exact narrow guard implicit-lock partition + real CLI E2E only; no product/OCR business/schema/contract/OpenAPI/ReceiptReading/DB/config/secret/tracker edit; no adaptive activation."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author syntax evidence on frozen 3fb4f36e4c53070817e42aada3a6a8ac61c7da8a (rebased 41ac205ad6444c48dd1abf034a0055acc31a71c6, 3/3 blobs byte-identical): `node --check scripts/concurrency-check.mjs` exit 0; `node --check tests/e2e-real/52-ocr-project-locks.cjs` exit 0; no server/web/product change, no build required."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author real CLI E2E on frozen 3fb4f36 (rebased 41ac205, 3/3 blobs identical): `node tests/e2e-real/52-ocr-project-locks.cjs` exit 0, `52-ocr-project-locks: 9/9 passed, 0 failed`, 0 skipped (E2E-V15-1 exact locks OCR-05C {ocr-extraction,ocr-contracts}, OCR-09A {ocr-extraction}, OCR-10A {ocr-parsing}; E2E-V15-2a active ocr-service OCR-07C does not block them, Host+parsing coexist, ocr-contracts blocks only 05C; E2E-V15-2b active ocr-extraction blocks 05C/09A not 10A/07C, no partial lease; E2E-V15-2c 05C/09A mutually exclusive; E2E-V15-2d ocr-contracts blocks only 05C; E2E-V15-3a generic Host/Jobs/Storage/Auth/Retention/Segmentation/Observability/Confidence/migrations/sln/csproj/README still require ocr-service and existing tracker/ui/core-schema implicit locks/aliases preserved; E2E-V15-3b overlap/fixture refusals no lease; E2E-V15-3c stale leases fail closed; E2E-V15-3d --max-lanes cannot bypass conflicts, adaptive pending false, foreign pmcopilot namespace byte-identical; synthetic temp files only). Steward reran `node tests/e2e-real/52-ocr-project-locks.cjs` on integrated rebased tree 41ac205: exit 0, 9/9 passed, 0 failed. No unit/focused/full suite."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — standalone Node CLI/tooling guard + real CLI E2E only; no screen/UI/browser/app API/DB surface changed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit card/E2E-only scope (no unit/focused/full suite; tests/test_concurrency_check.mjs not modified and not run); recorded as n/a (never PASS; no test/assertion/scenario/gate/lock removed, skipped or weakened)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 3fb4f36: 5114 nodes, 21967 edges, 138 communities (214 files), --check exit 0, source SHA256 461e42ea2a58210a41bafd341e6eebfe104bd219b8af619029b6a3264608bce7. Steward refresh/check on integrated tree 41ac205 (after merge on 8bcf638): 5269 nodes, 22505 edges (218 files); Graphify current: 218 files, source SHA256 b3c38bd4df180a29536fdf26603bd2c429c9e0dc281b0d7cbd4d5fc7f5a67057, exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly 3 files changed vs 8bcf638 (scripts/concurrency-check.mjs +27/-1 exact implicit lock mapping: ocr-service/contracts/** -> ocr-contracts, ocr-service/src/extraction/** -> ocr-extraction, ocr-service/src/parsing/** -> ocr-parsing; generic ocr-service excludes those three subtrees and retains Host/Jobs/Storage/Auth/Retention/Segmentation/Observability/Confidence/migrations/sln/csproj/README; new tests/e2e-real/52-ocr-project-locks.cjs; handoffs/V15.md), 3/3 frozen blobs byte-identical after rebase; no product/OCR business/schema/contract/OpenAPI/ReceiptReading/server/web/DB/config/secret/tracker edit; no adaptive activation; parallelPlan maxLanes=10 unchanged; real %TEMP% leases/worktrees and host-admission root untouched by tests (temp fixtures only); no assertion weakened; no foreign leases touched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.17/V15 at fc31d68 (frozen implementation 3fb4f36e4c53070817e42aada3a6a8ac61c7da8a; author prep-tooling lease released); active leases before acquisition AUTH-03 core-schema, OCR-14A ocr-service, OCR-16C gpu-model (preserved untouched); official guard ALLOW; official prep-tooling lease acquired via CLI for PID 23336 lane B branch plan/rev4.17/V15 (acquired 2027-01-01T10:04:24.164Z, expires 11:04:24.164Z); exclusive tracker lease atomically acquired via wx (V15 lane B branch plan/rev4.17/V15 PID 23336, acquired 10:04:24.711Z, expires 11:04:24.711Z); normal rebase onto fresh origin/main 8bcf638 replayed 3 commits (implementation 3fb4f36 -> 41ac205ad6444c48dd1abf034a0055acc31a71c6; handoff fef58c2 -> c48481a4242b762bd67e106e30d60607318356d4; lease note fc31d68 -> 6d496b884a20d24e24a050b5f8e76ef55ceb5588) with 3/3 blobs byte-identical; steward real CLI E2E rerun on rebased tree 9/9 PASS exit 0; graphify refreshed/current; closure docs commit adds tracker V15 done/commitSha 41ac205.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication and reconciles OCR-05C/OCR-09A/OCR-10A ready ONLY after verified remote (V15 dependency done; OCR-05C/09A share ocr-extraction mutually exclusive, OCR-10A ocr-parsing); own prep-tooling+tracker leases released via official release after final verified push; AUTH-03/OCR-14A/OCR-16C leases preserved; no other card changed; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.16-ocr-project-locks-v15-plan.md; docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
