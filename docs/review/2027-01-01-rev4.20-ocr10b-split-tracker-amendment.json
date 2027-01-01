@@ -1,0 +1,135 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.20",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.20-ocr10b-split-plan.md",
+  "baseline": {
+    "originMain": "46bf4e0489e048ffa7b1b84a5c8b9e38fc02e944",
+    "trackerRevision": "4.19",
+    "tasks": 156,
+    "counts": {
+      "done": 96,
+      "ready": 9,
+      "blocked-owner": 6,
+      "blocked-prereq": 24,
+      "blocked-external": 1,
+      "deferred": 20
+    }
+  },
+  "ownerApproval": {
+    "sentinel": "Sentinel_6298e5e6ec1881918d107f4bccc7afe7",
+    "replyingTo": "Sentinel_7ca9ed4359d481918430582410da398b",
+    "time": "2027-01-01 21:12:29 Tehran",
+    "text": "«تأیید تفکیک و شروع OCR-10B1» (option 0)",
+    "decision": "Approves the steward's prior read-only OCR-10B split proposal as docs-only revision 4.20: replace OCR-10B with OCR-10B1 (ready; depends OCR-10A; W3 EXCLUSIVE ocr-parsing; ONLY new ocr-service/src/Parsing/Validators.cs + tests/ocr/ValidatorCoreTests.cs file-based executable + handoffs/OCR-10B1.md; bank-agnostic fail-closed validator core; synthetic only; G2 standalone actual compiled executable not L2, G3 n/a, G4 NOT RUN) and OCR-10B2 (blocked-prereq; deps OCR-10B1, OCR-09B, OCR-05B; EXCLUSIVE ocr-parsing; ONLY new ocr-service/src/Parsing/RuleBoundValidators.cs + tests/ocr/ValidatorRuleBindingTests.cs + handoff; approved bank rules only; retains E2E-OCR10B-1); OCR-11 and OCR-17 dependencies replace OCR-10B -> OCR-10B2; preserve OCR-04B blind independent human labels/adjudication, G0, 3,000 final acceptance, no activation or bypass; no code or private data."
+  },
+  "taskChanges": {
+    "split": {
+      "parent": "OCR-10B",
+      "removed": [
+        "OCR-10B"
+      ],
+      "added": [
+        {
+          "id": "OCR-10B1",
+          "title": "Generic fail-closed field validator core and parsing-derived hard-blocker flags (bank-agnostic; no approved widths; split of OCR-10B part 1/2)",
+          "dependsOn": [
+            "OCR-10A"
+          ],
+          "resources": [
+            "ocr-parsing"
+          ],
+          "parallelClass": "EXCLUSIVE",
+          "wave": "W3",
+          "ownedFiles": [
+            "ocr-service/src/Parsing/Validators.cs",
+            "tests/ocr/ValidatorCoreTests.cs (standalone executable E2E)"
+          ],
+          "handoff": "handoffs/OCR-10B1.md",
+          "status": "ready",
+          "model": "claude-sonnet-5-6",
+          "effort": "high",
+          "estimatedDays": 0.5,
+          "e2eScenarios": [
+            "E2E-OCR10B1-1"
+          ],
+          "gateDisposition": "G2 standalone actual compiled executable (not L2 host/API/PG); G3 n/a; G4 n/a NOT RUN"
+        },
+        {
+          "id": "OCR-10B2",
+          "title": "Approved-width/rule-bound validation binding and S09 conflict acceptance (split of OCR-10B part 2/2; blocked on approved rules)",
+          "dependsOn": [
+            "OCR-10B1",
+            "OCR-09B",
+            "OCR-05B"
+          ],
+          "resources": [
+            "ocr-parsing"
+          ],
+          "parallelClass": "EXCLUSIVE",
+          "wave": "W3",
+          "ownedFiles": [
+            "ocr-service/src/Parsing/RuleBoundValidators.cs",
+            "tests/ocr/ValidatorRuleBindingTests.cs (standalone executable E2E)"
+          ],
+          "handoff": "handoffs/OCR-10B2.md",
+          "status": "blocked-prereq",
+          "model": "claude-sonnet-5-6",
+          "effort": "high",
+          "estimatedDays": 0.5,
+          "e2eScenarios": [
+            "E2E-OCR10B-1"
+          ],
+          "gateDisposition": "G4 n/a NOT RUN; real standalone executable E2E once unblocked"
+        }
+      ]
+    },
+    "dependencyChanges": {
+      "OCR-11": [
+        "OCR-10B2",
+        "OCR-02"
+      ],
+      "OCR-17": [
+        "OCR-08",
+        "OCR-09B",
+        "OCR-10B2",
+        "OCR-11",
+        "OCR-12",
+        "OCR-13B",
+        "OCR-14",
+        "OCR-15",
+        "OCR-16B",
+        "OCR-18"
+      ]
+    },
+    "updated": [
+      "OCR-10B1",
+      "OCR-10B2",
+      "OCR-11",
+      "OCR-17",
+      "order",
+      "revisionApproval",
+      "revisionApprovalHistory",
+      "corrections"
+    ]
+  },
+  "countsAfter": {
+    "done": 96,
+    "ready": 10,
+    "blocked-owner": 6,
+    "blocked-prereq": 24,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "governance": {
+    "trackerMutex": "V05 atomic wx tracker lease task V05 lane integration branch worktree-steward-readiness-20270101 PID 23336 acquired 2027-01-01T17:45:09.333Z; release after verified push",
+    "preservedLeases": [
+      "AUTH-06 ui+fixture lane F PID 24592",
+      "APR-02B core-schema lane A PID 28508"
+    ],
+    "noEngineeringLeaseTaken": true,
+    "noProductTestsDbNetworkChange": true
+  }
+}

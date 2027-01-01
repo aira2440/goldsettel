@@ -102,7 +102,8 @@
     "OCR-09A",
     "OCR-09B",
     "OCR-10A",
-    "OCR-10B",
+    "OCR-10B1",
+    "OCR-10B2",
     "OCR-11",
     "D13A",
     "D13B",
@@ -5422,15 +5423,13 @@
       ]
     },
     {
-      "id": "OCR-10B",
-      "title": "Validators, fail-closed conflict states and hard-blocker flags",
+      "id": "OCR-10B1",
+      "title": "Generic fail-closed field validator core and parsing-derived hard-blocker flags (bank-agnostic; no approved widths; split of OCR-10B part 1/2)",
       "dependsOn": [
-        "OCR-10A",
-        "OCR-09B",
-        "OCR-05B"
+        "OCR-10A"
       ],
-      "ownerGate": "blocked-prereq on OCR-09B/OCR-05B (approved rules) and OCR-10A; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Approved tracking widths only; conflict/uncertain -> null; hard-blocker list; unknown stays review; never auto-pass; independent-labels/3,000 gates preserved; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. Resource scope aligned to ocr-parsing (rev 4.16 V15 guard partition); dependsOn and status unchanged.",
-      "status": "blocked-prereq",
+      "ownerGate": "ready — actual prerequisite OCR-10A (done, commitSha 0cb7699ae9231b93b515ebf5d4c0356425c01960; independently published 2027-01-01) satisfied; no other blocker; split of OCR-10B into OCR-10B1 (bank-agnostic fail-closed validator core and parsing-derived hard-blocker flags; no approved widths) + OCR-10B2 (approved-width/rule-bound validation binding) approved under owner approval 2027-01-01 21:12:29 Tehran (Sentinel_6298e5e6ec1881918d107f4bccc7afe7 replying to Sentinel_7ca9ed4359d481918430582410da398b option 0 «تأیید تفکیک و شروع OCR-10B1»; OWNER-DECISIONS §AN; rev4.20 docs-only). Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Scope: bank-agnostic fail-closed field validator core ONLY — known states value/unknown/conflict/uncertain; value null unless state == value; evidence conflicts (printed×printed, digits×words, handwriting×printed, QR×printed) and stamp/colored-ink uncertainty; printed/non-printed boundary (non-printed never fills a missing printed value); parsing-derived hard-blocker flags: mandatory unreadable field, conflict/uncertain, unsupported/unlisted form supplied by caller, tracking unverified, unit ambiguous; caller-provided verified width only (like FieldNormalizer.ParseTracking: rawLiteral, verifiedWidthFromRule, latinTokenVerified) — no bank guessed labels/widths; engine-level blockers explicitly out of scope (duplicate payment, CheckPaymentMatch, timing/18:00 cutoff, service unavailable/timeout, association ambiguity → D13/OCR-12); unknown stays review; never auto-pass; no schema/API/Host/contracts/csproj edits; synthetic only; preserve independent-labels/3,000 gates. Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. Resource scope aligned to ocr-parsing (rev 4.16 V15 guard partition).",
+      "status": "ready",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -5439,12 +5438,12 @@
       ],
       "ownedFiles": [
         "ocr-service/src/Parsing/Validators.cs",
-        "tests/ocr/ValidatorTests.cs (standalone executable E2E)"
+        "tests/ocr/ValidatorCoreTests.cs (standalone executable E2E)"
       ],
-      "estimatedDays": 1.0,
+      "estimatedDays": 0.5,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
-      "handoff": "handoffs/OCR-10B.md",
+      "handoff": "handoffs/OCR-10B1.md",
       "commitSha": null,
       "gates": {
         "G0": {
@@ -5480,28 +5479,35 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "designRef": "docs/review/2027-01-01-rev4.20-ocr10b-split-plan.md; docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
       "acceptanceCriteria": [
-        "Validators enforce approved rule widths only; conflict/uncertain -> null; hard-blocker list; unknown stays review; never auto-pass; real standalone executable/CLI E2E once unblocked; G4 n/a NOT RUN."
+        "Bank-agnostic field-state derivation: value/unknown/conflict/uncertain from caller-supplied evidence; conflicts (printed×printed, digits×words, handwriting×printed, QR×printed) → conflict/uncertain with value null; stamp/colored-ink overlap → uncertain; non-printed evidence never fills a missing printed value; value only when state == value else null (fail-closed per receipt-reading-v2 field schema); parsing-derived hard-blocker flags from OCR plan §7.5 (unreadable mandatory field, conflict/uncertain, unsupported/unlisted form supplied by caller, tracking unverified, unit ambiguous) — engine-level blockers explicitly out of scope (duplicate payment, CheckPaymentMatch, timing/18:00, service unavailable/timeout, association ambiguity → D13/OCR-12); rule-derived inputs (verified width, latin token verified) accepted only as caller arguments like FieldNormalizer.ParseTracking — no guessed widths/bank labels; unknown stays review; never auto-pass; no schema/API/Host/contracts/csproj change; synthetic only; G2 = standalone actual compiled executable (not L2 host/API/PG); G3 n/a; G4 n/a NOT RUN.",
+        "Real standalone executable/CLI E2E over synthetic inputs only (`dotnet run tests/ocr/ValidatorCoreTests.cs`; no xUnit/in-process mocked unit; not L2 host/API/PG); G3 n/a; G4 n/a NOT RUN."
       ],
       "verification": [
-        "blocked-prereq on OCR-09B/OCR-05B/OCR-10A; after deps done, real standalone executable/CLI E2E (no xUnit/mocked unit); G4 NOT RUN"
+        "dotnet build ocr-service/src/Parsing/GoldSettle.Ocr.Parsing.csproj --nologo (own project only; no whole-solution build)",
+        "dotnet run tests/ocr/ValidatorCoreTests.cs -> `VALIDATORCORE_E2E: PASS passed=N failed=0 skipped=0` exit 0 (real standalone executable process; synthetic inputs only; no host/HTTP/PostgreSQL; no xUnit)",
+        "graphify fresh + --check; G4 n/a NOT RUN; no unit/focused/full suite"
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high",
         "steps": [
-          "Await approved rules/registry and OCR-09B/OCR-10A; implement validators/fail-closed conflicts/hard blockers; never auto-pass; unknown stays review."
+          "Read OCR-10A FieldNormalizer/FieldState contract (ocr-service/src/Parsing/Fields.cs) and the receipt-reading-v2 field schema; implement ONLY the bank-agnostic fail-closed validator core in new ocr-service/src/Parsing/Validators.cs (no bank labels/widths; caller supplies rule-derived inputs; unknown -> review; never auto-pass)",
+          "Add tests/ocr/ValidatorCoreTests.cs as a file-based standalone executable E2E (pattern of tests/ocr/FieldParsingTests.cs) with synthetic inputs only; run own build + `dotnet run tests/ocr/ValidatorCoreTests.cs` + graphify; no unit/focused/full suite"
         ],
         "ownedFiles": [
           "ocr-service/src/Parsing/Validators.cs",
-          "tests/ocr/ValidatorTests.cs (standalone executable E2E)"
+          "tests/ocr/ValidatorCoreTests.cs (standalone executable E2E)"
         ],
         "acceptance": [
-          "Validators enforce approved rule widths only; conflict/uncertain -> null; hard-blocker list; unknown stays review; never auto-pass; real standalone executable/CLI E2E once unblocked; G4 n/a NOT RUN."
+          "Bank-agnostic field-state derivation: value/unknown/conflict/uncertain from caller-supplied evidence; conflicts (printed×printed, digits×words, handwriting×printed, QR×printed) → conflict/uncertain with value null; stamp/colored-ink overlap → uncertain; non-printed evidence never fills a missing printed value; value only when state == value else null (fail-closed per receipt-reading-v2 field schema); parsing-derived hard-blocker flags from OCR plan §7.5 (unreadable mandatory field, conflict/uncertain, unsupported/unlisted form supplied by caller, tracking unverified, unit ambiguous) — engine-level blockers explicitly out of scope (duplicate payment, CheckPaymentMatch, timing/18:00, service unavailable/timeout, association ambiguity → D13/OCR-12); rule-derived inputs (verified width, latin token verified) accepted only as caller arguments like FieldNormalizer.ParseTracking — no guessed widths/bank labels; unknown stays review; never auto-pass; no schema/API/Host/contracts/csproj change; synthetic only; G2 = standalone actual compiled executable (not L2 host/API/PG); G3 n/a; G4 n/a NOT RUN.",
+          "Real standalone executable/CLI E2E over synthetic inputs only (`dotnet run tests/ocr/ValidatorCoreTests.cs`; no xUnit/in-process mocked unit; not L2 host/API/PG); G3 n/a; G4 n/a NOT RUN."
         ],
         "verification": [
-          "blocked-prereq on OCR-09B/OCR-05B/OCR-10A; after deps done, real standalone executable/CLI E2E (no xUnit/mocked unit); G4 NOT RUN"
+          "dotnet build ocr-service/src/Parsing/GoldSettle.Ocr.Parsing.csproj --nologo (own project only; no whole-solution build)",
+          "dotnet run tests/ocr/ValidatorCoreTests.cs -> `VALIDATORCORE_E2E: PASS passed=N failed=0 skipped=0` exit 0 (real standalone executable process; synthetic inputs only; no host/HTTP/PostgreSQL; no xUnit)",
+          "graphify fresh + --check; G4 n/a NOT RUN; no unit/focused/full suite"
         ],
         "evidenceRequired": [
           "G0..G7 gate evidence",
@@ -5509,7 +5515,103 @@
           "graphify fingerprint and --check when code",
           "no private values/secrets in repo",
           "concurrency preflight output recorded"
-        ]
+        ],
+        "stopConditions": "Build only ocr-service/src/Parsing/GoldSettle.Ocr.Parsing.csproj and run only tests/ocr/ValidatorCoreTests.cs standalone executable E2E; never edit ocr-service/contracts, Host, server, schema/migrations, csproj, solution or existing files; no xUnit/unit/focused/full suite; no bank rules/widths guesses; no auto-pass; stop/report on privacy/contract conflict."
+      },
+      "e2eScenarios": [
+        "E2E-OCR10B1-1 bank-agnostic fail-closed validator core: conflict/uncertain → null; stamp/colored-ink → uncertain; non-printed never fills printed; parsing-derived hard-blocker flags; unknown stays review; no auto-pass; no guessed widths"
+      ]
+    },
+    {
+      "id": "OCR-10B2",
+      "title": "Approved-width/rule-bound validation binding and S09 conflict acceptance (split of OCR-10B part 2/2; blocked on approved rules)",
+      "dependsOn": [
+        "OCR-10B1",
+        "OCR-09B",
+        "OCR-05B"
+      ],
+      "ownerGate": "blocked-prereq on OCR-05B/OCR-09B (approved rules) and OCR-10B1; split of OCR-10B into OCR-10B1 (bank-agnostic fail-closed validator core and parsing-derived hard-blocker flags; no approved widths) + OCR-10B2 (approved-width/rule-bound validation binding) approved under owner approval 2027-01-01 21:12:29 Tehran (Sentinel_6298e5e6ec1881918d107f4bccc7afe7 replying to Sentinel_7ca9ed4359d481918430582410da398b option 0 «تأیید تفکیک و شروع OCR-10B1»; OWNER-DECISIONS §AN; rev4.20 docs-only). Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Approved tracking widths only; conflict/uncertain -> null; hard-blocker list; unknown stays review; never auto-pass; independent-labels/3,000 gates preserved; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. Resource scope aligned to ocr-parsing (rev 4.16 V15 guard partition); dependsOn and status changed by rev4.20 split.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "wave": "W3",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "ocr-parsing"
+      ],
+      "ownedFiles": [
+        "ocr-service/src/Parsing/RuleBoundValidators.cs",
+        "tests/ocr/ValidatorRuleBindingTests.cs (standalone executable E2E)"
+      ],
+      "estimatedDays": 0.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/OCR-10B2.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.20-ocr10b-split-plan.md; docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Approved-width/rule-bound validation ONLY (split of OCR-10B part 2/2): bind only Owner-approved registry values/widths/forms (OCR-05B/05C via OCR-09B) supplied through the caller; validators enforce approved rule widths only; conflict/uncertain -> null; hard-blocker list per OCR plan §7.5 completed with approved-width results; unknown stays review; never auto-pass; no guessed width/bank labels; no schema/API/Host/contracts/csproj change; synthetic only; real standalone executable/CLI E2E once unblocked; G4 n/a NOT RUN."
+      ],
+      "verification": [
+        "blocked-prereq on OCR-05B/OCR-09B/OCR-10B1; after deps done, real standalone executable/CLI E2E (`dotnet run tests/ocr/ValidatorRuleBindingTests.cs`; no xUnit/mocked unit); graphify fresh + --check; G4 NOT RUN"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Await approved rules/registry (OCR-05B/05C via OCR-09B) and OCR-10B1; implement approved-width/rule-bound validation binding over the OCR-10B1 generic core in new ocr-service/src/Parsing/RuleBoundValidators.cs; unknown stays review; never auto-pass; add tests/ocr/ValidatorRuleBindingTests.cs standalone executable E2E; graphify; no unit/focused/full suite."
+        ],
+        "ownedFiles": [
+          "ocr-service/src/Parsing/RuleBoundValidators.cs",
+          "tests/ocr/ValidatorRuleBindingTests.cs (standalone executable E2E)"
+        ],
+        "acceptance": [
+          "Approved-width/rule-bound validation ONLY (split of OCR-10B part 2/2): bind only Owner-approved registry values/widths/forms (OCR-05B/05C via OCR-09B) supplied through the caller; validators enforce approved rule widths only; conflict/uncertain -> null; hard-blocker list per OCR plan §7.5 completed with approved-width results; unknown stays review; never auto-pass; no guessed width/bank labels; no schema/API/Host/contracts/csproj change; synthetic only; real standalone executable/CLI E2E once unblocked; G4 n/a NOT RUN."
+        ],
+        "verification": [
+          "blocked-prereq on OCR-05B/OCR-09B/OCR-10B1; after deps done, real standalone executable/CLI E2E (`dotnet run tests/ocr/ValidatorRuleBindingTests.cs`; no xUnit/mocked unit); graphify fresh + --check; G4 NOT RUN"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check when code",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ],
+        "stopConditions": "Build only ocr-service/src/Parsing/GoldSettle.Ocr.Parsing.csproj and run only tests/ocr/ValidatorRuleBindingTests.cs standalone executable E2E; never edit ocr-service/contracts, Host, server, schema/migrations, csproj, solution or existing files; no xUnit/unit/focused/full suite; approved rules only; no guessed width; no auto-pass; stop/report on privacy/contract conflict."
       },
       "e2eScenarios": [
         "E2E-OCR10B-1 validators enforce approved widths; conflict/uncertain/null; hard blockers; unknown review; no auto-pass"
@@ -5519,7 +5621,7 @@
       "id": "OCR-11",
       "title": "Confidence calibration and manager-configured threshold policy engine",
       "dependsOn": [
-        "OCR-10B",
+        "OCR-10B2",
         "OCR-02"
       ],
       "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
@@ -6682,7 +6784,7 @@
       "dependsOn": [
         "OCR-08",
         "OCR-09B",
-        "OCR-10B",
+        "OCR-10B2",
         "OCR-11",
         "OCR-12",
         "OCR-13B",
@@ -12777,7 +12879,7 @@
     }
   ],
   "updated": "2027-01-01",
-  "revision": "4.19",
+  "revision": "4.20",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -13002,6 +13104,11 @@
       "date": "2027-01-01",
       "ref": "rev4.19 docs-only amendment — D02B1A reproducible repository-tracked standalone executable harness (owner option C 2027-01-01 18:58:11 Tehran Sentinel_7622310333ec8191afc2d9699339f24d replying to Sentinel_3f66464348c481918a9bf43531a5eda9: «الزام تست مستقل قابل بازتولید»; OWNER-DECISIONS §AM)",
       "summary": "Applied docs-only rev 4.19 on origin/main 9c0fb1078e315fc5a192963af6a7da68de4889f6 (rev 4.18: 156 tasks = done 95, ready 9, blocked-owner 6, blocked-prereq 25, blocked-external 1, deferred 20). Narrow D02B1A-only amendment: ownedFiles/implementation.ownedFiles add new tests/e2e-contract/D02B1A/D02B1AHarness.csproj and new tests/e2e-contract/D02B1A/Program.cs (author's 24 synthetic scenarios preserved, actual compiled AllocationPlanner.Plan entry point, no test SDK/runner, no host/HTTP/PostgreSQL); acceptanceCriteria/verification/implementation add the clean-checkout rerun command `dotnet run --project tests/e2e-contract/D02B1A/D02B1AHarness.csproj --nologo` -> `HARNESS RESULT passed=24 failed=0 total=24` exit 0 and the recorded gate disposition: G2 n/a only because no L2 host/API/PG boundary exists until D02B1B (harness evidence supplementary, never L2 E2E), G3 n/a, G4 NOT RUN (never PASS); integrated L2 E2E-D02B1-1..6 is D02B1B scope. D02B1A status stays ready, commitSha null, gates not-run (no completion claim, not closed); D02B1B unchanged (blocked-prereq on D02B1A). Original frozen branch/impl/handoff (plan/rev4.17/D02B1A, server/AllocationPlanner.cs, tests/GoldSettle.Tests/AllocationPlannerTests.cs, handoffs/D02B1A.md) preserved unchanged. No code, no other card (incl. AUTH-06, APR-02A), no acceptance gate changed. Counts after: 156 tasks = done 95, ready 9 (D08A2, D02B1A, AUTH-06, APR-02A, APR-02B, APR-03, D08B1, E05, E06), blocked-owner 6, blocked-prereq 25, blocked-external 1, deferred 20; next eligible AUTH-06. No product/test/config/DB/network/live-service change; V05 tracker mutex released after verified remote push."
+    },
+    {
+      "date": "2027-01-01",
+      "ref": "rev4.20 docs-only amendment — split OCR-10B into OCR-10B1 (ready; bank-agnostic fail-closed validator core) + OCR-10B2 (blocked-prereq; approved-width/rule-bound binding) under owner approval 2027-01-01 21:12:29 Tehran Sentinel_6298e5e6ec1881918d107f4bccc7afe7 replying to Sentinel_7ca9ed4359d481918430582410da398b option 0 «تأیید تفکیک و شروع OCR-10B1» (OWNER-DECISIONS §AN)",
+      "summary": "Applied docs-only rev 4.20 on origin/main 46bf4e0489e048ffa7b1b84a5c8b9e38fc02e944 (rev 4.19 after D02B1A done/D02B1B ready: 156 tasks = done 96, ready 9, blocked-owner 6, blocked-prereq 24, blocked-external 1, deferred 20). Replaced OCR-10B in tasks/order by OCR-10B1 (ready; dependsOn OCR-10A done; W3 EXCLUSIVE ocr-parsing; owned ONLY new ocr-service/src/Parsing/Validators.cs + tests/ocr/ValidatorCoreTests.cs standalone executable E2E + handoffs/OCR-10B1.md; generic bank-agnostic fail-closed validator core and parsing-derived hard-blocker flags, known states value/unknown/conflict/uncertain, null unless value, caller-provided verified width only, no bank guessed labels/widths, no engine-level blockers, no auto-pass, no schema/API/Host/csproj edits; G2 standalone actual compiled executable not L2, G3 n/a, G4 n/a NOT RUN) and OCR-10B2 (blocked-prereq; dependsOn OCR-10B1, OCR-09B, OCR-05B; EXCLUSIVE ocr-parsing; owned ONLY new ocr-service/src/Parsing/RuleBoundValidators.cs + tests/ocr/ValidatorRuleBindingTests.cs standalone executable E2E + handoffs/OCR-10B2.md; approved bank rules/widths only; retains E2E-OCR10B-1). OCR-11 and OCR-17 dependsOn replace OCR-10B -> OCR-10B2. revision 4.19 appended to revisionApprovalHistory; new revisionApproval 4.20 approved (requiredFor OCR-10B1, OCR-10B2, OCR-11, OCR-17). OCR-04B blind independent human labels/adjudication + G0 + 3,000 final acceptance preserved unchanged; no activation/bypass. Counts after: 157 tasks = done 96, ready 10 (AUTH-06, APR-02A, APR-02B, APR-03, D08A2, D08B1, D02B1B, E05, E06, OCR-10B1), blocked-owner 6, blocked-prereq 24, blocked-external 1, deferred 20. No code/product/test/config/DB/network change; active leases (AUTH-06 ui+fixture lane F PID 24592, APR-02B core-schema lane A PID 28508) preserved untouched; V05 tracker mutex released after verified remote push."
     }
   ],
   "uiDesignPack": {
@@ -13096,15 +13203,18 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.19",
+    "revision": "4.20",
     "approved": true,
     "date": "2027-01-01",
-    "approvedAt": "2027-01-01 18:58:11 Tehran (owner picker reply Sentinel_7622310333ec8191afc2d9699339f24d to Sentinel_3f66464348c481918a9bf43531a5eda9: «الزام تست مستقل قابل بازتولید» — option C; docs-only)",
+    "approvedAt": "2027-01-01 21:12:29 Tehran (owner picker reply Sentinel_6298e5e6ec1881918d107f4bccc7afe7 to Sentinel_7ca9ed4359d481918430582410da398b option 0: «تأیید تفکیک و شروع OCR-10B1»; docs-only split of OCR-10B)",
     "requiredFor": [
-      "D02B1A"
+      "OCR-10B1",
+      "OCR-10B2",
+      "OCR-11",
+      "OCR-17"
     ],
-    "designDoc": "docs/review/2027-01-01-rev4.19-d02b1a-reproducible-harness-plan.md",
-    "quote": "Owner choice 2027-01-01 18:58:11 Tehran Sentinel_7622310333ec8191afc2d9699339f24d replying to Sentinel_3f66464348c481918a9bf43531a5eda9: «الزام تست مستقل قابل بازتولید» (requirement of an independent reproducible test) — option C of the steward's narrow question on D02B1A: D02B1A owns a reproducible repository-tracked standalone executable harness (new tests/e2e-contract/D02B1A/D02B1AHarness.csproj + new tests/e2e-contract/D02B1A/Program.cs; actual compiled entry point AllocationPlanner.Plan; synthetic inputs; 24 scenarios preserved; no test runner/unit/focused/full; no host/HTTP/PG; rerunnable from a clean checkout) and the integrated L2 E2E-D02B1-1..6 proof is D02B1B scope. Do NOT close D02B1A, do NOT run unit tests. Original frozen branch/impl/handoff preserved; no code; no change to any other card or acceptance gate; G2 n/a only because no L2 host/API/PG boundary exists until D02B1B, G3 n/a, G4 NOT RUN."
+    "designDoc": "docs/review/2027-01-01-rev4.20-ocr10b-split-plan.md",
+    "quote": "Owner approval 2027-01-01 21:12:29 Tehran, picker reply Sentinel_6298e5e6ec1881918d107f4bccc7afe7 to Sentinel_7ca9ed4359d481918430582410da398b, option 0 «تأیید تفکیک و شروع OCR-10B1»: approves the steward's prior read-only OCR-10B split proposal as docs-only revision 4.20 — replace OCR-10B with OCR-10B1 (ready; depends OCR-10A; W3 EXCLUSIVE ocr-parsing; ONLY new ocr-service/src/Parsing/Validators.cs + tests/ocr/ValidatorCoreTests.cs file-based executable + handoffs/OCR-10B1.md; bank-agnostic fail-closed validator core, synthetic only; G2 standalone actual compiled executable not L2, G3 n/a, G4 NOT RUN) and OCR-10B2 (blocked-prereq; deps OCR-10B1, OCR-09B, OCR-05B; EXCLUSIVE ocr-parsing; ONLY new ocr-service/src/Parsing/RuleBoundValidators.cs + tests/ocr/ValidatorRuleBindingTests.cs + handoff; approved bank rules only; retains E2E-OCR10B-1); OCR-11 and OCR-17 dependencies replace OCR-10B -> OCR-10B2; preserve OCR-04B blind independent human labels/adjudication, G0, 3,000 final acceptance, no activation or bypass; no code or private data."
   },
   "openOwnerGates": [
     "Q-15",
@@ -13532,6 +13642,17 @@
       ],
       "designDoc": "docs/review/2027-01-01-rev4.18-concurrency-unblock-split-plan.md",
       "quote": "Owner approval 2027-01-01 18:33:23 Tehran Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» — approves both exact proposals: (1) docs-only steward reconciliation of E05, E06, D08B1 blocked-prereq -> ready after rechecking all dependencies done and owner gates satisfied; (2) split APR-02 into APR-02A (S-18 in-panel approval UI, ui+fixture, using already published APR-01 routes GET /api/approvals/inbox, POST /api/approvals/{id}/approve|reject, 403 approvalRequired; no server change, no gate-migration claim) and APR-02B (Owner/admin gate-migration backend, core-schema, SensitiveApproval.cs/Program.cs/Pilot.cs, real HTTP/PG E2E). Both children depend APR-01; APR-03 unchanged; APR-04 depends both split children. No other question answered; no scope/policy invented."
+    },
+    {
+      "revision": "4.19",
+      "approved": true,
+      "date": "2027-01-01",
+      "approvedAt": "2027-01-01 18:58:11 Tehran (owner picker reply Sentinel_7622310333ec8191afc2d9699339f24d to Sentinel_3f66464348c481918a9bf43531a5eda9: «الزام تست مستقل قابل بازتولید» — option C; docs-only)",
+      "requiredFor": [
+        "D02B1A"
+      ],
+      "designDoc": "docs/review/2027-01-01-rev4.19-d02b1a-reproducible-harness-plan.md",
+      "quote": "Owner choice 2027-01-01 18:58:11 Tehran Sentinel_7622310333ec8191afc2d9699339f24d replying to Sentinel_3f66464348c481918a9bf43531a5eda9: «الزام تست مستقل قابل بازتولید» (requirement of an independent reproducible test) — option C of the steward's narrow question on D02B1A: D02B1A owns a reproducible repository-tracked standalone executable harness (new tests/e2e-contract/D02B1A/D02B1AHarness.csproj + new tests/e2e-contract/D02B1A/Program.cs; actual compiled entry point AllocationPlanner.Plan; synthetic inputs; 24 scenarios preserved; no test runner/unit/focused/full; no host/HTTP/PG; rerunnable from a clean checkout) and the integrated L2 E2E-D02B1-1..6 proof is D02B1B scope. Do NOT close D02B1A, do NOT run unit tests. Original frozen branch/impl/handoff preserved; no code; no change to any other card or acceptance gate; G2 n/a only because no L2 host/API/PG boundary exists until D02B1B, G3 n/a, G4 NOT RUN."
     }
   ],
   "concurrencySafetyRule": "Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates. If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified. Mark such tasks explicitly as SEQUENTIAL or EXCLUSIVE in the plan. This check must be enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.",
