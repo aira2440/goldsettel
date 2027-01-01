@@ -854,7 +854,7 @@ public sealed partial class BaselineTests
                 Assert.Contains("\"creditCeilings\"", projection);
                 Assert.Contains("\"creditReconciliations\"", projection);
                 var names = JsonDocument.Parse(projection).RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-                Assert.Equal(new[] { "creditCeilings", "creditReconciliations", "allocationCriteriaSettings", "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials" }, names[^8..]);
+                Assert.Equal(new[] { "creditCeilings", "creditReconciliations", "allocationCriteriaSettings", "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials", "nettingProposals" }, names[^9..]);
             }
             var p = await D08A1Preview(owner, customer12, 300_000_000L, 0, "پس از مهاجرت");
             var c = await D08A1Confirm(owner, customer12, p.GetProperty("preview").GetGuid());

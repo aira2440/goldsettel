@@ -337,7 +337,7 @@ public sealed partial class BaselineTests
             var projection = db.Checkpoints.Single().SecurityProjection!;
             Assert.Contains("\"creditorBalances\"", projection);
             var names = JsonDocument.Parse(projection).RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-            Assert.Equal(new[] { "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials" }, names[^5..]);
+            Assert.Equal(new[] { "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials", "nettingProposals" }, names[^6..]);
         }
     }
 
@@ -789,7 +789,7 @@ public sealed partial class BaselineTests
             Assert.Equal(23, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
             var projection = db.Checkpoints.AsNoTracking().Single().SecurityProjection!;
             var names = JsonDocument.Parse(projection).RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-            Assert.Equal(new[] { "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials" }, names[^5..]);
+            Assert.Equal(new[] { "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials", "nettingProposals" }, names[^6..]);
             // Simulate a pre-D06B1 (revision 4.11, schema 23) SecurityProjection without the new member.
             db.Database.ExecuteSqlRaw("""UPDATE goldsettle."Checkpoints" SET "SecurityProjection" = ("SecurityProjection"::jsonb - 'creditorBalances')::text;""");
         }

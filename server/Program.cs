@@ -233,6 +233,12 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = 409;
         await context.Response.WriteAsJsonAsync(new { error = "نسخهٔ سقف اعتبار یا هم‌ترازی کیمیا تغییر کرده است. اطلاعات را دوباره بخوانید." });
     }
+    catch (NettingConflict)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = "وضعیت، نسخه یا بخش آزاد پیشنهاد تهاتر تغییر کرده است. پیشنهاد یا تعهدها را دوباره بخوانید." });
+    }
     catch (AllocationCriteriaConflict)
     {
         if (context.Response.HasStarted) throw;
@@ -903,6 +909,25 @@ app.MapPost("/api/customers/{id:guid}/credit-ceiling/confirm", (Guid id, CreditC
     .WithMetadata(creditCeilingSensitive, new PanelOperation("تعیین سقف اعتبار مشتری"));
 app.MapPost("/api/customers/{id:guid}/credit/reconcile", async (Guid id, CreditReconcileInput input, HttpContext context, Pilot pilot, CancellationToken ct) =>
     await pilot.ReconcileCredit(Actor(context), id, input, ct)).WithMetadata(creditReconcilers);
+// D08B1 — manual free-portion netting backend (Q-12 approved 2026-12-25; B-10/OI-16 approved 2026-12-23).
+// Reader roles follow the existing trade readers; proposal/decision/apply are writer roles
+// (Owner/Operator/Accountant) with the existing panel approval/independence flow; approve/reject
+// additionally require the existing configured SplitApprovers authority and an independent actor
+// (creator cannot self-approve). No new authority or external/financial call is added.
+var nettingWriters = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator, StaffRole.Accountant);
+app.MapGet("/api/netting-proposals", (string? customer, string? status, HttpContext context, Pilot pilot) =>
+    pilot.ListNettingProposals(Actor(context), customer, status)).WithMetadata(tradeReaders);
+app.MapGet("/api/netting-proposals/{id:guid}", (Guid id, HttpContext context, Pilot pilot) =>
+    pilot.ReadNettingProposal(Actor(context), id)).WithMetadata(tradeReaders);
+app.MapPost("/api/netting-proposals", (NettingDraft input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.CreateNettingProposal(Actor(context), input)))
+    .WithMetadata(nettingWriters, new PanelOperation("ثبت پیشنهاد تهاتر"));
+app.MapPost("/api/netting-proposals/{id:guid}/approve", (Guid id, NettingDecision input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.DecideNettingProposal(Actor(context), id, input)))
+    .WithMetadata(nettingWriters, new PanelOperation("تأیید یا رد پیشنهاد تهاتر"));
+app.MapPost("/api/netting-proposals/{id:guid}/apply", (Guid id, NettingApply input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.ApplyNettingProposal(Actor(context), id, input)))
+    .WithMetadata(nettingWriters, new PanelOperation("اعمال تهاتر"));
 // AUTH-04 (revision 4.17): panel-account credential lifecycle, additional non-Owner roles and
 // explicit customer/group scope admin backend. Owner-only, like the existing staff directory; every
 // mutation goes through the existing exact-intent approval middleware and the in-panel independent

@@ -543,7 +543,7 @@ public sealed partial class BaselineTests
                 var projection = db.Checkpoints.Single().SecurityProjection!;
                 AssertProjectionAppendOnly(projection);
                 var names = JsonDocument.Parse(projection).RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-                Assert.Equal(new[] { "staffDirectory", "archivedGroups", "observedChats", "queueWarningSettings", "queueWarnings", "creditCeilings", "creditReconciliations", "allocationCriteriaSettings", "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials" }, names[^13..]);
+                Assert.Equal(new[] { "staffDirectory", "archivedGroups", "observedChats", "queueWarningSettings", "queueWarnings", "creditCeilings", "creditReconciliations", "allocationCriteriaSettings", "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials", "nettingProposals" }, names[^14..]);
             }
             var review = await ReviewReceiptViaApi(owner, inbox);
             Assert.Equal("matched", review.Status);

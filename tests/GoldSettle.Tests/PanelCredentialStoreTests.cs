@@ -126,7 +126,7 @@ public sealed class PanelCredentialStoreTests
         using (var db = new StoreDb(sandbox.Connection))
             Assert.Equal(23, db.Checkpoints.AsNoTracking().Single().SchemaVersion);
         var projection = ReadProjection(sandbox.Connection);
-        Assert.Equal(new[] { "creditorBalances", "panelAccounts", "panelCredentials" }, ProjectionKeys(projection)[^3..]);
+        Assert.Equal(new[] { "creditorBalances", "panelAccounts", "panelCredentials", "nettingProposals" }, ProjectionKeys(projection)[^4..]);
         using (var document = JsonDocument.Parse(projection))
         {
             Assert.Equal(0, document.RootElement.GetProperty("panelAccounts").GetArrayLength());
@@ -204,7 +204,7 @@ public sealed class PanelCredentialStoreTests
             Assert.Equal(2, storedOperatorCredential.Version);
         }
         projection = ReadProjection(sandbox.Connection);
-        Assert.Equal(new[] { "creditorBalances", "panelAccounts", "panelCredentials" }, ProjectionKeys(projection)[^3..]);
+        Assert.Equal(new[] { "creditorBalances", "panelAccounts", "panelCredentials", "nettingProposals" }, ProjectionKeys(projection)[^4..]);
         using (var document = JsonDocument.Parse(projection))
         {
             Assert.Equal(2, document.RootElement.GetProperty("panelAccounts").GetArrayLength());

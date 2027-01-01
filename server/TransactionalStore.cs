@@ -248,7 +248,7 @@ internal static class LegacyStage
                 state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? [], state.ArchivedGroups ?? [], state.ObservedChats ?? [],
                 state.QueueWarningSettings, state.QueueWarnings, state.CreditCeilings, state.CreditReconciliations,
                 state.AllocationCriteriaSettings, state.CarryOvers, state.NextDayExecutions, state.CreditorBalances,
-                state.PanelAccounts, state.PanelCredentials), Json),
+                state.PanelAccounts, state.PanelCredentials, state.NettingProposals), Json),
             BotId = state.Bot is long bot ? Id(bot) : null, OwnerId = state.Owner is long owner ? Id(owner) : null,
             Cursor = Id(state.Offset), OriginalSnapshotBase64 = Convert.ToBase64String(source), ImportedUtc = DateTimeOffset.UtcNow });
         db.SaveChanges();

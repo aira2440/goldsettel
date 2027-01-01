@@ -830,7 +830,7 @@ public sealed partial class BaselineTests
             var projection = check.Checkpoints.AsNoTracking().Single().SecurityProjection!;
             Assert.Contains("\"allocationCriteriaSettings\"", projection);
             var names = JsonDocument.Parse(projection).RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-            Assert.Equal(new[] { "creditCeilings", "creditReconciliations", "allocationCriteriaSettings", "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials" }, names[^8..]);
+            Assert.Equal(new[] { "creditCeilings", "creditReconciliations", "allocationCriteriaSettings", "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials", "nettingProposals" }, names[^9..]);
         }
 
         // Approved settings and existing state persist across another restart.

@@ -97,6 +97,8 @@ sealed record PilotState
     // AUTH-01 — additive trailing panel accounts and credentials; older v23 JSON/projections load them empty.
     public List<PanelAccount> PanelAccounts { get; init; } = [];
     public List<PanelCredential> PanelCredentials { get; init; } = [];
+    // D08B1 — additive trailing manual-netting proposals; older JSON/projections load it empty.
+    public List<NettingProposal> NettingProposals { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
