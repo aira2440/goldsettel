@@ -11093,7 +11093,7 @@
         "AUTH-01"
       ],
       "ownerGate": "ready — actual prerequisites AUTH-00 (done) and AUTH-01 (done, commitSha 5e9b1fb1b08f795eb97a9f078c9371f1de1cdc08; rebased frozen implementation 8aba0b86d7bada5fce3cac056d29b51f475f2b93) are complete; no other blocker. Readiness reconciled 2027-01-01 only after verified remote AUTH-01 publication; remaining constraints unchanged. Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (selected option 0, «تایید هر ۵ مورد», replying to Sentinel_8829c6e208e881918bd966b8807af5f5), recorded in OWNER-DECISIONS §AG and rev4.14 plan: Q-AUTH-12 answered (explicit customer/group scope per panel account independent of Telegram), Q-AUTH-11 answered (authorized independent Manager approval inside panel, retain existing scope/authority and no self-approval); Q-AUTH-13 answered (valid second actor session approval without Passkey this phase, preserve existing financial controls); no arbitrary authority broadening. Scope: username/password login including Owner; independent panel accounts no Telegram numeric id; one server-authorized role per session selected on first login screen (no second picker/challenge, no union, logout/relogin); no old 64-char key login/fallback in new auth; no migration/revocation workflow; one-time temporary password forced change; absolute 12h non-sliding in-memory session, restart invalidates, immediate revoke; generic 401; no default credentials/secrets; existing access-key auth remains safe until AUTH-08; business Telegram and non-panel service auth unchanged. Preserve frozen AUTH-01 scope: do not add scope/approval fields to AUTH-01 or this card (explicit customer/group scope and approval fields are added only in later appropriate card AUTH-04/APR-01). No legacy 64-char panel key fallback; E2E-only acceptance with G4 n/a NOT RUN and no unit/focused/full backend suite; no numeric script IDs 48/49/50; preserve business Telegram, CustomerAppIdentity//api/customer-app and existing auth until safe replacement; no authority broadening beyond the exact owner answers.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W-AUTH",
       "parallelClass": "EXCLUSIVE",
@@ -11113,39 +11113,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/AUTH-02.md",
-      "commitSha": null,
+      "commitSha": "24704d57352c7ac027d47ba410c2b925f97aa952",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (option 0, «تایید هر ۵ مورد»; OWNER-DECISIONS §AG; rev4.14) answered Q-AUTH-10..13/Q-APR-V; no open owner gate; dependsOn AUTH-00 and AUTH-01 done with complete evidence; card scope unchanged (username/password login incl. Owner, one selected role on first login, absolute 12h in-memory session, forced temporary-password change, immediate revocation, generic 401, no legacy key fallback in new auth; no Owner recovery/admin reset/Telegram admin dependency). Official guard `node scripts/concurrency-check.mjs --task AUTH-02 --lane A --branch plan/rev4.14/AUTH-02 --pid 23336` ALLOW (EXCLUSIVE, locks=core-schema, V10-MERGED reached); official core-schema lease + exclusive tracker lease acquired for PID 23336 (2027-01-01T09:34:37.147Z / 09:34:38.292Z). No UI/G3 scope; mock/synthetic only; P01/D10 blocked; 18:00 Tehran unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen ec938e474ec037ebd958b40574bea5f05f791481 (normal rebase onto 9d8cc54 -> 24704d57352c7ac027d47ba410c2b925f97aa952; all 7 frozen blobs byte-identical): `dotnet build server/GoldSettle.csproj --nologo` -> Build succeeded 0 Warning(s) 0 Error(s); `dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo` -> Build succeeded 0 Error(s) (only two pre-existing warnings in untouched BaselineTests.cs(152,20) and MultiObligationTests.cs(255,9)); no web change, no web build needed. Evidence reused without rerun (no source/test changes after frozen E2E except rebase blob-identical)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author actual real HTTP API + disposable PostgreSQL E2E on frozen ec938e4 (rebased 24704d5, 7/7 blobs byte-identical): verify record `20270101T091223926Z-auth02-e2e-final-clean-56f315.json` status passed, exit 0, durationMs 9468; stdout `Passed! - Failed: 0, Passed: 4, Skipped: 0, Total: 4` (E2E-AUTH02-1..4: real ASP.NET HTTP pipeline via WebApplicationFactory<Program> + real PG 18 task DB `goldsettle_stage_task_auth02_a`; login/one-role/forced-change/password-change/logout, per-request role/deactivation/credential-version/account-version revocation, Owner scope, legacy key auth unchanged, restart invalidation, memory-only tokens; no PostgreSQL mocks). V01 log: creates=0 drops=0 resets=4 fallbacks=0 leaseRefusals=0 leaseAcquisitions=1 disposableCreates=0 disposableDrops=0. Disposable PG container removed and temp credential deleted. Evidence reused without rerun; no unit/focused/full suite."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — backend-only card; no screen/UI/browser journey changed (`web/` untouched); no tests/e2e-real script claimed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (no unit/focused/full backend suite, no --all); recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). No test/assertion removed, skipped or weakened; full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen ec938e4: 5114 nodes, 22093 edges, 140 communities (215 files), --check exit 0, source SHA256 4ceb28691825c83dcb52c5fd2c437efceb6af3ad63319160871313ee9aafeb15. Steward refresh/check on integrated rebased tree 24704d5 (on 9d8cc54 + D06AU/V15 docs): 5157 nodes, 22201 edges, 150 communities (216 files); Graphify current: 216 files, source SHA256 c957f8c40a15723d7693c69bc93643a84db514fb7daeccae0a0c89399b137673, exit 0; graphify-out ignored/not committed. Impact: new server/PanelAuth.cs, minimal server/Program.cs/Authorization.cs/Pilot.cs changes, new PanelAuthLoginTests.cs and PanelSessionAuthorizationTests.cs."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly 7 files changed vs 9d8cc54 (new server/PanelAuth.cs, minimal Program/Authorization/Pilot, new PanelAuthLoginTests.cs + PanelSessionAuthorizationTests.cs, handoffs/AUTH-02.md); 7/7 frozen blobs byte-identical after rebase; no web/PanelAccounts/RuntimeStore/TransactionalStore/StaffDirectory/SensitiveApproval/Telegram/package/schema/config/credential/app DB change; schema 23 unchanged; sessions and tokens memory-only, no plaintext password/token/hash in state/audit/logs/responses; no legacy key fallback in new auth; legacy 64-char access-key path, business Telegram, CustomerAppIdentity//api/customer-app and existing financial controls unchanged; synthetic/mock only; disposable PG container gs-auth02-test-pg/DB removed and temp credential deleted; shared gs-local-pg/goldsettle_stage_local and other project DBs untouched; no secrets/private data committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.14/AUTH-02 at 581c133 (frozen implementation ec938e474ec037ebd958b40574bea5f05f791481; author released core-schema); active leases before acquisition only V14 prep-tooling (preserved); official guard ALLOW; official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.14/AUTH-02 (acquired 2027-01-01T09:34:37.147Z, expires 10:34:37.147Z); exclusive tracker lease atomically acquired via wx (AUTH-02 lane A branch plan/rev4.14/AUTH-02 PID 23336, acquired 09:34:38.292Z, expires 10:34:38.292Z); normal rebase onto fresh origin/main 9d8cc54 replayed 2 commits (implementation ec938e4 -> 24704d57352c7ac027d47ba410c2b925f97aa952; docs 581c133 -> 282c901001795856b94dc1ca5d16e75eef2ab0ff) with 7/7 blobs byte-identical; graphify refreshed/current; closure docs commit adds tracker AUTH-02 done/commitSha 24704d5.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication and reconciles direct successors only after verified remote; own core-schema+tracker leases released via official release after final verified publication; V14 prep-tooling lease preserved; no other card changed; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md; docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2027-01-01-auth-inpanel-approval-contract.md; docs/review/2026-12-30-parallel-development-plan.md",
