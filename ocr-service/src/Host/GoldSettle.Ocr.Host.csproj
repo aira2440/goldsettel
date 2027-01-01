@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Auth\GoldSettle.Ocr.Auth.csproj" />
     <ProjectReference Include="..\Jobs\GoldSettle.Ocr.Jobs.csproj" />
+    <ProjectReference Include="..\Retention\GoldSettle.Ocr.Retention.csproj" />
     <ProjectReference Include="..\Storage\GoldSettle.Ocr.Storage.csproj" />
   </ItemGroup>
 </Project>

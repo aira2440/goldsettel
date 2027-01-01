@@ -1,10 +1,13 @@
+using System.Data.Common;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using GoldSettle.Ocr.Auth;
 using GoldSettle.Ocr.Jobs;
+using GoldSettle.Ocr.Retention;
 using GoldSettle.Ocr.Storage;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Net.Http.Headers;
 
 namespace GoldSettle.Ocr.Host;
@@ -15,13 +18,23 @@ namespace GoldSettle.Ocr.Host;
 /// When the optional <c>storage</c> section is configured (OCR-07C) the existing durable job store/worker
 /// API is wired for <c>POST /v1/jobs</c> and <c>GET /v1/jobs/{jobId}</c>; no hosted worker, pipeline, input
 /// byte delivery, reading store, provider, model or financial logic exists in this card.
+/// When storage is configured, OCR-14A also registers the hosted daily retention scheduler that calls the
+/// existing <see cref="RetentionCleanupJob.RunAsync"/> on <see cref="RetentionSchedule.NextDailyRunUtc"/>
+/// with explicit configured actor/batch/retries (fixed 30-day derived-only policy unchanged).
 /// </summary>
 public static class OcrHostApp
 {
     private const string ServiceUnavailableDetail = "Job processing is not available.";
 
-    public static WebApplication Build(OcrHostSettings settings)
+    /// <summary>
+    /// Builds the standalone Host application. The optional <paramref name="timeProvider"/> is a DI seam for a
+    /// test harness only; production callers (<c>Program</c>) omit it and always use <see cref="TimeProvider.System"/>.
+    /// </summary>
+    public static WebApplication Build(OcrHostSettings settings, TimeProvider? timeProvider = null)
     {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var clock = timeProvider ?? TimeProvider.System;
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             Args = Array.Empty<string>(),
@@ -43,8 +56,27 @@ public static class OcrHostApp
         builder.Services.AddSingleton(settings.ServiceKeys);
         builder.Services.AddSingleton(new ServiceKeyAuthenticator(settings.ServiceKeys));
         builder.Services.AddSingleton(new MetricsRegistry());
+        builder.Services.AddSingleton(clock);
         // OCR-07C metadata-only wiring: disabled (OCR-06A 503 placeholders preserved) when storage is absent.
         builder.Services.AddSingleton(JobApiWiring.Create(settings));
+
+        // OCR-14A retention hosting: registered only when storage is configured; explicit actor/batch/retries are
+        // required by the settings parser (no hidden defaults), and storage without retention fails closed.
+        if (settings.Storage is not null)
+        {
+            if (settings.Retention is null)
+            {
+                throw new InvalidOperationException("Retention configuration is required when storage is configured.");
+            }
+
+            var storage = settings.Storage;
+            var retentionOptions = settings.Retention;
+            Func<DbConnection> connectionFactory = () => OcrStoreConnection.Create(storage.Store, pooling: true);
+            var retentionHosting = new RetentionHosting(connectionFactory, retentionOptions, clock);
+            builder.Services.AddSingleton(retentionHosting);
+            builder.Services.AddSingleton<IHostedService>(new RetentionHostedService(retentionHosting));
+        }
+
         var readinessProbes = new List<IReadinessProbe>
         {
             new ServiceKeyReadinessProbe(settings.ServiceKeys),
@@ -398,4 +430,17 @@ public static class OcrHostApp
             : address.ToString();
         return string.Create(CultureInfo.InvariantCulture, $"http://{host}:{port}");
     }
+}
+
+/// <summary>Host adapter for the host-agnostic OCR-14A daily retention scheduler.</summary>
+internal sealed class RetentionHostedService : BackgroundService
+{
+    private readonly RetentionHosting _hosting;
+
+    public RetentionHostedService(RetentionHosting hosting)
+    {
+        _hosting = hosting;
+    }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) => _hosting.RunAsync(stoppingToken);
 }

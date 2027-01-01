@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using GoldSettle.Ocr.Auth;
+using GoldSettle.Ocr.Retention;
 using GoldSettle.Ocr.Storage;
 
 namespace GoldSettle.Ocr.Host;
@@ -18,12 +19,17 @@ public sealed class OcrHostSettings
 
     private static readonly string[] AllowedTopLevelProperties =
     {
-        "bindAddress", "port", "maxRequestBodyBytes", "serviceKeys", "storage",
+        "bindAddress", "port", "maxRequestBodyBytes", "serviceKeys", "storage", "retention",
     };
 
     private static readonly string[] AllowedStorageProperties =
     {
         "connectionString", "connectTimeoutSeconds", "commandTimeoutSeconds", "limits",
+    };
+
+    private static readonly string[] AllowedRetentionProperties =
+    {
+        "actor", "batchSize", "maxRetriesPerBatch",
     };
 
     public IPAddress BindAddress { get; }
@@ -38,13 +44,27 @@ public sealed class OcrHostSettings
     /// </summary>
     public OcrStorageSettings? Storage { get; }
 
-    private OcrHostSettings(IPAddress bindAddress, int port, int maxRequestBodyBytes, ServiceKeySet serviceKeys, OcrStorageSettings? storage)
+    /// <summary>
+    /// Explicit retention cleanup settings (OCR-14A): required when <c>storage</c> is configured and forbidden
+    /// without it. Actor, batch size and bounded retries have no hidden defaults; the fixed 30-day derived-only
+    /// policy remains in <see cref="RetentionPolicy"/>.
+    /// </summary>
+    public RetentionCleanupOptions? Retention { get; }
+
+    private OcrHostSettings(
+        IPAddress bindAddress,
+        int port,
+        int maxRequestBodyBytes,
+        ServiceKeySet serviceKeys,
+        OcrStorageSettings? storage,
+        RetentionCleanupOptions? retention)
     {
         BindAddress = bindAddress;
         Port = port;
         MaxRequestBodyBytes = maxRequestBodyBytes;
         ServiceKeys = serviceKeys;
         Storage = storage;
+        Retention = retention;
     }
 
     /// <summary>
@@ -106,6 +126,8 @@ public sealed class OcrHostSettings
             ServiceKeySet? serviceKeys = null;
             var serviceKeysPresent = false;
             OcrStorageSettings? storage = null;
+            RetentionCleanupOptions? retention = null;
+            var retentionPresent = false;
             var seen = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (var property in root.EnumerateObject())
@@ -178,6 +200,20 @@ public sealed class OcrHostSettings
 
                         break;
 
+                    case "retention":
+                        retentionPresent = true;
+                        if (TryParseRetentionSection(property.Value, out var parsedRetention, out var retentionErrors)
+                            && parsedRetention is not null)
+                        {
+                            retention = parsedRetention;
+                        }
+                        else
+                        {
+                            issues.AddRange(retentionErrors);
+                        }
+
+                        break;
+
                     case "serviceKeys":
                         serviceKeysPresent = true;
                         if (ServiceKeySet.TryParse(property.Value, out var parsedKeys, out var keyErrors)
@@ -202,13 +238,23 @@ public sealed class OcrHostSettings
                 issues.Add("config.serviceKeys: required array");
             }
 
+            if (storage is not null && !retentionPresent)
+            {
+                issues.Add("config.retention: required when config.storage is configured");
+            }
+
+            if (storage is null && retentionPresent)
+            {
+                issues.Add("config.retention: requires config.storage");
+            }
+
             if (issues.Count > 0 || serviceKeys is null)
             {
                 errors = issues;
                 return false;
             }
 
-            settings = new OcrHostSettings(bindAddress, port, maxRequestBodyBytes, serviceKeys, storage);
+            settings = new OcrHostSettings(bindAddress, port, maxRequestBodyBytes, serviceKeys, storage, retention);
             errors = Array.Empty<string>();
             return true;
         }
@@ -275,6 +321,136 @@ public sealed class OcrHostSettings
             }
 
             errors = mapped;
+            return false;
+        }
+
+        errors = Array.Empty<string>();
+        return true;
+    }
+
+    /// <summary>
+    /// Parses the required <c>retention</c> section strictly (OCR-14A): allowed keys are <c>actor</c>,
+    /// <c>batchSize</c> and <c>maxRetriesPerBatch</c>; all three are required with no hidden defaults.
+    /// Errors are structural field paths only and never echo configured values.
+    /// </summary>
+    private static bool TryParseRetentionSection(JsonElement element, out RetentionCleanupOptions? options, out IReadOnlyList<string> errors)
+    {
+        options = null;
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            errors = new[] { "config.retention: expected an object" };
+            return false;
+        }
+
+        var issues = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        string? actor = null;
+        long? batchSize = null;
+        long? maxRetriesPerBatch = null;
+        var actorSeen = false;
+        var batchSizeSeen = false;
+        var maxRetriesSeen = false;
+
+        foreach (var property in element.EnumerateObject())
+        {
+            if (!seen.Add(property.Name))
+            {
+                issues.Add("config.retention: duplicate property");
+                continue;
+            }
+
+            if (!AllowedRetentionProperties.Contains(property.Name, StringComparer.Ordinal))
+            {
+                issues.Add("config.retention: unknown property");
+                continue;
+            }
+
+            switch (property.Name)
+            {
+                case "actor":
+                    actorSeen = true;
+                    if (property.Value.ValueKind != JsonValueKind.String)
+                    {
+                        issues.Add("config.retention.actor: expected a string");
+                    }
+                    else
+                    {
+                        actor = property.Value.GetString();
+                    }
+
+                    break;
+
+                case "batchSize":
+                    batchSizeSeen = true;
+                    if (TryGetJsonInteger(property.Value, out var parsedBatchSize)
+                        && parsedBatchSize >= RetentionCleanupOptions.MinBatchSize
+                        && parsedBatchSize <= RetentionCleanupOptions.MaxBatchSize)
+                    {
+                        batchSize = parsedBatchSize;
+                    }
+                    else
+                    {
+                        issues.Add($"config.retention.batchSize: expected an integer in {RetentionCleanupOptions.MinBatchSize}..{RetentionCleanupOptions.MaxBatchSize}");
+                    }
+
+                    break;
+
+                case "maxRetriesPerBatch":
+                    maxRetriesSeen = true;
+                    if (TryGetJsonInteger(property.Value, out var parsedRetries)
+                        && parsedRetries >= RetentionCleanupOptions.MinRetriesPerBatch
+                        && parsedRetries <= RetentionCleanupOptions.MaxRetriesPerBatchLimit)
+                    {
+                        maxRetriesPerBatch = parsedRetries;
+                    }
+                    else
+                    {
+                        issues.Add($"config.retention.maxRetriesPerBatch: expected an integer in {RetentionCleanupOptions.MinRetriesPerBatch}..{RetentionCleanupOptions.MaxRetriesPerBatchLimit}");
+                    }
+
+                    break;
+            }
+        }
+
+        if (!actorSeen)
+        {
+            issues.Add("config.retention.actor: required");
+        }
+        else if (actor is not null)
+        {
+            if (string.IsNullOrWhiteSpace(actor) || actor.Length > RetentionCleanupOptions.MaxActorLength)
+            {
+                issues.Add($"config.retention.actor: required non-whitespace value of at most {RetentionCleanupOptions.MaxActorLength} characters");
+            }
+            else if (actor.Any(char.IsControl))
+            {
+                issues.Add("config.retention.actor: must not contain control characters");
+            }
+        }
+
+        if (!batchSizeSeen)
+        {
+            issues.Add("config.retention.batchSize: required");
+        }
+
+        if (!maxRetriesSeen)
+        {
+            issues.Add("config.retention.maxRetriesPerBatch: required");
+        }
+
+        if (issues.Count > 0 || actor is null || batchSize is null || maxRetriesPerBatch is null)
+        {
+            errors = issues;
+            return false;
+        }
+
+        try
+        {
+            options = new RetentionCleanupOptions(actor, (int)batchSize.Value, (int)maxRetriesPerBatch.Value);
+        }
+        catch (ArgumentException)
+        {
+            errors = new[] { "config.retention: invalid value" };
             return false;
         }
 
