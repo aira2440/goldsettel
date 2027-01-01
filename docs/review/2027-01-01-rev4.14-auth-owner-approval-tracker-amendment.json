@@ -1,0 +1,101 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.14",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md",
+  "baseline": {
+    "originMain": "f7b8b66c979f6f70c983831a5e822646e56c0ae4",
+    "trackerRevision": "4.13 (AUTH-00 done)",
+    "tasks": 147,
+    "counts": {
+      "done": 77,
+      "deferred": 20,
+      "blocked-prereq": 31,
+      "ready": 7,
+      "blocked-owner": 11,
+      "blocked-external": 1
+    }
+  },
+  "ownerApproval": {
+    "approvalSentinel": "Sentinel_809e23cdb6e481919d33371864e07f3b",
+    "replyingTo": "Sentinel_8829c6e208e881918bd966b8807af5f5",
+    "selectedOption": "option 0 (تایید هر ۵ مورد)",
+    "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §AG",
+    "approvedAnswers": {
+      "Q-AUTH-10": "secure initial Owner provisioning at installation + one-time recovery codes; Manager cannot reset Owner; initial installation exception is not external daily management",
+      "Q-AUTH-11": "authorized independent Manager approval inside panel; retain existing scope/authority and no self-approval",
+      "Q-AUTH-12": "explicit customer/group scope per panel account independent of Telegram",
+      "Q-AUTH-13": "valid second actor session approval without Passkey this phase; preserve existing financial controls",
+      "Q-APR-V": "in-panel waiting screen/request inbox/approve/reject in prior approved style"
+    },
+    "constraints": [
+      "not arbitrary authority broadening",
+      "no legacy key fallback",
+      "no units/full suite",
+      "no numeric collisions 48/49/50",
+      "no material scope invented",
+      "preserve AUTH-01 frozen scope; add scope/approval fields only in later appropriate card AUTH-04/APR-01",
+      "correct DAG; do not mark ready until actual prerequisites complete; prioritize AUTH-02 after AUTH-01 actual publish"
+    ]
+  },
+  "tasksUpdated": [
+    "AUTH-02",
+    "AUTH-03",
+    "AUTH-04",
+    "AUTH-05",
+    "AUTH-06",
+    "AUTH-07",
+    "AUTH-08",
+    "APR-01",
+    "APR-02",
+    "APR-03",
+    "APR-04"
+  ],
+  "tasksPreservedUnchanged": [
+    "AUTH-00 done G0-G7",
+    "AUTH-01 frozen scope/ownerGate/ownedFiles/acceptance unchanged"
+  ],
+  "statusSummary": {
+    "AUTH-02": "blocked-prereq",
+    "AUTH-03": "blocked-prereq",
+    "AUTH-04": "blocked-prereq",
+    "AUTH-05": "blocked-prereq",
+    "AUTH-06": "blocked-prereq",
+    "AUTH-07": "blocked-prereq",
+    "AUTH-08": "blocked-prereq",
+    "APR-01": "blocked-prereq",
+    "APR-02": "blocked-prereq",
+    "APR-03": "blocked-prereq",
+    "APR-04": "blocked-prereq"
+  },
+  "blockedOwnerRemaining": [
+    "D06A2",
+    "KIM-01",
+    "KIM-02",
+    "KIM-03",
+    "KIM-04"
+  ],
+  "countsAfter": {
+    "done": 77,
+    "ready": 7,
+    "blocked-owner": 5,
+    "blocked-prereq": 37,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "openOwnerGates": [
+    "Q-15",
+    "Q-26",
+    "Q-KIM-1",
+    "Q-KIM-2",
+    "KG-12",
+    "KG-13",
+    "KG-15"
+  ],
+  "governance": {
+    "trackerMutex": "documented V05 governance identity (task V05, lane integration, branch worktree-steward-readiness-20270101, PID 23336; acquired 2027-01-01T07:53:52.920Z, expires 08:53:52.920Z); release after verified push",
+    "noProductTestsDbNetworkChange": true
+  }
+}
