@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using GoldSettle.Ocr.Auth;
+using GoldSettle.Ocr.Jobs;
 using GoldSettle.Ocr.Storage;
 using Microsoft.Net.Http.Headers;
 
@@ -11,7 +12,9 @@ namespace GoldSettle.Ocr.Host;
 /// <summary>
 /// Standalone OCR service host: unauthenticated health probes, service-Bearer protected
 /// <c>/metrics</c> and <c>/v1</c> operations, contract Problem responses and bounded request bodies.
-/// No database, provider, model or financial logic is present in this card (OCR-06B+).
+/// When the optional <c>storage</c> section is configured (OCR-07C) the existing durable job store/worker
+/// API is wired for <c>POST /v1/jobs</c> and <c>GET /v1/jobs/{jobId}</c>; no hosted worker, pipeline, input
+/// byte delivery, reading store, provider, model or financial logic exists in this card.
 /// </summary>
 public static class OcrHostApp
 {
@@ -40,6 +43,8 @@ public static class OcrHostApp
         builder.Services.AddSingleton(settings.ServiceKeys);
         builder.Services.AddSingleton(new ServiceKeyAuthenticator(settings.ServiceKeys));
         builder.Services.AddSingleton(new MetricsRegistry());
+        // OCR-07C metadata-only wiring: disabled (OCR-06A 503 placeholders preserved) when storage is absent.
+        builder.Services.AddSingleton(JobApiWiring.Create(settings));
         var readinessProbes = new List<IReadinessProbe>
         {
             new ServiceKeyReadinessProbe(settings.ServiceKeys),
@@ -118,7 +123,7 @@ public static class OcrHostApp
         return context.Response.WriteAsync(metrics.Render(), Encoding.UTF8, context.RequestAborted);
     }
 
-    private static async Task CreateJobAsync(HttpContext context, OcrHostSettings settings, MetricsRegistry metrics)
+    private static async Task CreateJobAsync(HttpContext context, OcrHostSettings settings, MetricsRegistry metrics, JobApiRuntime jobs)
     {
         if (!IsJsonContentType(context.Request.ContentType))
         {
@@ -156,12 +161,72 @@ public static class OcrHostApp
             return;
         }
 
-        // Valid contract request: durable job storage/queue/worker arrives with OCR-06B/OCR-07A.
-        // No job id or state is fabricated here; the caller keeps the original in review.
-        await ProblemResponse.WriteServiceUnavailableAsync(context, ServiceUnavailableDetail);
+        if (!jobs.IsConfigured)
+        {
+            // Storage not configured: OCR-06A behaviour preserved. No job id or state is fabricated here;
+            // the caller keeps the original in review.
+            await ProblemResponse.WriteServiceUnavailableAsync(context, ServiceUnavailableDetail);
+            return;
+        }
+
+        if (!JobApiWiring.TryBuildEnqueueRequest(context.Request.Headers, read.Body, out var request) || request is null)
+        {
+            metrics.RecordRejection("validation_failed");
+            await ProblemResponse.WriteValidationAsync(context, new[]
+            {
+                new ValidationIssue("/", "json", "Request body could not be read."),
+            });
+            return;
+        }
+
+        WorkerEnqueueResult result;
+        try
+        {
+            // Existing bounded-queue admission (OCR-07B): resolves existing keys (duplicate/conflict) and
+            // rejects a new key with Backpressure at the configured limits.maxQueueDepth without writing.
+            result = await jobs.Worker!.EnqueueWithBackpressureAsync(request, context.RequestAborted);
+        }
+        catch (JobStoreValidationException ex)
+        {
+            metrics.RecordRejection("validation_failed");
+            await ProblemResponse.WriteValidationAsync(context, new[] { JobApiWiring.ToValidationIssue(ex) });
+            return;
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (JobApiWiring.IsStoreUnavailable(ex))
+        {
+            // Store outage/unavailable schema: fail closed, never fabricate a job id or state.
+            await ProblemResponse.WriteServiceUnavailableAsync(context, "Job storage is not available.");
+            return;
+        }
+
+        switch (result.Status)
+        {
+            case WorkerEnqueueStatus.Created:
+                await JobApiWiring.WriteCreateJobResponseAsync(context, StatusCodes.Status202Accepted, result.Job);
+                break;
+
+            case WorkerEnqueueStatus.Duplicate:
+                await JobApiWiring.WriteCreateJobResponseAsync(context, StatusCodes.Status200OK, result.Job);
+                break;
+
+            case WorkerEnqueueStatus.Conflict:
+                await JobApiWiring.WriteIdempotencyConflictAsync(context);
+                break;
+
+            case WorkerEnqueueStatus.Backpressure:
+                await JobApiWiring.WriteBackpressureAsync(context);
+                break;
+
+            default:
+                throw new InvalidOperationException("Unsupported enqueue status.");
+        }
     }
 
-    private static async Task GetJobAsync(HttpContext context)
+    private static async Task GetJobAsync(HttpContext context, JobApiRuntime jobs)
     {
         var jobId = context.Request.RouteValues["jobId"]?.ToString();
         if (!ContractValidation.IsValidJobId(jobId))
@@ -173,7 +238,39 @@ public static class OcrHostApp
             return;
         }
 
-        await ProblemResponse.WriteServiceUnavailableAsync(context, "Job storage is not available.");
+        if (jobs.Store is null)
+        {
+            await ProblemResponse.WriteServiceUnavailableAsync(context, "Job storage is not available.");
+            return;
+        }
+
+        OcrJob? job;
+        try
+        {
+            job = await jobs.Store.GetAsync(jobId!, context.RequestAborted);
+        }
+        catch (JobStoreValidationException ex)
+        {
+            await ProblemResponse.WriteValidationAsync(context, new[] { JobApiWiring.ToValidationIssue(ex) });
+            return;
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (JobApiWiring.IsStoreUnavailable(ex))
+        {
+            await ProblemResponse.WriteServiceUnavailableAsync(context, "Job storage is not available.");
+            return;
+        }
+
+        if (job is null)
+        {
+            await JobApiWiring.WriteJobNotFoundAsync(context);
+            return;
+        }
+
+        await JobApiWiring.WriteJobResponseAsync(context, job);
     }
 
     private static async Task GetReadingAsync(HttpContext context)

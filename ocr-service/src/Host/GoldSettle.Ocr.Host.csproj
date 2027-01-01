@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Auth\GoldSettle.Ocr.Auth.csproj" />
+    <ProjectReference Include="..\Jobs\GoldSettle.Ocr.Jobs.csproj" />
     <ProjectReference Include="..\Storage\GoldSettle.Ocr.Storage.csproj" />
   </ItemGroup>
 </Project>
