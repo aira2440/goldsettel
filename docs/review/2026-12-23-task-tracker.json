@@ -6793,7 +6793,7 @@
         "OCR-14A"
       ],
       "ownerGate": "ready — actual prerequisites OCR-07C (done commitSha 720b1ce2cf371d2fb67feb336ade63fefb1fc7da) and OCR-14A (done commitSha 1efa2a38dd225b00760471f5860f4bcfa0fadacb) are complete; OCR-05A/OCR-06B/OCR-07A/OCR-07B done; no other blocker; resources ocr-service+ocr-contracts (do not launch while either lock is held). Owner approval 2027-01-01 12:32:51 Tehran Sentinel_38214ad3519c8191ac0fd7aea7f36e83 replying to Sentinel_e74bc8fb9d048191b51705a2e42f85e7 «تأیید API داخلی امن» (OWNER-DECISIONS §AK): approved internal authenticated PUT /v1/jobs/{jobId}/input using existing GoldSettle-engine service Bearer scope, private bind, raw body declared MIME/byteLength, verify SHA256/sniffed MIME and size, replay same bytes idempotent 200/204, unknown 404, nonqueued/change 409, invalid 400, too large 413, 401/403; missing/corrupt input not claimable; protected temporary service-only staging outside repo/DB/30-day artifacts/backups; delete at terminal/cancel/timeout + startup orphan sweep; no permanent original copies; Gold sealed original stays authority; no OCR vault key, no direct Gold DB access, no decrypted shared path, no logs raw/digest/values, no external egress; preserve independent deployability; no real receipts/financial operation; synthetic actual Host HTTP/PG E2E only; no unit/focused/full; G4 n/a NOT RUN. Do not edit OCR-07C or OCR-14A ongoing owned Host paths: both must be done first; new Host/InputApiWiring.cs plus minimal Host hooks only after then; worker/job changes only in done OCR-07A/OCR-07B paths plus new Jobs/JobInputStaging.cs. Sonnet 5.6 high. Both Host prerequisites are now done and published 2027-01-01; edit OCR-07C/OCR-14A paths only as the now-completed baseline, never concurrently with other active leases.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -6818,39 +6818,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-18.md",
-      "commitSha": null,
+      "commitSha": "38314e1b667e2366cc95ce5b4bf2f9ff1f68cfa2",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner approval 2027-01-01 12:32:51 Tehran (OWNER-DECISIONS §AK; Sentinel_38214ad3519c8191ac0fd7aea7f36e83 «تأیید API داخلی امن»; rev4.17 plan Q-OCR-INPUT) — approved internal authenticated PUT /v1/jobs/{jobId}/input contract; dependsOn OCR-05A/OCR-06B/OCR-07A/OCR-07B/OCR-07C/OCR-14A all done; no open owner gate; official guard `node scripts/concurrency-check.mjs --task OCR-18 --lane D --branch plan/rev4.17/OCR-18 --pid 23336` ALLOW (EXCLUSIVE, locks=ocr-contracts,ocr-service, V10-MERGED/E07-MERGED reached); official ocr-contracts + ocr-service leases and exclusive tracker lease acquired for PID 23336 (2027-01-01T13:26:23.902Z / 12:26:24.519Z); measured 10s host CPU avg 26%, RAM 66.7% (<=75%). Scope preserved: authenticated job input upload + protected service-only staging + worker fail-closed gate/lifecycle + startup orphan sweep + additive OpenAPI; no real Kimia/financial operation/activation; synthetic Host HTTP/PG E2E only."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build on frozen b7e22dcc23ead2fdd5e24fca619c9e2273d425d5 (rebased 38314e1b667e2366cc95ce5b4bf2f9ff1f68cfa2, 9/9 frozen blobs byte-identical): `dotnet build ocr-service/GoldSettle.Ocr.sln --nologo` -> Build succeeded, 0 Warning(s), 0 Error(s), exit 0 (log sha256 35dc42a4c893f1386a716e26658e4ae46642e68ff3e6c2e82529980c7b0391c9). Steward ran the same `dotnet build ocr-service/GoldSettle.Ocr.sln --nologo` on the integrated rebased tree 69967e3: Build succeeded, 0 Warning(s), 0 Error(s), exit 0 (Time Elapsed 00:00:09.64). No whole-solution test run."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author real Host HTTP + disposable PostgreSQL E2E on frozen b7e22dc (rebased 38314e1, 9/9 blobs byte-identical): `dotnet run tests/ocr/InputApiHostTests.cs` exit 0, `OCR_INPUT_HOST_E2E: PASS passed=16 failed=0 skipped=0` (final log sha256 66cb5961d70070c58d7471ec1f64662bcc9498ed837da2c7940ebe67c3ce3425, 16 PASS steps) — real production GoldSettle.Ocr.Host.dll over loopback HTTP against disposable isolated PostgreSQL 18/DB + real worker-harness child process + real filesystem staging. Checks: auth 401/403 and 400/404; first upload + same-bytes replay 204 idempotent; all registered MIMEs/sniff; validation mismatches refused; 413 size/host max-body; nonqueued/corrupt conflict 409; upload-cancel deletes partial temp; worker fail-closed missing/corrupt input (processorCalls=0, terminal failed decode-failed, corrupt deleted); worker terminal success/failure/timeout delete input; startup orphan sweep; config bounds/private bind fail-closed; OpenAPI additive PUT + existing paths; logs/bodies no raw digest/values/secrets; source static safety no egress/gold DB; schema isolation + disposable cleanup. Steward did NOT rerun the heavy Docker/PG Host E2E on the integrated tree per explicit instruction to avoid redundant heavy reruns: verified the frozen final log content/hash and exact 9/9 blob identity; the only tree differences from the author base are unrelated published cards (OCR-09A Extraction Preprocess + test, D06BU web, OCR-16C scripts/docs, tracker/handoff) and the steward integrated solution build passes. DOCUMENTED GAPS (not claimed PASS): (a) interrupted-upload edge — a raw truncated-socket attempt produced an empty Kestrel response and was removed from the E2E, so that specific truncated-socket edge is NOT E2E-asserted (upload-cancel-deletes-partial-temp covers real HTTP client abort mid-body; StoreAsync body-read failure maps to InvalidBody→400 with temp cleanup); (b) retention fixture gap — non-owned tests/ocr/OcrHostTests.cs and tests/ocr/OcrHostJobsTests.cs storage-only fixtures lack the required `retention` section (OCR-14A flagged) and would exit 2 if run; they were not modified or executed (G4 NOT RUN); (c) no real OCR pipeline/reading store/worker hosting activated in Host; worker behavior exercised by real worker-harness child process. No host API/PostgreSQL surface beyond this standalone OCR Host E2E."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — no changed screen, UI, browser journey or GoldSettle application API; standalone OCR Host HTTP API covered by the real Host HTTP + disposable PostgreSQL E2E in G2."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — continuing owner/card E2E-only scope; recorded as n/a (never PASS; omitted tests not erased). No unit/focused/full backend suite, no dotnet test, no browser/L3-real suite; no existing test/assertion/scenario/gate removed, skipped or weakened; non-owned OcrHostTests.cs/OcrHostJobsTests.cs retention-fixture gap remains flagged and unexecuted."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author pre-edit baseline 5537 nodes, 23507 edges, 153 communities; author post-edit fresh 5665 nodes, 24025 edges, 167 communities (223 files), --check exit 0, source SHA256 94cbad44334c56baeaf01fd5d6eed83b9830b3f2ec18c4961c8a67029b6ef3f8 (check log sha256 1d8693c5...). Steward pre-merge baseline 225 files, source SHA256 e204c917b72e097d2111d22acf27027f785d2d7f9820f1f640b7b1e52a6f42fc. Steward post-merge refresh/check on integrated tree 69967e3: 5874 nodes, 24609 edges, 226 files; Graphify current: 226 files, source SHA256 a64da909603a934221915a9196a63d6c0d49f12d38581faf36015958595c265f, exit 0; no source/test edit after final regeneration; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly 9 files changed vs 31b9cd9 (8 owned code/test/contract files + handoffs/OCR-18.md); 9/9 frozen blobs byte-identical after rebase; no server/web/schema/migration/Auth/Storage/Retention/config/other OCR test change; no private data/paths/secrets; synthetic bytes/keys/markers only; disposable isolated postgres:18-alpine container/DB + temp staging/config removed; no application DB (goldsettle_stage_local/gs-local-pg) or other project DB touched; no real Kimia/Telegram/external egress/paid provider; no raw bytes/digests/values/secrets logged or echoed; source static scan (G6 log sha256 f64c0515...) 0 matches; OpenAPI additive only; no real activation; .claude/ untracked unstaged; no secrets committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.17/OCR-18 at 697623a34b46b7921886ab4af3d0739c11cc42a6 (implementation b7e22dcc23ead2fdd5e24fca619c9e2273d425d5; handoff 073e57f; author released own ocr-contracts+ocr-service leases at 2027-01-01T12:17:18.129Z — lease-release.json sha256 4391c29c... verified); active leases before acquisition APR-01 core-schema, AUTH-05 fixture+ui (preserved untouched); official guard ALLOW; official ocr-contracts + ocr-service leases acquired via CLI for PID 23336 lane D branch plan/rev4.17/OCR-18 (acquired 2027-01-01T13:26:23.902Z, expires 14:26:23.902Z); exclusive tracker lease atomically acquired via wx (OCR-18 lane D branch plan/rev4.17/OCR-18 PID 23336, acquired 12:26:24.519Z, expires 13:26:24.519Z); origin/main fetched at 31b9cd9bcbfebbe3c986d3c6563d3ac07cf12817; normal rebase onto 31b9cd9 replayed 3 commits (implementation b7e22dc -> 38314e1b667e2366cc95ce5b4bf2f9ff1f68cfa2; handoff 073e57f -> 924cc9098bef24e50190dfffb8ef7771907edcd0; lease record 697623a -> 69967e3883bfb8d9c4c3adfaaccf4e59a5f2dd55) with 9/9 frozen blobs byte-identical; steward integrated solution build 0 warnings/0 errors; heavy Docker/PG Host E2E not rerun per explicit anti-redundancy instruction (author final 16/16 log hash verified, blobs identical); graphify refreshed/current; closure docs commit adds tracker OCR-18 done/commitSha 38314e1.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own ocr-contracts+ocr-service+tracker leases released via official release after final verified push; other leases preserved; no other card changed; dependents OCR-12/OCR-17 remain blocked-prereq; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.17-q-ocr-input-approval-ocr18-plan.md; docs/review/2027-01-01-rev4.16-ocr-project-locks-v15-plan.md; docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-30-ocr-receipt-reading-service-plan.md",
