@@ -8483,41 +8483,41 @@
         "E01"
       ],
       "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-11) + Q-11 APPROVED 2026-12-25 (§J); no open owner gate. Readiness reconciliation (2027-01-01, docs-only steward): dependencies D07A (done; implementation commit 9038f737ebd19b7ea76b10b2546d3aa8b61bf6d0) and E01 (done; implementation commit 8c84709ed87e942b066d69f292f0df04bdf8af78) are DONE with complete gate evidence; existing owner gate (Q-17 UI S-11 + Q-11) satisfied; no additional owner gate invented; status ready (reconciled). Scope correction approved by owner 2027-01-01 02:31:26 Tehran (owner reply Sentinel_ef9eebf562288191ba56e75bac3a0b7d): narrowly add a six-field read-only staff preview API using existing role/scope only (preserve existing permission/scoping; no new permission or access), exact ownership server/SettlementSummary.cs, server/Program.cs and tests/GoldSettle.Tests/CreditorCopyPreviewTests.cs (new API E2E only), existing UI web/src/ManagerDashboard.jsx + tests/e2e-real/15-creditor-copy-preview.cjs + handoffs/D07U.md, resources ui + core-schema to serialize with D02A/other core-schema owners; six-field DTO only (instructionId, amount, bankTime, status, bank, tracking), no original media, no new access/authorization scope, no financial effect; actual E2E only (no unit/focused/full suite; G4 remains n/a NOT RUN under temporary owner-directed E2E-only scope); status remains ready; resume only after core-schema and ui leases are genuinely free; no completion claimed.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D07U.md",
-      "commitSha": null,
+      "commitSha": "d18a73cf993295ee16d435b944d7ea6f092a6be1",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-17 UI APPROVED 2026-12-24 (S-11) + Q-11 APPROVED 2026-12-25 (§J); owner scope correction approved 2027-01-01 02:31:26 Tehran (owner reply Sentinel_ef9eebf562288191ba56e75bac3a0b7d; published 78df2f2); dependsOn D07A done (9038f737ebd19b7ea76b10b2546d3aa8b61bf6d0) and E01 done (8c84709ed87e942b066d69f292f0df04bdf8af78) with complete G0-G7 evidence; no open owner gate; coordinator-acquired official core-schema+ui leases for steward PID 23336 lane A branch plan/rev4.10/D07U (acquired 2027-01-01T00:48:05.099Z, expires 01:48:05.099Z) plus exclusive D07U tracker lease acquired atomically 00:56:08.564Z; official guard ALLOW with own core-schema+ui leases; mock/synthetic only; P01/D10 blocked; 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen 7c87528 (all 8 implementation files byte-identical after normal rebase to d18a73cf993295ee16d435b944d7ea6f092a6be1): dotnet build server/GoldSettle.csproj --nologo succeeded 0 warnings/0 errors; dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo succeeded 0 errors (2 pre-existing warnings in unrelated test files); cd web && npm run build succeeded (Vite 7.3.8, 30 modules, dist/assets/index-rb-lvsnE.js 529.19 kB, index-DY87CGAS.css 42.25 kB); evidence reused without rerun."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual API E2E on frozen 7c87528 (source/test blobs byte-identical after rebase to d18a73c): GOLDSETTLE_TEST_PG=<disposable> dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo --filter \"FullyQualifiedName~D07U_\" -> Passed 2/2 (Failed 0, Skipped 0, 28 s): D07U_1 staff preview exactly six approved fields + indicator/no forbidden fields/read-only/role scope; D07U_2 server-derived indicator flips on tampered sealed synthetic original + empty preview role-gated; real host HTTP API + disposable PostgreSQL StageSandbox only; evidence reused without rerun; no shared app DB."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual real browser->API->PostgreSQL E2E on frozen 7c87528: tests/e2e-real/49-creditor-copy-preview.cjs -> 7/7 steps PASS (report 49-creditor-copy-preview-1798763870159.json; L3-real, zero /api/** interception, real Chromium->compiled panel->real API->disposable PG): E2E-D07U-1..4 (six fields, no policy selector + original indicator, no forbidden fields/original media, manager scope + unauthorized roles hidden/403/401 + existing UI contracts/dark/mobile/clean console). Evidence reused (all 8 implementation blobs byte-identical to d18a73c); no unit/focused/full suite."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (no unit/focused/full suite), recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). No test/assertion removed or weakened; additive fixture/runner/L1 edits follow merged D05U/D09U precedent; existing tests untouched and not executed here; full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 7c87528: 4452 nodes, 19114 edges, 130 communities (198 files), --check exit 0 source SHA256 8ef68be612c6370e7ffb1139f78e46aea41d21f6bb6e5e18212476a962c14004. Steward refresh/check on integrated rebased tree d18a73c (includes upstream rev4.11 docs additions): 4476 nodes, 19202 edges, 143 communities (200 files); Graphify current: 200 files, source SHA256 f64160e49207a2c0b7635b392d0d66beab4f7a56c9b3fa3ed077a4f5ad9eac55 exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: synthetic/mock only; disposable throwaway gs-d07u-test-pg + disposable StageSandbox DB removed, temp creds deleted; shared gs-local-pg/goldsettle_stage_local and other project DBs/worktrees untouched; no schema change (no RuntimeStore/TransactionalStore/Authorization/schema version), no persisted field/table/column, no local app DB apply; server diff only additive read-only GET /api/creditor-copy/preview with existing Owner/Manager PanelAccess + existing IsOwner/CanReadPolicy scope; six-field DTO + originalUntouched boolean only; no original media/bytes/hashes/payer/internal fields; no save/audit/state mutation and no financial/post effect; no policy selector/settings route; no secrets/private values/original media in repo. Additive fixture/runner/L1 edits outside tracker ownedFiles match merged D05U/D09U precedent (RealE2EFixture.cs/run-round.cjs D05U 71ee373319ac368ccdc3880d5978ef0e83d04cff; fixtures.cjs D09U 7533f033904de618998698cd4a029773c6ef0480), env-gated/off-by-default/additive only; no fixture lease holder; no origin/main collision (upstream diff since base only docs). Script name tests/e2e-real/49-creditor-copy-preview.cjs permitted (tracker allows next free NN recorded in handoff; 15 occupied by 15-trade-registry.cjs, 48 by D09U)."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author branch-ready handoff and clean worktree; author added docs-only lease-release handoff commit before rebase (47df630 -> rebased 8122666, final handoff commit 3a4413c); coordinator-acquired official core-schema+ui leases for steward PID 23336 lane A branch plan/rev4.10/D07U (acquired 2027-01-01T00:48:05.099Z, expires 01:48:05.099Z); acquired exclusive tracker lease atomically via wx (task D07U lane A branch plan/rev4.10/D07U PID 23336, acquired 00:56:08.564Z, expires 01:56:08.564Z); official guard ALLOW with own core-schema+ui leases; disjoint OCR-16B gpu-model lease preserved; normal rebase onto fresh origin/main cae4eba produced implementation d18a73cf993295ee16d435b944d7ea6f092a6be1 and handoff 3a4413c068002ac9d2825d36e27da7245b89b24e with all 8 implementation files byte-identical to frozen 7c875280e132ecbc3d989743f51f393551103f53; integration closure docs commit adds tracker D07U done/commitSha/G0-G7 and this handoff; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own core-schema+ui+tracker leases released via official release after final verified publication; no force push; D07U only; OCR/PM not edited; no next card started."
         }
       },
       "designRef": "docs/review/2026-12-23-ui-specs.md §13 (S-11) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §12; design pack screen masking",
