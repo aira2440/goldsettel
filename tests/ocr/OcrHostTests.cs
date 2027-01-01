@@ -1021,8 +1021,8 @@ internal static class OcrHostE2E
             AssertProblem(chunked, 413, "payload-too-large");
 
             var validJob = await api3.PostJsonAsync("/v1/jobs", BuildCreateJobJson(marker), engineAuth, "synthetic-ocr-job-9001-r3-v1");
-            AssertProblem(validJob, 503, "service-unavailable");
-            Check.NoLeak(validJob.Body, "host3 503 body", secrets);
+            Check.Equal(202, validJob.Status, "host3 valid POST /v1/jobs created");
+            Check.NoLeak(validJob.Body, "host3 202 body", secrets);
 
             var invalidJobId = await api3.GetAsync("/v1/jobs/not-a-job-id", engineAuth);
             AssertProblem(invalidJobId, 400, "validation-failed");
