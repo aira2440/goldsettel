@@ -116,6 +116,7 @@
     "OCR-16B",
     "OCR-16C",
     "OCR-17",
+    "OCR-18",
     "V14",
     "V15",
     "AUTH-00",
@@ -4936,7 +4937,7 @@
         "OCR-07A",
         "OCR-07B"
       ],
-      "ownerGate": "ready — bank-agnostic Host plumbing of existing JobStore/Worker; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. No new policy, no hosted worker/pipeline, no fabricated job/reading; Q-OCR-INPUT (input-byte delivery) is pending and is NOT part of this card; GET /v1/readings* remains unavailable until a reading store exists; preserve auth/health/limits and no external transfer; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high.",
+      "ownerGate": "ready — bank-agnostic Host plumbing of existing JobStore/Worker; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. No new policy, no hosted worker/pipeline, no fabricated job/reading; Q-OCR-INPUT (input-byte delivery) is pending and is NOT part of this card; GET /v1/readings* remains unavailable until a reading store exists; preserve auth/health/limits and no external transfer; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. Revision 4.17 note (OWNER-DECISIONS §AK): Q-OCR-INPUT approved 2027-01-01 12:32:51 Tehran; OCR-07C remains metadata-only (no input-byte endpoint) and its scope/status/owned paths are unchanged; input endpoint is OCR-18 (blocked-prereq on OCR-07C and OCR-14A; do not edit OCR-07C owned paths while OCR-07C is active).",
       "status": "ready",
       "preparatory": false,
       "wave": "W3",
@@ -5819,9 +5820,10 @@
       "dependsOn": [
         "D13B",
         "OCR-06B",
-        "OCR-11"
+        "OCR-11",
+        "OCR-18"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved.",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved. Revision 4.17 (OWNER-DECISIONS §AK): Q-OCR-INPUT approved internal authenticated PUT /v1/jobs/{jobId}/input; honest dependency OCR-18 added (blocked-prereq until OCR-07C/OCR-14A + OCR-18 done); no other scope/dependency change.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W3",
@@ -6685,9 +6687,10 @@
         "OCR-13B",
         "OCR-14",
         "OCR-15",
-        "OCR-16B"
+        "OCR-16B",
+        "OCR-18"
       ],
-      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). G0 owner activation decision for D13. Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved.",
+      "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). G0 owner activation decision for D13. Owner conditions 2026-12-30 §AA: implementation once in D13A/D13B; OCR-12 integration only (no decision logic); zero critical errors; zero false auto-approvals; strict min-calibrated confidence > manager threshold; all hard blockers; feature flag OFF until separate acceptance/activation decision; derived-only 30-day retention; synthetic/mock only; no paid provider or external receipt transfer unless separately approved. Revision 4.17 (OWNER-DECISIONS §AK): Q-OCR-INPUT approved internal authenticated PUT /v1/jobs/{jobId}/input; honest dependency OCR-18 added (blocked-prereq until OCR-07C/OCR-14A + OCR-18 done); no other scope/dependency change.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W4",
@@ -6777,6 +6780,134 @@
           "concurrency preflight output recorded"
         ]
       }
+    },
+    {
+      "id": "OCR-18",
+      "title": "Internal authenticated job input upload PUT /v1/jobs/{jobId}/input (Q-OCR-INPUT approved)",
+      "dependsOn": [
+        "OCR-05A",
+        "OCR-06B",
+        "OCR-07A",
+        "OCR-07B",
+        "OCR-07C",
+        "OCR-14A"
+      ],
+      "ownerGate": "blocked-prereq on OCR-07C (Host durable Job API wiring) and OCR-14A (Host retention scheduling) — honest Host file ownership dependencies; other deps OCR-05A/OCR-06B/OCR-07A/OCR-07B are done. Owner approval 2027-01-01 12:32:51 Tehran Sentinel_38214ad3519c8191ac0fd7aea7f36e83 replying to Sentinel_e74bc8fb9d048191b51705a2e42f85e7 «تأیید API داخلی امن» (OWNER-DECISIONS §AK): approved internal authenticated PUT /v1/jobs/{jobId}/input using existing GoldSettle-engine service Bearer scope, private bind, raw body declared MIME/byteLength, verify SHA256/sniffed MIME and size, replay same bytes idempotent 200/204, unknown 404, nonqueued/change 409, invalid 400, too large 413, 401/403; missing/corrupt input not claimable; protected temporary service-only staging outside repo/DB/30-day artifacts/backups; delete at terminal/cancel/timeout + startup orphan sweep; no permanent original copies; Gold sealed original stays authority; no OCR vault key, no direct Gold DB access, no decrypted shared path, no logs raw/digest/values, no external egress; preserve independent deployability; no real receipts/financial operation; synthetic actual Host HTTP/PG E2E only; no unit/focused/full; G4 n/a NOT RUN. Do not edit OCR-07C or OCR-14A ongoing owned Host paths: both must be done first; new Host/InputApiWiring.cs plus minimal Host hooks only after then; worker/job changes only in done OCR-07A/OCR-07B paths plus new Jobs/JobInputStaging.cs. Sonnet 5.6 high.",
+      "status": "blocked-prereq",
+      "preparatory": false,
+      "wave": "W3",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "ocr-service",
+        "ocr-contracts"
+      ],
+      "ownedFiles": [
+        "ocr-service/src/Jobs/JobInputStaging.cs (new)",
+        "ocr-service/src/Jobs/Worker.cs (input claim gate/terminal/cancel/timeout deletion hooks; OCR-07B done prerequisite)",
+        "ocr-service/src/Jobs/JobStore.cs (claim eligibility hooks if required; OCR-07A done prerequisite)",
+        "ocr-service/src/Host/InputApiWiring.cs (new)",
+        "ocr-service/src/Host/OcrHostApp.cs (only after OCR-07C and OCR-14A done; never while either active)",
+        "ocr-service/src/Host/OcrHostSettings.cs (only after OCR-07C and OCR-14A done)",
+        "ocr-service/src/Host/GoldSettle.Ocr.Host.csproj (only after OCR-07C and OCR-14A done)",
+        "ocr-service/src/Host/Program.cs (startup orphan sweep hook only after OCR-07C and OCR-14A done)",
+        "ocr-service/contracts/openapi.v1.json (additive PUT /v1/jobs/{jobId}/input only)",
+        "tests/ocr/InputApiHostTests.cs (new; real Host HTTP + disposable PostgreSQL E2E)",
+        "handoffs/OCR-18.md"
+      ],
+      "estimatedDays": 1.5,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/OCR-18.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.17-q-ocr-input-approval-ocr18-plan.md; docs/review/2027-01-01-rev4.16-ocr-project-locks-v15-plan.md; docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-30-ocr-receipt-reading-service-plan.md",
+      "acceptanceCriteria": [
+        "Internal authenticated PUT /v1/jobs/{jobId}/input using existing GoldSettle-engine service Bearer scope and private/private-loopback bind; raw body (not JSON); declared Content-Type equals job registered mime (jpeg/png/webp/pdf); Content-Length required and equals job byteLength; body within configured input cap and Host max-body limit; SHA-256 stream equals job originalDigest and exact byte length; sniffed MIME equals declared; first upload 200/204; same-bytes replay idempotent 200/204 no change; unknown job 404; job not queued or change/conflicting input 409; invalid digest/size/MIME/body 400; payload too large 413; missing/invalid auth or scope 401/403; refusal leaves no partial state or staging file; no raw bytes/digest/values logged; no external egress.",
+        "Protected temporary service-only staging directory (explicit validated config e.g. OCR_INPUT_DIR; outside repo, DB, 30-day OCR artifacts and backups; service-account-only permissions; atomic temp write then rename after verification; immutable/read-only while held); delete at terminal transition (succeeded/failed), cancel, timeout, and startup orphan sweep of terminal/missing jobs; no permanent original copies; no 30-day retention of input copies; GoldSettle sealed original remains authority; no OCR vault key, no direct GoldSettle DB access, no decrypted shared path.",
+        "Missing/corrupt/mismatched input is never claimable; on claim/restart missing/corrupt input fails closed to unavailable/review and never fabricates readings; worker claim gate and terminal/cancel/timeout deletion implemented only in done OCR-07A/OCR-07B paths plus new staging component; no OCR decision logic/confidence/auto-approval/financial policy added; independent deployability preserved; no real receipts or financial operation.",
+        "Synthetic-only real Host process HTTP (PUT/POST/GET) + disposable PostgreSQL E2E in tests/ocr/InputApiHostTests.cs covering first upload/replay/404/409/400/413/401/403, SHA/size/MIME/sniff mismatch, non-claimable missing/corrupt, terminal/cancel/timeout deletion and startup orphan sweep, no raw/digest/value logs, private bind/no egress; no xUnit/in-process/synthetically mocked unit; no unit/focused/full suite; G4 n/a NOT RUN; graphify fresh + --check after source/test edits."
+      ],
+      "verification": [
+        "Real Host process HTTP + disposable PostgreSQL E2E: tests/ocr/InputApiHostTests.cs (synthetic bytes only; actual HTTP PUT/POST/GET and filesystem staging/worker lifecycle; no xUnit/in-process/mocked unit; no unit/focused/full suite); python scripts/code_graph.py then --check after final source/test edit; G4 n/a NOT RUN"
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Add new Jobs/JobInputStaging.cs plus minimal Worker.cs/JobStore.cs hooks for input presence/validation claim gate, terminal/cancel/timeout deletion and startup orphan sweep; keep staging service-local outside repo/DB/30-day artifacts/backups; no GoldSettle DB/vault/shared path/egress; no raw/digest/value logs.",
+          "Add Host/InputApiWiring.cs for PUT /v1/jobs/{jobId}/input using existing GoldSettle-engine service scope and private bind; after OCR-07C and OCR-14A are done add only minimal Host app/settings/csproj/program hooks; implement approved status codes/idempotent replay/validation; update OpenAPI only additively for the PUT endpoint; never edit OCR-07C or OCR-14A owned Host paths while they are active.",
+          "Add tests/ocr/InputApiHostTests.cs real Host process + disposable PostgreSQL E2E with synthetic bytes only; run graphify fresh + --check; record G0-G7/handoff; G4 n/a NOT RUN; no unit/focused/full."
+        ],
+        "ownedFiles": [
+          "ocr-service/src/Jobs/JobInputStaging.cs (new)",
+          "ocr-service/src/Jobs/Worker.cs (input claim gate/terminal/cancel/timeout deletion hooks; OCR-07B done prerequisite)",
+          "ocr-service/src/Jobs/JobStore.cs (claim eligibility hooks if required; OCR-07A done prerequisite)",
+          "ocr-service/src/Host/InputApiWiring.cs (new)",
+          "ocr-service/src/Host/OcrHostApp.cs (only after OCR-07C and OCR-14A done; never while either active)",
+          "ocr-service/src/Host/OcrHostSettings.cs (only after OCR-07C and OCR-14A done)",
+          "ocr-service/src/Host/GoldSettle.Ocr.Host.csproj (only after OCR-07C and OCR-14A done)",
+          "ocr-service/src/Host/Program.cs (startup orphan sweep hook only after OCR-07C and OCR-14A done)",
+          "ocr-service/contracts/openapi.v1.json (additive PUT /v1/jobs/{jobId}/input only)",
+          "tests/ocr/InputApiHostTests.cs (new; real Host HTTP + disposable PostgreSQL E2E)",
+          "handoffs/OCR-18.md"
+        ],
+        "acceptance": [
+          "Internal authenticated PUT /v1/jobs/{jobId}/input using existing GoldSettle-engine service Bearer scope and private/private-loopback bind; raw body (not JSON); declared Content-Type equals job registered mime (jpeg/png/webp/pdf); Content-Length required and equals job byteLength; body within configured input cap and Host max-body limit; SHA-256 stream equals job originalDigest and exact byte length; sniffed MIME equals declared; first upload 200/204; same-bytes replay idempotent 200/204 no change; unknown job 404; job not queued or change/conflicting input 409; invalid digest/size/MIME/body 400; payload too large 413; missing/invalid auth or scope 401/403; refusal leaves no partial state or staging file; no raw bytes/digest/values logged; no external egress.",
+          "Protected temporary service-only staging directory (explicit validated config e.g. OCR_INPUT_DIR; outside repo, DB, 30-day OCR artifacts and backups; service-account-only permissions; atomic temp write then rename after verification; immutable/read-only while held); delete at terminal transition (succeeded/failed), cancel, timeout, and startup orphan sweep of terminal/missing jobs; no permanent original copies; no 30-day retention of input copies; GoldSettle sealed original remains authority; no OCR vault key, no direct GoldSettle DB access, no decrypted shared path.",
+          "Missing/corrupt/mismatched input is never claimable; on claim/restart missing/corrupt input fails closed to unavailable/review and never fabricates readings; worker claim gate and terminal/cancel/timeout deletion implemented only in done OCR-07A/OCR-07B paths plus new staging component; no OCR decision logic/confidence/auto-approval/financial policy added; independent deployability preserved; no real receipts or financial operation.",
+          "Synthetic-only real Host process HTTP (PUT/POST/GET) + disposable PostgreSQL E2E in tests/ocr/InputApiHostTests.cs covering first upload/replay/404/409/400/413/401/403, SHA/size/MIME/sniff mismatch, non-claimable missing/corrupt, terminal/cancel/timeout deletion and startup orphan sweep, no raw/digest/value logs, private bind/no egress; no xUnit/in-process/synthetically mocked unit; no unit/focused/full suite; G4 n/a NOT RUN; graphify fresh + --check after source/test edits."
+        ],
+        "verification": [
+          "Real Host process HTTP + disposable PostgreSQL E2E: tests/ocr/InputApiHostTests.cs (synthetic bytes only; actual HTTP PUT/POST/GET and filesystem staging/worker lifecycle; no xUnit/in-process/mocked unit; no unit/focused/full suite); python scripts/code_graph.py then --check after final source/test edit; G4 n/a NOT RUN"
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check",
+          "no private values/secrets/raw bytes/digest in repo/logs",
+          "concurrency preflight output recorded"
+        ],
+        "stopConditions": "OCR-07C and OCR-14A must be done before any Host-owned path is edited; never edit OCR-07C/OCR-14A owned paths while either is active; no real receipts/financial operations, no OCR vault key, no direct GoldSettle DB access, no decrypted shared path, no permanent input copies, no external egress, no unit/focused/full suite, no contract change beyond additive PUT /v1/jobs/{jobId}/input."
+      },
+      "e2eScenarios": [
+        "E2E-OCR18-1 real Host HTTP PUT /v1/jobs/{jobId}/input first upload 200/204 and same-bytes replay idempotent 200/204; raw body MIME/byteLength/SHA-256/sniff/size validation",
+        "E2E-OCR18-2 real Host HTTP status/auth matrix: unknown 404, nonqueued/change 409, invalid 400, too large 413, missing/invalid auth/scope 401/403; refusal leaves no staging file",
+        "E2E-OCR18-3 staging lifecycle real filesystem + disposable PG: service-only protected staging, terminal/cancel/timeout deletion, startup orphan sweep, no permanent copy, no raw/digest/value logs, no egress",
+        "E2E-OCR18-4 worker/pipeline fail-closed: missing/corrupt input never claimable, no fabricated readings; no decision/auto-approval logic added"
+      ]
     },
     {
       "id": "V14",
@@ -12537,7 +12668,7 @@
     }
   ],
   "updated": "2027-01-01",
-  "revision": "4.16",
+  "revision": "4.17",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -12747,6 +12878,11 @@
       "date": "2027-01-01",
       "ref": "revision 4.16 (OWNER-DECISIONS §AJ) - OCR project-scoped implicit locks V15 registration",
       "summary": "Applied docs-only rev 4.16 on origin/main 053c61c (rev 4.15 after D06AU done: 153 tasks = done 79, ready 11, blocked-owner 6, blocked-prereq 36, blocked-external 1, deferred 20). Added V15 (prep-tooling, EXCLUSIVE, ready, Sonnet 5.6 high, dependsOn []; owns scripts/concurrency-check.mjs + new tests/e2e-real/52-ocr-project-locks.cjs + handoffs/V15.md; implementation only after V14 prep-tooling lease release): implicit locks ocr-service/src/extraction/** -> ocr-extraction, ocr-service/src/parsing/** -> ocr-parsing, ocr-service/contracts/** -> ocr-contracts; generic ocr-service excludes those subtrees and still covers Host/Jobs/Storage/Auth/Retention/Segmentation/Observability/Confidence/migrations/GoldSettle.Ocr.sln/csproj/README; real CLI E2E excludes nonexistent OCR-07C paths and all overlap/guard conflicts; no unit/full; no bypass. OCR-05C resources [ocr-extraction,ocr-contracts], OCR-09A [ocr-extraction], OCR-10A [ocr-parsing], explicit dependency V15 added to all three and status ready->blocked-prereq; OCR-09B [ocr-extraction], OCR-10B [ocr-parsing]; execution rule in stopConditions (build only own project; never edit/build sln/Host/Jobs/Storage/Retention/shared OpenAPI/ReceiptReading); parallelPlan.locks adds ocr-extraction/ocr-parsing/ocr-contracts; D06BU checked ready/ownership no change; Q-OCR-INPUT remains pending at rev 4.16; no product/test/config/DB/network/live-service change."
+    },
+    {
+      "date": "2027-01-01",
+      "ref": "revision 4.17 (OWNER-DECISIONS §AK) - Q-OCR-INPUT owner approval + OCR-18 registration",
+      "summary": "Applied docs-only rev 4.17 on origin/main 682b245 (rev 4.16 after V15 registration: 154 tasks = done 79, ready 9, blocked-owner 6, blocked-prereq 39, blocked-external 1, deferred 20). Recorded owner approval 2027-01-01 12:32:51 Tehran Sentinel_38214ad3519c8191ac0fd7aea7f36e83 replying to Sentinel_e74bc8fb9d048191b51705a2e42f85e7 «تأیید API داخلی امن» for Q-OCR-INPUT internal authenticated PUT /v1/jobs/{jobId}/input (existing GoldSettle-engine Bearer scope, private bind, raw body declared MIME/byteLength, SHA-256/sniffed MIME/size validation, status/idempotency matrix 200/204/404/409/400/413/401/403, missing/corrupt input never claimable, protected temporary service-only staging outside repo/DB/30-day artifacts/backups, delete terminal/cancel/timeout + startup orphan sweep, no permanent copies, Gold sealed original authority, no vault key/direct Gold DB/decrypted shared path/raw-digest-value logs/external egress, independent deployability, no real receipts/financial operation, synthetic actual Host HTTP/PG E2E only, no unit/focused/full). Added OCR-18 blocked-prereq dependsOn [OCR-05A, OCR-06B, OCR-07A, OCR-07B, OCR-07C, OCR-14A], resources [ocr-service, ocr-contracts], Sonnet 5.6 high; owned new Jobs/JobInputStaging.cs, Host/InputApiWiring.cs, additive OpenAPI, tests/ocr/InputApiHostTests.cs, handoff, and minimal Host/Worker hooks (Host paths only after OCR-07C/OCR-14A done; never edit their ongoing owned paths). Added honest OCR-18 dependency to OCR-12 and OCR-17; OCR-07C metadata-only note; removed Q-OCR-INPUT from openOwnerGates/pendingOwnerQuestions; updated OCR-INPUT-LABELS; Q-OCR-LABELS unchanged; no input contract/code registered until OCR-18 implemented/published; no product/test/config/DB/network/live-service change; G4 n/a NOT RUN."
     }
   ],
   "uiDesignPack": {
@@ -12841,21 +12977,19 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.16",
+    "revision": "4.17",
     "approved": true,
     "date": "2027-01-01",
-    "approvedAt": "2027-01-01 (read-only OCR partition planner 3437d0a2 final 12:19:04 Tehran + steward instruction; docs-only; owner standing directives OWNER-DECISIONS §AI)",
+    "approvedAt": "2027-01-01 12:32:51 Tehran (owner picker reply Sentinel_38214ad3519c8191ac0fd7aea7f36e83 to Sentinel_e74bc8fb9d048191b51705a2e42f85e7: «تأیید API داخلی امن»; docs-only)",
     "requiredFor": [
-      "V15",
-      "OCR-05C",
-      "OCR-09A",
-      "OCR-10A",
-      "OCR-09B",
-      "OCR-10B"
+      "OCR-18",
+      "OCR-12",
+      "OCR-17",
+      "OCR-07C"
     ],
-    "designDoc": "docs/review/2027-01-01-rev4.16-ocr-project-locks-v15-plan.md",
-    "quote": "Read-only OCR partition planner 3437d0a2 final 2027-01-01 12:19:04 Tehran exact minimal guard/ownership change: V15 implicit locks ocr-service/src/extraction/** -> ocr-extraction, ocr-service/src/parsing/** -> ocr-parsing, ocr-service/contracts/** -> ocr-contracts; narrow generic ocr-service to exclude those subtrees; OCR-05C resources [ocr-extraction, ocr-contracts] + V15 dep; OCR-09A [ocr-extraction] + V15 dep; OCR-10A [ocr-parsing] + V15 dep; OCR-09B/10B resources aligned; no change to OCR-05B/11/Host/Jobs/retention; no whole-solution builds; real CLI E2E only no unit/full.",
-    "note": "Applied documentation-only as revision 4.16 on baseline origin/main 053c61c9cc2c1084d17992e7953ce783e0471ea7 (rev 4.15 after D06AU done: 153 tasks = done 79, ready 11, blocked-owner 6, blocked-prereq 36, blocked-external 1, deferred 20). Added V15 ready prep-tooling EXCLUSIVE Sonnet 5.6 high dependsOn [] owning scripts/concurrency-check.mjs + new tests/e2e-real/52-ocr-project-locks.cjs + handoffs/V15.md; implementation only after V14 prep-tooling lease release. OCR-05C/09A/10A resources changed and explicit V15 dependency added with status blocked-prereq; OCR-09B/10B resources aligned; stopConditions execution rule added; parallelPlan.locks extended; counts after: 154 = done 79, ready 9, blocked-owner 6, blocked-prereq 39, blocked-external 1, deferred 20; next eligible OCR-04; D06BU checked ready/no change; Q-OCR-INPUT remains pending owner in this revision; no product/test/config/DB/network/live-service change; G4 n/a NOT RUN."
+    "designDoc": "docs/review/2027-01-01-rev4.17-q-ocr-input-approval-ocr18-plan.md",
+    "quote": "Owner approval 2027-01-01 12:32:51 Tehran Sentinel_38214ad3519c8191ac0fd7aea7f36e83 replying to Sentinel_e74bc8fb9d048191b51705a2e42f85e7: «تأیید API داخلی امن» — approves Q-OCR-INPUT internal authenticated PUT /v1/jobs/{jobId}/input using existing GoldSettle-engine service Bearer scope, private bind, raw body declared MIME/byteLength, SHA-256/sniffed MIME/size verification, replay idempotent 200/204, unknown 404, nonqueued/change 409, invalid 400, too large 413, 401/403; missing/corrupt input never claimable; protected temporary service-only staging outside repo/DB/30-day artifacts/backups; delete terminal/cancel/timeout + startup orphan sweep; no permanent copies; Gold sealed original authority; no vault key/direct Gold DB/decrypted shared path/raw-digest-value logs/external egress; preserve independent deployability; no real receipts/financial operation; synthetic actual Host HTTP/PG E2E only; no unit/focused/full. No other scope/approval invented; Q-OCR-LABELS unchanged.",
+    "note": "Applied documentation-only as revision 4.17 on baseline origin/main 682b24509bf05e47d8116993f1d18aac2f9b28f6 (rev 4.16 after V15 registration: 154 tasks = done 79, ready 9, blocked-owner 6, blocked-prereq 39, blocked-external 1, deferred 20). Added OCR-18 blocked-prereq on OCR-07C+OCR-14A (plus done deps OCR-05A/06B/07A/07B), resources [ocr-service, ocr-contracts], owned new Jobs/JobInputStaging.cs + Host/InputApiWiring.cs + additive OpenAPI + tests/ocr/InputApiHostTests.cs + handoff + Host/Worker limited hooks (Host only after OCR-07C/OCR-14A done); added OCR-18 dependency to OCR-12 and OCR-17; OCR-07C scope/status unchanged (metadata-only note); removed Q-OCR-INPUT from openOwnerGates/pendingOwnerQuestions; updated OCR-INPUT-LABELS flag; counts after: 155 = done 79, ready 9, blocked-owner 6, blocked-prereq 40, blocked-external 1, deferred 20; next eligible OCR-04; no product/test/config/DB/network/live-service change; no input contract/code until OCR-18 implemented/published; G4 n/a NOT RUN."
   },
   "openOwnerGates": [
     "Q-15",
@@ -12865,7 +12999,6 @@
     "KG-12",
     "KG-13",
     "KG-15",
-    "Q-OCR-INPUT",
     "Q-OCR-LABELS"
   ],
   "ownerReviewFlags": [
@@ -12937,15 +13070,15 @@
     {
       "id": "OCR-INPUT-LABELS",
       "date": "2027-01-01",
-      "status": "owner-answer-required",
-      "subject": "OCR input-byte delivery and independent labeling sources",
+      "status": "partially-answered-ocr-labels-pending",
+      "subject": "OCR input-byte delivery answered 2027-01-01 12:32:51 Tehran; independent labeling sources pending",
       "tasks": [
         "OCR-04B",
         "OCR-05B",
         "OCR-16B",
         "OCR-17"
       ],
-      "summary": "Q-OCR-INPUT (OCR v1 input-byte delivery for a future Host-worker/pipeline card) and Q-OCR-LABELS (independent blind double-label/adjudication source for OCR-04B/05B/16B/17 and 3,000-unique-payment gate) remain unanswered; OCR provisional/prep and metadata-only Host job wiring cards do not depend on them; no input transfer or gate weakening invented."
+      "summary": "Q-OCR-INPUT answered by owner approval Sentinel_38214ad3519c8191ac0fd7aea7f36e83 replying to Sentinel_e74bc8fb9d048191b51705a2e42f85e7 (2027-01-01 12:32:51 Tehran, «تأیید API داخلی امن»; OWNER-DECISIONS §AK): approved internal authenticated PUT /v1/jobs/{jobId}/input with existing GoldSettle-engine service Bearer scope, private bind, raw body MIME/byteLength, SHA-256/sniffed MIME/size verification, status/idempotency matrix, protected temporary service-only staging outside repo/DB/30-day artifacts/backups, deletion terminal/cancel/timeout + startup orphan sweep, no permanent copies, Gold sealed original authority, no vault key/direct Gold DB/decrypted shared path/raw-digest-value logs/external egress; registered narrow implementation card OCR-18 blocked-prereq on OCR-07C/OCR-14A with honest dependencies; no input contract/code yet. Q-OCR-LABELS remains unanswered (independent blind double-label/adjudication source for OCR-04B/05B/16B/17 and 3,000-unique-payment gate); provisional/AI labels cannot substitute."
     }
   ],
   "deferredWorkstreams": [
@@ -13235,6 +13368,23 @@
       "designDoc": "docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md",
       "quote": "OCR owner approval 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18: exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal and count token as tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed provisional tune/development only; final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. Parallel owner directives 2027-01-01 11:40 Tehran: Sentinel_0e2fe923852c81918ac8714ff9a6a002 rejects arbitrary fixed cap and insists measured resources 75% + actual conflicts only; immediately following Sentinel_70a9c1728ed08191a988fe1a89d8711f «عدد ۴ رو بکن ۱۰» authorizes temporary upper safety ceiling 10 until full adaptive activation, NOT unconditional target 10. No legacy fallback policy weakening/adaptive activation/PM policy flip; no hidden input transfer; no unit/full suites; real CLI/HTTP E2E only.",
       "note": "Applied documentation-only as revision 4.15 on baseline origin/main 8ae266b9b65d0f1f5f648b9f67308cc13b75c226 (tracker rev 4.14 after AUTH-01/AUTH-02 readiness: 147 tasks = done 78, ready 7, blocked-owner 5, blocked-prereq 36, blocked-external 1, deferred 20). OCR split/updates: OCR-04 provisional-only ready; new OCR-04B blocked-owner; OCR-05B deps OCR-04B+OCR-05A+OCR-05C blocked-prereq; new OCR-05C ready; new OCR-07C ready; OCR-09A ready deps OCR-03+OCR-05A; OCR-09B blocked-prereq deps OCR-09A+OCR-05B+OCR-05C; OCR-10A ready dep OCR-05A; OCR-10B blocked-prereq deps OCR-10A+OCR-09B+OCR-05B; new OCR-14A ready; OCR-16B ready->blocked-prereq deps OCR-16A+OCR-04B; new OCR-16C blocked-prereq deps OCR-16A+OCR-04; V14 ready minimal V12 E2E real-tracker assertion/CLI cap-10 proof. parallelPlan.maxLanes 3->10 Gold-only temporary fallback with temporaryFallback rule/portRanges laneD-J; adaptiveHostAdmissionPolicy status unchanged approved-pending-activation; no product/test/config/DB/network/live change; all done evidence preserved."
+    },
+    {
+      "revision": "4.16",
+      "approved": true,
+      "date": "2027-01-01",
+      "approvedAt": "2027-01-01 (read-only OCR partition planner 3437d0a2 final 12:19:04 Tehran + steward instruction; docs-only; owner standing directives OWNER-DECISIONS §AI)",
+      "requiredFor": [
+        "V15",
+        "OCR-05C",
+        "OCR-09A",
+        "OCR-10A",
+        "OCR-09B",
+        "OCR-10B"
+      ],
+      "designDoc": "docs/review/2027-01-01-rev4.16-ocr-project-locks-v15-plan.md",
+      "quote": "Read-only OCR partition planner 3437d0a2 final 2027-01-01 12:19:04 Tehran exact minimal guard/ownership change: V15 implicit locks ocr-service/src/extraction/** -> ocr-extraction, ocr-service/src/parsing/** -> ocr-parsing, ocr-service/contracts/** -> ocr-contracts; narrow generic ocr-service to exclude those subtrees; OCR-05C resources [ocr-extraction, ocr-contracts] + V15 dep; OCR-09A [ocr-extraction] + V15 dep; OCR-10A [ocr-parsing] + V15 dep; OCR-09B/10B resources aligned; no change to OCR-05B/11/Host/Jobs/retention; no whole-solution builds; real CLI E2E only no unit/full.",
+      "note": "Applied documentation-only as revision 4.16 on baseline origin/main 053c61c9cc2c1084d17992e7953ce783e0471ea7 (rev 4.15 after D06AU done: 153 tasks = done 79, ready 11, blocked-owner 6, blocked-prereq 36, blocked-external 1, deferred 20). Added V15 ready prep-tooling EXCLUSIVE Sonnet 5.6 high dependsOn [] owning scripts/concurrency-check.mjs + new tests/e2e-real/52-ocr-project-locks.cjs + handoffs/V15.md; implementation only after V14 prep-tooling lease release. OCR-05C/09A/10A resources changed and explicit V15 dependency added with status blocked-prereq; OCR-09B/10B resources aligned; stopConditions execution rule added; parallelPlan.locks extended; counts after: 154 = done 79, ready 9, blocked-owner 6, blocked-prereq 39, blocked-external 1, deferred 20; next eligible OCR-04; D06BU checked ready/no change; Q-OCR-INPUT remains pending owner in this revision; no product/test/config/DB/network/live-service change; G4 n/a NOT RUN."
     }
   ],
   "concurrencySafetyRule": "Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates. If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified. Mark such tasks explicitly as SEQUENTIAL or EXCLUSIVE in the plan. This check must be enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.",
@@ -13434,12 +13584,6 @@
       "scope": "KIM",
       "question": "Confirm no DELETE path and no vendor atomicity/404-means-absent/correction-by-reference guarantee may be encoded; mock-only helpers labelled synthetic?",
       "proposedDefault": "Yes"
-    },
-    {
-      "id": "Q-OCR-INPUT",
-      "scope": "OCR",
-      "question": "OCR v1 input-byte delivery: create-job contract accepts metadata only and no input upload/path field exists; what contract-additive internal input channel (authenticated upload bound to job/digest/size limits, or agreed local immutable input reference) is approved before Host-worker/pipeline cards? No external transfer, no GoldSettle table access, no permanent originals beyond 30-day derived rules.",
-      "proposedDefault": "None recorded; owner answer required before any Host-worker/pipeline card; does not block metadata-only OCR-07C, OCR-05C/09A/10A/14A/16C"
     },
     {
       "id": "Q-OCR-LABELS",

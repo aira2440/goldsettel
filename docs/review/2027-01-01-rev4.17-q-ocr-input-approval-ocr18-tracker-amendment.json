@@ -1,0 +1,121 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.17",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.17-q-ocr-input-approval-ocr18-plan.md",
+  "baseline": {
+    "originMain": "682b24509bf05e47d8116993f1d18aac2f9b28f6",
+    "trackerRevision": "4.16",
+    "tasks": 154,
+    "counts": {
+      "done": 79,
+      "ready": 9,
+      "blocked-owner": 6,
+      "blocked-prereq": 39,
+      "blocked-external": 1,
+      "deferred": 20
+    }
+  },
+  "ownerApproval": {
+    "sentinel": "Sentinel_38214ad3519c8191ac0fd7aea7f36e83",
+    "replyingTo": "Sentinel_e74bc8fb9d048191b51705a2e42f85e7",
+    "time": "2027-01-01 12:32:51 Tehran",
+    "text": "«تأیید API داخلی امن»",
+    "decision": "Q-OCR-INPUT approved internal authenticated PUT /v1/jobs/{jobId}/input with the recorded contract; Q-OCR-LABELS unchanged"
+  },
+  "taskChanges": {
+    "added": [
+      "OCR-18"
+    ],
+    "updated": [
+      "OCR-12",
+      "OCR-17",
+      "OCR-07C"
+    ],
+    "ocr18": {
+      "status": "blocked-prereq",
+      "dependsOn": [
+        "OCR-05A",
+        "OCR-06B",
+        "OCR-07A",
+        "OCR-07B",
+        "OCR-07C",
+        "OCR-14A"
+      ],
+      "resources": [
+        "ocr-service",
+        "ocr-contracts"
+      ],
+      "model": "claude-sonnet-5-6",
+      "effort": "high",
+      "ownedFiles": [
+        "ocr-service/src/Jobs/JobInputStaging.cs (new)",
+        "ocr-service/src/Jobs/Worker.cs (input claim gate/terminal/cancel/timeout deletion hooks; OCR-07B done prerequisite)",
+        "ocr-service/src/Jobs/JobStore.cs (claim eligibility hooks if required; OCR-07A done prerequisite)",
+        "ocr-service/src/Host/InputApiWiring.cs (new)",
+        "ocr-service/src/Host/OcrHostApp.cs (only after OCR-07C and OCR-14A done; never while either active)",
+        "ocr-service/src/Host/OcrHostSettings.cs (only after OCR-07C and OCR-14A done)",
+        "ocr-service/src/Host/GoldSettle.Ocr.Host.csproj (only after OCR-07C and OCR-14A done)",
+        "ocr-service/src/Host/Program.cs (startup orphan sweep hook only after OCR-07C and OCR-14A done)",
+        "ocr-service/contracts/openapi.v1.json (additive PUT /v1/jobs/{jobId}/input only)",
+        "tests/ocr/InputApiHostTests.cs (new; real Host HTTP + disposable PostgreSQL E2E)",
+        "handoffs/OCR-18.md"
+      ],
+      "taskId": "OCR-18",
+      "note": "Host owned paths only after OCR-07C and OCR-14A done; never edit their ongoing paths"
+    },
+    "dependencyChanges": {
+      "OCR-12": [
+        "D13B",
+        "OCR-06B",
+        "OCR-11",
+        "OCR-18"
+      ],
+      "OCR-17": [
+        "OCR-08",
+        "OCR-09B",
+        "OCR-10B",
+        "OCR-11",
+        "OCR-12",
+        "OCR-13B",
+        "OCR-14",
+        "OCR-15",
+        "OCR-16B",
+        "OCR-18"
+      ]
+    },
+    "scopeNote": "OCR-07C remains metadata-only; no OCR-07C owned path edit or scope change."
+  },
+  "resolvedOwnerQuestions": [
+    "Q-OCR-INPUT"
+  ],
+  "remainingOpenOwnerGates": [
+    "Q-15",
+    "Q-26",
+    "Q-KIM-1",
+    "Q-KIM-2",
+    "KG-12",
+    "KG-13",
+    "KG-15",
+    "Q-OCR-LABELS"
+  ],
+  "countsAfter": {
+    "done": 79,
+    "ready": 9,
+    "blocked-owner": 6,
+    "blocked-prereq": 40,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "governance": {
+    "trackerMutex": "V05 atomic wx tracker lease task V05 lane integration branch worktree-steward-readiness-20270101 PID 23336 acquired 2027-01-01T09:02:24.041Z; release after verified push",
+    "preservedLeases": [
+      "AUTH-02 core-schema",
+      "OCR-07C ocr-service",
+      "V14 prep-tooling"
+    ],
+    "noProductTestsDbNetworkChange": true
+  }
+}
