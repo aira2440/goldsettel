@@ -11199,7 +11199,7 @@
         "AUTH-02"
       ],
       "ownerGate": "ready — actual prerequisite AUTH-02 done (commitSha 24704d57352c7ac027d47ba410c2b925f97aa952; independently published 2027-01-01); no other blocker. owner Q-AUTH-10 answered by Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (selected option 0, «تایید هر ۵ مورد», replying to Sentinel_8829c6e208e881918bd966b8807af5f5), recorded in OWNER-DECISIONS §AG and rev4.14 plan: secure initial Owner provisioning at installation + one-time recovery codes; Manager cannot reset Owner; initial installation exception is not external daily management. Implement exactly that scope: no default credentials, no network/Telegram bootstrap, no external daily management, no extra recovery policy, no plaintext secrets, no legacy fallback; preserve existing auth/security until safe replacement; no authority broadening. No legacy 64-char panel key fallback; E2E-only acceptance with G4 n/a NOT RUN and no unit/focused/full backend suite; no numeric script IDs 48/49/50; preserve business Telegram, CustomerAppIdentity//api/customer-app and existing auth until safe replacement; no authority broadening beyond the exact owner answers.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W-AUTH",
       "parallelClass": "EXCLUSIVE",
@@ -11216,39 +11216,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/AUTH-03.md",
-      "commitSha": null,
+      "commitSha": "33716f0c1d9bf5c2f414bd08f1a071e2306323c4",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (option 0, «تایید هر ۵ مورد»; OWNER-DECISIONS §AG; rev4.14) answered Q-AUTH-10 and covers exact scope (secure initial Owner provisioning at installation + one-time recovery codes; Manager cannot reset Owner; initial installation exception not external daily management; no default credentials; no network/Telegram bootstrap; no extra recovery policy; no legacy fallback; preserve AUTH-02). No open owner gate; dependsOn AUTH-02 done (commitSha 24704d5..., published). Official guard `node scripts/concurrency-check.mjs --task AUTH-03 --lane A --branch plan/rev4.17/AUTH-03 --pid 23336` ALLOW (EXCLUSIVE, locks=core-schema, V10-MERGED reached); official core-schema lease + tracker lease acquired for PID 23336 (2027-01-01T10:48:27.472Z / 10:48:28.207Z). No UI/G3 scope; mock/synthetic only; P01/D10 blocked; 18:00 Tehran unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen 1fe8b52388e8d68bc77ebe42ebf48dc8859f8db4 (normal rebase onto 350f38d -> 33716f0c1d9bf5c2f414bd08f1a071e2306323c4; all 4 frozen blobs byte-identical): `dotnet build server/GoldSettle.csproj --nologo` -> Build succeeded 0 Warning(s) 0 Error(s); `dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --no-incremental --nologo` -> Build succeeded 0 Error(s) (only two pre-existing warnings in untouched BaselineTests.cs(152,20) and MultiObligationTests.cs(255,9)); no web change, no web build needed. Evidence reused without rerun; no source/test change after frozen E2E except blob-identical rebase."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author actual real executable HTTP + CLI + disposable PostgreSQL E2E on frozen 1fe8b52 (rebased 33716f0, 4/4 blobs byte-identical): verify record `20270101T103707335Z-auth03-e2e-final-3cf2b7.json` status passed, exit 0, durationMs 22492; stdout `Passed! - Failed: 0, Passed: 3, Skipped: 0, Total: 3` (E2E-AUTH03-1..3: real ASP.NET HTTP pipeline via WebApplicationFactory<Program>, real host-local CLI child `dotnet GoldSettle.dll --provision-owner`, real PG 18 task DB `goldsettle_stage_task_auth03_a`; one-time host-local Owner provisioning, protected sealed PBKDF2 recovery-code store, one-time code recovery/revocation/restart persistence, Manager cannot reset Owner, legacy 64-char key preserved/no fallback in new auth; no PostgreSQL mocks). V01 log: creates=0 drops=0 resets=3 fallbacks=0 leaseRefusals=0 leaseAcquisitions=1 disposableCreates=0 disposableDrops=0. Disposable PG container removed and job-tmp credential deleted. Evidence reused without rerun; no unit/focused/full suite."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — backend-only card; no screen/UI/browser journey changed (`web/` untouched); no tests/e2e-real script claimed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (no unit/focused/full backend suite, no --all); recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). No test/assertion removed, skipped or weakened; full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 1fe8b52: 5212 nodes, 22432 edges, 139 communities (217 files), --check exit 0, source SHA256 635a5e0702800f59fd3765236fe4c691d84853bf6e6ee50521296f8e3f655f45. Steward refresh/check on integrated rebased tree 33716f0 (on 350f38d + AUTH-03): 5324 nodes, 22736 edges (219 files); Graphify current: 219 files, source SHA256 9a2a84d9a2743a7cbae4c8e13f60d29ab2b6cda9ebcf4c79b1e4bfb9526a38c7, exit 0; graphify-out ignored/not committed. Impact: server/PanelAuth.cs, server/Program.cs, new PanelOwnerRecoveryTests.cs."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly 4 files changed vs 350f38d (server/PanelAuth.cs, server/Program.cs, new tests/GoldSettle.Tests/PanelOwnerRecoveryTests.cs, handoffs/AUTH-03.md); 4/4 frozen blobs byte-identical after rebase; no web/PanelAccounts/RuntimeStore/TransactionalStore/Authorization/Pilot/StaffDirectory/SensitiveApproval/Telegram/package/schema/config/credential/app DB change; schema stays 23, no DDL/UpgradeSchema; recovery-code hashes only PBKDF2 (600k) in sealed Originals AES-GCM app-data file, no plaintext password/temp password/code/token/hash in PG/audit/response/logs/committed files; no default credentials; no HTTP/Telegram/network bootstrap/daily admin; Manager cannot reset Owner; legacy 64-char path/business Telegram/CustomerAppIdentity/financial controls unchanged; synthetic only; disposable PG container/DB removed and temp credential deleted; shared gs-local-pg/goldsettle_stage_local and other project DBs untouched; no secrets/private data committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.17/AUTH-03 at d33fbdc (frozen implementation 1fe8b52388e8d68bc77ebe42ebf48dc8859f8db4; author core-schema lease released); active leases before acquisition AUTH? none core-schema; OCR-16C gpu-model, OCR-05C ocr-contracts+ocr-extraction, OCR-10A ocr-parsing, OCR-14A ocr-service, D06BU ui preserved untouched; official guard ALLOW; official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.17/AUTH-03 (acquired 2027-01-01T10:48:27.472Z, expires 11:48:27.472Z); exclusive tracker lease atomically acquired via wx (AUTH-03 lane A branch plan/rev4.17/AUTH-03 PID 23336, acquired 10:48:28.207Z, expires 11:48:28.207Z); normal rebase onto fresh origin/main 350f38d replayed 2 commits (implementation 1fe8b52 -> 33716f0c1d9bf5c2f414bd08f1a071e2306323c4; docs d33fbdc -> 4b5d54a716d143e44ba45f578a6d41b683e626a8) with 4/4 blobs byte-identical; graphify refreshed/current; closure docs commit adds tracker AUTH-03 done/commitSha 33716f0.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication and reconciles direct successor AUTH-05 ready ONLY after verified remote; own core-schema+tracker leases released via official release after final verified publication; other leases preserved; no other card changed; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md; docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2027-01-01-auth-inpanel-approval-contract.md; docs/review/2026-12-30-parallel-development-plan.md",
