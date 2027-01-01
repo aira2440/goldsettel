@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.goldsettle.invalid/ocr/rule-registry.schema.json",
+  "title": "OcrRuleRegistry",
+  "description": "Bank-agnostic contract for an OCR tracking-rule registry (schemaVersion 1). This is a generic container only: it embeds no real bank-specific rules, widths, labels or templates and is not an approval or payment-authorization artifact. Each entry declares one bank/form/version family (plus its identifier field) with an explicit digit tracking width, the exact printed raw label literal, an explicit canonical label key, optional explicit aliases, a verification state (verified | unverified | unknown) and autoPassEligible fixed to false. Canonicalization is explicit-only: a raw bank/form/version/label resolves only through a declared canonical key or an explicit alias; unknown raw values stay unknown (review) and are never guessed, case-folded, trimmed or Unicode-normalized. Unverified and unknown-verification entries are review-only and can never auto-pass; unknown families are unsupported/review; missing/unknown width, malformed records and duplicates fail closed in the loader. Synthetic fixtures only; no private receipt data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "registryId",
+    "registryVersion",
+    "aliasPolicy",
+    "entries"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "registryId": {
+      "type": "string",
+      "pattern": "^rrg:[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "maxLength": 128,
+      "description": "Opaque registry identifier; schematic only (for example rrg:synthetic-01)."
+    },
+    "registryVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001F\\u007F-\\u009F]+$",
+      "description": "Version string of this registry snapshot."
+    },
+    "aliasPolicy": {
+      "const": "explicit-only",
+      "description": "Canonicalization resolves bank/form/version/label only through exact, declared canonical keys or explicit aliases; any other raw value stays unknown (review) and is never guessed."
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "ruleId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "canonicalKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+      "description": "Explicit canonical vocabulary key (opaque registry key; no bank-specific list or rule lives in this generic contract)."
+    },
+    "rawLiteral": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001F\\u007F-\\u009F]+$",
+      "description": "Exact printed literal (Latin/Persian/punctuation/spacing preserved). Stored and returned byte-for-byte; never trimmed, case-folded or Unicode-normalized by the loader."
+    },
+    "rawAlias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001F\\u007F-\\u009F]+$",
+      "description": "Explicit raw alias literal; matched only by exact ordinal comparison against its declared canonical target."
+    },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bank": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/rawAlias"
+          }
+        },
+        "form": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/rawAlias"
+          }
+        },
+        "version": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/rawAlias"
+          }
+        },
+        "label": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/rawAlias"
+          }
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ruleId",
+        "bank",
+        "form",
+        "version",
+        "field",
+        "labelRaw",
+        "labelCanonical",
+        "trackingWidth",
+        "verification",
+        "autoPassEligible"
+      ],
+      "properties": {
+        "ruleId": {
+          "$ref": "#/$defs/ruleId"
+        },
+        "bank": {
+          "$ref": "#/$defs/canonicalKey"
+        },
+        "form": {
+          "$ref": "#/$defs/canonicalKey"
+        },
+        "version": {
+          "$ref": "#/$defs/canonicalKey"
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "tracking",
+            "reference",
+            "transaction"
+          ],
+          "description": "Identifier field this family rule applies to; same enum as the GoldSettle engine TrackingRule contract."
+        },
+        "labelRaw": {
+          "$ref": "#/$defs/rawLiteral",
+          "description": "Exact printed label literal for this bank/form/version; preserved exactly, including punctuation, spacing, digits and Latin/Persian characters."
+        },
+        "labelCanonical": {
+          "$ref": "#/$defs/canonicalKey",
+          "description": "Explicit canonical label key; raw label canonicalization resolves to this key only through this entry's labelRaw or declared label aliases."
+        },
+        "trackingWidth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64,
+          "description": "Explicit digit width for this bank/form/version identifier. Never inferred from another family or version and never guessed."
+        },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "unverified",
+            "unknown"
+          ],
+          "description": "verified = may be used as a verified rule; unverified = review/test only, never counted or auto-passed; unknown = review only, never counted or auto-passed."
+        },
+        "autoPassEligible": {
+          "const": false,
+          "description": "Fixed false: a rule-registry entry is matching/evidence metadata only and never authorizes an automatic payment approval."
+        },
+        "aliases": {
+          "$ref": "#/$defs/aliases",
+          "description": "Optional explicit raw aliases for bank/form/version/label. Aliases are the only non-canonical inputs that resolve; a raw alias colliding with a different canonical value fails closed in the loader."
+        }
+      }
+    }
+  }
+}
