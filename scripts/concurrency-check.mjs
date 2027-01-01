@@ -2,6 +2,9 @@
 // GoldSettle — concurrency safety gate: runtime checker CLI + exclusive lease registry.
 // V10 — revision 4.8 (APPROVED 2026-12-30, OWNER-DECISIONS §AA); card V10 (preparatory, tooling only).
 // V11 — revision 4.10 (APPROVED, OWNER-DECISIONS §AC); adaptive host-resource admission.
+// V12 — revision 4.11 (APPROVED 2027-01-01, OWNER-DECISIONS §AD); canonical v2 host-admission
+//       interoperability (PM PROC-05 freeze): exact pmcopilot-host-admission/2.0 wire contract,
+//       calibrate from measured telemetry only, released retention / gold-absent lifecycle.
 //
 // Mandatory runtime preflight before any GoldSettle task starts:
 //   node scripts/concurrency-check.mjs --task <ID>
@@ -11,43 +14,54 @@
 // blocker and exits 0 (ALLOW) or 2 (REFUSE). Any uncertainty, unknown task/dependency,
 // corrupt or stale lease, missing evidence or failed safety probe fails closed (REFUSE).
 //
-// Adaptive host admission (revision 4.10, card V11) is active ONLY when the tracker carries
-// `adaptiveHostAdmissionPolicy.status === "active"` (pending activation until V11 is tested
-// and published; the legacy V10 rules, including parallelPlan.maxLanes, apply unchanged
-// otherwise). When active, admission limits are ONLY fresh measured host hardware
-// utilization <= 75% per relevant dimension (CPU busy%, RAM used%, GPU utilization/VRAM
-// where the task or active work needs GPU, disk I/O utilization where material disk I/O
-// applies, actual free bytes vs projected writes per volume) plus genuine concurrency
-// risk. No arbitrary fixed session/lane/worker count, no 60% rule, no fixed core/GiB/disk
-// floor. Measured active load is never double-counted: only explicit pending/unreflected
-// incremental reservations and the new card's incremental demand are added
-// (measured_current + pending_unreflected + new_incremental <= 0.75 * capacity). Storage
-// occupancy is not workload load. Unknown/corrupt/incomplete probe, demand, lease or
-// reservation fails closed (REFUSE creates no lease). Host-wide observation, projection,
-// admission and reservation commit are serialized by the single shared cross-project
-// contract root D:/PMCopilot-Parallel/host-admission/ (DTO pmcopilot-host-admission/1.0):
-// admission.lock; registry/<project>/<sessionId>.json; profiles/<project>/<class>.json;
-// telemetry/<project>/*.jsonl. GoldSettle uses project namespace `goldsettle`; foreign
-// reservations/profiles/telemetry are read-only and never modified; corrupt/unknown/
-// unsupported DTO entries fail closed. Existing %TEMP%/gs-lane-locks/<resource>.json
-// remain the GoldSettle per-resource lease registry.
+// Adaptive host admission (revision 4.10, card V11; canonical v2 contract in revision 4.11,
+// card V12) is active ONLY when the tracker carries `adaptiveHostAdmissionPolicy.status ===
+// "active"` (pending activation; the legacy V10 rules, including parallelPlan.maxLanes,
+// apply unchanged otherwise). When active, admission limits are ONLY fresh measured host
+// hardware utilization <= 75% per relevant dimension (CPU busy%, RAM used%, GPU utilization/
+// VRAM where applicable, disk I/O utilization where applicable, actual free bytes vs
+// projected writes) plus genuine concurrency risk. No arbitrary fixed session/lane/worker
+// count, no 60% rule, no fixed core/GiB/disk floor. Measured active load is never
+// double-counted: only explicit pending/unreflected incremental reservations (canonical
+// state `reserved`, effectiveSinceUtc within 120 s, not expired) and the new card's class
+// profile demand are added (measured_current + profile_newclass + pending_unreflected <=
+// 0.75 * capacity). Storage occupancy is not workload load. Unknown/corrupt/incomplete
+// probe, profile, lease or reservation fails closed (REFUSE creates no lease). Host-wide
+// observation, projection, admission and reservation commit are serialized by the single
+// shared cross-project contract root D:/PMCopilot-Parallel/host-admission/ using the frozen
+// canonical v2 wire contract (DTO pmcopilot-host-admission/2.0, one schema id + required
+// `kind`; canonical lowercase namespaces pmcopilot|goldsettle; lock nonce 32 hex;
+// reservation state reserved|active|released with percent/MB demand; canonical profile and
+// per-session telemetry): admission.lock; registry/<project>/<sessionId>.json;
+// profiles/<project>/<class>.json; telemetry/<project>/<sessionId>.jsonl. GoldSettle uses
+// namespace `goldsettle`; foreign entries are read-only and never modified; v1/legacy/
+// unknown/corrupt entries fail closed (no auto-migration). Released entries stay in place
+// >= 30 days and are ignored for demand (own-only cleanup after retention). Existing
+// %TEMP%/gs-lane-locks/<resource>.json remain the GoldSettle per-resource lease registry.
 //
 // Lease commands (atomic one-holder-per-resource leases; never auto-steal a stale lease):
-//   acquire        check + acquire leases for the task's required resources (atomic wx)
-//   heartbeat      extend own lease expiry (explicit owner refresh; updates pid/heartbeat
-//                  and refreshes own host-admission registry reservation when present)
-//   release        remove only the leases/reservations owned by this task (and filters)
-//   recover-stale  explicit owner/integration-lane recovery of an expired/dead-pid lease,
-//                  the shared admission.lock (--resource admission-lock) or a stale own
-//                  GoldSettle reservation (--resource reservation:<sessionId>)
-//   status         list leases (and existing GoldSettle host reservations) with state
+//   acquire           check + acquire leases for the task's required resources (atomic wx)
+//   heartbeat         extend own lease expiry and, when adaptive mode is active, set own
+//                     canonical reservation state active + append a telemetry-sample line
+//   release           remove only the leases owned by this task; own canonical reservation
+//                     becomes state=released + releasedUtc (retained in place >= 30 days)
+//   recover-stale     explicit owner/integration-lane recovery of an expired/dead-pid lease,
+//                     the shared admission.lock (--resource admission-lock), or a stale own
+//                     GoldSettle reservation (--resource reservation:<sessionId>)
+//   calibrate         derive a canonical GoldSettle class profile from genuinely supplied
+//                     measured telemetry sessions only (p95 incremental, n >= 3, fresh)
+//   cleanup-released  own-only deletion of released reservations after the 30-day retention
+//                     (dry-run unless --apply; foreign entries are never touched)
+//   status            list leases (and existing GoldSettle host reservations) with state
 //
 // Usage:
-//   node scripts/concurrency-check.mjs --task <ID> [--json] [--lane <lane>] [--branch <branch>]
-//   node scripts/concurrency-check.mjs acquire --task <ID> --lane <lane> --branch <branch> [--pid <n>] [--ttl-seconds <n>]
+//   node scripts/concurrency-check.mjs --task <ID> [--class <class>] [--json] [--lane <lane>] [--branch <branch>]
+//   node scripts/concurrency-check.mjs acquire --task <ID> --lane <lane> --branch <branch> [--class <class>] [--pid <n>] [--ttl-seconds <n>]
 //   node scripts/concurrency-check.mjs heartbeat --task <ID> [--lane <lane>] [--branch <branch>] [--pid <n>] [--ttl-seconds <n>]
 //   node scripts/concurrency-check.mjs release --task <ID> [--lane <lane>] [--branch <branch>]
 //   node scripts/concurrency-check.mjs recover-stale --resource <resource> --actor <who> --reason <why> [--allow-corrupt]
+//   node scripts/concurrency-check.mjs calibrate --class <class> --telemetry <session.jsonl>... --max-age-seconds <n> [--json]
+//   node scripts/concurrency-check.mjs cleanup-released [--apply] [--json]
 //   node scripts/concurrency-check.mjs status
 //
 // Common options:
@@ -84,23 +98,22 @@ const DEFAULT_MAX_LANES = 3;
 const GATE_IDS = ['G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7'];
 const SCHEMA_FILES = ['server/runtimestore.cs', 'server/transactionalstore.cs', 'server/authorization.cs'];
 
-// Adaptive host admission (revision 4.10, card V11).
+// Adaptive host admission (revision 4.10 V11; canonical v2 contract revision 4.11 V12).
 const ADMISSION_THRESHOLD_PCT = 75;
-const HOST_ADMISSION_DTO = 'pmcopilot-host-admission/1.0';
+const HOST_ADMISSION_DTO = 'pmcopilot-host-admission/2.0';
 const GOLDSETTLE_PROJECT = 'goldsettle';
 const HOST_ADMISSION_DEFAULT_ROOT = 'D:/PMCopilot-Parallel/host-admission';
 const HOST_PROBE_SCHEMA = 'goldsettle-host-probe-v1';
-const PROBE_MAX_AGE_MS = 10000;
+const PROBE_MAX_AGE_MS = 60000; // contract sampleTtlSeconds = 60 s (fresh M sample age <= 60 s)
 const PROBE_FUTURE_TOLERANCE_MS = 2000;
 const PROBE_CPU_SAMPLE_MS = 250;
-const ADMISSION_LOCK_TTL_SECONDS = 30;
+const ADMISSION_LOCK_TTL_SECONDS = 60; // contract §6 default 60 s
 const PROHIBITED_RESOURCE_NAMES = new Set(['real-provider', 'financial-live', 'production', 'secrets', 'external-provider']);
 const PROTECTED_PORTS = new Map([
   [5182, 'main application port'],
   [15441, 'shared PostgreSQL port'],
   [12434, 'Ollama inference port'],
 ]);
-const TELEMETRY_KINDS = new Set(['admission-sample', 'release', 'recovery', 'probe-sample']);
 
 // Resource aliases used by the plan (§4.2/§4.3) normalized to the tracker's canonical lock names.
 const RESOURCE_ALIASES = new Map([
@@ -168,7 +181,7 @@ const CHECKPOINTS = [
   },
 ];
 
-const COMMANDS = new Set(['check', 'acquire', 'heartbeat', 'release', 'recover-stale', 'status']);
+const COMMANDS = new Set(['check', 'acquire', 'heartbeat', 'release', 'recover-stale', 'calibrate', 'cleanup-released', 'status']);
 const FLAG_SPECS = new Map([
   ['task', { value: true }],
   ['tracker', { value: true }],
@@ -176,6 +189,10 @@ const FLAG_SPECS = new Map([
   ['repo', { value: true }],
   ['lane', { value: true }],
   ['branch', { value: true }],
+  ['class', { value: true }],
+  ['telemetry', { value: true, repeat: true }],
+  ['max-age-seconds', { value: true, integer: true }],
+  ['apply', { value: false }],
   ['pid', { value: true, integer: true }],
   ['ttl-seconds', { value: true, integer: true }],
   ['max-lanes', { value: true, integer: true }],
@@ -207,13 +224,18 @@ function usage() {
     '  node scripts/concurrency-check.mjs heartbeat --task <ID> [--lane <lane>] [--branch <branch>] [--pid <n>] [--ttl-seconds <n>]',
     '  node scripts/concurrency-check.mjs release --task <ID> [--lane <lane>] [--branch <branch>]',
     '  node scripts/concurrency-check.mjs recover-stale --resource <resource> --actor <who> --reason <why> [--allow-corrupt]',
+    '  node scripts/concurrency-check.mjs calibrate --class <class> --telemetry <session.jsonl>... --max-age-seconds <n> [--json]',
+    '  node scripts/concurrency-check.mjs cleanup-released [--apply] [--json]',
     '  node scripts/concurrency-check.mjs status',
     '',
-    'Common options: --tracker <path> --leases-dir <dir> --host-admission-root <dir> --probe-file <path> --repo <dir> --now <ISO> --max-lanes <n> --skip-branches --json',
+    'Common options: --tracker <path> --leases-dir <dir> --host-admission-root <dir> --probe-file <path> --repo <dir> --class <class> --now <ISO> --max-lanes <n> --skip-branches --json',
     'Lease dir defaults to GOLDSETTLE_LANE_LOCKS_DIR or <OS temp>/gs-lane-locks (never inside the repository).',
     'Host admission root defaults to GOLDSETTLE_HOST_ADMISSION_ROOT or D:/PMCopilot-Parallel/host-admission;',
-    'adaptive 75%-utilization admission applies only when the tracker adaptiveHostAdmissionPolicy.status is active.',
+    'canonical v2 wire contract pmcopilot-host-admission/2.0 (lowercase namespaces pmcopilot|goldsettle, percent + decimal MB).',
+    'Adaptive 75%-utilization admission applies only when the tracker adaptiveHostAdmissionPolicy.status is active.',
     'recover-stale also accepts --resource admission-lock or --resource reservation:<sessionId> (own GoldSettle namespace only).',
+    'calibrate derives a canonical profile only from supplied measured telemetry sessions (p95 incremental, n >= 3, fresh within --max-age-seconds).',
+    'cleanup-released deletes own released reservations only after the 30-day retention; dry-run unless --apply; foreign entries are never touched.',
     'Exit codes: ALLOW / ok = 0; REFUSE / error = 2.',
   ].join('\n');
 }
@@ -253,7 +275,12 @@ function parseArgv(argv) {
         if (!/^[0-9]+$/.test(value)) throw new CliError(`option --${name} requires a non-negative integer`);
         value = Number(value);
       }
-      flags[name] = value;
+      if (spec.repeat) {
+        if (!Array.isArray(flags[name])) flags[name] = [];
+        flags[name].push(value);
+      } else {
+        flags[name] = value;
+      }
     } else {
       positional.push(arg);
     }
@@ -472,17 +499,21 @@ function leaseShapeProblem(lease) {
     if (typeof lease[field] !== 'string' || Number.isNaN(Date.parse(lease[field]))) return `${field} missing or invalid`;
   }
   if (!Number.isInteger(lease.ttlSeconds) || lease.ttlSeconds <= 0) return 'ttlSeconds missing or invalid';
-  // Additive revision 4.10 fields: legacy leases without them stay valid; when present they
-  // must be well-formed (adaptive mode still fails closed on missing demand/pending).
-  if (lease.demand !== undefined) {
-    const demandResult = normalizeDemand(lease.demand, 'lease demand');
-    if (!demandResult.ok) return demandResult.problem;
-  } else if (lease.pending !== undefined) {
-    return 'pending reservation present without demand';
+  // Additive Gold-internal concurrency fields (never written into canonical shared files):
+  // legacy leases without them stay valid; when present they must be canonical v2 fields
+  // (adaptive mode still fails closed on a lease without a matching canonical reservation).
+  if (lease.contract !== undefined && lease.contract !== HOST_ADMISSION_DTO) {
+    return `contract is ${JSON.stringify(lease.contract)} (expected ${HOST_ADMISSION_DTO}; v1 leases refused)`;
   }
   if (lease.pending !== undefined) {
-    const pendingResult = normalizePending(lease.pending, 'lease pending', { required: true });
-    if (!pendingResult.ok) return pendingResult.problem;
+    return 'pending field is not canonical in a V12 lease (demand comes from canonical reservations)';
+  }
+  if (lease.demandClass !== undefined || lease.demand !== undefined) {
+    if (lease.demandClass === undefined) return 'demand present without canonical demandClass';
+    if (!CANONICAL_CLASSES.has(lease.demandClass)) return `demandClass ${JSON.stringify(lease.demandClass)} is not a canonical class`;
+    if (lease.demand === undefined) return 'demandClass present without canonical demand';
+    const demandProblem = canonicalDemandProblem(lease.demand, 'lease demand', { nullableDims: false });
+    if (demandProblem) return demandProblem;
   }
   if (lease.ports !== undefined) {
     if (!Array.isArray(lease.ports) || lease.ports.some((p) => !Number.isInteger(p) || p < 1 || p > 65535)) return 'ports invalid';
@@ -697,15 +728,40 @@ function inspectActiveBranches(repo, gitInfo, task, taskId, locks, ownBranch, sk
   return out;
 }
 
-// ---------- adaptive host-resource admission (revision 4.10, card V11) ----------
+// ---------- adaptive host-resource admission — canonical v2 contract (revision 4.11, card V12) ----------
+//
+// Normative frozen wire contract (PM PROC-05, 2027-01-01):
+//   D:/Project/jira/docs/acceptance/HOST-ADMISSION-CONTRACT-V2.md (schema pmcopilot-host-admission/2.0)
+// One schema id and a required `kind` for every shared-root JSON file/line; canonical lowercase
+// namespaces `pmcopilot` / `goldsettle`; lock body with a 32-hex `nonce`; reservation state
+// reserved|active|released with percent (*Pct 0..100) and decimal-MB (*MB) demand; canonical
+// measured-telemetry profile (samples.n >= 3) and per-session telemetry/<project>/<sessionId>.jsonl.
+// Any v1/legacy/unknown/corrupt field, casing, unit, namespace or schema id fails closed and stays
+// read-only (no auto-migration, no silent deletion, foreign entries never modified).
 
-const DEMAND_FIELDS = new Set([
-  'cpuCores', 'ramBytes', 'gpu', 'gpuUtilPct', 'vramBytes', 'diskIo', 'diskIoPct', 'writeBytes',
-  'volume', 'ports', 'testDb', 'worktree', 'pending', 'source', 'samples', 'recordedAt', 'note',
-  'ollama', 'realProvider', 'production', 'financial', 'secrets',
-]);
-const PENDING_FIELDS = new Set(['cpuCores', 'ramBytes', 'gpuUtilPct', 'vramBytes', 'diskIoPct', 'writeBytes', 'volume']);
-const ZERO_PENDING = Object.freeze({ cpuCores: 0, ramBytes: 0, gpuUtilPct: 0, vramBytes: 0, diskIoPct: 0, writeBytes: 0 });
+const CANONICAL_NAMESPACES = new Set(['pmcopilot', 'goldsettle']);
+const CANONICAL_CLASSES = new Set(['db-free-engineering', 'runtime-engineering', 'e2e', 'non-engineering']);
+const RESERVATION_STATES = new Set(['reserved', 'active', 'released']);
+const GOLD_TOOL_VERSION = 'goldsettle-host-admission-2.0';
+const RELEASED_ENTRY_RETENTION_DAYS = 30;
+const REFLECTION_WINDOW_SECONDS = 120;
+const SAMPLE_TTL_SECONDS = 60;
+const PROFILE_MIN_SAMPLES = 3;
+const UTC_TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+const SESSION_ID_RE = /^[A-Za-z0-9._-]{1,80}$/;
+const NONCE_RE = /^[0-9a-f]{32}$/;
+const CANONICAL_DEMAND_FIELDS = ['cpuPct', 'ramPct', 'gpuPct', 'vramPct', 'diskIoPct', 'diskWriteMB'];
+const LOCK_FIELDS = ['schema', 'kind', 'project', 'sessionId', 'card', 'lane', 'nonce', 'pid', 'acquiredAtUtc', 'heartbeatUtc', 'expiresAtUtc', 'ttlSeconds'];
+const RESERVATION_REQUIRED_FIELDS = ['schema', 'kind', 'project', 'sessionId', 'card', 'lane', 'class', 'state', 'createdAtUtc', 'effectiveSinceUtc', 'heartbeatUtc', 'expiresAtUtc', 'ttlSeconds', 'demand', 'baseSample', 'host', 'toolVersion'];
+const RESERVATION_OPTIONAL_FIELDS = ['pending', 'releasedUtc'];
+const PROFILE_FIELDS = ['schema', 'kind', 'project', 'class', 'demand', 'samples', 'computedAtUtc', 'source', 'toolVersion'];
+const TELEMETRY_SAMPLE_FIELDS = ['schema', 'kind', 'project', 'sessionId', 'card', 'sampledAtUtc', 'sample'];
+const TELEMETRY_RELEASE_FIELDS = ['schema', 'kind', 'project', 'sessionId', 'card', 'releasedAtUtc'];
+const SAMPLE_FIELDS = ['cpuPct', 'ramUsedPct', 'ramFreeMB', 'gpuPct', 'vramPct', 'diskFreeMB', 'diskIoPct', 'logicalCpu', 'ramTotalMB', 'gpuPresent'];
+const BASE_SAMPLE_FIELDS = ['cpuPct', 'ramUsedPct', 'gpuPct', 'vramPct', 'diskFreeMB'];
+const HOST_FIELDS = ['logicalCpu', 'ramTotalMB', 'gpuPresent'];
+const PENDING_ITEM_FIELDS = ['cpuPct', 'ramPct', 'gpuPct', 'vramPct', 'diskIoPct', 'diskWriteMB', 'sinceUtc'];
+const ZERO_PENDING = Object.freeze({ cpuPct: 0, ramPct: 0, gpuPct: 0, vramPct: 0, diskIoPct: 0, diskWriteMB: 0 });
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -717,6 +773,34 @@ function isFiniteNumber(value) {
 
 function round4(value) {
   return Math.round(value * 10000) / 10000;
+}
+
+function round3(value) {
+  return Math.round(value * 1000) / 1000;
+}
+
+function isUtcTimestamp(value) {
+  return typeof value === 'string' && UTC_TS_RE.test(value) && !Number.isNaN(Date.parse(value));
+}
+
+function isPctValue(value, nullable = false) {
+  if (value === null) return nullable;
+  return isFiniteNumber(value) && value >= 0 && value <= 100;
+}
+
+function isMbValue(value) {
+  return isFiniteNumber(value) && value >= 0;
+}
+
+function exactFieldsProblem(obj, required, optional, label) {
+  const allowed = new Set([...required, ...optional]);
+  for (const key of Object.keys(obj)) {
+    if (!allowed.has(key)) return `${label} has unknown/unsupported field ${key} (capacity:registry; fail closed)`;
+  }
+  for (const field of required) {
+    if (!Object.prototype.hasOwnProperty.call(obj, field)) return `${label} missing required field ${field} (capacity:registry; fail closed)`;
+  }
+  return null;
 }
 
 function adaptivePolicyState(tracker) {
@@ -786,144 +870,186 @@ function testDbProblem(testDb, label) {
   return null;
 }
 
-function prohibitedDemandScope(demand) {
-  const hits = [];
-  if (!demand) return hits;
-  for (const flag of ['realProvider', 'production', 'financial', 'secrets']) {
-    if (demand[flag] === true) hits.push(flag);
-  }
-  return hits;
+function canonicalNamespaceProblem(value) {
+  if (typeof value !== 'string' || !value) return 'project/namespace missing';
+  if (CANONICAL_NAMESPACES.has(value)) return null;
+  const legacy = value === 'PMCopilot' || value === 'GoldSettle';
+  return `namespace ${JSON.stringify(value)} is ${legacy ? 'legacy v1 casing (retired; no auto-migration)' : 'unknown'} (canonical lowercase namespaces: pmcopilot, goldsettle; capacity:registry)`;
 }
 
-function normalizePending(raw, label, { required = false } = {}) {
-  if (raw === undefined) {
-    if (required) return { ok: false, problem: `${label} missing (unknown pending unreflected reservation)` };
-    return { ok: true, pending: { ...ZERO_PENDING } };
+function canonicalDemandProblem(demand, label, { nullableDims = true } = {}) {
+  if (!isPlainObject(demand)) return `${label} is not an object`;
+  const f = exactFieldsProblem(demand, CANONICAL_DEMAND_FIELDS, [], label);
+  if (f) return f;
+  if (!isPctValue(demand.cpuPct) || !isPctValue(demand.ramPct)) return `${label} cpuPct/ramPct must be finite percent 0..100`;
+  for (const key of ['gpuPct', 'vramPct', 'diskIoPct']) {
+    if (!isPctValue(demand[key], nullableDims)) return `${label}.${key} must be finite percent 0..100${nullableDims ? ' or null' : ''}`;
   }
-  if (!isPlainObject(raw)) return { ok: false, problem: `${label} is not an object` };
-  const pending = { ...ZERO_PENDING };
-  for (const key of Object.keys(raw)) {
-    if (!PENDING_FIELDS.has(key)) return { ok: false, problem: `${label} has unknown field ${key} (ambiguous reservation)` };
-    const value = raw[key];
-    if (key === 'volume') {
-      if (typeof value !== 'string' || !value.trim() || !(path.isAbsolute(value) || /^[A-Za-z]:([\\/]|$)/.test(value))) {
-        return { ok: false, problem: `${label}.volume must be an absolute path or volume root` };
-      }
-      pending.volume = value.trim();
-      continue;
-    }
-    if (!isFiniteNumber(value) || value < 0) return { ok: false, problem: `${label}.${key} must be a finite non-negative number` };
-    if ((key === 'gpuUtilPct' || key === 'diskIoPct') && value > 100) return { ok: false, problem: `${label}.${key} must be <= 100` };
-    pending[key] = value;
-  }
-  return { ok: true, pending };
+  if (!isMbValue(demand.diskWriteMB)) return `${label}.diskWriteMB must be finite decimal MB >= 0 (no bytes/cores fields)`;
+  return null;
 }
 
-function normalizeDemand(raw, label) {
-  if (raw === undefined || raw === null) return { ok: false, problem: `${label} missing (unknown demand)` };
-  if (!isPlainObject(raw)) return { ok: false, problem: `${label} is not an object` };
-  for (const key of Object.keys(raw)) {
-    if (!DEMAND_FIELDS.has(key)) return { ok: false, problem: `${label} has unknown field ${key} (ambiguous demand)` };
+function canonicalPendingItemProblem(item, label) {
+  if (!isPlainObject(item)) return `${label} is not an object`;
+  const f = exactFieldsProblem(item, PENDING_ITEM_FIELDS, [], label);
+  if (f) return f;
+  if (!isPctValue(item.cpuPct) || !isPctValue(item.ramPct)) return `${label} cpuPct/ramPct must be finite percent 0..100`;
+  for (const key of ['gpuPct', 'vramPct', 'diskIoPct']) {
+    if (!isPctValue(item[key], true)) return `${label}.${key} must be finite percent 0..100 or null`;
   }
-  for (const field of ['cpuCores', 'ramBytes', 'writeBytes']) {
-    if (!isFiniteNumber(raw[field]) || raw[field] < 0) {
-      return { ok: false, problem: `${label}.${field} must be an explicit finite non-negative number` };
+  if (!isMbValue(item.diskWriteMB)) return `${label}.diskWriteMB must be finite decimal MB >= 0`;
+  if (!isUtcTimestamp(item.sinceUtc)) return `${label}.sinceUtc must be UTC ISO-8601 ending in Z`;
+  return null;
+}
+
+function canonicalBaseSampleProblem(baseSample, label) {
+  if (!isPlainObject(baseSample)) return `${label} is not an object`;
+  const f = exactFieldsProblem(baseSample, BASE_SAMPLE_FIELDS, [], label);
+  if (f) return f;
+  if (!isPctValue(baseSample.cpuPct) || !isPctValue(baseSample.ramUsedPct)) return `${label} cpuPct/ramUsedPct must be finite percent 0..100`;
+  if (!isPctValue(baseSample.gpuPct, true) || !isPctValue(baseSample.vramPct, true)) return `${label} gpuPct/vramPct must be finite percent 0..100 or null`;
+  if (!isMbValue(baseSample.diskFreeMB)) return `${label}.diskFreeMB must be finite decimal MB >= 0`;
+  return null;
+}
+
+function canonicalHostProblem(host, label) {
+  if (!isPlainObject(host)) return `${label} is not an object`;
+  const f = exactFieldsProblem(host, HOST_FIELDS, [], label);
+  if (f) return f;
+  if (!Number.isInteger(host.logicalCpu) || host.logicalCpu <= 0) return `${label}.logicalCpu must be a positive integer`;
+  if (!isMbValue(host.ramTotalMB) || host.ramTotalMB <= 0) return `${label}.ramTotalMB must be finite decimal MB > 0`;
+  if (typeof host.gpuPresent !== 'boolean') return `${label}.gpuPresent must be a boolean`;
+  return null;
+}
+
+function canonicalProfileProblem(profile, expected) {
+  if (!isPlainObject(profile)) return 'profile is not an object';
+  if (profile.schema !== HOST_ADMISSION_DTO) return `schema is ${JSON.stringify(profile.schema)} (expected ${HOST_ADMISSION_DTO}; v1/unknown schema ids refused)`;
+  if (profile.kind !== 'profile') return `kind is ${JSON.stringify(profile.kind)} (expected profile)`;
+  const f = exactFieldsProblem(profile, PROFILE_FIELDS, [], 'profile');
+  if (f) return f;
+  const ns = canonicalNamespaceProblem(profile.project);
+  if (ns) return ns;
+  if (expected && expected.project !== undefined && profile.project !== expected.project) return `project ${profile.project} does not match directory ${expected.project}`;
+  if (!CANONICAL_CLASSES.has(profile.class)) return `class ${JSON.stringify(profile.class)} is not canonical (allowed: ${[...CANONICAL_CLASSES].join(', ')})`;
+  if (expected && expected.class !== undefined && profile.class !== expected.class) return `class ${profile.class} does not match file name ${expected.class}`;
+  const d = canonicalDemandProblem(profile.demand, 'profile demand', { nullableDims: false });
+  if (d) return d;
+  if (!isPlainObject(profile.samples)) return 'profile samples is not an object';
+  const sf = exactFieldsProblem(profile.samples, ['n', 'minSamples'], [], 'profile samples');
+  if (sf) return sf;
+  if (!Number.isInteger(profile.samples.n) || profile.samples.n < 0) return 'profile samples.n must be a non-negative integer';
+  if (profile.samples.minSamples !== PROFILE_MIN_SAMPLES) return `profile samples.minSamples must be ${PROFILE_MIN_SAMPLES}`;
+  if (!isUtcTimestamp(profile.computedAtUtc)) return 'profile computedAtUtc must be UTC ISO-8601 ending in Z';
+  if (profile.source !== 'measured-telemetry') return `profile source must be "measured-telemetry" (got ${JSON.stringify(profile.source)})`;
+  if (typeof profile.toolVersion !== 'string' || !profile.toolVersion.trim()) return 'profile toolVersion missing';
+  return null;
+}
+
+function canonicalReservationProblem(reservation, expected) {
+  if (!isPlainObject(reservation)) return 'reservation is not an object';
+  if (reservation.schema !== HOST_ADMISSION_DTO) return `schema is ${JSON.stringify(reservation.schema)} (expected ${HOST_ADMISSION_DTO}; v1/unknown schema ids refused)`;
+  if (reservation.kind !== 'reservation') return `kind is ${JSON.stringify(reservation.kind)} (expected reservation)`;
+  const f = exactFieldsProblem(reservation, RESERVATION_REQUIRED_FIELDS, RESERVATION_OPTIONAL_FIELDS, 'reservation');
+  if (f) return f;
+  const ns = canonicalNamespaceProblem(reservation.project);
+  if (ns) return ns;
+  if (typeof reservation.sessionId !== 'string' || !SESSION_ID_RE.test(reservation.sessionId)) return 'sessionId missing or not matching ^[A-Za-z0-9._-]{1,80}$';
+  if (typeof reservation.card !== 'string' || !reservation.card.trim()) return 'card missing';
+  if (typeof reservation.lane !== 'string' || !reservation.lane.trim()) return 'lane missing';
+  if (!CANONICAL_CLASSES.has(reservation.class)) return `class ${JSON.stringify(reservation.class)} is not canonical (allowed: ${[...CANONICAL_CLASSES].join(', ')})`;
+  if (!RESERVATION_STATES.has(reservation.state)) return `state ${JSON.stringify(reservation.state)} is not canonical (allowed: reserved, active, released; no starting)`;
+  if (reservation.state === 'released') {
+    if (!isUtcTimestamp(reservation.releasedUtc)) return 'releasedUtc is required when state = released and must be UTC ISO-8601 ending in Z';
+  } else if (reservation.releasedUtc !== undefined) {
+    return 'releasedUtc present while state is not released';
+  }
+  for (const field of ['createdAtUtc', 'effectiveSinceUtc', 'heartbeatUtc', 'expiresAtUtc']) {
+    if (!isUtcTimestamp(reservation[field])) return `${field} must be UTC ISO-8601 ending in Z`;
+  }
+  if (!Number.isInteger(reservation.ttlSeconds) || reservation.ttlSeconds <= 0) return 'ttlSeconds must be a positive integer';
+  const d = canonicalDemandProblem(reservation.demand, 'reservation demand', { nullableDims: true });
+  if (d) return d;
+  const b = canonicalBaseSampleProblem(reservation.baseSample, 'reservation baseSample');
+  if (b) return b;
+  const h = canonicalHostProblem(reservation.host, 'reservation host');
+  if (h) return h;
+  if (reservation.pending !== undefined) {
+    if (!Array.isArray(reservation.pending)) return 'reservation pending must be an array';
+    for (let i = 0; i < reservation.pending.length; i++) {
+      const p = canonicalPendingItemProblem(reservation.pending[i], `reservation pending[${i}]`);
+      if (p) return p;
     }
   }
-  if (typeof raw.gpu !== 'boolean') return { ok: false, problem: `${label}.gpu must be an explicit boolean` };
-  if (typeof raw.diskIo !== 'boolean') return { ok: false, problem: `${label}.diskIo must be an explicit boolean` };
-  let gpuUtilPct = 0;
-  let vramBytes = 0;
-  if (raw.gpu) {
-    if (!isFiniteNumber(raw.gpuUtilPct) || raw.gpuUtilPct < 0 || raw.gpuUtilPct > 100) {
-      return { ok: false, problem: `${label}.gpuUtilPct must be an explicit number 0..100 when gpu is true` };
+  if (typeof reservation.toolVersion !== 'string' || !reservation.toolVersion.trim()) return 'toolVersion missing';
+  if (expected) {
+    if (expected.project !== undefined && reservation.project !== expected.project) return `project ${reservation.project} does not match directory ${expected.project}`;
+    if (expected.sessionId !== undefined && reservation.sessionId !== expected.sessionId) return `sessionId ${reservation.sessionId} does not match file name ${expected.sessionId}`;
+  }
+  return null;
+}
+
+function admissionLockShapeProblem(lock) {
+  if (!isPlainObject(lock)) return 'admission lock is not an object';
+  if (lock.schema !== HOST_ADMISSION_DTO) return `schema is ${JSON.stringify(lock.schema)} (expected ${HOST_ADMISSION_DTO}; v1/unknown schema ids refused)`;
+  if (lock.kind !== 'admission-lock') return `kind is ${JSON.stringify(lock.kind)} (expected admission-lock)`;
+  const f = exactFieldsProblem(lock, LOCK_FIELDS, [], 'admission lock');
+  if (f) return f;
+  const ns = canonicalNamespaceProblem(lock.project);
+  if (ns) return ns;
+  if (typeof lock.sessionId !== 'string' || !SESSION_ID_RE.test(lock.sessionId)) return 'sessionId missing or not matching ^[A-Za-z0-9._-]{1,80}$';
+  if (typeof lock.card !== 'string' || !lock.card.trim()) return 'card missing';
+  if (typeof lock.lane !== 'string' || !lock.lane.trim()) return 'lane missing';
+  if (typeof lock.nonce !== 'string' || !NONCE_RE.test(lock.nonce)) return 'nonce must be 32 lowercase hex characters';
+  if (!Number.isInteger(lock.pid) || lock.pid <= 0) return 'pid missing or invalid';
+  for (const field of ['acquiredAtUtc', 'heartbeatUtc', 'expiresAtUtc']) {
+    if (!isUtcTimestamp(lock[field])) return `${field} must be UTC ISO-8601 ending in Z`;
+  }
+  if (!Number.isInteger(lock.ttlSeconds) || lock.ttlSeconds <= 0) return 'ttlSeconds missing or invalid';
+  if (Date.parse(lock.expiresAtUtc) - Date.parse(lock.acquiredAtUtc) !== lock.ttlSeconds * 1000) return 'expiresAtUtc must equal acquiredAtUtc + ttlSeconds';
+  return null;
+}
+
+function canonicalTelemetryRecordProblem(record, expected) {
+  if (!isPlainObject(record)) return 'telemetry record is not an object';
+  if (record.schema !== HOST_ADMISSION_DTO) return `schema is ${JSON.stringify(record.schema)} (expected ${HOST_ADMISSION_DTO}; v1/unknown schema ids refused)`;
+  if (record.kind === 'telemetry-sample') {
+    const f = exactFieldsProblem(record, TELEMETRY_SAMPLE_FIELDS, [], 'telemetry-sample');
+    if (f) return f;
+    const ns = canonicalNamespaceProblem(record.project);
+    if (ns) return ns;
+    if (typeof record.sessionId !== 'string' || !SESSION_ID_RE.test(record.sessionId)) return 'sessionId missing or invalid';
+    if (typeof record.card !== 'string' || !record.card.trim()) return 'card missing';
+    if (!isUtcTimestamp(record.sampledAtUtc)) return 'sampledAtUtc must be UTC ISO-8601 ending in Z';
+    if (expected && expected.project !== undefined && record.project !== expected.project) return `project ${record.project} does not match directory ${expected.project}`;
+    if (expected && expected.sessionId !== undefined && record.sessionId !== expected.sessionId) return `sessionId ${record.sessionId} does not match file name ${expected.sessionId}`;
+    const sample = record.sample;
+    if (!isPlainObject(sample)) return 'telemetry sample body missing';
+    const sf = exactFieldsProblem(sample, SAMPLE_FIELDS, [], 'telemetry sample');
+    if (sf) return sf;
+    if (!isPctValue(sample.cpuPct) || !isPctValue(sample.ramUsedPct)) return 'telemetry sample cpuPct/ramUsedPct must be finite percent 0..100';
+    if (!isMbValue(sample.ramFreeMB) || !isMbValue(sample.diskFreeMB)) return 'telemetry sample ramFreeMB/diskFreeMB must be finite decimal MB >= 0';
+    for (const key of ['gpuPct', 'vramPct', 'diskIoPct']) {
+      if (!isPctValue(sample[key], true)) return `telemetry sample ${key} must be finite percent 0..100 or null`;
     }
-    if (!isFiniteNumber(raw.vramBytes) || raw.vramBytes < 0) {
-      return { ok: false, problem: `${label}.vramBytes must be an explicit non-negative number when gpu is true` };
-    }
-    gpuUtilPct = raw.gpuUtilPct;
-    vramBytes = raw.vramBytes;
-  } else if ((raw.gpuUtilPct !== undefined && raw.gpuUtilPct !== 0) || (raw.vramBytes !== undefined && raw.vramBytes !== 0)) {
-    return { ok: false, problem: `${label}.gpuUtilPct/vramBytes present while gpu is false (ambiguous demand)` };
+    if (!Number.isInteger(sample.logicalCpu) || sample.logicalCpu <= 0) return 'telemetry sample logicalCpu must be a positive integer';
+    if (!isMbValue(sample.ramTotalMB) || sample.ramTotalMB <= 0) return 'telemetry sample ramTotalMB must be finite decimal MB > 0';
+    if (typeof sample.gpuPresent !== 'boolean') return 'telemetry sample gpuPresent must be a boolean';
+    return null;
   }
-  let diskIoPct = 0;
-  if (raw.diskIo) {
-    if (!isFiniteNumber(raw.diskIoPct) || raw.diskIoPct < 0 || raw.diskIoPct > 100) {
-      return { ok: false, problem: `${label}.diskIoPct must be an explicit number 0..100 when diskIo is true` };
-    }
-    diskIoPct = raw.diskIoPct;
-  } else if (raw.diskIoPct !== undefined && raw.diskIoPct !== 0) {
-    return { ok: false, problem: `${label}.diskIoPct present while diskIo is false (ambiguous demand)` };
+  if (record.kind === 'release') {
+    const f = exactFieldsProblem(record, TELEMETRY_RELEASE_FIELDS, [], 'release');
+    if (f) return f;
+    const ns = canonicalNamespaceProblem(record.project);
+    if (ns) return ns;
+    if (typeof record.sessionId !== 'string' || !SESSION_ID_RE.test(record.sessionId)) return 'sessionId missing or invalid';
+    if (typeof record.card !== 'string' || !record.card.trim()) return 'card missing';
+    if (!isUtcTimestamp(record.releasedAtUtc)) return 'releasedAtUtc must be UTC ISO-8601 ending in Z';
+    if (expected && expected.project !== undefined && record.project !== expected.project) return `project ${record.project} does not match directory ${expected.project}`;
+    if (expected && expected.sessionId !== undefined && record.sessionId !== expected.sessionId) return `sessionId ${record.sessionId} does not match file name ${expected.sessionId}`;
+    return null;
   }
-  for (const flag of ['ollama', 'realProvider', 'production', 'financial', 'secrets']) {
-    if (raw[flag] !== undefined && typeof raw[flag] !== 'boolean') return { ok: false, problem: `${label}.${flag} must be a boolean` };
-  }
-  if (raw.ollama === true && raw.gpu !== true) {
-    return { ok: false, problem: `${label}.ollama requires gpu: true (ambiguous GPU demand)` };
-  }
-  if (raw.volume !== undefined && raw.volume !== null && (typeof raw.volume !== 'string' || !raw.volume.trim() || !(path.isAbsolute(raw.volume) || /^[A-Za-z]:([\\/]|$)/.test(raw.volume)))) {
-    return { ok: false, problem: `${label}.volume must be an absolute path or volume root` };
-  }
-  let ports = [];
-  if (raw.ports !== undefined) {
-    if (!Array.isArray(raw.ports)) return { ok: false, problem: `${label}.ports must be an array of TCP port numbers` };
-    const seen = new Set();
-    for (const port of raw.ports) {
-      if (!Number.isInteger(port) || port < 1 || port > 65535) return { ok: false, problem: `${label}.ports has invalid port ${JSON.stringify(port)}` };
-      if (seen.has(port)) return { ok: false, problem: `${label}.ports repeats port ${port}` };
-      seen.add(port);
-    }
-    ports = [...seen];
-  }
-  let testDb = null;
-  if (raw.testDb !== undefined && raw.testDb !== null) {
-    if (typeof raw.testDb !== 'string' || !raw.testDb.trim()) return { ok: false, problem: `${label}.testDb is invalid` };
-    testDb = raw.testDb.trim().toLowerCase();
-    const dbProblem = testDbProblem(testDb, label);
-    if (dbProblem) return { ok: false, problem: dbProblem };
-  }
-  let worktree = null;
-  if (raw.worktree !== undefined && raw.worktree !== null) {
-    if (typeof raw.worktree !== 'string' || !raw.worktree.trim()) return { ok: false, problem: `${label}.worktree is invalid` };
-    worktree = raw.worktree.trim();
-  }
-  if (typeof raw.source !== 'string' || !raw.source.trim()) {
-    return { ok: false, problem: `${label}.source missing: demand must be grounded in measured run history` };
-  }
-  if (!Number.isInteger(raw.samples) || raw.samples < 1) {
-    return { ok: false, problem: `${label}.samples must be a positive integer: demand must be grounded in measured run history` };
-  }
-  if (raw.recordedAt !== undefined && raw.recordedAt !== null && (typeof raw.recordedAt !== 'string' || Number.isNaN(Date.parse(raw.recordedAt)))) {
-    return { ok: false, problem: `${label}.recordedAt is invalid` };
-  }
-  if (raw.note !== undefined && raw.note !== null && typeof raw.note !== 'string') return { ok: false, problem: `${label}.note is invalid` };
-  const pendingResult = normalizePending(raw.pending, `${label}.pending`);
-  if (!pendingResult.ok) return pendingResult;
-  const demand = {
-    cpuCores: raw.cpuCores,
-    ramBytes: raw.ramBytes,
-    gpu: raw.gpu,
-    gpuUtilPct,
-    vramBytes,
-    diskIo: raw.diskIo,
-    diskIoPct,
-    writeBytes: raw.writeBytes,
-    volume: raw.volume === undefined || raw.volume === null ? null : raw.volume.trim(),
-    ports,
-    testDb,
-    worktree,
-    ollama: raw.ollama === true,
-    realProvider: raw.realProvider === true,
-    production: raw.production === true,
-    financial: raw.financial === true,
-    secrets: raw.secrets === true,
-    source: raw.source.trim(),
-    samples: raw.samples,
-    recordedAt: raw.recordedAt ? new Date(raw.recordedAt).toISOString() : null,
-    note: raw.note === undefined || raw.note === null ? null : raw.note,
-    pending: pendingResult.pending,
-  };
-  return { ok: true, demand, pending: pendingResult.pending };
+  return `kind is ${JSON.stringify(record.kind)} (unsupported telemetry kind; canonical kinds are telemetry-sample and release; v1 admission-sample/recovery/probe-sample refused)`;
 }
 
 function probeSnapshotProblem(snapshot, now) {
@@ -931,7 +1057,7 @@ function probeSnapshotProblem(snapshot, now) {
   if (snapshot.schema !== HOST_PROBE_SCHEMA) return `probe schema is ${JSON.stringify(snapshot.schema)} (expected ${HOST_PROBE_SCHEMA})`;
   if (typeof snapshot.sampledAt !== 'string' || Number.isNaN(Date.parse(snapshot.sampledAt))) return 'probe sampledAt missing or invalid';
   const age = now.getTime() - Date.parse(snapshot.sampledAt);
-  if (age > PROBE_MAX_AGE_MS) return `probe is stale (sampledAt ${snapshot.sampledAt}, age ${age}ms > ${PROBE_MAX_AGE_MS}ms)`;
+  if (age > PROBE_MAX_AGE_MS) return `probe is stale (sampledAt ${snapshot.sampledAt}, age ${age}ms > ${PROBE_MAX_AGE_MS}ms = contract sampleTtlSeconds)`;
   if (age < -PROBE_FUTURE_TOLERANCE_MS) return `probe sampledAt ${snapshot.sampledAt} is in the future relative to ${now.toISOString()}`;
   const cpu = snapshot.cpu;
   if (!isPlainObject(cpu) || !Number.isInteger(cpu.cores) || cpu.cores < 1 || !isFiniteNumber(cpu.busyPct) || cpu.busyPct < 0 || cpu.busyPct > 100) {
@@ -1144,59 +1270,96 @@ function admissionRootPaths(root) {
   };
 }
 
-function ensureAdmissionDirs(root) {
+function ensureOwnRegistryDirs(root) {
   fs.mkdirSync(path.join(root, 'registry', GOLDSETTLE_PROJECT), { recursive: true });
+}
+
+function ensureOwnTelemetryDir(root) {
   fs.mkdirSync(path.join(root, 'telemetry', GOLDSETTLE_PROJECT), { recursive: true });
 }
 
 function sessionIdFor(taskId, lane, branch) {
-  const safe = `${taskId}--${lane}--${branch}`.replace(/[^A-Za-z0-9._-]/g, '-').replace(/-+/g, '-').slice(0, 80);
   const digest = crypto.createHash('sha256').update(`${taskId}\n${lane}\n${branch}`).digest('hex').slice(0, 12);
+  const maxSafe = 80 - 13; // '.' + 12 hex digest
+  const safe = `${taskId}--${lane}--${branch}`.replace(/[^A-Za-z0-9._-]/g, '-').replace(/-+/g, '-').slice(0, maxSafe);
   return `${safe}.${digest}`;
 }
 
-function admissionLockShapeProblem(lock) {
-  if (!isPlainObject(lock)) return 'admission lock is not an object';
-  if (lock.schema !== HOST_ADMISSION_DTO) return `schema is ${JSON.stringify(lock.schema)} (expected ${HOST_ADMISSION_DTO})`;
-  if (lock.kind !== 'admission-lock') return `kind is ${JSON.stringify(lock.kind)} (expected admission-lock)`;
-  if (typeof lock.project !== 'string' || !lock.project.trim()) return 'project missing';
-  if (!Number.isInteger(lock.pid) || lock.pid <= 0) return 'pid missing or invalid';
-  for (const field of ['acquiredAt', 'expiresAt']) {
-    if (typeof lock[field] !== 'string' || Number.isNaN(Date.parse(lock[field]))) return `${field} missing or invalid`;
+function writeFileAtomic(filePath, content) {
+  const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+  fs.writeFileSync(tmp, content, 'utf8');
+  try {
+    fs.renameSync(tmp, filePath);
+  } catch (error) {
+    try {
+      fs.unlinkSync(tmp);
+    } catch {
+      /* best effort */
+    }
+    if (error && (error.code === 'EEXIST' || error.code === 'EPERM' || error.code === 'EACCES')) {
+      try {
+        fs.unlinkSync(filePath);
+        fs.writeFileSync(filePath, content, 'utf8');
+        return;
+      } catch {
+        /* fall through to throw original */
+      }
+    }
+    throw error;
   }
-  if (!Number.isInteger(lock.ttlSeconds) || lock.ttlSeconds <= 0) return 'ttlSeconds missing or invalid';
-  return null;
+}
+
+function appendOwnTelemetryLine(root, sessionId, record) {
+  const problem = canonicalTelemetryRecordProblem(record, { project: GOLDSETTLE_PROJECT, sessionId });
+  if (problem) throw new Error(`refusing to append non-canonical telemetry (${problem})`);
+  ensureOwnTelemetryDir(root);
+  fs.appendFileSync(path.join(admissionRootPaths(root).ownTelemetry, `${sessionId}.jsonl`), JSON.stringify(record) + '\n', 'utf8');
+}
+
+function admissionLockHolderText(lock) {
+  return `project ${lock.project} card ${lock.card} lane ${lock.lane} pid ${lock.pid}`;
+}
+
+function sleepMs(ms) {
+  if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 function acquireAdmissionLock(options, holder) {
   const paths = admissionRootPaths(options.hostAdmissionRoot);
   try {
-    ensureAdmissionDirs(options.hostAdmissionRoot);
+    fs.mkdirSync(paths.root, { recursive: true });
   } catch (e) {
     return { ok: false, blocker: `host admission root unavailable: ${options.hostAdmissionRoot} (${e.code || e.message}); fail closed` };
   }
-  const token = crypto.randomBytes(8).toString('hex');
+  const nowMs = options.now.getTime();
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const fallbackSessionId = sessionIdFor(holder.taskId || 'check', holder.lane || 'check', holder.branch || 'none');
+  const sessionId = typeof holder.sessionId === 'string' && SESSION_ID_RE.test(holder.sessionId) ? holder.sessionId : fallbackSessionId;
   const lock = {
     schema: HOST_ADMISSION_DTO,
     kind: 'admission-lock',
     project: GOLDSETTLE_PROJECT,
-    sessionId: `${holder.taskId || 'check'}:${holder.lane || 'check'}:${holder.branch || 'check'}`,
-    task: holder.taskId || null,
-    lane: holder.lane || null,
-    branch: holder.branch || null,
+    sessionId,
+    card: String(holder.taskId || 'check'),
+    lane: String(holder.lane || 'check'),
+    nonce,
     pid: process.pid,
-    token,
-    acquiredAt: options.now.toISOString(),
-    heartbeatAt: options.now.toISOString(),
-    expiresAt: new Date(options.now.getTime() + ADMISSION_LOCK_TTL_SECONDS * 1000).toISOString(),
+    acquiredAtUtc: options.now.toISOString(),
+    heartbeatUtc: options.now.toISOString(),
+    expiresAtUtc: new Date(nowMs + ADMISSION_LOCK_TTL_SECONDS * 1000).toISOString(),
     ttlSeconds: ADMISSION_LOCK_TTL_SECONDS,
   };
   const recoveryHint = `recover-stale --resource admission-lock --actor <owner/integration-steward> --reason <why> --host-admission-root ${options.hostAdmissionRoot}`;
-  let fd;
-  try {
-    fd = fs.openSync(paths.lock, 'wx');
-  } catch (error) {
-    if (error && error.code === 'EEXIST') {
+  const deadline = Date.now() + 5000; // contract §6: fresh lock waited on <= 5 s, then REFUSE
+  let waited = false;
+  for (;;) {
+    let fd;
+    try {
+      fd = fs.openSync(paths.lock, 'wx');
+    } catch (error) {
+      if (!error || error.code !== 'EEXIST') {
+        return { ok: false, blocker: `host admission lock could not be created at ${paths.lock} (${(error && error.code) || (error && error.message)}); fail closed` };
+      }
       let existingRaw;
       try {
         existingRaw = fs.readFileSync(paths.lock, 'utf8');
@@ -1215,140 +1378,149 @@ function acquireAdmissionLock(options, holder) {
       }
       const problem = admissionLockShapeProblem(existing);
       if (problem) {
-        return { ok: false, blocker: `host admission lock corrupt at ${paths.lock} (${problem}); explicit recovery required: ${recoveryHint} --allow-corrupt` };
+        return { ok: false, blocker: `host admission lock corrupt/invalid at ${paths.lock} (${problem}); explicit recovery required: ${recoveryHint} --allow-corrupt` };
       }
-      const expired = options.now.getTime() >= Date.parse(existing.expiresAt);
+      const expired = options.now.getTime() >= Date.parse(existing.expiresAtUtc);
       const alive = isPidAlive(existing.pid);
       if (expired || !alive) {
-        const why = [expired ? `expired at ${existing.expiresAt}` : null, !alive ? `pid ${existing.pid} is not alive` : null].filter(Boolean).join(', ');
+        const why = [expired ? `expired at ${existing.expiresAtUtc}` : null, !alive ? `pid ${existing.pid} is not alive` : null].filter(Boolean).join(', ');
         return {
           ok: false,
-          blocker: `stale host admission lock at ${paths.lock} held by project ${existing.project} task ${existing.task || 'n/a'} lane ${existing.lane || 'n/a'} pid ${existing.pid} (${why}); explicit recovery required: ${recoveryHint}`,
+          blocker: `stale host admission lock at ${paths.lock} held by ${admissionLockHolderText(existing)} (${why}); explicit recovery required: ${recoveryHint}`,
         };
       }
-      return {
-        ok: false,
-        blocker: `host admission lock held by project ${existing.project} task ${existing.task || 'n/a'} lane ${existing.lane || 'n/a'} branch ${existing.branch || 'n/a'} pid ${existing.pid} until ${existing.expiresAt} (host-wide observation/admission is serialized; retry after holder finishes)`,
-      };
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        return {
+          ok: false,
+          blocker: `host admission lock held by ${admissionLockHolderText(existing)} until ${existing.expiresAtUtc} (host-wide observation/admission is serialized; retry after holder finishes)`,
+        };
+      }
+      waited = true;
+      sleepMs(Math.min(100, remaining));
+      continue;
     }
-    return { ok: false, blocker: `host admission lock could not be created at ${paths.lock} (${error.code || error.message}); fail closed` };
+    try {
+      fs.writeFileSync(fd, JSON.stringify(lock, null, 2) + '\n', 'utf8');
+    } finally {
+      fs.closeSync(fd);
+    }
+    return { ok: true, lock: { ...lock, path: paths.lock, waited } };
   }
-  try {
-    fs.writeFileSync(fd, JSON.stringify(lock, null, 2) + '\n', 'utf8');
-  } finally {
-    fs.closeSync(fd);
-  }
-  return { ok: true, lock: { ...lock, path: paths.lock } };
 }
 
 function releaseAdmissionLock(lock) {
   if (!lock || !lock.path) return;
   try {
     const current = JSON.parse(fs.readFileSync(lock.path, 'utf8'));
-    if (current && current.token === lock.token && current.pid === lock.pid) fs.unlinkSync(lock.path);
+    if (
+      current &&
+      current.schema === HOST_ADMISSION_DTO &&
+      current.kind === 'admission-lock' &&
+      current.project === GOLDSETTLE_PROJECT &&
+      current.sessionId === lock.sessionId &&
+      current.nonce === lock.nonce
+    ) {
+      fs.unlinkSync(lock.path);
+    }
   } catch {
-    /* never delete another holder's lock; best-effort own-only release */
+    /* never delete another holder's lock; own-only (project+sessionId+nonce) release */
   }
 }
 
-function profileShapeProblem(profile, expected) {
-  if (!isPlainObject(profile)) return 'profile is not an object';
-  if (profile.schema !== HOST_ADMISSION_DTO) return `schema is ${JSON.stringify(profile.schema)} (expected ${HOST_ADMISSION_DTO})`;
-  if (profile.kind !== 'profile') return `kind is ${JSON.stringify(profile.kind)} (expected profile)`;
-  if (typeof profile.project !== 'string' || !profile.project.trim()) return 'project missing';
-  if (typeof profile.class !== 'string' || !profile.class.trim()) return 'class missing';
-  if (expected && expected.project !== undefined && profile.project !== expected.project) return `project ${profile.project} does not match directory ${expected.project}`;
-  if (expected && expected.class !== undefined && profile.class !== expected.class) return `class ${profile.class} does not match file name ${expected.class}`;
-  const demandResult = normalizeDemand(profile.demand, 'profile demand');
-  if (!demandResult.ok) return demandResult.problem;
-  return null;
-}
-
-function reservationShapeProblem(reservation, expected) {
-  if (!isPlainObject(reservation)) return 'reservation is not an object';
-  if (reservation.schema !== HOST_ADMISSION_DTO) return `schema is ${JSON.stringify(reservation.schema)} (expected ${HOST_ADMISSION_DTO})`;
-  if (reservation.kind !== 'reservation') return `kind is ${JSON.stringify(reservation.kind)} (expected reservation)`;
-  for (const field of ['project', 'sessionId', 'task', 'lane', 'branch']) {
-    if (typeof reservation[field] !== 'string' || !reservation[field].trim()) return `${field} missing`;
+function loadOwnProfile(root, demandClass) {
+  const profilePath = path.join(admissionRootPaths(root).ownProfiles, `${demandClass}.json`);
+  let raw;
+  try {
+    raw = fs.readFileSync(profilePath, 'utf8');
+  } catch (e) {
+    if (e && e.code === 'ENOENT') {
+      return { ok: false, problem: `missing own class profile profiles/${GOLDSETTLE_PROJECT}/${demandClass}.json (capacity:profile-unknown; no fabricated/default demand)` };
+    }
+    return { ok: false, problem: `profile unreadable at ${profilePath} (${e.code || e.message}); capacity:profile-unknown; fail closed` };
   }
-  if (!Number.isInteger(reservation.pid) || reservation.pid <= 0) return 'pid missing or invalid';
-  for (const field of ['createdAt', 'heartbeatAt', 'expiresAt']) {
-    if (typeof reservation[field] !== 'string' || Number.isNaN(Date.parse(reservation[field]))) return `${field} missing or invalid`;
+  let profile;
+  try {
+    profile = JSON.parse(raw);
+  } catch (e) {
+    return { ok: false, problem: `profile ${profilePath} is not valid JSON (${e.message}); capacity:profile-unknown; fail closed` };
   }
-  if (!Number.isInteger(reservation.ttlSeconds) || reservation.ttlSeconds <= 0) return 'ttlSeconds missing or invalid';
-  const demandResult = normalizeDemand(reservation.demand, 'reservation demand');
-  if (!demandResult.ok) return demandResult.problem;
-  const pendingResult = normalizePending(reservation.pending, 'reservation pending', { required: true });
-  if (!pendingResult.ok) return pendingResult.problem;
-  if (!Array.isArray(reservation.ports) || reservation.ports.some((p) => !Number.isInteger(p) || p < 1 || p > 65535)) return 'ports missing or invalid';
-  for (const field of ['resources', 'exclusive', 'paths']) {
-    if (!Array.isArray(reservation[field]) || reservation[field].some((x) => typeof x !== 'string' || !x.trim())) return `${field} missing or invalid`;
+  const problem = canonicalProfileProblem(profile, { project: GOLDSETTLE_PROJECT, class: demandClass });
+  if (problem) return { ok: false, problem: `profile profiles/${GOLDSETTLE_PROJECT}/${demandClass}.json is unsupported/corrupt (${problem}); capacity:profile-unknown; fail closed` };
+  if (profile.samples.n < PROFILE_MIN_SAMPLES) {
+    return { ok: false, problem: `profile profiles/${GOLDSETTLE_PROJECT}/${demandClass}.json has samples.n=${profile.samples.n} < minSamples=${PROFILE_MIN_SAMPLES} (capacity:profile-unknown; no fabricated/default demand)` };
   }
-  if (reservation.testDb !== null && (typeof reservation.testDb !== 'string' || !reservation.testDb.trim())) return 'testDb missing or invalid';
-  if (reservation.worktree !== null && (typeof reservation.worktree !== 'string' || !reservation.worktree.trim())) return 'worktree missing or invalid';
-  if (expected) {
-    if (expected.project !== undefined && reservation.project !== expected.project) return `project ${reservation.project} does not match directory ${expected.project}`;
-    if (expected.sessionId !== undefined && reservation.sessionId !== expected.sessionId) return `sessionId ${reservation.sessionId} does not match file name ${expected.sessionId}`;
-  }
-  return null;
+  return { ok: true, profile, demand: profile.demand, path: profilePath };
 }
 
 function readHostReservations(root, now) {
   const paths = admissionRootPaths(root);
-  const out = { entries: [], blockers: [], registryExists: false };
+  const out = { entries: [], blockers: [], registryExists: false, ownNamespacePresent: false, namespaces: [] };
   if (!fs.existsSync(paths.registry)) return out;
   out.registryExists = true;
   let projectDirs;
   try {
     projectDirs = fs.readdirSync(paths.registry, { withFileTypes: true });
   } catch (e) {
-    out.blockers.push(`host admission registry unreadable: ${paths.registry} (${e.code || e.message})`);
+    out.blockers.push(`host admission registry unreadable: ${paths.registry} (${e.code || e.message}); capacity:registry; fail closed`);
     return out;
   }
   for (const pd of projectDirs) {
     if (!pd.isDirectory()) {
-      out.blockers.push(`host admission registry contains unexpected non-directory entry ${pd.name}; fail closed`);
+      out.blockers.push(`host admission registry contains unexpected non-directory entry ${pd.name}; capacity:registry; fail closed`);
       continue;
     }
     const project = pd.name;
+    const nsProblem = canonicalNamespaceProblem(project);
+    if (nsProblem) {
+      out.blockers.push(`host admission registry namespace directory ${JSON.stringify(project)} is unknown/legacy (${nsProblem}); refused read-only, no auto-migration`);
+      continue;
+    }
+    out.namespaces.push(project);
+    if (project === GOLDSETTLE_PROJECT) out.ownNamespacePresent = true;
     const projectDir = path.join(paths.registry, project);
     let files;
     try {
       files = fs.readdirSync(projectDir, { withFileTypes: true });
     } catch (e) {
-      out.blockers.push(`host admission registry project ${project} unreadable (${e.code || e.message}); fail closed`);
+      out.blockers.push(`host admission registry namespace ${project} unreadable (${e.code || e.message}); capacity:registry; fail closed`);
       continue;
     }
     for (const f of files) {
       if (!f.isFile() || !f.name.toLowerCase().endsWith('.json')) {
-        out.blockers.push(`host admission registry ${project} contains unexpected entry ${f.name}; fail closed`);
+        out.blockers.push(`host admission registry ${project} contains unexpected entry ${f.name}; capacity:registry; fail closed`);
         continue;
       }
       const sessionId = f.name.slice(0, -5);
+      if (!SESSION_ID_RE.test(sessionId)) {
+        out.blockers.push(`host reservation ${project}/${f.name} has invalid sessionId file stem (must match ${SESSION_ID_RE}); capacity:registry; fail closed`);
+        continue;
+      }
       const filePath = path.join(projectDir, f.name);
       let raw;
       try {
         raw = fs.readFileSync(filePath, 'utf8');
       } catch (e) {
-        out.blockers.push(`host reservation ${project}/${f.name} unreadable (${e.code || e.message}); fail closed`);
+        out.blockers.push(`host reservation ${project}/${f.name} unreadable (${e.code || e.message}); capacity:registry; fail closed`);
         continue;
       }
       let reservation;
       try {
         reservation = JSON.parse(raw);
       } catch (e) {
-        out.blockers.push(`host reservation ${project}/${f.name} is corrupt JSON (${e.message}); fail closed (foreign entries are never modified)`);
+        const cap = project === GOLDSETTLE_PROJECT ? 'registry' : 'foreign-unknown';
+        out.blockers.push(`host reservation ${project}/${f.name} is corrupt JSON (${e.message}); capacity:${cap}; fail closed${project !== GOLDSETTLE_PROJECT ? ' (foreign entries are never modified)' : ''}`);
         continue;
       }
-      const problem = reservationShapeProblem(reservation, { project, sessionId });
+      const problem = canonicalReservationProblem(reservation, { project, sessionId });
       if (problem) {
-        out.blockers.push(`host reservation ${project}/${f.name} is unsupported/corrupt (${problem}); fail closed${project !== GOLDSETTLE_PROJECT ? ' (foreign entry is read-only)' : ''}`);
+        const cap = project === GOLDSETTLE_PROJECT ? 'registry' : 'foreign-unknown';
+        out.blockers.push(`host reservation ${project}/${f.name} is unsupported/corrupt (${problem}); capacity:${cap}; fail closed${project !== GOLDSETTLE_PROJECT ? ' (foreign entries are never modified)' : ''}`);
         continue;
       }
-      const expired = now.getTime() >= Date.parse(reservation.expiresAt);
-      const pidAlive = isPidAlive(reservation.pid);
-      const stale = expired || !pidAlive;
-      out.entries.push({ project, file: f.name, path: filePath, reservation, expired, pidAlive, stale, sessionId });
+      const expired = now.getTime() >= Date.parse(reservation.expiresAtUtc);
+      const stale = expired && reservation.state !== 'released';
+      out.entries.push({ project, file: f.name, path: filePath, reservation, sessionId, expired, stale });
     }
   }
   out.entries.sort((a, b) => `${a.project}/${a.file}`.localeCompare(`${b.project}/${b.file}`));
@@ -1358,93 +1530,90 @@ function readHostReservations(root, now) {
 function validateHostContractEntries(root) {
   const blockers = [];
   const paths = admissionRootPaths(root);
-  if (fs.existsSync(paths.profiles)) {
+  for (const [label, dirPath, ext] of [['profiles', paths.profiles, '.json'], ['telemetry', paths.telemetry, '.jsonl']]) {
+    if (!fs.existsSync(dirPath)) continue;
     let projectDirs = [];
     try {
-      projectDirs = fs.readdirSync(paths.profiles, { withFileTypes: true });
+      projectDirs = fs.readdirSync(dirPath, { withFileTypes: true });
     } catch (e) {
-      blockers.push(`host admission profiles unreadable (${e.code || e.message}); fail closed`);
+      blockers.push(`host admission ${label} unreadable (${e.code || e.message}); capacity:registry; fail closed`);
+      continue;
     }
     for (const pd of projectDirs) {
       if (!pd.isDirectory()) {
-        blockers.push(`host admission profiles contains unexpected entry ${pd.name}; fail closed`);
+        blockers.push(`host admission ${label} contains unexpected non-directory entry ${pd.name}; capacity:registry; fail closed`);
+        continue;
+      }
+      const project = pd.name;
+      const nsProblem = canonicalNamespaceProblem(project);
+      if (nsProblem) {
+        blockers.push(`host admission ${label} namespace directory ${JSON.stringify(project)} is unknown/legacy (${nsProblem}); refused read-only, no auto-migration`);
         continue;
       }
       let files = [];
       try {
-        files = fs.readdirSync(path.join(paths.profiles, pd.name), { withFileTypes: true });
+        files = fs.readdirSync(path.join(dirPath, project), { withFileTypes: true });
       } catch (e) {
-        blockers.push(`host admission profiles project ${pd.name} unreadable (${e.code || e.message}); fail closed`);
+        blockers.push(`host admission ${label} namespace ${project} unreadable (${e.code || e.message}); capacity:registry; fail closed`);
         continue;
       }
       for (const f of files) {
-        if (!f.isFile() || !f.name.toLowerCase().endsWith('.json')) {
-          blockers.push(`host admission profiles ${pd.name} contains unexpected entry ${f.name}; fail closed`);
+        if (!f.isFile() || !f.name.toLowerCase().endsWith(ext)) {
+          blockers.push(`host admission ${label} ${project} contains unexpected entry ${f.name}; capacity:registry; fail closed`);
           continue;
         }
-        const filePath = path.join(paths.profiles, pd.name, f.name);
-        const expectedClass = f.name.slice(0, -5);
-        let raw;
-        try {
-          raw = fs.readFileSync(filePath, 'utf8');
-        } catch (e) {
-          blockers.push(`host profile ${pd.name}/${f.name} unreadable (${e.code || e.message}); fail closed`);
-          continue;
-        }
-        let profile;
-        try {
-          profile = JSON.parse(raw);
-        } catch (e) {
-          blockers.push(`host profile ${pd.name}/${f.name} is corrupt JSON (${e.message}); fail closed (foreign entries are never modified)`);
-          continue;
-        }
-        const problem = profileShapeProblem(profile, { project: pd.name, class: expectedClass });
-        if (problem) blockers.push(`host profile ${pd.name}/${f.name} is unsupported/corrupt (${problem}); fail closed`);
-      }
-    }
-  }
-  if (fs.existsSync(paths.telemetry)) {
-    let projectDirs = [];
-    try {
-      projectDirs = fs.readdirSync(paths.telemetry, { withFileTypes: true });
-    } catch (e) {
-      blockers.push(`host admission telemetry unreadable (${e.code || e.message}); fail closed`);
-    }
-    for (const pd of projectDirs) {
-      if (!pd.isDirectory()) {
-        blockers.push(`host admission telemetry contains unexpected entry ${pd.name}; fail closed`);
-        continue;
-      }
-      let files = [];
-      try {
-        files = fs.readdirSync(path.join(paths.telemetry, pd.name), { withFileTypes: true });
-      } catch (e) {
-        blockers.push(`host admission telemetry project ${pd.name} unreadable (${e.code || e.message}); fail closed`);
-        continue;
-      }
-      for (const f of files) {
-        if (!f.isFile() || !f.name.toLowerCase().endsWith('.jsonl')) {
-          blockers.push(`host admission telemetry ${pd.name} contains unexpected entry ${f.name}; fail closed`);
-          continue;
-        }
-        let text;
-        try {
-          text = fs.readFileSync(path.join(paths.telemetry, pd.name, f.name), 'utf8');
-        } catch (e) {
-          blockers.push(`host telemetry ${pd.name}/${f.name} unreadable (${e.code || e.message}); fail closed`);
-          continue;
-        }
-        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-        for (let i = 0; i < lines.length; i++) {
-          let record;
-          try {
-            record = JSON.parse(lines[i]);
-          } catch (e) {
-            blockers.push(`host telemetry ${pd.name}/${f.name} line ${i + 1} is corrupt JSON (${e.message}); fail closed`);
+        const filePath = path.join(dirPath, project, f.name);
+        const stem = f.name.slice(0, -ext.length);
+        const isForeign = project !== GOLDSETTLE_PROJECT;
+        const cap = isForeign ? 'foreign-unknown' : 'registry';
+        if (label === 'profiles') {
+          if (!CANONICAL_CLASSES.has(stem)) {
+            blockers.push(`host profile ${project}/${f.name} class file name ${JSON.stringify(stem)} is not canonical; capacity:${cap}; fail closed`);
             continue;
           }
-          if (!isPlainObject(record) || record.schema !== HOST_ADMISSION_DTO || !TELEMETRY_KINDS.has(record.kind) || typeof record.project !== 'string' || !record.project.trim() || typeof record.at !== 'string' || Number.isNaN(Date.parse(record.at))) {
-            blockers.push(`host telemetry ${pd.name}/${f.name} line ${i + 1} is unsupported/corrupt (DTO ${HOST_ADMISSION_DTO}); fail closed`);
+          let raw;
+          try {
+            raw = fs.readFileSync(filePath, 'utf8');
+          } catch (e) {
+            blockers.push(`host profile ${project}/${f.name} unreadable (${e.code || e.message}); capacity:${cap}; fail closed`);
+            continue;
+          }
+          let profile;
+          try {
+            profile = JSON.parse(raw);
+          } catch (e) {
+            blockers.push(`host profile ${project}/${f.name} is corrupt JSON (${e.message}); capacity:${cap}; fail closed${isForeign ? ' (foreign entries are never modified)' : ''}`);
+            continue;
+          }
+          const problem = canonicalProfileProblem(profile, { project, class: stem });
+          if (problem) {
+            blockers.push(`host profile ${project}/${f.name} is unsupported/corrupt (${problem}); capacity:${cap}; fail closed${isForeign ? ' (foreign entries are never modified)' : ''}`);
+          }
+        } else {
+          if (!SESSION_ID_RE.test(stem)) {
+            blockers.push(`host telemetry ${project}/${f.name} has invalid sessionId file stem; capacity:${cap}; fail closed`);
+            continue;
+          }
+          let text;
+          try {
+            text = fs.readFileSync(filePath, 'utf8');
+          } catch (e) {
+            blockers.push(`host telemetry ${project}/${f.name} unreadable (${e.code || e.message}); capacity:${cap}; fail closed`);
+            continue;
+          }
+          const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+          for (let i = 0; i < lines.length; i++) {
+            let record;
+            try {
+              record = JSON.parse(lines[i]);
+            } catch (e) {
+              blockers.push(`host telemetry ${project}/${f.name} line ${i + 1} is corrupt JSON (${e.message}); capacity:${cap}; fail closed${isForeign ? ' (foreign entries are never modified)' : ''}`);
+              continue;
+            }
+            const problem = canonicalTelemetryRecordProblem(record, { project, sessionId: stem });
+            if (problem) {
+              blockers.push(`host telemetry ${project}/${f.name} line ${i + 1} is unsupported/corrupt (${problem}); capacity:${cap}; fail closed${isForeign ? ' (foreign entries are never modified)' : ''}`);
+            }
           }
         }
       }
@@ -1453,59 +1622,155 @@ function validateHostContractEntries(root) {
   return blockers;
 }
 
-function appendOwnTelemetry(root, record) {
+function readOwnReservationFiles(root) {
   const paths = admissionRootPaths(root);
-  fs.mkdirSync(paths.ownTelemetry, { recursive: true });
-  fs.appendFileSync(path.join(paths.ownTelemetry, 'sessions.jsonl'), JSON.stringify(record) + '\n', 'utf8');
+  const out = { exists: fs.existsSync(paths.ownRegistry), entries: [] };
+  if (!out.exists) return out;
+  let dirEntries = [];
+  try {
+    dirEntries = fs.readdirSync(paths.ownRegistry, { withFileTypes: true });
+  } catch (e) {
+    out.entries.push({ file: '<registry>', error: `unreadable (${e.code || e.message})` });
+    return out;
+  }
+  for (const f of dirEntries) {
+    if (!f.isFile() || !f.name.toLowerCase().endsWith('.json')) {
+      out.entries.push({ file: f.name, error: 'unexpected non-reservation entry' });
+      continue;
+    }
+    const filePath = path.join(paths.ownRegistry, f.name);
+    const sessionId = f.name.slice(0, -5);
+    if (!SESSION_ID_RE.test(sessionId)) {
+      out.entries.push({ file: f.name, filePath, sessionId, error: 'invalid sessionId file stem' });
+      continue;
+    }
+    let raw;
+    try {
+      raw = fs.readFileSync(filePath, 'utf8');
+    } catch (e) {
+      out.entries.push({ file: f.name, filePath, sessionId, error: `unreadable (${e.code || e.message})` });
+      continue;
+    }
+    let reservation;
+    try {
+      reservation = JSON.parse(raw);
+    } catch (e) {
+      out.entries.push({ file: f.name, filePath, sessionId, error: `invalid JSON (${e.message})` });
+      continue;
+    }
+    const problem = canonicalReservationProblem(reservation, { project: GOLDSETTLE_PROJECT, sessionId });
+    if (problem) {
+      out.entries.push({ file: f.name, filePath, sessionId, error: problem });
+      continue;
+    }
+    out.entries.push({ file: f.name, filePath, sessionId, reservation });
+  }
+  out.entries.sort((a, b) => a.file.localeCompare(b.file));
+  return out;
 }
 
 function emptyPendingTotals() {
-  return { cpuCores: 0, ramBytes: 0, gpuUtilPct: 0, vramBytes: 0, diskIoPct: 0, writeBytes: 0, writeBytesByVolume: new Map(), sources: [] };
+  return { cpuPct: 0, ramPct: 0, gpuPct: 0, vramPct: 0, diskIoPct: 0, diskWriteMB: 0, sources: [] };
 }
 
-function addPending(totals, pending, volumeKey, sourceLabel) {
-  totals.cpuCores += pending.cpuCores || 0;
-  totals.ramBytes += pending.ramBytes || 0;
-  totals.gpuUtilPct += pending.gpuUtilPct || 0;
-  totals.vramBytes += pending.vramBytes || 0;
-  totals.diskIoPct += pending.diskIoPct || 0;
-  totals.writeBytes += pending.writeBytes || 0;
-  if ((pending.writeBytes || 0) > 0) totals.writeBytesByVolume.set(volumeKey, (totals.writeBytesByVolume.get(volumeKey) || 0) + pending.writeBytes);
+function addPending(totals, demand, sourceLabel) {
+  totals.cpuPct += demand.cpuPct || 0;
+  totals.ramPct += demand.ramPct || 0;
+  totals.gpuPct += demand.gpuPct || 0;
+  totals.vramPct += demand.vramPct || 0;
+  totals.diskIoPct += demand.diskIoPct || 0;
+  totals.diskWriteMB += demand.diskWriteMB || 0;
   totals.sources.push(sourceLabel);
 }
 
 function serializePendingTotals(totals) {
   return {
-    cpuCores: totals.cpuCores,
-    ramBytes: totals.ramBytes,
-    gpuUtilPct: totals.gpuUtilPct,
-    vramBytes: totals.vramBytes,
-    diskIoPct: totals.diskIoPct,
-    writeBytes: totals.writeBytes,
-    writeBytesByVolume: Object.fromEntries([...totals.writeBytesByVolume.entries()].sort()),
+    cpuPct: round4(totals.cpuPct),
+    ramPct: round4(totals.ramPct),
+    gpuPct: round4(totals.gpuPct),
+    vramPct: round4(totals.vramPct),
+    diskIoPct: round4(totals.diskIoPct),
+    diskWriteMB: round4(totals.diskWriteMB),
     sources: totals.sources,
   };
 }
 
-function probeHeritageKey(demand, worktree) {
-  if (demand && typeof demand.volume === 'string' && demand.volume) return volumeKeyForPath(demand.volume);
-  if (typeof worktree === 'string' && worktree) return volumeKeyForPath(worktree);
-  return null;
+function probeBaseSampleAndHost(probe, writeVolumeKey) {
+  const pv = probe.volumes ? probe.volumes[writeVolumeKey] : null;
+  if (!pv) return { ok: false, problem: `unknown host probe: volume ${writeVolumeKey} free bytes unavailable (baseSample/host); fail closed` };
+  const gpuPresent = probe.gpu !== null && probe.gpu !== undefined;
+  return {
+    ok: true,
+    baseSample: {
+      cpuPct: round4(probe.cpu.busyPct),
+      ramUsedPct: round4((probe.memory.usedBytes / probe.memory.totalBytes) * 100),
+      gpuPct: gpuPresent ? round4(probe.gpu.utilPct) : null,
+      vramPct: gpuPresent ? round4((probe.gpu.vramUsedBytes / probe.gpu.vramTotalBytes) * 100) : null,
+      diskFreeMB: round3(pv.freeBytes / 1e6),
+    },
+    host: {
+      logicalCpu: probe.cpu.cores,
+      ramTotalMB: round3(probe.memory.totalBytes / 1e6),
+      gpuPresent,
+    },
+  };
+}
+
+function buildTelemetrySample(probe, writeVolumeKey) {
+  const pv = probe.volumes ? probe.volumes[writeVolumeKey] : null;
+  if (!pv) return null;
+  const gpuPresent = probe.gpu !== null && probe.gpu !== undefined;
+  return {
+    cpuPct: round4(probe.cpu.busyPct),
+    ramUsedPct: round4((probe.memory.usedBytes / probe.memory.totalBytes) * 100),
+    ramFreeMB: round3((probe.memory.totalBytes - probe.memory.usedBytes) / 1e6),
+    gpuPct: gpuPresent ? round4(probe.gpu.utilPct) : null,
+    vramPct: gpuPresent ? round4((probe.gpu.vramUsedBytes / probe.gpu.vramTotalBytes) * 100) : null,
+    diskFreeMB: round3(pv.freeBytes / 1e6),
+    diskIoPct: probe.disk ? round4(probe.disk.busyPct) : null,
+    logicalCpu: probe.cpu.cores,
+    ramTotalMB: round3(probe.memory.totalBytes / 1e6),
+    gpuPresent,
+  };
+}
+
+function measureHost(options, now, requirements, neededVolumes) {
+  if (options.probeFile) {
+    return loadProbeFile(options.probeFile, now);
+  }
+  const live = runLiveProbe(neededVolumes, requirements);
+  if (live.errors.length > 0) return { ok: false, problem: live.errors.join('; '), rawProbe: live.probe };
+  const problem = probeSnapshotProblem(live.probe, now);
+  if (problem) return { ok: false, problem, rawProbe: live.probe };
+  return { ok: true, probe: live.probe };
+}
+
+function isSelfReservation(reservation, taskId, lane, ownBranch) {
+  if (reservation.project !== GOLDSETTLE_PROJECT) return false;
+  if (reservation.card !== taskId) return false;
+  if (lane !== null && reservation.lane !== lane) return false;
+  if (ownBranch !== null && reservation.sessionId !== sessionIdFor(taskId, reservation.lane, ownBranch)) return false;
+  return true;
 }
 
 function evaluateAdaptiveHostAdmission(ctx) {
-  const { task, taskId, lane, ownBranch, canonicalLocks, ownedPaths, leaseState, options } = ctx;
+  const { task, taskId, lane, ownBranch, canonicalLocks, leaseState, options } = ctx;
   const now = options.now;
   const root = options.hostAdmissionRoot;
   const blockers = [];
   const warnings = [];
   const hostAdmission = {
     active: true,
-    revision: '4.10',
+    revision: '4.11',
+    contract: HOST_ADMISSION_DTO,
     policy: 'measured-hardware-75pct-plus-genuine-concurrency-risk',
     thresholdPct: ADMISSION_THRESHOLD_PCT,
+    sampleTtlSeconds: SAMPLE_TTL_SECONDS,
+    reflectionWindowSeconds: REFLECTION_WINDOW_SECONDS,
+    releasedEntryRetentionDays: RELEASED_ENTRY_RETENTION_DAYS,
     hostAdmissionRoot: root,
     probe: null,
+    profile: null,
     demand: null,
     pendingUnreflected: null,
     projection: null,
@@ -1530,203 +1795,182 @@ function evaluateAdaptiveHostAdmission(ctx) {
     }
   }
 
-  // 1. New card demand (explicit task.demand, else GoldSettle class profile in the shared contract).
-  const demandClass =
-    (typeof task.demandClass === 'string' && task.demandClass.trim()) ||
-    (typeof task.parallelClass === 'string' && task.parallelClass.trim()) ||
-    'default';
-  let demandResult = null;
-  let demandSource = null;
+  // Canonical v2 demand: only a measured profile profiles/goldsettle/<class>.json. Inline
+  // task.demand (v1 Gold dialect) and fabricated/default demand are refused.
   if (task.demand !== undefined) {
-    demandResult = normalizeDemand(task.demand, `task ${taskId} demand`);
-    demandSource = 'task.demand';
-  } else if (!/^[A-Za-z0-9._-]+$/.test(demandClass)) {
-    add(`task ${taskId} demandClass ${JSON.stringify(demandClass)} is invalid; fail closed`);
-  } else {
-    const profilePath = path.join(admissionRootPaths(root).ownProfiles, `${demandClass}.json`);
-    let raw = null;
-    try {
-      raw = fs.readFileSync(profilePath, 'utf8');
-    } catch (e) {
-      if (e && e.code === 'ENOENT') {
-        add(`unknown demand for task ${taskId}: no task.demand and no profile profiles/${GOLDSETTLE_PROJECT}/${demandClass}.json (fail closed)`);
-      } else {
-        add(`task ${taskId} demand profile unreadable: ${profilePath} (${e.code || e.message}); fail closed`);
-      }
-    }
-    if (raw !== null) {
-      let profile = null;
-      try {
-        profile = JSON.parse(raw);
-      } catch (e) {
-        add(`task ${taskId} demand profile ${profilePath} is not valid JSON (${e.message}); fail closed`);
-      }
-      if (profile !== null) {
-        const problem = profileShapeProblem(profile, { project: GOLDSETTLE_PROJECT, class: demandClass });
-        if (problem) add(`task ${taskId} demand profile ${profilePath} is unsupported/corrupt (${problem}); fail closed`);
-        else {
-          demandResult = normalizeDemand(profile.demand, `profile ${demandClass} demand`);
-          demandSource = `profile:${demandClass}`;
-        }
-      }
-    }
-  }
-  if (demandResult && !demandResult.ok) add(`unknown demand for task ${taskId}: ${demandResult.problem}; fail closed`);
-  if (!demandResult || !demandResult.ok) {
-    out.blockers = blockers;
+    add(`task ${taskId} declares inline task.demand; canonical v2 demand must come from a measured profile profiles/${GOLDSETTLE_PROJECT}/<class>.json (no fabricated/default/independent demand; capacity:profile-unknown; fail closed)`);
     return out;
   }
-  const newDemand = demandResult.demand;
-  const newPending = demandResult.pending;
-  hostAdmission.demand = { ...newDemand, demandSource };
-
-  const scopeHits = prohibitedDemandScope(newDemand);
-  if (scopeHits.length) add(`task ${taskId} demand requests prohibited ${scopeHits.join(', ')} scope (real-provider/financial/production/secret scope is blocked; mock-only)`);
-  if (newDemand.testDb) {
-    const dbProblem = testDbProblem(newDemand.testDb, `task ${taskId}`);
-    if (dbProblem) add(dbProblem);
+  const explicitClass = options.demandClass !== undefined && options.demandClass !== null ? String(options.demandClass).trim() : '';
+  const taskClass = typeof task.demandClass === 'string' ? task.demandClass.trim() : '';
+  const demandClass = explicitClass || taskClass;
+  if (!demandClass) {
+    add(`unknown demand class for task ${taskId}: task.demandClass or --class is required (canonical classes: ${[...CANONICAL_CLASSES].join(', ')}); capacity:profile-unknown; fail closed`);
+    return out;
   }
-  const newPorts = newDemand.ports || [];
+  if (!CANONICAL_CLASSES.has(demandClass)) {
+    add(`task ${taskId} demand class ${JSON.stringify(demandClass)} is not a canonical v2 class (allowed: ${[...CANONICAL_CLASSES].join(', ')}); capacity:profile-unknown; fail closed`);
+    return out;
+  }
+  const profileResult = loadOwnProfile(root, demandClass);
+  if (!profileResult.ok) {
+    add(`unknown demand for task ${taskId}: ${profileResult.problem}`);
+    return out;
+  }
+  const profile = profileResult.profile;
+  const newDemand = { ...profile.demand };
+  hostAdmission.profile = {
+    class: demandClass,
+    path: profileResult.path,
+    samples: profile.samples,
+    computedAtUtc: profile.computedAtUtc,
+    source: profile.source,
+    toolVersion: profile.toolVersion,
+  };
+  hostAdmission.demand = { ...newDemand, demandSource: `profile:${demandClass}`, class: demandClass };
+
+  // Gold-internal task metadata for true concurrency risks (never written into canonical files).
+  let newPorts = [];
+  if (task.ports !== undefined) {
+    if (!Array.isArray(task.ports)) add(`task ${taskId} ports must be an array of TCP port numbers; fail closed`);
+    else {
+      const seen = new Set();
+      for (const port of task.ports) {
+        if (!Number.isInteger(port) || port < 1 || port > 65535) add(`task ${taskId} ports has invalid port ${JSON.stringify(port)}; fail closed`);
+        else if (seen.has(port)) add(`task ${taskId} ports repeats port ${port}; fail closed`);
+        else seen.add(port);
+      }
+      newPorts = [...seen];
+    }
+  }
   for (const port of newPorts) {
     if (PROTECTED_PORTS.has(port)) add(`task ${taskId} declares protected shared port ${port} (${PROTECTED_PORTS.get(port)}); port collision refused`);
   }
-  const worktreeSetting = newDemand.worktree || defaultWorktreeForTask(taskId);
+  let newTestDb = null;
+  if (task.testDb !== undefined && task.testDb !== null) {
+    if (typeof task.testDb !== 'string' || !task.testDb.trim()) add(`task ${taskId} testDb is invalid; fail closed`);
+    else {
+      newTestDb = task.testDb.trim().toLowerCase();
+      const dbProblem = testDbProblem(newTestDb, `task ${taskId}`);
+      if (dbProblem) add(dbProblem);
+    }
+  }
+  const worktreeSetting = typeof task.worktree === 'string' && task.worktree.trim() ? task.worktree.trim() : defaultWorktreeForTask(taskId);
   const newWorktree = normalizeFsPath(worktreeSetting);
-  const newWriteVolumeKey = newDemand.volume ? volumeKeyForPath(newDemand.volume) : volumeKeyForPath(worktreeSetting);
+  const newWriteVolumeKey = volumeKeyForPath(worktreeSetting);
   const newSessionId = sessionIdFor(taskId, lane || 'check', ownBranch || 'nobranch');
-  const needsGpuNew = newDemand.gpu === true || newDemand.ollama === true || canonicalLocks.has('gpu-model') || resourceNames.includes('ollama');
+
+  const profileGpuPositive = (newDemand.gpuPct || 0) > 0 || (newDemand.vramPct || 0) > 0;
+  const requestNeedsGpu = profileGpuPositive || canonicalLocks.has('gpu-model') || resourceNames.includes('ollama');
+  let needsGpu = requestNeedsGpu;
+  let needsDiskIo = (newDemand.diskIoPct || 0) > 0;
+
+  // Shared cross-project registry (canonical namespaces only; foreign entries read-only, validated read-only).
+  const reservations = readHostReservations(root, now);
+  for (const b of reservations.blockers) add(b);
+  for (const b of validateHostContractEntries(root)) add(b);
+  const ownReservationBySession = new Map();
+  for (const entry of reservations.entries) {
+    if (entry.project === GOLDSETTLE_PROJECT && entry.reservation.state !== 'released') {
+      ownReservationBySession.set(entry.sessionId, entry);
+    }
+  }
+  hostAdmission.goldNamespaceAbsent = !reservations.ownNamespacePresent;
 
   const pendingTotals = emptyPendingTotals();
-  const processedLeaseKeys = new Set();
   const seenLeaseHolders = new Set();
-  let anyActiveGpu = needsGpuNew;
-  let anyActiveDiskIo = newDemand.diskIo === true;
-  const probePid = options.pid;
+  const pidForDuplicate = options.pid;
 
-  // 2. Active GoldSettle lease registry (legacy leases remain valid but fail closed for projection).
+  // Active GoldSettle lease registry: true concurrency risks and consistency with canonical reservation.
   for (const entry of leaseState) {
-    if (entry.corrupt) continue; // already a blocker in the common check
+    if (entry.corrupt) continue;
     const lease = entry.lease;
     if (isSelfLease(lease, taskId, lane, ownBranch)) continue;
-    if (entry.stale) continue; // stale lease already fails closed in the common check
+    if (entry.stale) continue;
     const holderKey = `${lease.task}|${lease.lane}|${lease.branch}|${lease.pid}`;
     const holderLabel = `lease ${entry.name} (task ${lease.task} lane ${lease.lane} branch ${lease.branch} pid ${lease.pid})`;
     if (seenLeaseHolders.has(holderKey)) continue;
     seenLeaseHolders.add(holderKey);
-    if (lease.resource === 'gpu-model' || lease.resource === 'ollama') anyActiveGpu = true;
+    const holderGpu = lease.resource === 'gpu-model' || lease.resource === 'ollama' || Boolean(lease.demand && ((lease.demand.gpuPct || 0) > 0 || (lease.demand.vramPct || 0) > 0));
+    if (holderGpu) needsGpu = true;
+    if (lease.demand && (lease.demand.diskIoPct || 0) > 0) needsDiskIo = true;
     if (lane && lease.lane === lane) add(`duplicate lane ${lane}: ${holderLabel} already uses lane ${lane}`);
     if (ownBranch && lease.branch === ownBranch && lease.task !== taskId) add(`duplicate branch ${ownBranch}: ${holderLabel} already uses branch ${ownBranch}`);
-    if (probePid !== undefined && lease.pid === probePid) add(`duplicate live PID ${probePid}: ${holderLabel} already uses this PID`);
-    if (lease.demand === undefined) {
-      add(`active legacy lease ${entry.name} (task ${lease.task} lane ${lease.lane} branch ${lease.branch}) has no demand/pending reservation: unreflected incremental demand is unknown; fail closed (owner must heartbeat/release or re-acquire with a demand reservation)`);
-      hostAdmission.reservations.leases.push({ file: entry.name, task: lease.task, lane: lease.lane, branch: lease.branch, pid: lease.pid, legacy: true });
+    if (pidForDuplicate !== undefined && lease.pid === pidForDuplicate) add(`duplicate live PID ${pidForDuplicate}: ${holderLabel} already uses this PID`);
+    const ownRes = ownReservationBySession.get(sessionIdFor(lease.task, lease.lane, lease.branch));
+    if (!lease.demand || lease.demandClass === undefined || !ownRes || ownRes.reservation.card !== lease.task || ownRes.reservation.lane !== lease.lane) {
+      add(`active GoldSettle lease ${entry.name} (task ${lease.task} lane ${lease.lane} branch ${lease.branch}) has no matching canonical v2 reservation/demand: unreflected incremental demand is unknown; fail closed (owner must release or re-acquire with a canonical reservation)`);
+      hostAdmission.reservations.leases.push({ file: entry.name, task: lease.task, lane: lease.lane, branch: lease.branch, pid: lease.pid, unmappedReservation: true });
       continue;
     }
-    const leaseDemand = normalizeDemand(lease.demand, `lease ${entry.name} demand`);
-    const leasePending = normalizePending(lease.pending, `lease ${entry.name} pending`, { required: true });
-    if (!leaseDemand.ok || !leasePending.ok) {
-      add(`lease ${entry.name} demand/pending reservation is invalid (${leaseDemand.ok ? leasePending.problem : leaseDemand.problem}); fail closed`);
-      continue;
-    }
-    const ld = leaseDemand.demand;
-    const lp = leasePending.pending;
-    const scope = prohibitedDemandScope(ld);
-    if (scope.length) add(`${holderLabel} requests prohibited ${scope.join(', ')} scope; fail closed`);
-    const leaseDbProblem = testDbProblem(lease.testDb === undefined ? ld.testDb : lease.testDb, holderLabel);
-    if (leaseDbProblem) add(leaseDbProblem);
-    if (lease.testDb && newDemand.testDb && String(lease.testDb).trim().toLowerCase() === newDemand.testDb) {
-      add(`test database collision: ${newDemand.testDb} is already reserved by ${holderLabel}`);
+    if (lease.testDb) {
+      const dbProblem = testDbProblem(lease.testDb, holderLabel);
+      if (dbProblem) add(dbProblem);
+      if (newTestDb && String(lease.testDb).trim().toLowerCase() === newTestDb) add(`test database collision: ${newTestDb} is already reserved by ${holderLabel}`);
     }
     const leasePorts = Array.isArray(lease.ports) ? lease.ports : [];
     const portHits = leasePorts.filter((p) => newPorts.includes(p));
     if (portHits.length) add(`port collision: ${portHits.join(', ')} already reserved by ${holderLabel}`);
-    if (lease.worktree && normalizeFsPath(lease.worktree) === newWorktree) {
-      add(`worktree collision: ${lease.worktree} is already used by ${holderLabel}`);
-    }
-    if (needsGpuNew && (ld.gpu || ld.ollama || lease.resource === 'gpu-model' || lease.resource === 'ollama')) {
-      add(`GPU/Ollama contention: ${holderLabel} requires GPU/Ollama inference`);
-    }
-    if (ld.gpu || ld.ollama || lp.gpuUtilPct > 0 || lp.vramBytes > 0) anyActiveGpu = true;
-    if (ld.diskIo || lp.diskIoPct > 0) anyActiveDiskIo = true;
-    processedLeaseKeys.add(holderKey);
-    const pendingVolume = probeHeritageKey(ld, lease.worktree) || newWriteVolumeKey;
-    addPending(pendingTotals, lp, pendingVolume, `lease:${entry.name}`);
-    hostAdmission.reservations.leases.push({ file: entry.name, task: lease.task, lane: lease.lane, branch: lease.branch, pid: lease.pid, pending: lp, legacy: false });
+    if (lease.worktree && normalizeFsPath(lease.worktree) === newWorktree) add(`worktree collision: ${lease.worktree} is already used by ${holderLabel}`);
+    if (requestNeedsGpu && holderGpu) add(`GPU/Ollama contention: ${holderLabel} requires GPU/Ollama inference`);
+    hostAdmission.reservations.leases.push({ file: entry.name, task: lease.task, lane: lease.lane, branch: lease.branch, pid: lease.pid, demandClass: lease.demandClass, reservationSessionId: sessionIdFor(lease.task, lease.lane, lease.branch) });
   }
 
-  // 3. Shared cross-project reservation ledger (own + foreign, read-only for foreign).
-  const reservations = readHostReservations(root, now);
-  for (const b of reservations.blockers) add(b);
-  for (const b of validateHostContractEntries(root)) add(b);
+  // Shared cross-project canonical reservations (own + foreign; foreign read-only).
   for (const entry of reservations.entries) {
     const res = entry.reservation;
     const isOwnProject = entry.project === GOLDSETTLE_PROJECT;
-    const holderLabel = `host reservation ${entry.project}/${entry.file} (task ${res.task} lane ${res.lane} branch ${res.branch} pid ${res.pid})`;
+    const holderLabel = `host reservation ${entry.project}/${entry.file} (card ${res.card} lane ${res.lane} class ${res.class} state ${res.state})`;
+    if (res.state === 'released') {
+      // Released entries stay in place >= 30 days, are ignored for demand/pending and are never deleted at release.
+      if (isOwnProject) hostAdmission.reservations.own.push({ file: entry.file, card: res.card, lane: res.lane, class: res.class, state: 'released', releasedUtc: res.releasedUtc, ignored: true });
+      else hostAdmission.reservations.foreign.push({ file: `${entry.project}/${entry.file}`, card: res.card, lane: res.lane, class: res.class, state: 'released', project: entry.project, ignored: true });
+      continue;
+    }
     if (isOwnProject && isSelfReservation(res, taskId, lane, ownBranch)) continue;
     if (entry.stale) {
-      const why = [entry.expired ? `expired at ${res.expiresAt}` : null, !entry.pidAlive ? `pid ${res.pid} is not alive` : null].filter(Boolean).join(', ');
+      const why = `expired at ${res.expiresAtUtc}`;
       if (isOwnProject) {
-        add(`stale host reservation ${entry.project}/${entry.file} (task ${res.task} lane ${res.lane} pid ${res.pid}; ${why}); explicit recovery required: recover-stale --resource reservation:${entry.sessionId} --actor <owner/integration-steward> --reason <why> --host-admission-root ${root}`);
+        add(`stale host reservation ${entry.project}/${entry.file} (card ${res.card} lane ${res.lane} state ${res.state}; ${why}); explicit recovery required: recover-stale --resource reservation:${entry.sessionId} --actor <owner/integration-steward> --reason <why> --host-admission-root ${root}`);
       } else {
-        add(`stale foreign host reservation ${entry.project}/${entry.file} (task ${res.task} lane ${res.lane} pid ${res.pid}; ${why}); foreign entries are read-only and fail closed until the foreign owner/steward clears it`);
+        add(`stale foreign host reservation ${entry.project}/${entry.file} (card ${res.card} lane ${res.lane} state ${res.state}; ${why}); capacity:foreign-unknown; foreign entries are read-only and fail closed until the foreign owner/steward clears it`);
       }
       continue;
     }
-    const rd = res.demand;
-    const rp = res.pending;
     if (isOwnProject) {
-      if (res.task === taskId && lane !== null && res.lane !== lane && (ownBranch === null || res.branch === ownBranch)) add(`duplicate task ${taskId}: ${holderLabel} exists`);
-      else if (res.task === taskId && ownBranch !== null && res.branch !== ownBranch) add(`duplicate task ${taskId}: ${holderLabel} exists`);
+      if (res.card === taskId) add(`duplicate task ${taskId}: ${holderLabel} exists`);
       if (lane && res.lane === lane) add(`duplicate lane ${lane}: ${holderLabel} already uses lane ${lane}`);
-      if (ownBranch && res.branch === ownBranch && res.task !== taskId) add(`duplicate branch ${ownBranch}: ${holderLabel} already uses branch ${ownBranch}`);
-      if (probePid !== undefined && res.pid === probePid) add(`duplicate live PID ${probePid}: ${holderLabel} already uses this PID`);
       if (res.sessionId === newSessionId) add(`duplicate session ${newSessionId}: ${holderLabel} already exists`);
     }
-    const scope = prohibitedDemandScope(rd);
-    if (scope.length) add(`${holderLabel} requests prohibited ${scope.join(', ')} scope; fail closed`);
-    const resDbProblem = testDbProblem(res.testDb === null ? rd.testDb : res.testDb, holderLabel);
-    if (resDbProblem) add(resDbProblem);
-    if (res.testDb && newDemand.testDb && String(res.testDb).trim().toLowerCase() === newDemand.testDb) {
-      add(`test database collision: ${newDemand.testDb} is already reserved by ${holderLabel}`);
+    const rd = res.demand;
+    if ((rd.gpuPct || 0) > 0 || (rd.vramPct || 0) > 0) needsGpu = true;
+    if ((rd.diskIoPct || 0) > 0) needsDiskIo = true;
+    let pendingCounted = false;
+    if (res.state === 'reserved') {
+      const effMs = Date.parse(res.effectiveSinceUtc);
+      const delta = now.getTime() - effMs;
+      if (delta < -1000) {
+        add(`host reservation ${entry.project}/${entry.file} effectiveSinceUtc ${res.effectiveSinceUtc} is in the future relative to ${now.toISOString()} (ambiguous; capacity:registry; fail closed)`);
+      } else if (delta <= REFLECTION_WINDOW_SECONDS * 1000) {
+        pendingCounted = true;
+        addPending(pendingTotals, rd, `${isOwnProject ? 'reservation' : 'foreign-reservation'}:${entry.project}/${entry.file}`);
+      }
     }
-    const resPorts = Array.isArray(res.ports) ? res.ports : [];
-    const portHits = resPorts.filter((p) => newPorts.includes(p));
-    if (portHits.length) add(`port collision: ${portHits.join(', ')} already reserved by ${holderLabel}`);
-    if (res.worktree && normalizeFsPath(res.worktree) === newWorktree) add(`worktree collision: ${res.worktree} is already used by ${holderLabel}`);
-    if (needsGpuNew && (rd.gpu || rd.ollama)) add(`GPU/Ollama contention: ${holderLabel} requires GPU/Ollama inference`);
-    if (rd.gpu || rd.ollama || rp.gpuUtilPct > 0 || rp.vramBytes > 0) anyActiveGpu = true;
-    if (rd.diskIo || rp.diskIoPct > 0) anyActiveDiskIo = true;
-    const exclusiveNames = [...(Array.isArray(res.exclusive) ? res.exclusive : []), ...(Array.isArray(res.resources) ? res.resources : [])].map(canonicalResource);
-    const lockHits = exclusiveNames.filter((r) => canonicalLocks.has(r));
-    if (lockHits.length) add(`shared/exclusive resource conflict across projects: ${[...new Set(lockHits)].join(', ')} is reserved by ${holderLabel}`);
-    const pathOverlaps = overlapPathSets(ownedPaths, Array.isArray(res.paths) ? res.paths : []);
-    if (pathOverlaps.length) add(`workspace path overlap across projects: ${pathOverlaps.slice(0, 8).join(', ')} with ${holderLabel}`);
-    if (isOwnProject && (res.resources || []).length === 0 && (res.exclusive || []).length === 0) {
-      add(`${holderLabel} declares no resources/exclusive locks (unsupported reservation); fail closed`);
-    }
-    const pendingKey = `${res.task}|${res.lane}|${res.branch}|${res.pid}`;
-    if (isOwnProject && processedLeaseKeys.has(pendingKey)) {
-      hostAdmission.reservations.own.push({ file: entry.file, task: res.task, lane: res.lane, branch: res.branch, pid: res.pid, pending: rp, dedupedWithLease: true });
+    if (isOwnProject) {
+      hostAdmission.reservations.own.push({ file: entry.file, card: res.card, lane: res.lane, class: res.class, state: res.state, pendingCounted, effectiveSinceUtc: res.effectiveSinceUtc, expiresAtUtc: res.expiresAtUtc });
     } else {
-      const pendingVolume = probeHeritageKey(rd, res.worktree) || newWriteVolumeKey;
-      addPending(pendingTotals, rp, pendingVolume, `${isOwnProject ? 'reservation' : 'foreign-reservation'}:${entry.project}/${entry.file}`);
-      if (isOwnProject) hostAdmission.reservations.own.push({ file: entry.file, task: res.task, lane: res.lane, branch: res.branch, pid: res.pid, pending: rp, dedupedWithLease: false });
-      else hostAdmission.reservations.foreign.push({ file: `${entry.project}/${entry.file}`, task: res.task, lane: res.lane, branch: res.branch, pid: res.pid, pending: rp, project: entry.project });
+      hostAdmission.reservations.foreign.push({ file: `${entry.project}/${entry.file}`, card: res.card, lane: res.lane, class: res.class, state: res.state, pendingCounted, project: entry.project, effectiveSinceUtc: res.effectiveSinceUtc, expiresAtUtc: res.expiresAtUtc });
     }
   }
 
-  // 4. Probe (fresh measurement each check/acquire; bounded sampling by default).
-  const needsGpu = anyActiveGpu;
-  const needsDiskIo = anyActiveDiskIo;
+  // 4. Probe (fresh M: sample age <= sampleTtlSeconds = 60 s; bounded live sampling by default).
   const neededVolumeSet = new Set([
     volumeKeyForPath(options.repo || REPO_ROOT),
     volumeKeyForPath(os.tmpdir()),
     volumeKeyForPath(options.leasesDir),
     volumeKeyForPath(options.hostAdmissionRoot),
-    volumeKeyForPath(worktreeSetting),
     newWriteVolumeKey,
   ]);
-  for (const v of pendingTotals.writeBytesByVolume.keys()) neededVolumeSet.add(v);
   const neededVolumes = [...neededVolumeSet].sort();
   let probe = null;
   if (options.probeFile) {
@@ -1755,81 +1999,87 @@ function evaluateAdaptiveHostAdmission(ctx) {
     };
   }
 
-  // 5. Projection without double-counting:
-  //    measured_current + pending_unreflected + new_incremental <= 0.75 * capacity
-  const projection = { thresholdPct: ADMISSION_THRESHOLD_PCT, formula: 'measured_current + pending_unreflected + new_incremental <= 0.75 * capacity', cpu: null, ram: null, gpu: null, diskIo: null, volumes: [], ok: true };
+  // 5. Projection (contract §10): M + profile_newclass + pending_unreflected(reserved, <=120 s, not expired) <= 75%.
+  const projection = {
+    thresholdPct: ADMISSION_THRESHOLD_PCT,
+    contract: HOST_ADMISSION_DTO,
+    formula: 'measured_current + profile_newclass + pending_unreflected_reserved <= 0.75 * capacity',
+    cpu: null,
+    ram: null,
+    gpu: null,
+    diskIo: null,
+    volumes: [],
+    ok: true,
+  };
   if (probe) {
     if (probe.cpu && probe.memory) {
-      const cores = probe.cpu.cores;
-      const busyPct = probe.cpu.busyPct;
-      const pendingCpu = pendingTotals.cpuCores;
-      const newCpu = newDemand.cpuCores;
-      const projectedCpuPct = busyPct + ((pendingCpu + newCpu) * 100) / cores;
+      const pendingCpu = pendingTotals.cpuPct;
+      const newCpu = newDemand.cpuPct;
+      const projectedCpuPct = probe.cpu.busyPct + pendingCpu + newCpu;
       const okCpu = projectedCpuPct <= ADMISSION_THRESHOLD_PCT + 1e-9;
       projection.cpu = {
-        cores,
-        measuredBusyPct: round4(busyPct),
-        pendingUnreflectedCores: pendingCpu,
-        newIncrementalCores: newCpu,
+        cores: probe.cpu.cores,
+        logicalCpu: probe.cpu.cores,
+        measuredBusyPct: round4(probe.cpu.busyPct),
+        pendingUnreflectedPct: round4(pendingCpu),
+        newIncrementalPct: round4(newCpu),
         projectedPct: round4(projectedCpuPct),
         thresholdPct: ADMISSION_THRESHOLD_PCT,
         ok: okCpu,
       };
       if (!okCpu) {
-        add(`host CPU projection ${projection.cpu.projectedPct}% exceeds ${ADMISSION_THRESHOLD_PCT}% of ${cores} cores (measured ${projection.cpu.measuredBusyPct}% + pending ${pendingCpu} cores + new ${newCpu} cores; active load already in the measurement is not double-counted)`);
+        add(`host CPU projection ${projection.cpu.projectedPct}% exceeds ${ADMISSION_THRESHOLD_PCT}% of ${probe.cpu.cores} logical CPUs (measured ${projection.cpu.measuredBusyPct}% + pending-unreflected ${projection.cpu.pendingUnreflectedPct}% + profile-new ${projection.cpu.newIncrementalPct}%; active load already in the measurement is not double-counted)`);
       }
-      const total = probe.memory.totalBytes;
-      const used = probe.memory.usedBytes;
-      const pendingRam = pendingTotals.ramBytes;
-      const newRam = newDemand.ramBytes;
-      const projectedRam = used + pendingRam + newRam;
-      const projectedRamPct = (projectedRam / total) * 100;
+      const measuredRamPct = (probe.memory.usedBytes / probe.memory.totalBytes) * 100;
+      const pendingRam = pendingTotals.ramPct;
+      const newRam = newDemand.ramPct;
+      const projectedRamPct = measuredRamPct + pendingRam + newRam;
       const okRam = projectedRamPct <= ADMISSION_THRESHOLD_PCT + 1e-9;
       projection.ram = {
-        totalBytes: total,
-        measuredUsedBytes: used,
-        measuredUsedPct: round4((used / total) * 100),
-        pendingUnreflectedBytes: pendingRam,
-        newIncrementalBytes: newRam,
-        projectedBytes: projectedRam,
+        totalBytes: probe.memory.totalBytes,
+        measuredUsedBytes: probe.memory.usedBytes,
+        measuredUsedPct: round4(measuredRamPct),
+        pendingUnreflectedPct: round4(pendingRam),
+        newIncrementalPct: round4(newRam),
         projectedPct: round4(projectedRamPct),
         thresholdPct: ADMISSION_THRESHOLD_PCT,
         ok: okRam,
       };
       if (!okRam) {
-        add(`host RAM projection ${projection.ram.projectedPct}% exceeds ${ADMISSION_THRESHOLD_PCT}% of ${total} bytes (measured used ${used} + pending ${pendingRam} + new ${newRam}; active load already in the measurement is not double-counted)`);
+        add(`host RAM projection ${projection.ram.projectedPct}% exceeds ${ADMISSION_THRESHOLD_PCT}% of ${probe.memory.totalBytes} bytes (measured used ${projection.ram.measuredUsedPct}% + pending-unreflected ${projection.ram.pendingUnreflectedPct}% + profile-new ${projection.ram.newIncrementalPct}%; active load already in the measurement is not double-counted)`);
       }
     } else {
       add('unknown host probe: CPU/memory measurement incomplete; fail closed');
     }
     if (needsGpu) {
       if (probe.gpu) {
-        const pendingGpu = pendingTotals.gpuUtilPct;
-        const newGpuPct = newDemand.gpu ? newDemand.gpuUtilPct : 0;
-        const projectedGpuPct = probe.gpu.utilPct + pendingGpu + newGpuPct;
-        const pendingVram = pendingTotals.vramBytes;
-        const newVram = newDemand.gpu ? newDemand.vramBytes : 0;
-        const projectedVram = probe.gpu.vramUsedBytes + pendingVram + newVram;
-        const projectedVramPct = (projectedVram / probe.gpu.vramTotalBytes) * 100;
+        const measuredUtilPct = probe.gpu.utilPct;
+        const measuredVramPct = (probe.gpu.vramUsedBytes / probe.gpu.vramTotalBytes) * 100;
+        const pendingGpuPct = pendingTotals.gpuPct;
+        const newGpuPct = newDemand.gpuPct;
+        const pendingVramPct = pendingTotals.vramPct;
+        const newVramPct = newDemand.vramPct;
+        const projectedGpuPct = measuredUtilPct + pendingGpuPct + newGpuPct;
+        const projectedVramPct = measuredVramPct + pendingVramPct + newVramPct;
         const okGpu = projectedGpuPct <= ADMISSION_THRESHOLD_PCT + 1e-9 && projectedVramPct <= ADMISSION_THRESHOLD_PCT + 1e-9;
         projection.gpu = {
           required: true,
-          measuredUtilPct: round4(probe.gpu.utilPct),
-          pendingUnreflectedPct: pendingGpu,
-          newIncrementalPct: newGpuPct,
+          measuredUtilPct: round4(measuredUtilPct),
+          pendingUnreflectedPct: round4(pendingGpuPct),
+          newIncrementalPct: round4(newGpuPct),
           projectedUtilPct: round4(projectedGpuPct),
-          vramTotalBytes: probe.gpu.vramTotalBytes,
-          measuredVramUsedBytes: probe.gpu.vramUsedBytes,
-          projectedVramBytes: projectedVram,
+          measuredVramPct: round4(measuredVramPct),
+          pendingUnreflectedVramPct: round4(pendingVramPct),
+          newIncrementalVramPct: round4(newVramPct),
           projectedVramPct: round4(projectedVramPct),
           thresholdPct: ADMISSION_THRESHOLD_PCT,
           ok: okGpu,
         };
         if (!okGpu) {
-          add(`host GPU/VRAM projection exceeds ${ADMISSION_THRESHOLD_PCT}% (GPU ${projection.gpu.projectedUtilPct}% vs ${ADMISSION_THRESHOLD_PCT}%, VRAM ${projection.gpu.projectedVramPct}% vs ${ADMISSION_THRESHOLD_PCT}%; measured + pending + new incremental)`);
+          add(`host GPU/VRAM projection exceeds ${ADMISSION_THRESHOLD_PCT}% (GPU ${projection.gpu.projectedUtilPct}% vs ${ADMISSION_THRESHOLD_PCT}%, VRAM ${projection.gpu.projectedVramPct}% vs ${ADMISSION_THRESHOLD_PCT}%; measured + pending-unreflected + profile-new)`);
         }
       } else {
-        add('unknown host probe: GPU utilization/VRAM required (gpu-model or GPU inference involved) but unavailable; fail closed');
+        add('unknown host probe: GPU utilization/VRAM required (GPU work involved) but unavailable; fail closed');
       }
     }
     if (needsDiskIo) {
@@ -1841,40 +2091,43 @@ function evaluateAdaptiveHostAdmission(ctx) {
           measuredBusyPct: round4(probe.disk.busyPct),
           measuredReadBytesPerSec: probe.disk.readBytesPerSec,
           measuredWriteBytesPerSec: probe.disk.writeBytesPerSec,
-          pendingUnreflectedPct: pendingTotals.diskIoPct,
-          newIncrementalPct: newDemand.diskIoPct,
+          pendingUnreflectedPct: round4(pendingTotals.diskIoPct),
+          newIncrementalPct: round4(newDemand.diskIoPct),
           projectedPct: round4(projectedDiskPct),
           thresholdPct: ADMISSION_THRESHOLD_PCT,
           ok: okDisk,
           note: 'storage occupancy is not workload load; write space is checked against actual free bytes per volume',
         };
         if (!okDisk) {
-          add(`host disk I/O projection ${projection.diskIo.projectedPct}% exceeds ${ADMISSION_THRESHOLD_PCT}% (measured ${projection.diskIo.measuredBusyPct}% + pending ${projection.diskIo.pendingUnreflectedPct}% + new ${projection.diskIo.newIncrementalPct}%)`);
+          add(`host disk I/O projection ${projection.diskIo.projectedPct}% exceeds ${ADMISSION_THRESHOLD_PCT}% (measured ${projection.diskIo.measuredBusyPct}% + pending-unreflected ${projection.diskIo.pendingUnreflectedPct}% + profile-new ${projection.diskIo.newIncrementalPct}%)`);
         }
       } else {
         add('unknown host probe: disk I/O utilization/throughput required but unavailable; fail closed');
       }
     }
-    const writesByVolume = new Map();
-    for (const [v, bytes] of pendingTotals.writeBytesByVolume.entries()) writesByVolume.set(v, (writesByVolume.get(v) || 0) + bytes);
-    writesByVolume.set(newWriteVolumeKey, (writesByVolume.get(newWriteVolumeKey) || 0) + newDemand.writeBytes);
+    const pendingWriteMB = pendingTotals.diskWriteMB;
+    const projectedWriteMB = pendingWriteMB + newDemand.diskWriteMB;
+    const projectedWriteBytes = Math.round(projectedWriteMB * 1e6);
     for (const vol of neededVolumes) {
       const pv = probe.volumes ? probe.volumes[vol] : null;
-      const projectedWrites = writesByVolume.get(vol) || 0;
+      const writesMB = vol === newWriteVolumeKey ? projectedWriteMB : 0;
+      const writesBytes = vol === newWriteVolumeKey ? projectedWriteBytes : 0;
       const entry = {
         volume: vol,
-        projectedWritesBytes: projectedWrites,
+        projectedWritesMB: round4(writesMB),
+        projectedWritesBytes: writesBytes,
         freeBytes: pv ? pv.freeBytes : null,
+        freeMB: pv ? round4(pv.freeBytes / 1e6) : null,
         totalBytes: pv && pv.totalBytes !== undefined ? pv.totalBytes : null,
         occupancyPct: pv && pv.totalBytes ? round4(((pv.totalBytes - pv.freeBytes) / pv.totalBytes) * 100) : null,
         ok: null,
-        note: 'storage occupancy is not workload load; only actual free bytes vs defensible projected writes are compared (no arbitrary fixed disk floor)',
+        note: 'storage occupancy is not workload load; only actual free bytes vs defensible projected writes (profile diskWriteMB + pending-unreflected diskWriteMB) are compared (no arbitrary fixed disk floor)',
       };
       if (!pv) {
         add(`unknown host probe: volume ${vol} free bytes unavailable; fail closed`);
         entry.ok = false;
-      } else if (projectedWrites > pv.freeBytes) {
-        add(`projected writes ${projectedWrites} bytes exceed actual free bytes ${pv.freeBytes} bytes on volume ${vol} (no arbitrary fixed disk floor; storage occupancy is not workload load)`);
+      } else if (writesBytes > pv.freeBytes) {
+        add(`projected writes ${writesBytes} bytes (${round4(writesMB)} MB) exceed actual free bytes ${pv.freeBytes} bytes (${round4(pv.freeBytes / 1e6)} MB) on volume ${vol} (no arbitrary fixed disk floor; storage occupancy is not workload load)`);
         entry.ok = false;
       } else {
         entry.ok = true;
@@ -1885,30 +2138,42 @@ function evaluateAdaptiveHostAdmission(ctx) {
     projection.ok = false;
   }
   projection.ok =
-    !blockers.some((b) => b.includes('projection') || b.includes('projected writes') || b.includes('unknown host probe') || b.includes('host GPU') || b.includes('disk I/O projection')) &&
+    Boolean(probe) &&
+    Boolean(projection.cpu && projection.cpu.ok && projection.ram && projection.ram.ok) &&
+    (!needsGpu || Boolean(projection.gpu && projection.gpu.ok)) &&
+    (!needsDiskIo || Boolean(projection.diskIo && projection.diskIo.ok)) &&
     projection.volumes.every((v) => v.ok !== false);
   hostAdmission.projection = projection;
   hostAdmission.pendingUnreflected = serializePendingTotals(pendingTotals);
   hostAdmission.requirements = { gpu: needsGpu, diskIo: needsDiskIo, volumes: neededVolumes };
+
+  let baseSample = null;
+  let host = null;
+  if (probe) {
+    const bs = probeBaseSampleAndHost(probe, newWriteVolumeKey);
+    if (!bs.ok) add(bs.problem);
+    else {
+      baseSample = bs.baseSample;
+      host = bs.host;
+    }
+  }
   hostAdmission.reservation = {
     sessionId: newSessionId,
+    card: taskId,
+    lane: lane || 'check',
+    class: demandClass,
     demand: newDemand,
-    pending: newPending,
+    baseSample,
+    host,
+    pending: [],
+    toolVersion: GOLD_TOOL_VERSION,
     ports: newPorts,
-    testDb: newDemand.testDb,
+    testDb: newTestDb,
     worktree: worktreeSetting,
   };
   out.blockers = blockers;
   out.warnings = warnings;
   return out;
-}
-
-function isSelfReservation(reservation, taskId, lane, branch) {
-  if (reservation.project !== GOLDSETTLE_PROJECT) return false;
-  if (reservation.task !== taskId) return false;
-  if (lane !== null && reservation.lane !== lane) return false;
-  if (branch !== null && reservation.branch !== branch) return false;
-  return true;
 }
 
 function trackerAdaptiveStateFor(options) {
@@ -2239,7 +2504,7 @@ function runCheck(options) {
     try {
       const result = evaluateTask({ ...options, underAdmissionLock: true });
       if (result.hostAdmission) {
-        result.hostAdmission.lock = { holder: `${GOLDSETTLE_PROJECT}:${options.taskId || 'check'}`, pid: lockResult.lock.pid, acquiredAt: lockResult.lock.acquiredAt, expiresAt: lockResult.lock.expiresAt };
+        result.hostAdmission.lock = { holder: `${GOLDSETTLE_PROJECT}:${options.taskId || 'check'}`, pid: lockResult.lock.pid, acquiredAt: lockResult.lock.acquiredAtUtc, expiresAt: lockResult.lock.expiresAtUtc };
       }
       printCheckResult(result, options.json);
       return result.decision === 'ALLOW' ? 0 : 2;
@@ -2366,8 +2631,9 @@ function runAdaptiveAcquire(options) {
         ttlSeconds: existing ? (ttlSeconds || existing.lease.ttlSeconds) : ttlSeconds,
         acquiredAt: existing && existing.lease.acquiredAt ? existing.lease.acquiredAt : now.toISOString(),
       });
+      lease.contract = HOST_ADMISSION_DTO;
+      lease.demandClass = reservation.class;
       lease.demand = reservation.demand;
-      lease.pending = reservation.pending;
       lease.ports = reservation.ports;
       lease.testDb = reservation.testDb;
       lease.worktree = reservation.worktree;
@@ -2397,7 +2663,14 @@ function runAdaptiveAcquire(options) {
         own: true,
       });
     }
-    // Shared cross-project reservation (own GoldSettle namespace only; foreign untouched).
+    // Shared cross-project canonical v2 reservation (own GoldSettle namespace only; foreign untouched).
+    // Acquire writes state `reserved` (effectiveSinceUtc = now, under the shared admission.lock);
+    // heartbeat transitions to `active` + telemetry sample; release sets `released` and retains.
+    try {
+      ensureOwnRegistryDirs(options.hostAdmissionRoot);
+    } catch (e) {
+      throw new Error(`host admission own registry unavailable: ${rootPaths.ownRegistry} (${e.code || e.message}); fail closed`);
+    }
     reservationPath = path.join(rootPaths.ownRegistry, `${reservation.sessionId}.json`);
     let existingReservation = null;
     if (fs.existsSync(reservationPath)) {
@@ -2410,63 +2683,49 @@ function runAdaptiveAcquire(options) {
       } catch (e) {
         parseError = e.message;
       }
-      const problem = parseError ? `invalid JSON (${parseError})` : reservationShapeProblem(existing, { project: GOLDSETTLE_PROJECT, sessionId: reservation.sessionId });
+      const problem = parseError ? `invalid JSON (${parseError})` : canonicalReservationProblem(existing, { project: GOLDSETTLE_PROJECT, sessionId: reservation.sessionId });
       if (problem) throw new Error(`host reservation ${path.basename(reservationPath)} exists and is corrupt/unsupported (${problem}); explicit recovery required`);
-      if (!(existing.task === taskId && existing.lane === lane && existing.branch === branch)) {
-        throw new Error(`host reservation ${path.basename(reservationPath)} is already held by task ${existing.task} lane ${existing.lane} branch ${existing.branch}`);
+      if (existing.state === 'released') {
+        throw new Error(`host reservation ${path.basename(reservationPath)} is already released and retained for ${RELEASED_ENTRY_RETENTION_DAYS} days; use a new session or cleanup-released after retention`);
+      }
+      if (existing.card !== taskId || existing.lane !== lane) {
+        throw new Error(`host reservation ${path.basename(reservationPath)} is already held by card ${existing.card} lane ${existing.lane}`);
       }
       existingReservation = existing;
     }
+    const nowIso = now.toISOString();
+    const nextState = existingReservation && existingReservation.state === 'active' ? 'active' : 'reserved';
     const reservationObj = {
       schema: HOST_ADMISSION_DTO,
       kind: 'reservation',
       project: GOLDSETTLE_PROJECT,
       sessionId: reservation.sessionId,
-      task: taskId,
+      card: taskId,
       lane,
-      branch,
-      pid,
-      worktree: reservation.worktree,
-      createdAt: existingReservation ? existingReservation.createdAt : now.toISOString(),
-      heartbeatAt: now.toISOString(),
-      expiresAt: new Date(now.getTime() + ttlSeconds * 1000).toISOString(),
+      class: reservation.class,
+      state: nextState,
+      createdAtUtc: existingReservation ? existingReservation.createdAtUtc : nowIso,
+      effectiveSinceUtc: existingReservation && nextState === 'active' ? existingReservation.effectiveSinceUtc : nowIso,
+      heartbeatUtc: nowIso,
+      expiresAtUtc: new Date(now.getTime() + ttlSeconds * 1000).toISOString(),
       ttlSeconds,
       demand: reservation.demand,
-      pending: reservation.pending,
-      ports: reservation.ports,
-      testDb: reservation.testDb,
-      resources: leaseResources,
-      exclusive: leaseResources,
-      paths: evaluation.ownedPaths,
+      baseSample: reservation.baseSample,
+      host: reservation.host,
+      pending: [],
+      toolVersion: GOLD_TOOL_VERSION,
     };
+    const reservationProblem = canonicalReservationProblem(reservationObj, { project: GOLDSETTLE_PROJECT, sessionId: reservation.sessionId });
+    if (reservationProblem) throw new Error(`canonical v2 reservation is invalid (${reservationProblem}); fail closed`);
     if (reservationExisted) {
-      fs.writeFileSync(reservationPath, JSON.stringify(reservationObj, null, 2) + '\n', 'utf8');
+      writeFileAtomic(reservationPath, JSON.stringify(reservationObj, null, 2) + '\n');
     } else {
       const created = writeNewLeaseAtomic(reservationPath, reservationObj);
       if (!created) throw new Error('host reservation acquisition race: already created concurrently');
       registryCreated = true;
     }
-    appendOwnTelemetry(options.hostAdmissionRoot, {
-      schema: HOST_ADMISSION_DTO,
-      kind: 'admission-sample',
-      project: GOLDSETTLE_PROJECT,
-      sessionId: reservation.sessionId,
-      task: taskId,
-      lane,
-      branch,
-      pid,
-      at: now.toISOString(),
-      decision: 'ALLOW',
-      probe: ha.probe
-        ? { source: ha.probe.source, sampledAt: ha.probe.sampledAt, cpu: ha.probe.cpu, memory: ha.probe.memory, gpu: ha.probe.gpu, disk: ha.probe.disk }
-        : null,
-      demand: reservation.demand,
-      pending: reservation.pending,
-      projection: ha.projection,
-      locks: leaseResources,
-    });
     if (evaluation.hostAdmission) {
-      evaluation.hostAdmission.lock = { holder: `${GOLDSETTLE_PROJECT}:${taskId}`, pid: lockResult.lock.pid, acquiredAt: lockResult.lock.acquiredAt, expiresAt: lockResult.lock.expiresAt };
+      evaluation.hostAdmission.lock = { holder: `${GOLDSETTLE_PROJECT}:${taskId}`, pid: lockResult.lock.pid, acquiredAt: lockResult.lock.acquiredAtUtc, expiresAt: lockResult.lock.expiresAtUtc };
     }
     const out = {
       ...evaluation,
@@ -2657,47 +2916,399 @@ function runAcquire(options) {
   return 0;
 }
 
-function readOwnReservationFiles(root) {
-  const paths = admissionRootPaths(root);
-  const out = { exists: fs.existsSync(paths.ownRegistry), entries: [] };
-  if (!out.exists) return out;
-  let dirEntries = [];
+// ---------- calibration from measured telemetry only (V12, canonical v2 profile) ----------
+
+function nearestRankP95(values) {
+  const sorted = values.map(Number).sort((a, b) => a - b);
+  const rank = Math.max(1, Math.ceil(0.95 * sorted.length));
+  return sorted[Math.min(sorted.length - 1, rank - 1)];
+}
+
+function parseTelemetrySessionFile(filePath, now, maxAgeSeconds) {
+  let raw;
   try {
-    dirEntries = fs.readdirSync(paths.ownRegistry, { withFileTypes: true });
+    raw = fs.readFileSync(filePath);
   } catch (e) {
-    out.entries.push({ file: '<registry>', error: `unreadable (${e.code || e.message})` });
-    return out;
+    return { ok: false, problem: `telemetry file unreadable: ${filePath} (${e.code || e.message}); capacity:profile-unknown; fail closed` };
   }
-  for (const f of dirEntries) {
-    if (!f.isFile() || !f.name.toLowerCase().endsWith('.json')) {
-      out.entries.push({ file: f.name, error: 'unexpected non-reservation entry' });
-      continue;
-    }
-    const filePath = path.join(paths.ownRegistry, f.name);
-    const sessionId = f.name.slice(0, -5);
-    let raw;
+  let text;
+  try {
+    text = raw.toString('utf8').replace(/^\uFEFF/, '');
+  } catch (e) {
+    return { ok: false, problem: `telemetry file unreadable: ${filePath} (${e.message}); capacity:profile-unknown; fail closed` };
+  }
+  const baseName = path.basename(filePath);
+  const stem = baseName.toLowerCase().endsWith('.jsonl') ? baseName.slice(0, -6) : '';
+  if (!SESSION_ID_RE.test(stem)) {
+    return { ok: false, problem: `telemetry file name ${baseName} must be <sessionId>.jsonl (sessionId matching ${SESSION_ID_RE}); capacity:profile-unknown; fail closed` };
+  }
+  const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (lines.length === 0) {
+    return { ok: false, problem: `telemetry file ${baseName} is empty (no measured samples); capacity:profile-unknown; fail closed` };
+  }
+  const samples = [];
+  let card = null;
+  let release = null;
+  for (let i = 0; i < lines.length; i++) {
+    let record;
     try {
-      raw = fs.readFileSync(filePath, 'utf8');
+      record = JSON.parse(lines[i]);
     } catch (e) {
-      out.entries.push({ file: f.name, filePath, sessionId, error: `unreadable (${e.code || e.message})` });
-      continue;
+      return { ok: false, problem: `telemetry ${baseName} line ${i + 1} is invalid JSON (${e.message}); capacity:profile-unknown; fail closed` };
     }
-    let reservation;
-    try {
-      reservation = JSON.parse(raw);
-    } catch (e) {
-      out.entries.push({ file: f.name, filePath, sessionId, error: `invalid JSON (${e.message})` });
-      continue;
+    if (!isPlainObject(record)) return { ok: false, problem: `telemetry ${baseName} line ${i + 1} is not an object; capacity:profile-unknown; fail closed` };
+    if (record.project !== GOLDSETTLE_PROJECT) {
+      return { ok: false, problem: `telemetry ${baseName} line ${i + 1} project ${JSON.stringify(record.project)} is not ${GOLDSETTLE_PROJECT} (foreign telemetry refused read-only for Gold calibration; capacity:profile-unknown; fail closed)` };
     }
-    const problem = reservationShapeProblem(reservation, { project: GOLDSETTLE_PROJECT, sessionId });
+    const problem = canonicalTelemetryRecordProblem(record, { project: GOLDSETTLE_PROJECT, sessionId: stem });
     if (problem) {
-      out.entries.push({ file: f.name, filePath, sessionId, error: problem });
+      return { ok: false, problem: `telemetry ${baseName} line ${i + 1} is unsupported/corrupt (${problem}); capacity:profile-unknown; fail closed` };
+    }
+    if (card === null) card = record.card;
+    else if (record.card !== card) {
+      return { ok: false, problem: `telemetry ${baseName} mixes card ids ${JSON.stringify(card)} and ${JSON.stringify(record.card)} (ambiguous); capacity:profile-unknown; fail closed` };
+    }
+    if (record.kind === 'telemetry-sample') {
+      const sampledMs = Date.parse(record.sampledAtUtc);
+      if (sampledMs > now.getTime() + PROBE_FUTURE_TOLERANCE_MS) {
+        return { ok: false, problem: `telemetry ${baseName} line ${i + 1} sampledAtUtc ${record.sampledAtUtc} is in the future relative to ${now.toISOString()} (ambiguous measurement); capacity:profile-unknown; fail closed` };
+      }
+      const ageMs = now.getTime() - sampledMs;
+      if (ageMs > maxAgeSeconds * 1000) {
+        return { ok: false, problem: `telemetry ${baseName} line ${i + 1} sampledAtUtc ${record.sampledAtUtc} is stale (age ${ageMs}ms > maxAgeSeconds ${maxAgeSeconds}s); capacity:profile-unknown; fail closed` };
+      }
+      if (samples.length > 0) {
+        const prevMs = Date.parse(samples[samples.length - 1].sampledAtUtc);
+        if (!(sampledMs > prevMs)) {
+          return { ok: false, problem: `telemetry ${baseName} sample timestamps are not strictly increasing (${samples[samples.length - 1].sampledAtUtc} then ${record.sampledAtUtc}; ambiguous baseline/peak order); capacity:profile-unknown; fail closed` };
+        }
+      }
+      samples.push(record);
+    } else if (record.kind === 'release') {
+      if (release !== null) return { ok: false, problem: `telemetry ${baseName} has more than one release line (ambiguous); capacity:profile-unknown; fail closed` };
+      release = record;
+    }
+  }
+  if (samples.length < 2) {
+    return { ok: false, problem: `telemetry ${baseName} has ${samples.length} telemetry-sample line(s); at least 2 measured samples (baseline + peak) are required to derive incremental demand; capacity:profile-unknown; fail closed` };
+  }
+  const gpuPresent = samples[0].sample.gpuPresent;
+  if (!samples.every((s) => s.sample.gpuPresent === gpuPresent)) {
+    return { ok: false, problem: `telemetry ${baseName} mixes gpuPresent values (ambiguous measurement); capacity:profile-unknown; fail closed` };
+  }
+  return {
+    ok: true,
+    sessionId: stem,
+    card,
+    samples,
+    release,
+    sha256: crypto.createHash('sha256').update(raw).digest('hex'),
+  };
+}
+
+function deriveSessionIncremental(samples, baseName) {
+  const base = samples[0].sample;
+  const dims = [
+    ['cpuPct', 'cpuPct'],
+    ['ramPct', 'ramUsedPct'],
+    ['gpuPct', 'gpuPct'],
+    ['vramPct', 'vramPct'],
+    ['diskIoPct', 'diskIoPct'],
+  ];
+  const delta = {};
+  for (const [outKey, srcKey] of dims) {
+    let nullCount = 0;
+    const numeric = [];
+    for (const s of samples) {
+      const value = s.sample[srcKey];
+      if (value === null) nullCount++;
+      else numeric.push(value);
+    }
+    if (nullCount === samples.length) {
+      if ((srcKey === 'gpuPct' || srcKey === 'vramPct') && base.gpuPresent === true) {
+        return { ok: false, problem: `telemetry ${baseName} reports gpuPresent=true but ${srcKey} is null in every sample (unmeasured GPU; unknown); capacity:profile-unknown; fail closed` };
+      }
+      delta[outKey] = 0;
       continue;
     }
-    out.entries.push({ file: f.name, filePath, sessionId, reservation });
+    if (nullCount > 0) {
+      return { ok: false, problem: `telemetry ${baseName} mixes null and numeric ${srcKey} samples (ambiguous measurement); capacity:profile-unknown; fail closed` };
+    }
+    if (!isFiniteNumber(base[srcKey])) {
+      return { ok: false, problem: `telemetry ${baseName} ${srcKey} baseline is null while later samples are numeric (ambiguous measurement); capacity:profile-unknown; fail closed` };
+    }
+    const peak = Math.max(...numeric);
+    delta[outKey] = round4(Math.max(0, peak - base[srcKey]));
   }
-  out.entries.sort((a, b) => a.file.localeCompare(b.file));
-  return out;
+  if (base.gpuPresent === false && samples.some((s) => s.sample.gpuPct !== null || s.sample.vramPct !== null)) {
+    return { ok: false, problem: `telemetry ${baseName} reports gpuPresent=false but GPU utilization samples are numeric (ambiguous measurement); capacity:profile-unknown; fail closed` };
+  }
+  const firstFree = base.diskFreeMB;
+  const minFree = Math.min(...samples.map((s) => s.sample.diskFreeMB));
+  delta.diskWriteMB = round4(Math.max(0, firstFree - minFree));
+  for (const key of CANONICAL_DEMAND_FIELDS) {
+    if (!isFiniteNumber(delta[key])) {
+      return { ok: false, problem: `telemetry ${baseName} derived ${key} is not a finite number (unknown); capacity:profile-unknown; fail closed` };
+    }
+  }
+  return { ok: true, delta };
+}
+
+function runCalibrate(options) {
+  const { flags, now } = options;
+  const blockers = [];
+  const warnings = [];
+  const demandClass = flags.class !== undefined ? String(flags.class).trim() : '';
+  const telemetryArgs = Array.isArray(flags.telemetry) ? flags.telemetry.map((f) => String(f).trim()).filter(Boolean) : [];
+  const maxAgeSeconds = flags['max-age-seconds'];
+  const out = {
+    schema: CHECK_SCHEMA,
+    command: 'calibrate',
+    decision: 'REFUSE',
+    blockers,
+    warnings,
+    class: demandClass || null,
+    hostAdmissionRoot: options.hostAdmissionRoot,
+    now: now.toISOString(),
+    profile: null,
+    profilePath: null,
+    sessions: [],
+  };
+  if (!demandClass) {
+    throw new CliError(`calibrate requires --class <class> (allowed: ${[...CANONICAL_CLASSES].join(', ')})`);
+  }
+  if (!CANONICAL_CLASSES.has(demandClass)) {
+    blockers.push(`calibrate class ${JSON.stringify(demandClass)} is not canonical (allowed: ${[...CANONICAL_CLASSES].join(', ')}); capacity:profile-unknown; fail closed`);
+  }
+  if (telemetryArgs.length === 0) {
+    throw new CliError('calibrate requires --telemetry <session.jsonl> (repeatable; at least 3 measured sessions)');
+  }
+  if (!Number.isInteger(maxAgeSeconds) || maxAgeSeconds < 1) {
+    throw new CliError('calibrate requires --max-age-seconds <positive integer> (explicit freshness bound; no silent default threshold)');
+  }
+
+  const sessions = [];
+  const seenSessionIds = new Set();
+  for (const arg of telemetryArgs) {
+    const filePath = path.resolve(arg);
+    const parsed = parseTelemetrySessionFile(filePath, now, maxAgeSeconds);
+    if (!parsed.ok) {
+      blockers.push(parsed.problem);
+      continue;
+    }
+    if (seenSessionIds.has(parsed.sessionId)) {
+      blockers.push(`duplicate telemetry sessionId ${parsed.sessionId} supplied (ambiguous double count); capacity:profile-unknown; fail closed`);
+      continue;
+    }
+    seenSessionIds.add(parsed.sessionId);
+    const incremental = deriveSessionIncremental(parsed.samples, path.basename(filePath));
+    if (!incremental.ok) {
+      blockers.push(incremental.problem);
+      continue;
+    }
+    sessions.push({
+      sessionId: parsed.sessionId,
+      card: parsed.card,
+      telemetryName: path.basename(filePath),
+      telemetrySha256: parsed.sha256,
+      samples: parsed.samples.length,
+      baselineUtc: parsed.samples[0].sampledAtUtc,
+      peakUtc: parsed.samples[parsed.samples.length - 1].sampledAtUtc,
+      hasReleaseLine: parsed.release !== null,
+      delta: incremental.delta,
+    });
+  }
+  if (blockers.length === 0 && sessions.length < PROFILE_MIN_SAMPLES) {
+    blockers.push(`calibrate requires at least ${PROFILE_MIN_SAMPLES} distinct measured sessions (minSamples=${PROFILE_MIN_SAMPLES}); got ${sessions.length}; capacity:profile-unknown; fail closed`);
+  }
+
+  let demand = null;
+  let profile = null;
+  const computedAtUtc = now.toISOString();
+  if (blockers.length === 0) {
+    demand = {};
+    for (const key of CANONICAL_DEMAND_FIELDS) {
+      const values = sessions.map((s) => s.delta[key]);
+      if (values.some((v) => !isFiniteNumber(v))) {
+        blockers.push(`calibrate-derived ${key} has a non-finite session value (unknown); capacity:profile-unknown; fail closed`);
+      }
+      demand[key] = round4(nearestRankP95(values));
+    }
+    if (blockers.length === 0) {
+      profile = {
+        schema: HOST_ADMISSION_DTO,
+        kind: 'profile',
+        project: GOLDSETTLE_PROJECT,
+        class: demandClass,
+        demand,
+        samples: { n: sessions.length, minSamples: PROFILE_MIN_SAMPLES },
+        computedAtUtc,
+        source: 'measured-telemetry',
+        toolVersion: GOLD_TOOL_VERSION,
+      };
+      const profileProblem = canonicalProfileProblem(profile, { project: GOLDSETTLE_PROJECT, class: demandClass });
+      if (profileProblem) {
+        blockers.push(`calibrate profile failed canonical v2 validation (${profileProblem}); capacity:profile-unknown; fail closed`);
+        profile = null;
+      }
+    }
+  }
+
+  let lock = null;
+  try {
+    if (blockers.length === 0) {
+      const lockResult = acquireAdmissionLock(options, { taskId: 'calibrate', lane: 'calibrate', branch: demandClass });
+      if (!lockResult.ok) {
+        blockers.push(lockResult.blocker);
+      } else {
+        lock = lockResult.lock;
+      }
+    }
+    if (blockers.length === 0) {
+      for (const b of validateHostContractEntries(options.hostAdmissionRoot)) blockers.push(b);
+      const paths = admissionRootPaths(options.hostAdmissionRoot);
+      const profilePath = path.join(paths.ownProfiles, `${demandClass}.json`);
+      out.profilePath = profilePath;
+      if (fs.existsSync(profilePath)) {
+        let existing = null;
+        let parseError = null;
+        try {
+          existing = JSON.parse(fs.readFileSync(profilePath, 'utf8'));
+        } catch (e) {
+          parseError = e.message;
+        }
+        const problem = parseError ? `invalid JSON (${parseError})` : canonicalProfileProblem(existing, { project: GOLDSETTLE_PROJECT, class: demandClass });
+        if (problem) {
+          blockers.push(`existing own profile profiles/${GOLDSETTLE_PROJECT}/${demandClass}.json is corrupt/unsupported (${problem}); refusing to overwrite; capacity:registry; fail closed`);
+        }
+      }
+      if (blockers.length === 0) {
+        fs.mkdirSync(paths.ownProfiles, { recursive: true });
+        writeFileAtomic(profilePath, JSON.stringify(profile, null, 2) + '\n');
+        out.profile = profile;
+        out.demand = demand;
+        out.samples = profile.samples;
+        out.computedAtUtc = computedAtUtc;
+        out.toolVersion = GOLD_TOOL_VERSION;
+        out.sessions = sessions;
+        out.maxAgeSeconds = maxAgeSeconds;
+        out.decision = 'ALLOW';
+      }
+    }
+  } catch (error) {
+    blockers.push(error instanceof Error ? error.message : String(error));
+  } finally {
+    releaseAdmissionLock(lock);
+  }
+  if (out.decision !== 'ALLOW') out.decision = 'REFUSE';
+  if (options.json) {
+    console.log(JSON.stringify(out, null, 2));
+  } else if (out.decision === 'ALLOW') {
+    console.log(`ALLOW calibrate class=${demandClass} n=${out.profile.samples.n} minSamples=${PROFILE_MIN_SAMPLES} profile=${out.profilePath}`);
+    console.log(`  demand cpuPct=${demand.cpuPct} ramPct=${demand.ramPct} gpuPct=${demand.gpuPct} vramPct=${demand.vramPct} diskIoPct=${demand.diskIoPct} diskWriteMB=${demand.diskWriteMB}`);
+  } else {
+    console.log(`REFUSE calibrate class=${demandClass || '<none>'}`);
+    console.log('Blockers:');
+    for (const b of blockers) console.log(` - ${b}`);
+  }
+  return out.decision === 'ALLOW' ? 0 : 2;
+}
+
+function runCleanupReleased(options) {
+  const { flags, now } = options;
+  const blockers = [];
+  const warnings = [];
+  const eligible = [];
+  const retained = [];
+  const removed = [];
+  const paths = admissionRootPaths(options.hostAdmissionRoot);
+  const out = {
+    schema: CHECK_SCHEMA,
+    command: 'cleanup-released',
+    decision: 'REFUSE',
+    blockers,
+    warnings,
+    apply: flags.apply === true,
+    retentionDays: RELEASED_ENTRY_RETENTION_DAYS,
+    hostAdmissionRoot: options.hostAdmissionRoot,
+    now: now.toISOString(),
+    eligible,
+    retained,
+    removed,
+  };
+  if (!fs.existsSync(paths.ownRegistry)) {
+    // Genuinely absent GoldSettle namespace is not an error and never misreported as unknown.
+    out.decision = 'ALLOW';
+    out.goldNamespaceAbsent = true;
+    if (options.json) console.log(JSON.stringify(out, null, 2));
+    else console.log('ALLOW cleanup-released (GoldSettle namespace absent; nothing to clean)');
+    return 0;
+  }
+  const lockResult = acquireAdmissionLock(options, { taskId: 'cleanup-released', lane: 'cleanup', branch: 'released' });
+  if (!lockResult.ok) {
+    blockers.push(lockResult.blocker);
+    if (options.json) console.log(JSON.stringify(out, null, 2));
+    else {
+      console.log('REFUSE cleanup-released');
+      for (const b of blockers) console.log(` - ${b}`);
+    }
+    return 2;
+  }
+  try {
+    const registry = readOwnReservationFiles(options.hostAdmissionRoot);
+    for (const entry of registry.entries) {
+      if (entry.error) {
+        blockers.push(`corrupt/unsupported own reservation file ${entry.file} left untouched (${entry.error}); explicit recovery required; capacity:registry; fail closed`);
+        continue;
+      }
+      const res = entry.reservation;
+      if (res.state !== 'released') {
+        retained.push({ file: entry.file, sessionId: res.sessionId, card: res.card, lane: res.lane, state: res.state, reason: 'not-released' });
+        continue;
+      }
+      const releasedMs = Date.parse(res.releasedUtc);
+      const ageMs = now.getTime() - releasedMs;
+      if (ageMs < 0) {
+        blockers.push(`released reservation ${entry.file} releasedUtc ${res.releasedUtc} is in the future relative to ${now.toISOString()} (ambiguous; capacity:registry; fail closed)`);
+        continue;
+      }
+      if (ageMs < RELEASED_ENTRY_RETENTION_DAYS * 86400000) {
+        retained.push({
+          file: entry.file,
+          sessionId: res.sessionId,
+          card: res.card,
+          lane: res.lane,
+          state: 'released',
+          releasedUtc: res.releasedUtc,
+          reason: `retention ${RELEASED_ENTRY_RETENTION_DAYS} days not elapsed (ageMs ${ageMs})`,
+        });
+        continue;
+      }
+      eligible.push({ file: entry.file, path: entry.filePath, sessionId: res.sessionId, card: res.card, lane: res.lane, releasedUtc: res.releasedUtc });
+    }
+    if (blockers.length === 0 && flags.apply === true) {
+      for (const e of eligible) {
+        fs.unlinkSync(e.path);
+        removed.push({ file: e.file, sessionId: e.sessionId, card: e.card, lane: e.lane, releasedUtc: e.releasedUtc });
+      }
+    }
+    if (blockers.length === 0) out.decision = 'ALLOW';
+  } finally {
+    releaseAdmissionLock(lockResult.lock);
+  }
+  if (options.json) {
+    console.log(JSON.stringify(out, null, 2));
+  } else if (out.decision === 'ALLOW') {
+    console.log(`ALLOW cleanup-released (${flags.apply === true ? `removed ${removed.length}` : `dry-run eligible ${eligible.length}`}; retained ${retained.length}; retention ${RELEASED_ENTRY_RETENTION_DAYS} days)`);
+    if (flags.apply !== true && eligible.length > 0) {
+      console.log('  pass --apply to delete eligible own released entries after retention');
+    }
+  } else {
+    console.log('REFUSE cleanup-released');
+    console.log('Blockers:');
+    for (const b of blockers) console.log(` - ${b}`);
+  }
+  return out.decision === 'ALLOW' ? 0 : 2;
 }
 
 function runHeartbeat(options) {
@@ -2721,21 +3332,22 @@ function runHeartbeat(options) {
   if (flags.pid !== undefined && !isPidAlive(flags.pid)) {
     blockers.push(`--pid ${flags.pid} is not alive; a lease must reference the long-lived lane session process`);
   }
-  // Own host-admission registry reservations (own GoldSettle namespace only; foreign untouched;
-  // only when the tracker's adaptive policy is active, so legacy V10 heartbeats are isolated).
+  // Own canonical v2 reservations (own GoldSettle namespace only; foreign untouched; only when
+  // the tracker adaptive policy is active so legacy V10 heartbeats stay isolated).
   const adaptiveActive = trackerAdaptiveStateFor(options).active;
   const ownRegistry = adaptiveActive ? readOwnReservationFiles(options.hostAdmissionRoot) : { exists: false, entries: [] };
   const ownReservations = [];
   if (ownRegistry.exists) {
     for (const entry of ownRegistry.entries) {
       if (entry.error) {
-        blockers.push(`corrupt host reservation file ${entry.file}: ${entry.error} (explicit recovery required before heartbeat)`);
+        blockers.push(`corrupt/unsupported host reservation file ${entry.file}: ${entry.error} (explicit recovery required before heartbeat)`);
         continue;
       }
       const res = entry.reservation;
-      if (res.task !== taskId) continue;
+      if (res.card !== taskId) continue;
       if (lane !== null && res.lane !== lane) continue;
-      if (branch !== null && res.branch !== branch) continue;
+      if (branch !== null && res.sessionId !== sessionIdFor(taskId, res.lane, branch)) continue;
+      if (res.state === 'released') continue; // retained released entries are never revived by heartbeat
       ownReservations.push(entry);
     }
   }
@@ -2752,17 +3364,48 @@ function runHeartbeat(options) {
     now: now.toISOString(),
   };
   let lock = null;
-  if (ownReservations.length > 0 && blockers.length === 0) {
-    const lockResult = acquireAdmissionLock(options, { taskId, lane, branch });
-    if (!lockResult.ok) {
-      blockers.push(lockResult.blocker);
-      out.decision = 'REFUSE';
-    } else {
-      lock = lockResult.lock;
-    }
-  }
+  let probe = null;
+  let sample = null;
+  let telemetryWritten = [];
   try {
+    if (ownReservations.length > 0 && blockers.length === 0) {
+      const lockResult = acquireAdmissionLock(options, { taskId, lane, branch });
+      if (!lockResult.ok) {
+        blockers.push(lockResult.blocker);
+      } else {
+        lock = lockResult.lock;
+      }
+    }
+    if (ownReservations.length > 0 && blockers.length === 0) {
+      const needsGpu = ownReservations.some((e) => (e.reservation.demand.gpuPct || 0) > 0 || (e.reservation.demand.vramPct || 0) > 0);
+      const needsDiskIo = ownReservations.some((e) => (e.reservation.demand.diskIoPct || 0) > 0);
+      const worktreeSetting = (own.map((e) => e.lease.worktree).find((w) => typeof w === 'string' && w.trim())) || defaultWorktreeForTask(taskId);
+      const writeVolumeKey = volumeKeyForPath(worktreeSetting);
+      const neededVolumeSet = new Set([
+        volumeKeyForPath(options.repo || REPO_ROOT),
+        volumeKeyForPath(os.tmpdir()),
+        volumeKeyForPath(options.leasesDir),
+        volumeKeyForPath(options.hostAdmissionRoot),
+        writeVolumeKey,
+      ]);
+      const neededVolumes = [...neededVolumeSet].sort();
+      const measured = measureHost(options, now, { gpu: needsGpu, diskIo: needsDiskIo }, neededVolumes);
+      if (!measured.ok) {
+        blockers.push(`unknown host probe: ${measured.problem}; fail closed`);
+      } else {
+        probe = measured.probe;
+        if (needsGpu && (!probe.gpu || probe.gpu === null)) {
+          blockers.push('unknown host probe: GPU utilization/VRAM required (reservation demand) but unavailable; fail closed');
+        }
+        if (needsDiskIo && (!probe.disk || probe.disk === null)) {
+          blockers.push('unknown host probe: disk I/O utilization required (reservation demand) but unavailable; fail closed');
+        }
+        sample = buildTelemetrySample(probe, writeVolumeKey);
+        if (!sample) blockers.push(`unknown host probe: volume ${writeVolumeKey} free bytes unavailable (telemetry sample); fail closed`);
+      }
+    }
     if (blockers.length > 0) {
+      out.decision = 'REFUSE';
       if (options.json) console.log(JSON.stringify(out, null, 2));
       else {
         console.log(`REFUSE heartbeat task ${taskId}`);
@@ -2781,107 +3424,180 @@ function runHeartbeat(options) {
       lease.ttlSeconds = ttlSeconds;
       lease.heartbeatAt = now.toISOString();
       lease.expiresAt = new Date(now.getTime() + ttlSeconds * 1000).toISOString();
-      fs.writeFileSync(entry.path, JSON.stringify(lease, null, 2) + '\n', 'utf8');
+      writeFileAtomic(entry.path, JSON.stringify(lease, null, 2) + '\n');
       out.updated.push({ resource: lease.resource, path: entry.path, pid: lease.pid, heartbeatAt: lease.heartbeatAt, expiresAt: lease.expiresAt });
     }
     for (const entry of ownReservations) {
       const reservation = { ...entry.reservation };
       const ttlSeconds = flags['ttl-seconds'] !== undefined ? flags['ttl-seconds'] : reservation.ttlSeconds;
-      if (flags.pid !== undefined) reservation.pid = flags.pid;
+      reservation.state = 'active';
       reservation.ttlSeconds = ttlSeconds;
-      reservation.heartbeatAt = now.toISOString();
-      reservation.expiresAt = new Date(now.getTime() + ttlSeconds * 1000).toISOString();
-      fs.writeFileSync(entry.filePath, JSON.stringify(reservation, null, 2) + '\n', 'utf8');
-      out.updatedReservations.push({ sessionId: reservation.sessionId, path: entry.filePath, pid: reservation.pid, heartbeatAt: reservation.heartbeatAt, expiresAt: reservation.expiresAt });
+      reservation.heartbeatUtc = now.toISOString();
+      reservation.expiresAtUtc = new Date(now.getTime() + ttlSeconds * 1000).toISOString();
+      const problem = canonicalReservationProblem(reservation, { project: GOLDSETTLE_PROJECT, sessionId: reservation.sessionId });
+      if (problem) {
+        throw new Error(`canonical reservation ${entry.file} would become invalid (${problem}); fail closed`);
+      }
+      writeFileAtomic(entry.filePath, JSON.stringify(reservation, null, 2) + '\n');
+      const telemetryRecord = {
+        schema: HOST_ADMISSION_DTO,
+        kind: 'telemetry-sample',
+        project: GOLDSETTLE_PROJECT,
+        sessionId: reservation.sessionId,
+        card: reservation.card,
+        sampledAtUtc: now.toISOString(),
+        sample,
+      };
+      const telPath = path.join(admissionRootPaths(options.hostAdmissionRoot).ownTelemetry, `${reservation.sessionId}.jsonl`);
+      appendOwnTelemetryLine(options.hostAdmissionRoot, reservation.sessionId, telemetryRecord);
+      telemetryWritten.push({ sessionId: reservation.sessionId, path: telPath });
+      out.updatedReservations.push({
+        sessionId: reservation.sessionId,
+        path: entry.filePath,
+        state: reservation.state,
+        heartbeatUtc: reservation.heartbeatUtc,
+        expiresAtUtc: reservation.expiresAtUtc,
+        telemetryPath: telPath,
+      });
     }
+  } catch (error) {
+    blockers.push(error instanceof Error ? error.message : String(error));
+    out.decision = 'REFUSE';
   } finally {
     releaseAdmissionLock(lock);
   }
+  if (out.decision !== 'REFUSE') out.decision = 'ALLOW';
   if (options.json) {
     console.log(JSON.stringify(out, null, 2));
-  } else {
+  } else if (out.decision === 'ALLOW') {
     console.log(`ALLOW heartbeat task ${taskId} (${out.updated.length} lease(s) updated${out.updatedReservations.length ? `, ${out.updatedReservations.length} reservation(s)` : ''})`);
     for (const u of out.updated) console.log(`  ${u.resource} -> ${u.path} (expires ${u.expiresAt})`);
-    for (const u of out.updatedReservations) console.log(`  reservation ${u.sessionId} -> ${u.path} (expires ${u.expiresAt})`);
+    for (const u of out.updatedReservations) console.log(`  reservation ${u.sessionId} -> ${u.path} (state ${u.state}, expires ${u.expiresAtUtc})`);
     for (const w of warnings) console.log(`  warning: ${w}`);
+  } else {
+    console.log(`REFUSE heartbeat task ${taskId}`);
+    console.log('Blockers:');
+    for (const b of blockers) console.log(` - ${b}`);
   }
-  return 0;
+  return out.decision === 'ALLOW' ? 0 : 2;
 }
 
 function runRelease(options) {
   const { taskId, lane, branch, leasesDir, now } = options;
   if (!taskId) throw new CliError('release requires --task <ID>');
-  const entries = readLeaseEntries(leasesDir);
-  const released = [];
+  const blockers = [];
   const warnings = [];
-  for (const entry of entries) {
-    if (entry.error) {
-      warnings.push(`corrupt lease file ${entry.name} left untouched: ${entry.error}`);
-      continue;
-    }
-    const lease = entry.lease;
-    if (lease.task !== taskId) continue;
-    if (lane !== null && lease.lane !== lane) continue;
-    if (branch !== null && lease.branch !== branch) continue;
-    fs.unlinkSync(entry.path);
-    released.push({ resource: lease.resource, file: entry.name, lane: lease.lane, branch: lease.branch });
-  }
-  // Own-only host-admission reservation release (own GoldSettle namespace only; never foreign;
-  // only when the tracker's adaptive policy is active, keeping legacy V10 release isolated).
+  const released = [];
   const releasedReservations = [];
+  const alreadyReleased = [];
+  const adaptiveActive = trackerAdaptiveStateFor(options).active;
   const rootPaths = admissionRootPaths(options.hostAdmissionRoot);
-  if (trackerAdaptiveStateFor(options).active && fs.existsSync(rootPaths.ownRegistry)) {
-    let dirEntries = [];
-    try {
-      dirEntries = fs.readdirSync(rootPaths.ownRegistry, { withFileTypes: true });
-    } catch (e) {
-      warnings.push(`host reservation registry unreadable (${e.code || e.message})`);
+  let lock = null;
+  if (adaptiveActive && fs.existsSync(rootPaths.ownRegistry)) {
+    const lockResult = acquireAdmissionLock(options, { taskId, lane, branch });
+    if (!lockResult.ok) {
+      const refused = { schema: CHECK_SCHEMA, command: 'release', task: taskId, decision: 'REFUSE', blockers: [lockResult.blocker], warnings, released: [], releasedReservations: [], alreadyReleased, leasesDir, now: now.toISOString() };
+      if (options.json) console.log(JSON.stringify(refused, null, 2));
+      else {
+        console.log(`REFUSE release task ${taskId}`);
+        for (const b of refused.blockers) console.log(` - ${b}`);
+      }
+      return 2;
     }
-    for (const f of dirEntries) {
-      if (!f.isFile() || !f.name.toLowerCase().endsWith('.json')) continue;
-      const filePath = path.join(rootPaths.ownRegistry, f.name);
-      let reservation;
-      try {
-        reservation = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-      } catch (e) {
-        warnings.push(`corrupt reservation file ${f.name} left untouched: ${e.message}`);
+    lock = lockResult.lock;
+  }
+  try {
+    const entries = readLeaseEntries(leasesDir);
+    for (const entry of entries) {
+      if (entry.error) {
+        warnings.push(`corrupt lease file ${entry.name} left untouched: ${entry.error}`);
         continue;
       }
-      if (!isPlainObject(reservation) || reservation.project !== GOLDSETTLE_PROJECT || reservation.task !== taskId) continue;
-      if (lane !== null && reservation.lane !== lane) continue;
-      if (branch !== null && reservation.branch !== branch) continue;
-      fs.unlinkSync(filePath);
-      releasedReservations.push({ sessionId: reservation.sessionId, file: f.name, task: reservation.task, lane: reservation.lane, branch: reservation.branch });
+      const lease = entry.lease;
+      if (lease.task !== taskId) continue;
+      if (lane !== null && lease.lane !== lane) continue;
+      if (branch !== null && lease.branch !== branch) continue;
+      fs.unlinkSync(entry.path);
+      released.push({ resource: lease.resource, file: entry.name, lane: lease.lane, branch: lease.branch });
     }
-    if (releasedReservations.length > 0) {
-      try {
-        appendOwnTelemetry(options.hostAdmissionRoot, {
+    // Own-only canonical reservation release: state=released + releasedUtc, retained in place
+    // (>= 30 days), plus a canonical release telemetry line; foreign entries are never touched.
+    if (adaptiveActive && fs.existsSync(rootPaths.ownRegistry)) {
+      const registry = readOwnReservationFiles(options.hostAdmissionRoot);
+      for (const entry of registry.entries) {
+        if (entry.error) {
+          warnings.push(`corrupt/unsupported reservation file ${entry.file} left untouched: ${entry.error}`);
+          continue;
+        }
+        const res = entry.reservation;
+        if (res.project !== GOLDSETTLE_PROJECT || res.card !== taskId) continue;
+        if (lane !== null && res.lane !== lane) continue;
+        if (branch !== null && res.sessionId !== sessionIdFor(taskId, res.lane, branch)) continue;
+        if (res.state === 'released') {
+          alreadyReleased.push({ sessionId: res.sessionId, file: entry.file, card: res.card, lane: res.lane, releasedUtc: res.releasedUtc });
+          continue;
+        }
+        const releasedRecord = { ...res, state: 'released', releasedUtc: now.toISOString() };
+        const problem = canonicalReservationProblem(releasedRecord, { project: GOLDSETTLE_PROJECT, sessionId: res.sessionId });
+        if (problem) {
+          blockers.push(`host reservation ${entry.file} cannot be released canonically (${problem}); fail closed`);
+          continue;
+        }
+        const releaseTelemetry = {
           schema: HOST_ADMISSION_DTO,
           kind: 'release',
           project: GOLDSETTLE_PROJECT,
-          task: taskId,
-          at: now.toISOString(),
-          releasedReservations,
+          sessionId: res.sessionId,
+          card: res.card,
+          releasedAtUtc: now.toISOString(),
+        };
+        const telemetryProblem = canonicalTelemetryRecordProblem(releaseTelemetry, { project: GOLDSETTLE_PROJECT, sessionId: res.sessionId });
+        if (telemetryProblem) {
+          blockers.push(`release telemetry for ${entry.file} is invalid (${telemetryProblem}); fail closed`);
+          continue;
+        }
+        writeFileAtomic(entry.filePath, JSON.stringify(releasedRecord, null, 2) + '\n');
+        try {
+          appendOwnTelemetryLine(options.hostAdmissionRoot, res.sessionId, releaseTelemetry);
+        } catch (e) {
+          blockers.push(`release state written for ${entry.file} but release telemetry failed: ${e.message}`);
+        }
+        releasedReservations.push({
+          sessionId: res.sessionId,
+          file: entry.file,
+          card: res.card,
+          lane: res.lane,
+          previousState: res.state,
+          state: 'released',
+          releasedUtc: releasedRecord.releasedUtc,
+          retained: true,
+          path: entry.filePath,
         });
-      } catch (e) {
-        warnings.push(`release telemetry not recorded: ${e.message}`);
       }
     }
+  } finally {
+    releaseAdmissionLock(lock);
   }
-  const out = { schema: CHECK_SCHEMA, command: 'release', task: taskId, decision: 'ALLOW', released, releasedReservations, warnings, leasesDir, now: now.toISOString() };
+  const decision = blockers.length === 0 ? 'ALLOW' : 'REFUSE';
+  const out = { schema: CHECK_SCHEMA, command: 'release', task: taskId, decision, blockers, released, releasedReservations, alreadyReleased, warnings, leasesDir, now: now.toISOString() };
   if (options.json) {
     console.log(JSON.stringify(out, null, 2));
-  } else {
-    console.log(`RELEASED task ${taskId} (${released.length} lease(s)${releasedReservations.length ? `, ${releasedReservations.length} reservation(s)` : ''})`);
+  } else if (decision === 'ALLOW') {
+    console.log(`RELEASED task ${taskId} (${released.length} lease(s)${releasedReservations.length ? `, ${releasedReservations.length} reservation(s) retained as released` : ''})`);
     for (const r of released) console.log(`  released ${r.resource} (${r.file})`);
-    for (const r of releasedReservations) console.log(`  released reservation ${r.sessionId} (${r.file})`);
+    for (const r of releasedReservations) console.log(`  released reservation ${r.sessionId} (${r.file}; state=released retained >= ${RELEASED_ENTRY_RETENTION_DAYS} days)`);
+    for (const r of alreadyReleased) console.log(`  reservation ${r.sessionId} already released at ${r.releasedUtc} (retained)`);
+    for (const w of warnings) console.log(`  warning: ${w}`);
+  } else {
+    console.log(`REFUSE release task ${taskId}`);
+    for (const b of blockers) console.log(` - ${b}`);
     for (const w of warnings) console.log(`  warning: ${w}`);
   }
-  return 0;
+  return decision === 'ALLOW' ? 0 : 2;
 }
 
 function recoverHostAdmissionEntry(options, out, kind) {
-  const { flags, now } = options;
+  const { flags, now, leasesDir } = options;
   const rootPaths = admissionRootPaths(options.hostAdmissionRoot);
   let targetPath;
   let expected = null;
@@ -2889,7 +3605,7 @@ function recoverHostAdmissionEntry(options, out, kind) {
     targetPath = rootPaths.lock;
   } else {
     const sessionId = kind;
-    if (!/^[A-Za-z0-9._-]+$/.test(sessionId)) {
+    if (!SESSION_ID_RE.test(sessionId)) {
       out.blockers.push(`invalid reservation sessionId ${JSON.stringify(sessionId)} (own GoldSettle namespace only)`);
       return printRecovery(out, options.json, 2);
     }
@@ -2912,44 +3628,92 @@ function recoverHostAdmissionEntry(options, out, kind) {
   let corruptError = null;
   try {
     previous = JSON.parse(raw);
-    const problem = kind === 'admission-lock' ? admissionLockShapeProblem(previous) : reservationShapeProblem(previous, expected);
+    const problem = kind === 'admission-lock' ? admissionLockShapeProblem(previous) : canonicalReservationProblem(previous, expected);
     if (problem) corruptError = problem;
   } catch (e) {
     corruptError = `invalid JSON (${e.message})`;
   }
+  let action = null;
   if (corruptError) {
     if (flags['allow-corrupt'] !== true) {
       out.blockers.push(`${label} file ${path.basename(targetPath)} is corrupt (${corruptError}); pass --allow-corrupt for explicit integration-lane recovery`);
       return printRecovery(out, options.json, 2);
     }
     out.warnings.push(`explicit --allow-corrupt recovery of corrupt ${label} file ${path.basename(targetPath)} (${corruptError})`);
-  } else {
-    const expired = now.getTime() >= Date.parse(previous.expiresAt);
+    action = kind === 'admission-lock' ? 'removed-corrupt-lock' : 'removed-corrupt-own-reservation';
+  } else if (kind === 'admission-lock') {
+    const expired = now.getTime() >= Date.parse(previous.expiresAtUtc);
     const alive = isPidAlive(previous.pid);
     if (!expired && alive) {
-      out.blockers.push(`${label} on ${out.resource} is active (project ${previous.project} task ${previous.task || 'n/a'} lane ${previous.lane || 'n/a'} pid ${previous.pid}, expires ${previous.expiresAt}); refusing stale recovery`);
+      out.blockers.push(`shared admission lock on ${out.resource} is active (${admissionLockHolderText(previous)}, expires ${previous.expiresAtUtc}); refusing stale recovery`);
       return printRecovery(out, options.json, 2);
     }
-    const why = [expired ? `expired at ${previous.expiresAt}` : null, !alive ? `pid ${previous.pid} is not alive` : null].filter(Boolean).join(', ');
+    const why = [expired ? `expired at ${previous.expiresAtUtc}` : null, !alive ? `pid ${previous.pid} is not alive` : null].filter(Boolean).join(', ');
     out.warnings.push(why);
+    action = 'removed-stale-lock';
+  } else {
+    if (previous.state === 'released') {
+      out.blockers.push(`host reservation on ${out.resource} is released (releasedUtc ${previous.releasedUtc}); retention applies for ${RELEASED_ENTRY_RETENTION_DAYS} days; use cleanup-released after retention; refusing stale recovery`);
+      return printRecovery(out, options.json, 2);
+    }
+    const expired = now.getTime() >= Date.parse(previous.expiresAtUtc);
+    if (!expired) {
+      out.blockers.push(`host reservation on ${out.resource} is active (card ${previous.card} lane ${previous.lane} state ${previous.state}, expires ${previous.expiresAtUtc}); refusing stale recovery`);
+      return printRecovery(out, options.json, 2);
+    }
+    out.warnings.push(`expired at ${previous.expiresAtUtc}`);
+    action = 'marked-released';
   }
-  const record = {
-    schema: HOST_ADMISSION_DTO,
-    kind: 'recovery',
-    project: GOLDSETTLE_PROJECT,
+  // Recoveries are audited in the GoldSettle-internal lease registry (recoveries.jsonl),
+  // never in canonical shared telemetry (v2 has only telemetry-sample and release kinds).
+  const auditRecord = {
+    schema: RECOVERY_SCHEMA,
+    recoveredAt: now.toISOString(),
     resource: out.resource,
     actor: out.actor,
     reason: out.reason,
-    at: now.toISOString(),
-    recoveredAt: now.toISOString(),
     file: path.basename(targetPath),
+    contract: HOST_ADMISSION_DTO,
+    project: GOLDSETTLE_PROJECT,
+    action,
     previous,
   };
-  fs.mkdirSync(rootPaths.ownTelemetry, { recursive: true });
-  fs.appendFileSync(path.join(rootPaths.ownTelemetry, 'recoveries.jsonl'), JSON.stringify(record) + '\n', 'utf8');
-  fs.unlinkSync(targetPath);
+  fs.mkdirSync(leasesDir, { recursive: true });
+  const auditPath = path.join(leasesDir, 'recoveries.jsonl');
+  fs.appendFileSync(auditPath, JSON.stringify(auditRecord) + '\n', 'utf8');
+  if (kind === 'admission-lock' || corruptError) {
+    fs.unlinkSync(targetPath);
+  } else {
+    const releasedRecord = { ...previous, state: 'released', releasedUtc: now.toISOString() };
+    const problem = canonicalReservationProblem(releasedRecord, expected);
+    if (problem) {
+      out.blockers.push(`released reservation ${path.basename(targetPath)} would be invalid (${problem}); fail closed`);
+      return printRecovery(out, options.json, 2);
+    }
+    writeFileAtomic(targetPath, JSON.stringify(releasedRecord, null, 2) + '\n');
+    try {
+      appendOwnTelemetryLine(options.hostAdmissionRoot, previous.sessionId, {
+        schema: HOST_ADMISSION_DTO,
+        kind: 'release',
+        project: GOLDSETTLE_PROJECT,
+        sessionId: previous.sessionId,
+        card: previous.card,
+        releasedAtUtc: now.toISOString(),
+      });
+    } catch (e) {
+      out.warnings.push(`release telemetry not recorded: ${e.message}`);
+    }
+  }
   out.decision = 'ALLOW';
-  out.recovered = { resource: out.resource, file: path.basename(targetPath), actor: out.actor, reason: out.reason, recoveredAt: record.recoveredAt };
+  out.recovered = {
+    resource: out.resource,
+    file: path.basename(targetPath),
+    action,
+    actor: out.actor,
+    reason: out.reason,
+    recoveredAt: auditRecord.recoveredAt,
+    auditPath,
+  };
   return printRecovery(out, options.json, 0);
 }
 
@@ -3047,7 +3811,22 @@ function runStatus(options) {
   const entries = loadLeaseState(leasesDir, now).map(leaseSummary);
   const out = { schema: CHECK_SCHEMA, command: 'status', leasesDir, now: now.toISOString(), leases: entries };
   const rootPaths = admissionRootPaths(options.hostAdmissionRoot);
-  const hostAdmission = { root: options.hostAdmissionRoot, exists: fs.existsSync(options.hostAdmissionRoot), reservations: [] };
+  const hostAdmission = {
+    root: options.hostAdmissionRoot,
+    exists: fs.existsSync(options.hostAdmissionRoot),
+    contract: HOST_ADMISSION_DTO,
+    registryPresent: fs.existsSync(rootPaths.registry),
+    profilesPresent: fs.existsSync(rootPaths.profiles),
+    telemetryPresent: fs.existsSync(rootPaths.telemetry),
+    ownNamespace: {
+      registry: fs.existsSync(rootPaths.ownRegistry),
+      profiles: fs.existsSync(rootPaths.ownProfiles),
+      telemetry: fs.existsSync(rootPaths.ownTelemetry),
+      // Gold-absent means no Gold registry/telemetry entries exist; a Gold class profile may exist.
+      absent: !fs.existsSync(rootPaths.ownRegistry) && !fs.existsSync(rootPaths.ownTelemetry),
+    },
+    reservations: [],
+  };
   if (hostAdmission.exists) {
     const registry = readOwnReservationFiles(options.hostAdmissionRoot);
     for (const entry of registry.entries) {
@@ -3056,23 +3835,25 @@ function runStatus(options) {
         continue;
       }
       const res = entry.reservation;
-      const expired = now.getTime() >= Date.parse(res.expiresAt);
-      const pidAlive = isPidAlive(res.pid);
-      const stale = expired || !pidAlive;
+      const expired = now.getTime() >= Date.parse(res.expiresAtUtc);
+      const released = res.state === 'released';
+      const stale = !released && expired;
       const staleReasons = [];
-      if (expired) staleReasons.push(`expired at ${res.expiresAt}`);
-      if (!pidAlive) staleReasons.push(`pid ${res.pid} is not alive`);
+      if (stale) staleReasons.push(`expired at ${res.expiresAtUtc}`);
       hostAdmission.reservations.push({
         file: entry.file,
-        status: stale ? 'stale' : 'active',
+        status: released ? 'released-retained' : stale ? 'stale' : res.state,
+        state: res.state,
         stale,
         staleReasons,
         sessionId: res.sessionId,
-        task: res.task,
+        card: res.card,
         lane: res.lane,
-        branch: res.branch,
-        pid: res.pid,
-        expiresAt: res.expiresAt,
+        class: res.class,
+        effectiveSinceUtc: res.effectiveSinceUtc,
+        heartbeatUtc: res.heartbeatUtc,
+        expiresAtUtc: res.expiresAtUtc,
+        releasedUtc: released ? res.releasedUtc : null,
       });
     }
   }
@@ -3090,11 +3871,16 @@ function runStatus(options) {
         );
       }
     }
-    if (hostAdmission.reservations.length > 0) {
-      console.log(`Host admission reservations (${hostAdmission.root}): ${hostAdmission.reservations.length}`);
-      for (const r of hostAdmission.reservations) {
-        if (r.status === 'corrupt' || r.status === 'unexpected') console.log(`  ${r.status} ${r.file}: ${r.error}`);
-        else console.log(`  ${r.status} ${r.sessionId} task=${r.task} lane=${r.lane} branch=${r.branch} pid=${r.pid} expires=${r.expiresAt}${r.stale ? ` (${r.staleReasons.join(', ')})` : ''}`);
+    if (hostAdmission.exists) {
+      console.log(
+        `Host admission (${hostAdmission.root}, ${hostAdmission.contract}): own namespace ${hostAdmission.ownNamespace.absent ? 'absent (gold-absent: no fabricated load)' : 'present'}`
+      );
+      if (hostAdmission.reservations.length > 0) {
+        console.log(`Host admission reservations: ${hostAdmission.reservations.length}`);
+        for (const r of hostAdmission.reservations) {
+          if (r.status === 'corrupt' || r.status === 'unexpected') console.log(`  ${r.status} ${r.file}: ${r.error}`);
+          else console.log(`  ${r.status} ${r.sessionId} card=${r.card} lane=${r.lane} class=${r.class} expires=${r.expiresAtUtc}${r.releasedUtc ? ` released=${r.releasedUtc}` : ''}${r.stale ? ` (${r.staleReasons.join(', ')})` : ''}`);
+        }
       }
     }
   }
@@ -3132,6 +3918,7 @@ function resolveCommonOptions(flags, now) {
     taskId: flags.task ? String(flags.task).trim() : null,
     lane: flags.lane !== undefined ? String(flags.lane).trim() : null,
     branch: flags.branch !== undefined ? String(flags.branch).trim() : null,
+    demandClass: flags.class !== undefined ? String(flags.class).trim() : null,
     pid: flags.pid !== undefined ? flags.pid : undefined,
     maxLanes: flags['max-lanes'] !== undefined ? flags['max-lanes'] : null,
     skipBranches: flags['skip-branches'] === true,
@@ -3166,6 +3953,10 @@ function main(argv) {
         return runRelease(options);
       case 'recover-stale':
         return runRecoverStale(options);
+      case 'calibrate':
+        return runCalibrate(options);
+      case 'cleanup-released':
+        return runCleanupReleased(options);
       case 'status':
         return runStatus(options);
       default:
@@ -3194,20 +3985,32 @@ if (invokedDirectly) {
 
 export {
   ADMISSION_THRESHOLD_PCT,
+  CANONICAL_CLASSES,
+  CANONICAL_NAMESPACES,
   CHECKPOINTS,
   CHECK_SCHEMA,
   DEFAULT_MAX_LANES,
   DEFAULT_TTL_SECONDS,
   GOLDSETTLE_PROJECT,
+  GOLD_TOOL_VERSION,
   HOST_ADMISSION_DEFAULT_ROOT,
   HOST_ADMISSION_DTO,
   HOST_PROBE_SCHEMA,
   LEASE_SCHEMA,
+  PROFILE_MIN_SAMPLES,
   RECOVERY_SCHEMA,
+  REFLECTION_WINDOW_SECONDS,
+  RELEASED_ENTRY_RETENTION_DAYS,
+  SAMPLE_TTL_SECONDS,
   CliError,
   adaptivePolicyState,
+  admissionLockShapeProblem,
   annotateLeaseEntry,
+  canonicalDemandProblem,
+  canonicalProfileProblem,
+  canonicalReservationProblem,
   canonicalResource,
+  canonicalTelemetryRecordProblem,
   evaluateTask,
   extractOwnedPaths,
   globToRegExp,
@@ -3220,8 +4023,6 @@ export {
   loadLeaseState,
   loadTracker,
   main,
-  normalizeDemand,
-  normalizePending,
   overlapPathSets,
   parseArgv,
   patternMatchesPath,
@@ -3229,7 +4030,6 @@ export {
   probeSnapshotProblem,
   readLeaseEntries,
   requiredLocks,
-  reservationShapeProblem,
   safeResourceName,
   sessionIdFor,
   testDbProblem,
