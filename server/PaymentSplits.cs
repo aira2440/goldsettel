@@ -12,7 +12,7 @@ sealed record SplitCommand(string? Action, Guid Key, long ExpectedVersion, strin
 sealed record SplitPortion(Guid Id, string AmountIrr, string Status);
 sealed record SplitView(Guid PaymentId, long Version, string GrossIrr, string OrdinaryIrr, string ExtraIrr,
     string Status, string Reason, SplitPortion? Ordinary, SplitPortion? Surplus, bool CanApprove, bool CanReport,
-    string? TimingCaseId);
+    string? TimingCaseId, CreditorBalanceView? CreditorBalance = null);
 sealed record OrdinaryPayment(Guid PaymentId, string OperationKey, int OrderId, Guid PlanId, long AmountIrr, Guid? PortionId);
 
 sealed partial class Pilot
@@ -128,7 +128,8 @@ sealed partial class Pilot
                 split.NonPayment is null && posted?.State == "verified" ? "verified" :
                 split.NonPayment is null && proposal.Ordinary == 0 ? "no_ordinary" : status),
             approved is null ? null : new(approved.Surplus.Id, IrrText(approved.Surplus.AmountIrr), status),
-            current && approved is null && CanApproveSplit(actor), CanReportSplit(actor, claim), claim.TimingCaseId);
+            current && approved is null && CanApproveSplit(actor), CanReportSplit(actor, claim), claim.TimingCaseId,
+            CreditorBalanceViewForPayment(claim.Id));
     }
 
     private bool CanReadSplit(StaffAccount actor, Incoming row, PaymentClaim claim) =>
@@ -271,7 +272,11 @@ sealed partial class Pilot
             SaveSecurity(() =>
             {
                 state.PaymentClaims[state.PaymentClaims.IndexOf(claim)] = saved;
-                if (!approve) SaveNonPaymentReport(claim, audit);
+                if (approve)
+                    // D06B1 — the approved split's surplus becomes a pending customer creditor balance
+                    // (Q-10) awaiting the Accountant; the original SurplusCase stays record-only.
+                    AddPendingCreditorBalance(claim, claim.ObligationCustomer ?? row.Customer, proposal.Extra, actor, audit.At);
+                else SaveNonPaymentReport(claim, audit);
             });
             return PaymentSplitView(actor, saved, current);
         }

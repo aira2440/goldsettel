@@ -609,6 +609,20 @@ app.MapPost("/api/payment-splits/{paymentId:guid}", (Guid paymentId, SplitComman
     pilot.WithCustomerApproval(context, paymentId, () => pilot.ChangeSplit(Actor(context), paymentId, command))).WithMetadata(queueSensitive, new CustomerApprovalScope(CustomerApprovalAction.SplitReport), new PanelOperation("تأیید یا گزارش تقسیم"));
 app.MapGet("/api/payment-splits/{paymentId:guid}", (Guid paymentId, HttpContext context, Pilot pilot) =>
     pilot.ReadSplit(Actor(context), paymentId)).WithMetadata(queueReaders);
+// D06B1 — customer creditor balance backend (Q-10 APPROVED 2026-12-25 §J): the approved split's
+// overpayment surplus becomes a customer creditor balance only after Accountant approval; the
+// original SurplusCase stays record-only (no automatic netting, refund/disposition execution,
+// credit-ceiling/MinimumCreditIrr change or second financial effect). GET readers Owner/Manager/
+// Operator/Accountant; preview is read-only Accountant-only; confirm is Accountant-only with the
+// existing sensitive panel approval/independence (Owner/Operator cannot self-approve: 403).
+app.MapGet("/api/customers/{id:guid}/creditor-balance", (Guid id, HttpContext context, Pilot pilot) =>
+    pilot.ReadCustomerCreditorBalance(Actor(context), id))
+    .WithMetadata(new PanelAccess(false, StaffRole.Owner, StaffRole.Manager, StaffRole.Operator, StaffRole.Accountant));
+app.MapPost("/api/payment-splits/{paymentId:guid}/creditor-balance/preview", (Guid paymentId, CreditorBalanceInput input, HttpContext context, Pilot pilot) =>
+    pilot.PreviewCreditorBalance(Actor(context), paymentId, input)).WithMetadata(new PanelAccess(false, StaffRole.Accountant));
+app.MapPost("/api/payment-splits/{paymentId:guid}/creditor-balance/confirm", (Guid paymentId, CreditorBalanceInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.ConfirmCreditorBalance(Actor(context), paymentId, input)))
+    .WithMetadata(new PanelAccess(true, StaffRole.Accountant), new PanelOperation("تأیید مانده بستانکار مشتری"));
 // D05A1 — read-only view of persisted obligation shares for one payment claim (pending until D05A2 posting).
 app.MapGet("/api/payment-shares/{paymentId:guid}", (Guid paymentId, HttpContext context, Pilot pilot) =>
     pilot.ReadObligationShares(Actor(context), paymentId)).WithMetadata(queueReaders);

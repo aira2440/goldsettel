@@ -144,7 +144,7 @@ public sealed partial class BaselineTests
     {
         var names = JsonDocument.Parse(projection).RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.Equal(ProjectionBeforeD01C, names.Take(ProjectionBeforeD01C.Length).ToArray());
-        Assert.Equal(new[] { "obligations", "tradePostings", "paymentShares", "staffDirectory", "archivedGroups", "observedChats", "queueWarningSettings", "queueWarnings", "creditCeilings", "creditReconciliations", "allocationCriteriaSettings" }, names[^11..]);
+        Assert.Equal(new[] { "obligations", "tradePostings", "paymentShares", "staffDirectory", "archivedGroups", "observedChats", "queueWarningSettings", "queueWarnings", "creditCeilings", "creditReconciliations", "allocationCriteriaSettings", "carryOvers", "nextDayExecutions", "creditorBalances" }, names[^14..]);
     }
 
     // E2E-D01C-1 (with E2E-D01C-4/5 reads and E2E-D01C-7 safety): register -> submit ->

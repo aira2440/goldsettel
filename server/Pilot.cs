@@ -92,6 +92,8 @@ sealed record PilotState
     // D03A1 — additive trailing lists; older projections load them as empty.
     public List<CarryOver> CarryOvers { get; init; } = [];
     public List<NextDayExecution> NextDayExecutions { get; init; } = [];
+    // D06B1 — additive trailing customer creditor balances; older projections load it as empty.
+    public List<CustomerCreditorBalance> CreditorBalances { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable
