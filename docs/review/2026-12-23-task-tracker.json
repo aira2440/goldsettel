@@ -6916,7 +6916,7 @@
         "V12"
       ],
       "ownerGate": "ready — minimal test-code correction required by owner directive 2027-01-01 11:40 Tehran (OWNER-DECISIONS §AI; Sentinel_0e2fe923852c81918ac8714ff9a6a002 rejects arbitrary fixed cap and insists resources 75% + actual conflicts only; immediately following Sentinel_70a9c1728ed08191a988fe1a89d8711f 'عدد ۴ رو بکن ۱۰' authorizes temporary upper safety ceiling parallelPlan.maxLanes=10 until full adaptive activation, NOT unconditional target 10). Revision 4.15 sets tracker parallelPlan.maxLanes=10 docs-only; V10 guard reads it dynamically; V12 E2E `tests/e2e-real/49-host-admission-interop.cjs` still hard-codes real-tracker maxLanes=3 (line 1033) and must be corrected; synthetic pending-activation fixture remains maxLanes=3. Add real CLI E2E proof on isolated temp root: independent lanes admitted up to cap 10, 11th refused, resource/file/fixture conflict refused, stale lease fail-closed, no --max-lanes override, no adaptive activation. No product/schema/tracker edit; no unit/full; G4 n/a NOT RUN; Sonnet 5.6 high.",
-      "status": "ready",
+      "status": "done",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "EXCLUSIVE",
@@ -6931,39 +6931,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/V14.md",
-      "commitSha": null,
+      "commitSha": "9acfa27453ccba7f502a93a7a294855be6b2b22f",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner directives 2027-01-01 11:40 Tehran (OWNER-DECISIONS §AH/§AI: Sentinel_0e2fe923... measured resources 75% + actual conflicts only; Sentinel_70a9c172... temporary Gold-only upper safety ceiling maxLanes=10, not target 10); rev4.15 approved; dependsOn V12 done; no open owner gate; official guard ALLOW (EXCLUSIVE, locks=prep-tooling, V10-MERGED reached); official prep-tooling lease + exclusive tracker lease acquired for PID 23336 (2027-01-01T10:01:51.184Z / 10:01:51.728Z). Scope preserves adaptiveHostAdmissionPolicy.status=approved-pending-activation; no activation."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build/syntax evidence on frozen fa7e6a3b3fc054e28cd10f129c08dafe6c423fe2 (rebased 9acfa27453ccba7f502a93a7a294855be6b2b22f, 2/2 blobs byte-identical): `node --check tests/e2e-real/49-host-admission-interop.cjs` exit 0; no server/web change, no dotnet/web build required."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author real CLI E2E on frozen fa7e6a3 (rebased 9acfa27, 2/2 blobs identical) and steward rerun on integrated rebased tree: `node tests/e2e-real/49-host-admission-interop.cjs` exit 0, `49-host-admission-interop: 9/9 passed, 0 failed` (E2E-V12-1..7 + E2E-V14-1 real tracker temporary fallback maxLanes=10/previousMaxLanes=3/goldOnly=true/adaptive pending; E2E-V14-2 real CLI cap 10: 10 disjoint lanes H1-H10 admitted, 11th refused >= max 10, fixture/resource/file/ownership/stale dead-PID/stale-expired conflicts refused below cap with no lease written, no --max-lanes override, no host-admission root created; real shared root 7 files path/hash unchanged before/after). Direct script only (not run-round --all/numeric 49); no unit/focused/full suite; no PostgreSQL/app DB access."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — standalone Node CLI/tooling test change only; no screen/UI/browser/API/DB surface changed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — owner-directed E2E-only scope (no unit/focused/full, no V10 node:test suite, no backend/UI suites); recorded as n/a (never PASS; no test/assertion/scenario/gate removed, skipped or weakened)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen fa7e6a3: 5035 nodes, 21790 edges, 146 communities (212 files), --check exit 0, source SHA256 1d0f5e941d0b664fbda8578cc53623527db2430a3b9c10102fe54d89b6a8f71a. Steward refresh/check on integrated tree 9acfa27 (after V14 + docs): 5233 nodes, 22436 edges (217 files); Graphify current: 217 files, source SHA256 6c65779a647827e6d139f04e24db8ff3f7af1183c2eef49ed5ea2465fc6846db, exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly tests/e2e-real/49-host-admission-interop.cjs + handoffs/V14.md changed vs 957663d (2/2 frozen blobs byte-identical after rebase); no scripts/concurrency-check.mjs/server/web/tests/GoldSettle.Tests/other e2e/tracker/config/DB/secret change; E2E fixtures synthetic temp dirs under os.tmpdir() removed by script; real shared D:/PMCopilot-Parallel/host-admission root pre-existing 7 files unchanged; no adaptive activation; maxLanes=10 remains temporary Gold-only fallback in tracker; no secrets/private data; no force/bypass; no foreign leases touched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.15/V14 at 57363e0 (frozen implementation fa7e6a3b3fc054e28cd10f129c08dafe6c423fe2; author prep-tooling lease released); active leases before acquisition AUTH-03 core-schema, OCR-14A ocr-service, OCR-16C gpu-model (preserved untouched); official guard ALLOW; official prep-tooling lease acquired via CLI for PID 23336 lane C branch plan/rev4.15/V14 (acquired 2027-01-01T10:01:51.184Z, expires 11:01:51.184Z); exclusive tracker lease atomically acquired via wx (V14 lane C branch plan/rev4.15/V14 PID 23336, acquired 10:01:51.728Z, expires 11:01:51.728Z); normal rebase onto fresh origin/main 957663d replayed 2 commits (implementation fa7e6a3 -> 9acfa27453ccba7f502a93a7a294855be6b2b22f; docs 57363e0 -> f41ddc4176ff7f41d3eafef5b82caacf9299845e) with 2/2 blobs byte-identical; steward real CLI E2E rerun on rebased tree 9/9 PASS exit 0; graphify refreshed/current; closure docs commit adds tracker V14 done/commitSha 9acfa27.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own prep-tooling+tracker leases released via official release after final verified push; AUTH-03/OCR-14A/OCR-16C leases preserved; no other card changed; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
