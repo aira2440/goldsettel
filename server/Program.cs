@@ -47,6 +47,37 @@ if (args.Length > 0 && args[0] == "--rollback-relational")
     return;
 }
 
+if (args.Length > 0 && args[0] == "--provision-owner")
+{
+    // AUTH-03 (OWNER-DECISIONS §AG / Q-AUTH-10): secure first Owner provisioning at installation
+    // only. Host-local one-time CLI (never an HTTP/network/Telegram bootstrap, never daily admin);
+    // refuses once any panel account exists. Generated one-time temporary password and recovery
+    // codes are shown once on stdout and only protected hashes are persisted.
+    if (args.Length != 3)
+    {
+        Console.Error.WriteLine("Use --provision-owner <username> <displayName> on the installation host while the panel is stopped.");
+        Environment.ExitCode = 2;
+        return;
+    }
+    try
+    {
+        using var pilot = new Pilot(settings);
+        var provisioned = pilot.ProvisionInitialOwner(args[1], args[2]);
+        Console.WriteLine($"ownerAccountId={provisioned.AccountId:D}");
+        Console.WriteLine($"ownerUsername={provisioned.Username}");
+        Console.WriteLine($"temporaryPassword={provisioned.TemporaryPassword}");
+        for (var index = 0; index < provisioned.RecoveryCodes.Count; index++)
+            Console.WriteLine($"recoveryCode.{index + 1:D2}={provisioned.RecoveryCodes[index]}");
+        Console.WriteLine("Shown once; store these values securely. Only protected hashes are persisted.");
+    }
+    catch (Exception error)
+    {
+        Console.Error.WriteLine($"Owner provisioning refused ({error.GetType().Name}): {error.Message}");
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 var panelUrl = $"http://127.0.0.1:{settings.Panel.Port}";
 var localhostOrigin = $"http://localhost:{settings.Panel.Port}";
 var builder = WebApplication.CreateBuilder(args);
@@ -354,6 +385,13 @@ app.MapPost("/api/auth/logout", async (HttpContext context, Pilot pilot) =>
     pilot.PanelLogout(session.SessionId);
     return Results.NoContent();
 }).WithMetadata(new PanelSessionAccess());
+// AUTH-03: anonymous one-time-code Owner recovery (Owner-primary active account only; generic 401;
+// no legacy key fallback; Manager/non-Owner/inactive accounts cannot use it; no provisioning route).
+app.MapPost("/api/auth/recover-owner", async (HttpContext context, Pilot pilot) =>
+{
+    var input = PanelAuthRequests.ParseOwnerRecovery(await PanelAuthRequests.ReadObjectAsync(context));
+    return Results.Json(pilot.PanelRecoverOwner(input.Username, input.RecoveryCode, input.NewPassword));
+}).WithMetadata(new PanelAuthPublic());
 
 var customerApp = app.MapGroup("/api/customer-app").WithMetadata(new AppAccess());
 customerApp.MapGet("/me", (HttpContext context, Pilot pilot) => pilot.AppHome(CustomerActor(context)));
