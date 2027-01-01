@@ -1,5 +1,6 @@
 'use strict';
 // V12 — canonical v2 host-admission interoperability (PM PROC-05 freeze, 2027-01-01) — real CLI E2E.
+// V14 (rev 4.15) — real-tracker temporary Gold-only fallback maxLanes=10 alignment + real CLI cap-10 E2E.
 //
 // Standalone real-CLI proof (no unit suite, no panel, no browser, no PostgreSQL, no network):
 //   node tests/e2e-real/49-host-admission-interop.cjs
@@ -24,8 +25,11 @@
 //            not misreported, foreign pmcopilot entries read-only/byte-identical
 // E2E-V12-5 calibrate derives canonical profile from measured telemetry only; missing/unknown/
 //            ambiguous/stale fails closed; no fabricated/default numeric values
-// E2E-V12-6 legacy V10/V11 behavior and pending-activation fallback; maxLanes=3 fallback unchanged
+// E2E-V12-6 legacy V10/V11 behavior and pending-activation fallback; synthetic maxLanes=3 unchanged
 // E2E-V12-7 unknown/corrupt/unsupported DTO fails closed; temporary fixtures only; real shared root untouched
+// E2E-V14-1 real tracker temporary fallback maxLanes=10; pending-activation adaptive status unchanged (no activation)
+// E2E-V14-2 real CLI isolated temp root/tracker maxLanes=10: 10 disjoint lanes admitted, 11th refused;
+//            fixture/resource/file conflict and stale lease fail-closed; refusal leaves no lease; no --max-lanes override
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -1026,11 +1030,11 @@ setTimeout(()=>{try{fs.unlinkSync(p);}catch{}},600);
   });
 
   // ---------- E2E-V12-6: legacy V10/V11 behavior and fallback unchanged ----------
-  await step('E2E-V12-6 legacy V10/V11 fallback unchanged (pending activation, maxLanes=3, legacy lease fail-closed)', () => {
-    // real tracker remains pending activation with maxLanes=3 (no activation by V12)
+  await step('E2E-V12-6 legacy V10/V11 fallback unchanged (pending activation, real fallback maxLanes=10, synthetic maxLanes=3, legacy lease fail-closed)', () => {
+    // real tracker remains pending activation; rev 4.15 temporary Gold-only fallback maxLanes=10 (no activation)
     const realTracker = JSON.parse(fs.readFileSync(REAL_TRACKER, 'utf8'));
     assert.equal(realTracker.adaptiveHostAdmissionPolicy.status, 'approved-pending-activation');
-    assert.equal(realTracker.parallelPlan.maxLanes, 3);
+    assert.equal(realTracker.parallelPlan.maxLanes, 10);
 
     // synthetic pending-activation tracker: legacy V10 lane limit maxLanes=3, host root never created
     const env = makeEnv();
@@ -1076,6 +1080,126 @@ setTimeout(()=>{try{fs.unlinkSync(p);}catch{}},600);
     assert.equal(fs.existsSync(legacyFile), false, 'legacy lease file removed by its owned release');
     writeProbe(adaptiveEnv);
     assertAllow(check(adaptiveEnv, 'A'), 'E2E-V12-6 allow after legacy lease owner release');
+  });
+
+  // ---------- E2E-V14-1: real tracker temporary Gold-only fallback maxLanes=10; pending activation unchanged ----------
+  await step('E2E-V14-1 real tracker temporary fallback maxLanes=10; pending-activation status unchanged (no adaptive activation)', () => {
+    const realTracker = JSON.parse(fs.readFileSync(REAL_TRACKER, 'utf8'));
+    assert.equal(realTracker.parallelPlan.maxLanes, 10);
+    assert.equal(realTracker.parallelPlan.temporaryFallback.active, true);
+    assert.equal(realTracker.parallelPlan.temporaryFallback.goldOnly, true);
+    assert.equal(realTracker.parallelPlan.temporaryFallback.maxLanes, 10);
+    assert.equal(realTracker.parallelPlan.temporaryFallback.previousMaxLanes, 3);
+    assert.equal(realTracker.adaptiveHostAdmissionPolicy.status, 'approved-pending-activation');
+    assert.notEqual(realTracker.adaptiveHostAdmissionPolicy.status, 'active');
+  });
+
+  // ---------- E2E-V14-2: real CLI maxLanes=10 temporary Gold-only fallback: cap/conflict/stale proof ----------
+  await step('E2E-V14-2 real CLI maxLanes=10: 10 disjoint lanes admitted, 11th refused; fixture/resource/file/stale refused; no --max-lanes override', () => {
+    // No --max-lanes override is passed for any E2E-V14-2 invocation: the tracker's temporary fallback maxLanes=10 is authoritative.
+    const pendingPolicy = { status: 'approved-pending-activation', revision: '4.15' };
+    const capEnv = makeEnv();
+    assert.equal(baseArgs(capEnv).includes('--max-lanes'), false, 'E2E-V14-2 no --max-lanes override in base args');
+    const capTasks = [v10Done()];
+    for (let i = 1; i <= 10; i += 1) {
+      capTasks.push(task(`H${i}`, { resources: [`prep-h${i}`], ownedFiles: [`scripts/h${i}.mjs`] }));
+    }
+    capTasks.push(task('H11', { resources: ['prep-h11'], ownedFiles: ['scripts/h11.mjs'] }));
+    writeTracker(capEnv, capTasks, { adaptiveHostAdmissionPolicy: pendingPolicy, parallelPlan: { maxLanes: 10 } });
+
+    // Ten independent lanes admitted via real `acquire` (each with its own live PID/lane/branch/worktree slice)
+    for (let i = 1; i <= 10; i += 1) {
+      const acquired = acquire(capEnv, `H${i}`, `lane-${i}`, `plan/rev4.15/H${i}`, spawnSleeper());
+      assertAllow(acquired, `E2E-V14-2 acquire H${i} (${i}/10 admitted)`);
+      assert.equal(acquired.json.command, 'acquire');
+      assert.deepEqual(acquired.json.leaseResources, [`prep-h${i}`]);
+      assert.equal(acquired.json.adaptiveHostAdmission, false);
+    }
+    const tenLeases = Array.from({ length: 10 }, (_, i) => `prep-h${i + 1}.json`).sort();
+    assert.deepEqual(leaseFiles(capEnv), tenLeases, 'E2E-V14-2 exactly ten independent leases admitted');
+    assert.equal(fs.existsSync(capEnv.hostRoot), false, 'E2E-V14-2 legacy pending-activation never creates the host-admission root');
+
+    // 11th lane refused by the temporary fallback cap 10 (not the old default 3); refusal leaves no lease
+    const eleventh = acquire(capEnv, 'H11', 'lane-11', 'plan/rev4.15/H11', ALIVE_PID);
+    assertRefuse(eleventh, /lane limit reached: 10 active task\(s\) \(H1, H10, H2, H3, H4, H5, H6, H7, H8, H9\) >= max 10/, 'E2E-V14-2 11th lane refused at max 10');
+    assert.equal(eleventh.json.adaptiveHostAdmission, false);
+    assert.deepEqual(leaseFiles(capEnv), tenLeases, 'E2E-V14-2 refused 11th acquire leaves no lease');
+    assert.equal(fs.existsSync(path.join(capEnv.locks, 'prep-h11.json')), false, 'E2E-V14-2 no lease file for refused 11th lane');
+    assert.equal(fs.existsSync(capEnv.hostRoot), false, 'E2E-V14-2 legacy pending-activation never creates the host-admission root');
+
+    // Conflict/stale refusals below the cap (isolated temp root/tracker maxLanes=10, pending activation)
+    const conflictEnv = makeEnv();
+    writeTracker(
+      conflictEnv,
+      [
+        v10Done(),
+        task('F1', { resources: ['fixture'], ownedFiles: ['tests/e2e-real/lib/fixture-f1.cjs'] }),
+        task('F2', { resources: ['fixture'], ownedFiles: ['tests/e2e-real/lib/fixture-f2.cjs'] }),
+        task('R1', { resources: ['prep-shared'], ownedFiles: ['scripts/r1.mjs'] }),
+        task('R2', { resources: ['prep-shared'], ownedFiles: ['scripts/r2.mjs'] }),
+        task('W1', { resources: ['prep-w1'], ownedFiles: ['scripts/shared-target.mjs'] }),
+        task('W2', { resources: ['prep-w2'], ownedFiles: ['scripts/shared-target.mjs'] }),
+        task('STALE-CAND', { resources: ['prep-sc'], ownedFiles: ['scripts/sc.mjs'] }),
+        task('DEAD', { resources: ['prep-dead', 'prep-expired'], ownedFiles: ['scripts/dead.mjs'] }),
+      ],
+      { adaptiveHostAdmissionPolicy: pendingPolicy, parallelPlan: { maxLanes: 10 } }
+    );
+
+    // fixture exclusive-resource conflict refused below the cap
+    assertAllow(acquire(conflictEnv, 'F1', 'lane-f1', 'plan/rev4.15/F1', spawnSleeper()), 'E2E-V14-2 acquire F1 fixture');
+    const fixtureConflict = acquire(conflictEnv, 'F2', 'lane-f2', 'plan/rev4.15/F2', ALIVE_PID);
+    assertRefuse(fixtureConflict, /exclusive resource conflict: fixture is leased by task F1 lane lane-f1 branch plan\/rev4\.15\/F1 pid \d+/, 'E2E-V14-2 fixture conflict refused');
+    assert.deepEqual(leaseFiles(conflictEnv), ['fixture.json'], 'E2E-V14-2 fixture conflict refusal leaves no lease');
+
+    // exclusive resource conflict refused below the cap
+    assertAllow(acquire(conflictEnv, 'R1', 'lane-r1', 'plan/rev4.15/R1', spawnSleeper()), 'E2E-V14-2 acquire R1');
+    const resourceConflict = acquire(conflictEnv, 'R2', 'lane-r2', 'plan/rev4.15/R2', ALIVE_PID);
+    assertRefuse(resourceConflict, /exclusive resource conflict: prep-shared is leased by task R1 lane lane-r1 branch plan\/rev4\.15\/R1 pid \d+/, 'E2E-V14-2 exclusive resource conflict refused');
+    assert.deepEqual(leaseFiles(conflictEnv), ['fixture.json', 'prep-shared.json'], 'E2E-V14-2 resource conflict refusal leaves no lease');
+
+    // file ownership overlap refused below the cap
+    assertAllow(acquire(conflictEnv, 'W1', 'lane-w1', 'plan/rev4.15/W1', spawnSleeper()), 'E2E-V14-2 acquire W1');
+    const fileConflict = acquire(conflictEnv, 'W2', 'lane-w2', 'plan/rev4.15/W2', ALIVE_PID);
+    assertRefuse(fileConflict, /file ownership overlap with active task W1 \(lane lane-w1, branch plan\/rev4\.15\/W1, resource prep-w1\): scripts\/shared-target\.mjs/, 'E2E-V14-2 file ownership overlap refused');
+    assert.deepEqual(leaseFiles(conflictEnv), ['fixture.json', 'prep-shared.json', 'prep-w1.json'], 'E2E-V14-2 file overlap refusal leaves no lease');
+
+    // stale lease (dead PID) fails closed; refusal leaves no lease and never edits the stale file
+    const deadLeaseFile = writeRawLease(conflictEnv, 'prep-dead', { task: 'DEAD', lane: 'lane-dead', branch: 'plan/rev4.15/DEAD', pid: DEAD_PID });
+    const deadLeaseRaw = fs.readFileSync(deadLeaseFile, 'utf8');
+    const withDeadLease = ['fixture.json', 'prep-dead.json', 'prep-shared.json', 'prep-w1.json'].sort();
+    const deadRefused = acquire(conflictEnv, 'STALE-CAND', 'lane-sc', 'plan/rev4.15/STALE-CAND', ALIVE_PID);
+    assertRefuse(
+      deadRefused,
+      new RegExp(`stale lease on prep-dead held by task DEAD lane lane-dead pid ${DEAD_PID} \\(pid ${DEAD_PID} is not alive\\); explicit owner/integration-lane recovery required: recover-stale --resource prep-dead`),
+      'E2E-V14-2 stale dead-pid lease fails closed'
+    );
+    assert.equal(fs.readFileSync(deadLeaseFile, 'utf8'), deadLeaseRaw, 'E2E-V14-2 stale lease untouched by refusal');
+    assert.deepEqual(leaseFiles(conflictEnv), withDeadLease, 'E2E-V14-2 stale lease refusal leaves no new lease');
+    assert.equal(fs.existsSync(path.join(conflictEnv.locks, 'prep-sc.json')), false, 'E2E-V14-2 no lease for stale-blocked task');
+    fs.rmSync(deadLeaseFile);
+
+    // stale lease (expired) fails closed; refusal leaves no lease and never edits the stale file
+    const expiredLeaseFile = writeRawLease(conflictEnv, 'prep-expired', {
+      task: 'DEAD',
+      lane: 'lane-expired',
+      branch: 'plan/rev4.15/DEAD',
+      pid: ALIVE_PID,
+      acquiredAt: '2027-01-01T10:00:00.000Z',
+      heartbeatAt: '2027-01-01T10:00:00.000Z',
+      expiresAt: '2027-01-01T11:00:00.000Z',
+    });
+    const expiredLeaseRaw = fs.readFileSync(expiredLeaseFile, 'utf8');
+    const withExpiredLease = ['fixture.json', 'prep-expired.json', 'prep-shared.json', 'prep-w1.json'].sort();
+    const expiredRefused = acquire(conflictEnv, 'STALE-CAND', 'lane-sc', 'plan/rev4.15/STALE-CAND', ALIVE_PID);
+    assertRefuse(
+      expiredRefused,
+      /stale lease on prep-expired held by task DEAD lane lane-expired pid \d+ \(expired at 2027-01-01T11:00:00\.000Z\); explicit owner\/integration-lane recovery required: recover-stale --resource prep-expired/,
+      'E2E-V14-2 stale expired lease fails closed'
+    );
+    assert.equal(fs.readFileSync(expiredLeaseFile, 'utf8'), expiredLeaseRaw, 'E2E-V14-2 expired lease untouched by refusal');
+    assert.deepEqual(leaseFiles(conflictEnv), withExpiredLease, 'E2E-V14-2 expired lease refusal leaves no new lease');
+    assert.equal(fs.existsSync(path.join(conflictEnv.locks, 'prep-sc.json')), false, 'E2E-V14-2 no lease for expired-stale-blocked task');
+    assert.equal(fs.existsSync(conflictEnv.hostRoot), false, 'E2E-V14-2 legacy pending-activation never creates the host-admission root');
   });
 
   // ---------- E2E-V12-7: unknown/corrupt/unsupported DTO fails closed; temporary fixtures only ----------
