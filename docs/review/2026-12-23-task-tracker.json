@@ -4268,7 +4268,7 @@
         "OCR-06A"
       ],
       "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA). Readiness reconciliation (2027-01-01, docs-only steward): E07 acceptance satisfied (E07 published done on origin/main; G4 n/a recorded as explicit owner-approved temporary E2E-only scope, never PASS); sole dependency OCR-06A is DONE (implementation commit 942a00729a62466d3aa91afd371314f9a921ef18; complete G0-G7 gate evidence; published on origin/main); existing owner decisions OQ-1..OQ-9 (§X), 2026-12-30 approvals (§Y/§AA) and revision 4.10 approved plan satisfied; no additional owner gate or policy invented; status ready (reconciled). Requires concurrency ALLOW and exclusive ocr-service lock. Scope correction approved by owner 2027-01-01 02:31:26 Tehran (owner reply Sentinel_ef9eebf562288191ba56e75bac3a0b7d): narrowly add Host wiring ownership (ocr-service/GoldSettle.Ocr.sln, ocr-service/src/Host/GoldSettle.Ocr.Host.csproj, ocr-service/src/Host/Program.cs, ocr-service/src/Host/OcrHostSettings.cs, ocr-service/src/Host/OcrHostApp.cs, tests/ocr/OcrHostTests.cs; existing tests/ocr/OcrStoreTests.cs retained only) so /health/ready reflects Storage readiness on a disposable DB outage; existing ocr-service resource retained; actual host readiness E2E on disposable DB outage required; no other Host/Auth/contract/product/business-policy change; status remains ready; no code or completion claimed.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "SEQUENTIAL",
@@ -4290,39 +4290,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-06B.md",
-      "commitSha": null,
+      "commitSha": "5af7705457220333a6d6f210cf1d6844cba73cab",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner scope correction approved 2027-01-01 02:31:26 Tehran (owner reply Sentinel_ef9eebf562288191ba56e75bac3a0b7d; published on origin/main 78df2f2) and readiness reconciliation; dependsOn OCR-06A done; E07 acceptance/priority satisfied; owner decisions OQ-1..OQ-9 (§X), 2026-12-30 approvals (§Y/§AA) and revision 4.10 (§AC) apply; no additional owner gate invented; own official ocr-service lease for steward PID 23336 (task OCR-06B lane B branch plan/rev4.10/OCR-06B, acquired 2026-12-31T23:59:11.388Z) plus exclusive steward tracker lease; official guard ALLOW with own ocr-service+tracker leases; mock/synthetic only; P01 real Kimia blocked; 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen 2b3bc6d (all 13 OCR-06B source/test blobs byte-identical after normal rebase to 12da1d2/5af7705): dotnet build ocr-service/GoldSettle.Ocr.sln --nologo succeeded 0 warnings/0 errors (g1-build-sln-final.log); Storage project standalone 0/0 (g1-build-storage-wired.log); no web change; evidence reused without rerun."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual Host HTTP /health/ready E2E on frozen 2b3bc6d: OCR_HOST_E2E: PASS passed=31 failed=0 skipped=0 (e2e-host-final.log, exit 0; real Host process + isolated disposable postgres:18-alpine container, disposable DB goldsettle_ocr_test_ocr06b): before-migration 503 not-ready -> migrate (33 statements) -> 204/gauge 1 -> docker stop disposable DB outage 503 not-ready <10s (live 204, gauge 0) -> recovery 204/gauge 1; invalid storage config exit 2; existing 23 host checks intact; store E2E retained OCR_STORE_E2E: PASS passed=16 failed=0 skipped=0 (e2e-final.log, unchanged storage blobs). Steward verified all 13 source/test blobs byte-identical to 2b3bc6dcdd807e854de7059911390a76d45503d2 after rebase to 12da1d2/5af7705; evidence reused without rerun; no production writes or shared DB touched."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — standalone OCR Host/Storage service only; no screen, UI, browser journey or GoldSettle app API changed; no browser script claimed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (no unit/focused/full suite), recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). No test/assertion removed or weakened; the existing 23 OcrHostTests checks and 16 OcrStoreTests checks remain intact and were exercised inside the E2E runs; dotnet test tests/ocr filter not applicable (file-based E2E apps only); full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on 2b3bc6d: 4345 nodes, 18595 edges, 130 communities, check 193 files source SHA256 8a3304574aa01328a42c4fb38f5cd62ffd3b4244137bd7180ddd9ccd00cf1468 exit 0. Steward refresh/check on integrated rebased tree 5af7705 (includes upstream D09U/D02A additions): 4444 nodes, 19069 edges, 133 communities (198 files); Graphify current: 198 files, source SHA256 4e5b6119d448462c99ecccfb8bf683da75adb100c07960bc4d80e9f5a76a216f exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock only: isolated fresh disposable postgres:18-alpine container with synthetic credentials and disposable DB goldsettle_ocr_test_ocr06b, removed in finally; ocr schema only (no goldsettle schema write); no connection to or write on goldsettle_stage_local/gs-local-pg or other project DBs; no UpgradeSchema; no secrets/private values in repo; no real Kimia/Telegram/provider/GPU/network/financial traffic; approved 9 owned paths + handoff only; existing OcrHostTests/OcrStoreTests behaviours intact."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author branch-ready handoff 719ee1c (rebased HEAD b75ccf9) and clean worktree; acquired own official ocr-service lease via CLI (task OCR-06B lane B branch plan/rev4.10/OCR-06B PID 23336, acquired 2026-12-31T23:59:11.388Z, expires 2027-01-01T00:59:11.388Z) and exclusive tracker lease atomically (task OCR-06B lane B branch plan/rev4.10/OCR-06B PID 23336, acquired 2026-12-31T23:59:23.077Z); official guard ALLOW with own ocr-service+tracker leases; normal rebase onto fresh origin/main 9a960b3 produced storage commit 12da1d25b0b0c719e455c0cf4a15b2afd7205680 and Host/solution wiring commit 5af7705457220333a6d6f210cf1d6844cba73cab with all 13 OCR-06B source/test blobs byte-identical to frozen 2b3bc6dcdd807e854de7059911390a76d45503d2; integration closure docs commit adds tracker OCR-06B done/commitSha/G0-G7 and this handoff; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own ocr-service + tracker leases released via official release after final verified publication; no force push; OCR-06B only; OCR-16B gpu-model lease preserved; no next card started."
         }
       },
       "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
