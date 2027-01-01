@@ -298,10 +298,20 @@ code { font-family: var(--font-mono); }
 .login-field { display: grid; gap: 4px; }
 .login-card label { display: block; font-size: 12.5px; color: var(--muted); }
 .login-hint { margin: 0; font-size: 11px; line-height: 1.6; color: var(--muted); }
+.login-role-field { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
+.login-role-field legend { padding: 0; font-size: 12.5px; color: var(--muted); }
+.login-card .role-option { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: 8px; cursor: pointer; text-align: start; color: var(--ink); }
+.role-option input { width: 14px; height: 14px; min-height: 0; padding: 0; margin: 2px 0 0; accent-color: var(--accent); }
+.role-option-text { display: grid; gap: 2px; }
+.login-card .role-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.login-card .role-option:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .login-card form > button { width: 100%; min-height: 42px; font-size: 14px; }
 .login-card .error { margin: 0; }
 .login-access { display: grid; gap: 8px; justify-items: start; }
 .login-foot { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 2px 0 0; text-align: center; }
+.logout-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12px; }
+.logout-btn:hover { border-color: var(--danger-line); color: var(--danger); background: var(--surface); }
+.logout-btn .ico { width: 15px; height: 15px; }
 .brand-lg { display: flex; align-items: center; gap: 11px; }
 .brand-lg strong { display: block; font-size: 19px; }
 .brand-lg small { font-size: 11.5px; line-height: 1.6; }

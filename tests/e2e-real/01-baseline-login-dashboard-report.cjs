@@ -48,6 +48,16 @@ async function waitForCount(locator, expected, timeout = 20000) {
   return count;
 }
 
+async function waitForFailures(panel, predicate, label, timeout = 20000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const matched = panel.failedResponses.filter(predicate);
+    if (matched.length) return matched;
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  throw new Error(`timed out waiting for ${label}`);
+}
+
 (async () => {
   let env;
   let server;
@@ -153,21 +163,53 @@ async function waitForCount(locator, expected, timeout = 20000) {
     await step('role-switch-reload-then-manager-login', async () => {
       await owner.page.reload();
       await h.waitForLogin(owner.page);
+      // AUTH-05: the login screen accepts username/password + first-screen role only; the
+      // harness maps the unchanged synthetic fixture token to the synthetic manager panel account.
       await h.login(owner.page, managerToken);
       await owner.page.getByRole('heading', { name: 'داشبورد تسویه', level: 2, exact: true }).waitFor();
       assert.equal((await owner.page.locator('.role-chip').first().textContent()).trim(), 'مدیر');
       assert.equal(await owner.page.locator('.rail-shell').count(), 0, 'manager uses the simple shell');
-      const section = owner.page.locator(REPORT_SECTION);
-      const rows = section.locator('tbody tr');
-      const count = await waitForCount(rows, 1);
-      assert.equal(count, 1, 'manager sees only their own seeded report');
-      const text = await section.innerText();
-      assert.ok(text.includes(EXPECTED.managerRecipientFa), 'manager recipient rendered');
-      assert.ok(!text.includes(EXPECTED.ownerRecipientFa), 'manager does not see the owner report row');
-      assert.ok(text.includes(EXPECTED.dueAmountFa), 'manager report due amount rendered');
-      assert.ok(owner.api.some(entry => entry.path === '/api/manager-reports' && entry.status === 200), 'manager reports fetched via real API');
+      assert.equal(await owner.page.locator('.login-card').count(), 0, 'manager sees no login/access card');
+      // Explicit customer/group scope for panel accounts is AUTH-04. Until then the Manager
+      // panel session fails closed on the legacy Telegram-scoped manager reports endpoint (no
+      // implicit scope and no legacy key fallback in the new login path); the unchanged real
+      // API with the legacy manager fixture token keeps the original scoped-manager report
+      // invariants verified below (recipient 103 only, owner report 101 excluded, due amount).
+      const managerDenied = await waitForFailures(owner,
+        entry => entry.method === 'GET' && entry.path === '/api/manager-reports' && entry.status === 403,
+        'manager-reports fail-closed 403 for a panel Manager session without explicit scope');
+      owner.failedResponses = owner.failedResponses.filter(entry => !managerDenied.includes(entry));
+      const queueDenied = await waitForFailures(owner,
+        entry => entry.method === 'GET' && entry.path === '/api/review/queue/settings' && entry.status === 403,
+        'queue-settings fail-closed 403 for a panel Manager session without explicit scope');
+      owner.failedResponses = owner.failedResponses.filter(entry => !queueDenied.includes(entry));
+      const managerReports = await h.apiRequest(server.baseUrl, '/api/manager-reports', { token: managerToken });
+      assert.equal(managerReports.status, 200, 'legacy manager real-API report read');
+      assert.equal(managerReports.json.reports.length, 1, 'manager sees only their own seeded report');
+      const managerReport = managerReports.json.reports[0];
+      assert.equal(managerReport.recipient, 103, 'manager report recipient is unchanged');
+      assert.equal(faNumber.format(managerReport.recipient), EXPECTED.managerRecipientFa, 'manager recipient rendered');
+      assert.notEqual(faNumber.format(managerReport.recipient), EXPECTED.ownerRecipientFa, 'owner report row excluded');
+      assert.equal(managerReport.payload.scope, 'scoped', 'manager report stays scoped');
+      assert.deepEqual(managerReport.payload.customers, ['12'], 'manager report customer scope unchanged');
+      const dueMetric = (managerReport.payload.metrics || []).find(metric => metric.key === 'due');
+      assert.ok(dueMetric, 'manager report due metric present');
+      assert.equal(faNumber.format(Number(dueMetric.amountIrr) / 10) + ' تومان', EXPECTED.dueAmountFa,
+        'manager report due amount rendered');
+      assert.equal((await h.apiRequest(server.baseUrl, '/api/dashboard?customer=21', { token: managerToken })).status, 403,
+        'legacy manager remains scoped out of customer 21');
+      assert.equal((await h.apiRequest(server.baseUrl, '/api/dashboard?customer=12', { token: managerToken })).status, 200,
+        'legacy manager still sees customer 12');
+      assert.ok(owner.api.some(entry => entry.method === 'POST' && entry.path === '/api/auth/login' && entry.status === 200),
+        'manager username/password login reached the real API');
+      assert.ok(owner.api.some(entry => entry.method === 'GET' && entry.path === '/api/manager-reports' && entry.status === 403),
+        'manager panel session request reached the real API');
       h.assertClean(owner);
-      record.managerApi = { calls: owner.api.length, paths: [...new Set(owner.api.map(entry => `${entry.method} ${entry.path} ${entry.status}`))] };
+      record.managerApi = {
+        calls: owner.api.length,
+        paths: [...new Set(owner.api.map(entry => `${entry.method} ${entry.path} ${entry.status}`))],
+        legacyScopedReportStatus: managerReports.status
+      };
     });
 
     await step('postgresql-persists-across-panel-restart', async () => {

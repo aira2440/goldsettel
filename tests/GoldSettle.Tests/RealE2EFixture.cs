@@ -33,6 +33,28 @@ public sealed class RealE2EFixture
     private static readonly string AccountantToken = new('e', 64);
     private static readonly string AppToken = new('2', 64);
     private static readonly string SupportToken = new('d', 64);
+    // AUTH-05: synthetic panel accounts/credentials for the S-17 username/password + first-screen
+    // role login real-browser E2E. Independent of Telegram/config staff; fixture-only synthetic
+    // values (never production credentials); five primary-role accounts plus one forced-change
+    // temporary-password account. Only salted PBKDF2 hashes are persisted.
+    private const string PanelOwnerUsername = "owner.panel";
+    private const string PanelOwnerPassword = "AUTH05-Synthetic-Owner-Pass-1a";
+    private const string PanelManagerUsername = "manager.panel";
+    private const string PanelManagerPassword = "AUTH05-Synthetic-Manager-Pass-2b";
+    private const string PanelOperatorUsername = "operator.panel";
+    private const string PanelOperatorPassword = "AUTH05-Synthetic-Operator-Pass-3c";
+    private const string PanelAccountantUsername = "accountant.panel";
+    private const string PanelAccountantPassword = "AUTH05-Synthetic-Accountant-Pass-4d";
+    private const string PanelSupportUsername = "support.panel";
+    private const string PanelSupportPassword = "AUTH05-Synthetic-Support-Pass-5e";
+    private const string PanelTempOperatorUsername = "operator.temp";
+    private const string PanelTempOperatorPassword = "AUTH05-Synthetic-Temp-Pass-6f";
+    private static readonly Guid PanelOwnerAccountId = Guid.Parse("20260115-0000-0000-0000-0000000a0501");
+    private static readonly Guid PanelManagerAccountId = Guid.Parse("20260115-0000-0000-0000-0000000a0502");
+    private static readonly Guid PanelOperatorAccountId = Guid.Parse("20260115-0000-0000-0000-0000000a0503");
+    private static readonly Guid PanelAccountantAccountId = Guid.Parse("20260115-0000-0000-0000-0000000a0504");
+    private static readonly Guid PanelSupportAccountId = Guid.Parse("20260115-0000-0000-0000-0000000a0505");
+    private static readonly Guid PanelTempOperatorAccountId = Guid.Parse("20260115-0000-0000-0000-0000000a0506");
     private const long OwnerId = 101;
     private const long OperatorId = 102;
     private const long ManagerId = 103;
@@ -310,6 +332,15 @@ public sealed class RealE2EFixture
             accountantToken = AccountantEnabled() ? AccountantToken : null,
             supportToken = SupportEnabled() ? SupportToken : null,
             appToken = AppToken,
+            panelLogins = new
+            {
+                owner = new { username = PanelOwnerUsername, password = PanelOwnerPassword, role = "owner", mustChangePassword = false },
+                manager = new { username = PanelManagerUsername, password = PanelManagerPassword, role = "manager", mustChangePassword = false },
+                @operator = new { username = PanelOperatorUsername, password = PanelOperatorPassword, role = "operator", mustChangePassword = false },
+                accountant = new { username = PanelAccountantUsername, password = PanelAccountantPassword, role = "accountant", mustChangePassword = false },
+                support = new { username = PanelSupportUsername, password = PanelSupportPassword, role = "support", mustChangePassword = false },
+                tempOperator = new { username = PanelTempOperatorUsername, password = PanelTempOperatorPassword, role = "operator", mustChangePassword = true }
+            },
             ownerId = OwnerId,
             operatorId = OperatorId,
             managerId = ManagerId,
@@ -446,11 +477,30 @@ public sealed class RealE2EFixture
     // Synthetic legacy-mode snapshot: one group/customer, a live message, a sample
     // entry message, a pending queue row, one order/entry pair and two seeded D11
     // manager daily reports (owner + manager). No real customer identifier or content.
+    private static void SeedPanelAccounts(PilotState state)
+    {
+        var at = DateTimeOffset.Parse("2026-01-15T17:55:00+03:30", CultureInfo.InvariantCulture);
+        void Add(Guid id, string username, string displayName, string password, StaffRole role, bool mustChangePassword)
+        {
+            state.PanelAccounts.Add(new PanelAccount(id, PanelAccountRules.NormalizeUsername(username), displayName,
+                role, null, true, 1, at, at));
+            state.PanelCredentials.Add(PanelPasswordHasher.CreateCredential(Guid.NewGuid(), id, password,
+                mustChangePassword, version: 1, createdAt: at));
+        }
+        Add(PanelOwnerAccountId, PanelOwnerUsername, "مالک آزمایشی پنل", PanelOwnerPassword, StaffRole.Owner, false);
+        Add(PanelManagerAccountId, PanelManagerUsername, "مدیر آزمایشی پنل", PanelManagerPassword, StaffRole.Manager, false);
+        Add(PanelOperatorAccountId, PanelOperatorUsername, "اپراتور آزمایشی پنل", PanelOperatorPassword, StaffRole.Operator, false);
+        Add(PanelAccountantAccountId, PanelAccountantUsername, "حسابدار آزمایشی پنل", PanelAccountantPassword, StaffRole.Accountant, false);
+        Add(PanelSupportAccountId, PanelSupportUsername, "پشتیبان آزمایشی پنل", PanelSupportPassword, StaffRole.Support, false);
+        Add(PanelTempOperatorAccountId, PanelTempOperatorUsername, "اپراتور تغییر گذرواژه", PanelTempOperatorPassword, StaffRole.Operator, true);
+    }
+
     private static PilotState Snapshot()
     {
         var at = DateTimeOffset.Parse("2026-01-15T17:55:00+03:30", CultureInfo.InvariantCulture);
         var day = new DateOnly(2026, 1, 15);
         var state = new PilotState { Owner = OwnerId, Offset = 0 };
+        SeedPanelAccounts(state);
         state.Bindings.Add(new(GroupChatId, "12", 1, OwnerId, at));
         // Legacy group grants only; the other observed members exist as observations
         // (message/chat_member) and are deliberately not legacy members or representatives.

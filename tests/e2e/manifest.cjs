@@ -22,6 +22,7 @@ function shellEntries(role, tabs, { ribbon = RIBBON_LABELS, offline = false, bel
   }));
   entries.push(
     { screen: `shell:${role}`, name: /جمع کردن منو|باز کردن منو/, kind: 'button', test: '02-shell-navigation#rail-collapse-desktop' },
+    { screen: `shell:${role}`, name: 'خروج از حساب', kind: 'button', test: '54-login-role#logout-all-roles' },
     { screen: `shell:${role}`, name: 'تغییر روشنایی', kind: 'button', test: '02-shell-navigation#theme-toggle-persist' }
   );
   if (bell) {
@@ -48,9 +49,16 @@ function shellEntries(role, tabs, { ribbon = RIBBON_LABELS, offline = false, bel
 }
 
 const entries = [
-  // Login screen
-  { screen: 'login', name: 'کلید دسترسی پنل', kind: 'input', test: '01-login-roles#login-correct-key' },
-  { screen: 'login', name: 'ورود', kind: 'submit', test: '01-login-roles#login-correct-key' },
+  // Login screen — AUTH-05 S-17: username/password, exactly five first-screen roles
+  // (single-select, server-authorized), no 64-character access-key field/fallback.
+  { screen: 'login', name: 'نام کاربری', kind: 'input', test: '54-login-role#login-screen-five-roles-single-select-no-key' },
+  { screen: 'login', name: 'گذرواژه', kind: 'input', test: '54-login-role#login-screen-five-roles-single-select-no-key' },
+  { screen: 'login', name: 'مالک', kind: 'radio', test: '54-login-role#login-screen-five-roles-single-select-no-key' },
+  { screen: 'login', name: 'مدیر', kind: 'radio', test: '54-login-role#login-screen-five-roles-single-select-no-key' },
+  { screen: 'login', name: 'اپراتور', kind: 'radio', test: '54-login-role#login-screen-five-roles-single-select-no-key' },
+  { screen: 'login', name: 'حسابدار', kind: 'radio', test: '54-login-role#login-screen-five-roles-single-select-no-key' },
+  { screen: 'login', name: 'پشتیبان', kind: 'radio', test: '54-login-role#login-screen-five-roles-single-select-no-key' },
+  { screen: 'login', name: 'ورود', kind: 'submit', test: '54-login-role#owner-login-logout-session-revoked' },
 
   // Shell per role (applies to every panel screen of that role)
   ...shellEntries('owner', OWNER_TABS, { offline: true, bell: true }),
@@ -376,6 +384,7 @@ const entries = [
   { screen: 'dashboard:metric-p2', name: 'صفحهٔ قبل', kind: 'button', test: '10-manager-dashboard#dashboard-period-drilldown' },
 
   // Manager branch (no rail/ribbon; dashboard + settlement screens)
+  { screen: 'manager-shell', name: 'خروج از حساب', kind: 'button', test: '54-login-role#logout-all-roles' },
   { screen: 'manager-shell', name: 'تغییر روشنایی', kind: 'button', test: '10-manager-dashboard#manager-branch-shell-and-dashboard' },
 
   // Dashboard core controls (rendered for owner tab and manager branch)

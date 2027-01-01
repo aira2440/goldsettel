@@ -131,6 +131,17 @@ function Table({head, children}) {
   return <div className="table"><table><thead><tr>{head.map(item => <th key={item}>{item}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 }
 const roleNames = {owner:'مالک', operator:'اپراتور', accountant:'حسابدار', manager:'مدیر', support:'پشتیبان'};
+// S-17 (AUTH-05): first-screen role selection offers exactly the five authorized roles; one
+// selection per session, server-authorized only, no second role picker and no legacy key field.
+const LOGIN_ROLES = ['owner', 'manager', 'operator', 'accountant', 'support'];
+const loginRoleDescriptions = {
+  owner: 'همهٔ بخش‌ها و عملیات حساس با تأیید مستقل',
+  manager: 'داشبورد تسویه، فرمان سیاست، بستن روز',
+  operator: 'صف پیام، درخواست‌ها، صف فیش، بستن روز، دستورها',
+  accountant: 'صف پیام، دستورها، داشبورد',
+  support: 'فقط دریافت وضعیت سلامت صف؛ بدون دسترسی به صفحه‌های پنل'
+};
+const authGenericError = 'اطلاعات احراز هویت معتبر نیست یا نشست منقضی شده است.';
 const NAV_GROUPS = [
   {label:'گردش کار روزانه', items:['inbox','trades','requests','reviews','orders','creditor']},
   {label:'مدیریت و پایش', items:['settlement','groups','customers','staff','dashboard','authority','activity']}
@@ -2010,11 +2021,79 @@ function Staff({headers}) {
   </section>;
 }
 
+function LogoutButton({onLogout, busy}) {
+  return <button type="button" className="logout-btn" aria-label="خروج از حساب" title="خروج از حساب" disabled={busy} onClick={onLogout}>
+    <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M14 8l4 4-4 4M18 12H9"/></svg>
+    <span aria-hidden="true">خروج</span>
+  </button>;
+}
+
+function LoginCard({busy, error, notice, onSubmit}) {
+  return <div className="login-wrap"><main className="login-card login-screen">
+    <div className="brand-lg"><div className="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>دفتر تسویهٔ طلا · پنل کارکنان</small></div></div>
+    <h1>ورود به پنل</h1>
+    <p className="lede">این پنل ویژهٔ کارکنان مجاز است. نام کاربری و گذرواژهٔ خود را وارد کنید.</p>
+    <form onSubmit={onSubmit}>
+      <div className="login-field">
+        <label htmlFor="login-username">نام کاربری</label>
+        <p className="login-hint" id="login-username-hint">نام کاربری اختصاصی شما</p>
+        <input id="login-username" name="username" autoComplete="username" type="text" required dir="ltr" aria-describedby="login-username-hint"/>
+      </div>
+      <div className="login-field">
+        <label htmlFor="login-password">گذرواژه</label>
+        <input id="login-password" name="password" autoComplete="current-password" type="password" required dir="ltr"/>
+      </div>
+      <fieldset className="login-role-field">
+        <legend>نقش پنل</legend>
+        <div className="role-grid" role="group" aria-label="نقش‌های پنل">
+          {LOGIN_ROLES.map(role => <label className="role-card role-option" key={role}>
+            <input type="radio" name="role" value={role} required aria-label={roleNames[role]}/>
+            <span className="role-option-text"><strong>{roleNames[role]}</strong><small>{loginRoleDescriptions[role]}</small></span>
+          </label>)}
+        </div>
+      </fieldset>
+      {notice && <p className="note" role="status">{notice}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      <Button primary type="submit" aria-label="ورود" disabled={busy}>ورود به پنل</Button>
+    </form>
+    <p className="login-foot">ورود فقط با نام کاربری و گذرواژهٔ حساب پنل امکان‌پذیر است.</p>
+  </main></div>;
+}
+
+function ForcedPasswordChange({busy, error, onSubmit, onLogout}) {
+  return <div className="login-wrap"><main className="login-card login-force-change">
+    <div className="brand-lg"><div className="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>دفتر تسویهٔ طلا · پنل کارکنان</small></div></div>
+    <h1>تغییر گذرواژه</h1>
+    <p className="lede">برای ادامه، گذرواژهٔ جدید را تعیین کنید.</p>
+    <form onSubmit={onSubmit}>
+      <div className="login-field">
+        <label htmlFor="change-current-password">گذرواژهٔ فعلی</label>
+        <input id="change-current-password" name="currentPassword" autoComplete="current-password" type="password" required dir="ltr"/>
+      </div>
+      <div className="login-field">
+        <label htmlFor="change-new-password">گذرواژهٔ جدید</label>
+        <input id="change-new-password" name="newPassword" autoComplete="new-password" type="password" required dir="ltr"/>
+      </div>
+      <div className="login-field">
+        <label htmlFor="change-confirm-password">تکرار گذرواژهٔ جدید</label>
+        <input id="change-confirm-password" name="confirmPassword" autoComplete="new-password" type="password" required dir="ltr"/>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <Button primary type="submit" disabled={busy}>ذخیرهٔ گذرواژه</Button>
+    </form>
+    <p className="login-foot"><LogoutButton onLogout={onLogout} busy={busy}/></p>
+  </main></div>;
+}
+
 function App() {
   const [data,setData] = useState(null);
-  const [token,setToken] = useState('');
-  const [login,setLogin] = useState(false);
+  const [session,setSession] = useState(null);
+  const token = session?.token || '';
+  const mustChangePassword = Boolean(session?.mustChangePassword);
   const [authError,setAuthError] = useState('');
+  const [loginNotice,setLoginNotice] = useState('');
+  const [forcedError,setForcedError] = useState('');
+  const [logoutBusy,setLogoutBusy] = useState(false);
   const [navCollapsed,setNavCollapsed] = useState(false);
   const [navOpen,setNavOpen] = useState(false);
   const [theme,setTheme] = useState(() => { try { return localStorage.getItem('gs-theme') || ''; } catch { return ''; } });
@@ -2048,30 +2127,111 @@ function App() {
   const refreshId = useRef(0);
   const appliedRefreshId = useRef(0);
 
-  async function refresh() {
+  async function refresh(activeToken = token) {
+    if (!activeToken) return;
     const id = ++refreshId.current;
     try {
-      const response = await fetch('/api/state', {cache:'no-store', headers, signal:AbortSignal.timeout(10000)});
-      if (response.status===401 || response.status===403) {
+      const response = await fetch('/api/state', {cache:'no-store', headers:{Authorization:'Bearer '+activeToken}, signal:AbortSignal.timeout(10000)});
+      if (response.status===401) {
         if (id > appliedRefreshId.current) {
-          appliedRefreshId.current=id;setData(null);setLogin(true);
-          setAuthError(headers.Authorization ? 'کلید دسترسی پنل معتبر نیست.' : '');
+          appliedRefreshId.current=id;setData(null);
+          setSession(current => current && current.token===activeToken ? null : current);
+          setLoginNotice('نشست شما منقضی شده است؛ دوباره وارد شوید.');
         }
+        return;
+      }
+      if (response.status===403) {
+        const value = await response.json().catch(()=>({}));
+        if (value.passwordChangeRequired) {
+          if (id > appliedRefreshId.current) {
+            appliedRefreshId.current=id;setData(null);
+            setSession(current => current && current.token===activeToken ? {...current, mustChangePassword:true} : current);
+            setForcedError('');
+          }
+          return;
+        }
+        if (id > appliedRefreshId.current) {appliedRefreshId.current=id;setRefreshError(value.error || 'دسترسی مجاز نیست.');}
         return;
       }
       if (!response.ok) throw new Error('خواندن وضعیت ناموفق بود.');
       const current = await response.json();
-      if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setData(current);setLogin(false);setRefreshError('');setAuthError('');}
+      if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setData(current);setRefreshError('');setAuthError('');setLoginNotice('');}
     } catch (e) {
       if (id > appliedRefreshId.current) {appliedRefreshId.current = id;setRefreshError('وضعیت پنل به‌روز نیست؛ آخرین داده نمایش داده می‌شود.');}
     }
   }
   useEffect(() => {
-    const load = () => refresh().catch(e => setError(e.message));
+    if (!token || mustChangePassword) return;
+    const load = () => refresh(token).catch(e => setError(e.message));
     load();
     const timer = setInterval(load, 5000);
     return () => clearInterval(timer);
-  }, [token]);
+  }, [token, mustChangePassword]);
+
+  async function submitLogin(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const username = String(form.get('username') || '');
+    const password = String(form.get('password') || '');
+    const role = String(form.get('role') || '');
+    setAuthError('');setLoginNotice('');
+    if (!role) { setAuthError('نقش پنل را انتخاب کنید.'); return; }
+    setBusy(true);
+    try {
+      const response = await fetch('/api/auth/login', {method:'POST', cache:'no-store',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({username, password, role}),
+        signal:AbortSignal.timeout(15000)});
+      const value = await response.json().catch(()=>({}));
+      if (!response.ok) { setAuthError(typeof value.error==='string' ? value.error : authGenericError); return; }
+      setData(null);setError('');setNotice('');setForcedError('');setRefreshError('');setAuthError('');
+      setSession({token:value.sessionToken, role:value.role, mustChangePassword:Boolean(value.mustChangePassword),
+        account:value.account, expiresAt:value.expiresAt});
+    } catch (e) { setAuthError('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.'); }
+    finally { setBusy(false); }
+  }
+
+  async function submitPasswordChange(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const currentPassword = String(form.get('currentPassword') || '');
+    const newPassword = String(form.get('newPassword') || '');
+    const confirmPassword = String(form.get('confirmPassword') || '');
+    setForcedError('');
+    if (newPassword !== confirmPassword) { setForcedError('تکرار گذرواژهٔ جدید مطابقت ندارد.'); return; }
+    const activeToken = session?.token;
+    if (!activeToken) return;
+    setBusy(true);
+    try {
+      const response = await fetch('/api/auth/password/change', {method:'POST', cache:'no-store',
+        headers:{'Content-Type':'application/json', Authorization:'Bearer '+activeToken},
+        body:JSON.stringify({currentPassword, newPassword}), signal:AbortSignal.timeout(15000)});
+      const value = await response.json().catch(()=>({}));
+      if (!response.ok) { setForcedError(typeof value.error==='string' ? value.error : 'تغییر گذرواژه انجام نشد.'); return; }
+      setData(null);
+      setSession(current => current && current.token===activeToken ? {...current, mustChangePassword:false} : current);
+    } catch (e) { setForcedError('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.'); }
+    finally { setBusy(false); }
+  }
+
+  async function logout() {
+    const activeToken = session?.token;
+    setLogoutBusy(true);
+    refreshId.current += 1; appliedRefreshId.current = refreshId.current;
+    // Clear the in-memory session and stop polling immediately; wait briefly so an already
+    // in-flight /api/state request settles before the server revokes the token.
+    setSession(null);setData(null);setSelected(null);setError('');setNotice('');setRefreshError('');
+    setAuthError('');setForcedError('');setLoginNotice('');
+    try {
+      if (activeToken) {
+        await new Promise(resolve => setTimeout(resolve, 60));
+        await fetch('/api/auth/logout', {method:'POST', cache:'no-store',
+          headers:{'Content-Type':'application/json', Authorization:'Bearer '+activeToken},
+          body:'{}', signal:AbortSignal.timeout(10000)}).catch(()=>{});
+      }
+    } finally {
+      setLogoutBusy(false);
+    }
+  }
 
   async function post(url, body, message, done) {
     setBusy(true);setError('');setNotice('');
@@ -2102,34 +2262,8 @@ function App() {
     } catch (e) {setError(e.message);}
   }
 
-  if (login) return <div className="login-wrap"><main className="login-card">
-    <div className="brand-lg"><div className="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>دفتر تسویهٔ طلا · پنل کارکنان</small></div></div>
-    <h1>ورود به پنل</h1>
-    <p className="lede">این پنل ویژهٔ کارکنان مجاز است. برای ورود، کلید دسترسی اختصاصی خود را وارد کنید.</p>
-    <div className="role-grid" role="group" aria-label="نقش‌های پنل">
-      {[
-        ['owner','همهٔ بخش‌ها و عملیات حساس با تأیید مستقل'],
-        ['operator','صف پیام، درخواست‌ها، صف فیش، بستن روز، دستورها'],
-        ['accountant','صف پیام، دستورها، داشبورد'],
-        ['manager','داشبورد تسویه، فرمان سیاست، بستن روز']
-      ].map(([role, description]) => <div className="role-card" key={role}><strong>{roleNames[role]}</strong><small>{description}</small></div>)}
-    </div>
-    <form onSubmit={event=>{
-    event.preventDefault();
-    const next=new FormData(event.currentTarget).get('token');
-    event.currentTarget.reset();
-    setAuthError('');
-    if(next===token) void refresh(); else setToken(next);
-  }}>
-    <div className="login-field">
-      <label htmlFor="panel-token">کلید دسترسی پنل</label>
-      <p className="login-hint" id="panel-token-hint">کلید ۶۴ نویسه‌ای اختصاصی شما</p>
-      <input id="panel-token" name="token" autoComplete="off" type="password" minLength={64} maxLength={64} required dir="ltr" aria-describedby="panel-token-hint"/>
-    </div>
-    {authError && <p className="error" role="alert">{authError}</p>}
-    <Button primary type="submit" aria-label="ورود">ورود به پنل</Button>
-  </form>
-  <p className="login-foot">دسترسی فقط با کلید اختصاصی پنل امکان‌پذیر است.</p></main></div>;
+  if (!session) return <LoginCard busy={busy} error={authError} notice={loginNotice} onSubmit={submitLogin}/>;
+  if (mustChangePassword) return <ForcedPasswordChange busy={busy} error={forcedError} onSubmit={submitPasswordChange} onLogout={logout}/>;
   if (!data) return <div className="login-wrap"><main className="loading login-card">{refreshError || error || 'در حال خواندن وضعیت پایلوت…'}</main></div>;
   const {state} = data;
   const health = data.receive ?? {};
@@ -2142,6 +2276,7 @@ function App() {
         <header className="bar topbar">
           <div className="topbar-crumb"><small>GoldSettle · {roleNames[data.role]}</small><strong>داشبورد تسویه</strong></div>
           <div className="topbar-tools">
+            <LogoutButton onLogout={logout} busy={logoutBusy}/>
             <span className="role-chip">{roleNames[data.role]}</span>
             {data.telegram && <span>{data.telegram==='offline'?'تلگرام آفلاین':data.telegram}</span>}
             <button type="button" className="icon-btn" aria-label="تغییر روشنایی" title="تغییر روشنایی" onClick={toggleTheme}>{theme==='dark'?'☀':'☾'}</button>
@@ -2160,11 +2295,12 @@ function App() {
     return <div className="login-wrap"><main className="login-card access-card">
       <div className="brand-lg"><div className="logo" aria-hidden="true">GS</div><div><strong>GoldSettle</strong><small>دفتر تسویهٔ طلا · پنل کارکنان</small></div></div>
       <h1>ورود به پنل</h1>
-      <p className="lede">این پنل ویژهٔ کارکنان مجاز است. برای ورود، کلید دسترسی اختصاصی خود را وارد کنید.</p>
+      <p className="lede">این پنل ویژهٔ کارکنان مجاز است.</p>
       <div className="login-access" role="alert">
         {accessRole && <span className="role-chip">{accessRole}</span>}
         <p className="error">{accessRole ? `نقش ${accessRole} به صفحه‌های پنل دسترسی ندارد.` : 'نقش شما به صفحه‌های پنل دسترسی ندارد.'}</p>
       </div>
+      <p className="login-foot"><LogoutButton onLogout={logout} busy={logoutBusy}/></p>
     </main></div>;
   }
   const row = state.messages.find(item => item.id === selected);
@@ -2226,6 +2362,7 @@ function App() {
         <div className="topbar-crumb"><small>GoldSettle{data.role?' · '+roleNames[data.role]:''}</small><strong>{actions[tab]}</strong></div>
         <div className="topbar-tools">
           {(data.role==='owner' || data.role==='operator') && <MemberBell headers={headers} count={data.memberAlerts} onChanged={refresh}/>}
+          <LogoutButton onLogout={logout} busy={logoutBusy}/>
           {data.role && roleNames[data.role] && <span className="role-chip">{roleNames[data.role]}</span>}
           <span>{data.telegram==='offline'?'تلگرام آفلاین':data.telegram}</span>
           <button type="button" className="icon-btn" aria-label="تغییر روشنایی" title="تغییر روشنایی" onClick={toggleTheme}>{theme==='dark'?'☀':'☾'}</button>

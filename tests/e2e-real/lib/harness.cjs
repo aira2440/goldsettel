@@ -398,11 +398,34 @@ async function openPanel(browser, baseUrl, options = {}) {
 }
 
 async function waitForLogin(page) {
-  await page.getByLabel('کلید دسترسی پنل', { exact: true }).waitFor();
+  await page.getByLabel('نام کاربری', { exact: true }).waitFor();
 }
 
-async function login(page, token) {
-  await page.getByLabel('کلید دسترسی پنل', { exact: true }).fill(token);
+// AUTH-05 (S-17): the login screen accepts username/password + one first-screen role only;
+// the legacy 64-character access-key field/fallback is gone. Synthetic fixture tokens (unchanged
+// for direct API probes until AUTH-08) map to the synthetic fixture panel accounts seeded by
+// RealE2EFixture.cs, so existing L3-real callers of login(page, token) keep using the new UI.
+const ROLE_LABELS = Object.freeze({
+  owner: 'مالک', manager: 'مدیر', operator: 'اپراتور', accountant: 'حسابدار', support: 'پشتیبان'
+});
+const FIXTURE_PANEL_LOGINS = Object.freeze({
+  ['a'.repeat(64)]: { username: 'owner.panel', password: 'AUTH05-Synthetic-Owner-Pass-1a', role: 'owner' },
+  ['c'.repeat(64)]: { username: 'manager.panel', password: 'AUTH05-Synthetic-Manager-Pass-2b', role: 'manager' },
+  ['b'.repeat(64)]: { username: 'operator.panel', password: 'AUTH05-Synthetic-Operator-Pass-3c', role: 'operator' },
+  ['e'.repeat(64)]: { username: 'accountant.panel', password: 'AUTH05-Synthetic-Accountant-Pass-4d', role: 'accountant' },
+  ['d'.repeat(64)]: { username: 'support.panel', password: 'AUTH05-Synthetic-Support-Pass-5e', role: 'support' }
+});
+
+async function login(page, credentialsOrToken) {
+  let credentials = credentialsOrToken;
+  if (typeof credentialsOrToken === 'string') credentials = FIXTURE_PANEL_LOGINS[credentialsOrToken];
+  if (!credentials || !credentials.username || !credentials.password || !credentials.role) {
+    throw new Error('No username/password fixture login is mapped for this token; the S-17 login UI accepts username/password and a first-screen role only (no 64-character access-key field or fallback).');
+  }
+  const roleLabel = ROLE_LABELS[credentials.role] || credentials.role;
+  await page.getByLabel('نام کاربری', { exact: true }).fill(credentials.username);
+  await page.getByLabel('گذرواژه', { exact: true }).fill(credentials.password);
+  await page.getByRole('radio', { name: roleLabel, exact: true }).check();
   await page.getByRole('button', { name: 'ورود', exact: true }).click();
 }
 
