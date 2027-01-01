@@ -96,4 +96,4 @@
 
 ## Lease release note (own lease only)
 
-- Pending: release via official `node scripts/concurrency-check.mjs release --task OCR-07A --lane C --branch plan/rev4.11/OCR-07A` after branch-ready; only the own `ocr-service` lease is removed; other active leases remain untouched. Result recorded in the following docs-only commit.
+- `2027-01-01T00:52:20Z`: `node scripts/concurrency-check.mjs release --task OCR-07A --lane C --branch plan/rev4.11/OCR-07A` → **`RELEASED task OCR-07A (1 lease(s))` / `released ocr-service (ocr-service.json)`**, exit 0 (`lease-release.log`). Only the own `ocr-service` lease was removed; other active leases (`core-schema`+`ui` D07U, `gpu-model` OCR-16B) were untouched. Branch `plan/rev4.11/OCR-07A` remains local-only at the final docs-only commit; no push, no tracker edit, no DONE claim.
