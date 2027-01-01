@@ -10036,7 +10036,7 @@
       "title": "AUTH + in-panel approval contract prep (docs only; approved decisions only; Q-AUTH-10..13/S-18 pending)",
       "dependsOn": [],
       "ownerGate": "Approved owner direction 2027-01-01 (relayed in steward instruction; read-only planner transcript 3437d0a2 final 2027-01-01 09:49 Tehran) permits independent docs-only contract prep with no product/default-auth change; no open owner gate for docs-only prep. Must record approved owner decisions only and explicitly flag Q-AUTH-10..13 and Q-APR-V as pending without claiming answers; no legacy 64-char key fallback, no full backend suite, no conflicting numeric script IDs (48/49 occupied; validated free ID required), no speculative approval policy; preserve business Telegram, non-panel service auth (CustomerAppIdentity /api/customer-app) and existing auth until safe replacement; no security weakening; Sonnet 5.6 high.",
-      "status": "ready",
+      "status": "done",
       "preparatory": true,
       "wave": "W-AUTH",
       "parallelClass": "EXCLUSIVE",
@@ -10051,39 +10051,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/AUTH-00.md",
-      "commitSha": null,
+      "commitSha": "a8f2ea763049de90987db5cc98a49c838c387293",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner-approved direction 2027-01-01 recorded in OWNER-DECISIONS §AF and rev4.13 registration plan; tracker revisionApproval 4.13 approved:true and requiredFor includes AUTH-00; dependsOn [] and no open owner gate for docs-only prep; pending Q-AUTH-10/Q-AUTH-11/Q-AUTH-12/Q-AUTH-13/Q-APR-V remain unanswered; no legacy key fallback, no code/product change. Official auth-prep lease acquired via CLI for PID 23336 lane B branch plan/rev4.13/AUTH-00 (acquired 2027-01-01T07:50:19.947Z, expires 08:50:19.947Z); guard ALLOW; exclusive tracker lease atomically acquired 07:50:20.540Z; AUTH-01 core-schema and D06AU ui leases preserved untouched."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — documentation-only card; no product source changed; no build run (AUTH-00 verification says G1 n/a)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — documentation-only card; no API/PG test or DB operation; no code changed."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — documentation-only card; no browser/E2E or screen changed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — documentation-only card and owner E2E-only policy; no unit/focused/full backend suite run; no tests changed; G4 is n/a NOT RUN (never PASS)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — documentation-only card; no graphify regeneration/--check required per AGENTS.md; no source/test changed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent scope/safety/structural review: exactly two new docs (docs/review/2027-01-01-auth-inpanel-approval-contract.md new, handoffs/AUTH-00.md new); no product/test/config/DB/network change; contract 37,875 bytes, 388 lines, LF/trailing newline, 0 U+FFFD, 0 trailing whitespace; 14 fenced JSON blocks all valid; git diff --check d33521f..b82f19b clean; pending Q-AUTH-10..13/Q-APR-V explicit and unanswered; draft HTTP/JSON marked NOT implemented/PENDING with no speculative matrix/expiry/factor/group-scope/bootstrap/recovery/legacy fallback; business Telegram, CustomerAppIdentity//api/customer-app, existing auth until AUTH-08 and existing approval preserved; script IDs 48/49 occupied and 50 not assigned; no secrets/private data, no security guarantee or implementation claim."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch at b82f19b031ea941fa7160fdfcd660b08694e3d4a (implementation a8f2ea763049de90987db5cc98a49c838c387293) on current origin/main d33521f; author had released own auth-prep; official auth-prep lease acquired via CLI for PID 23336 lane B branch plan/rev4.13/AUTH-00 (acquired 2027-01-01T07:50:19.947Z, expires 08:50:19.947Z); exclusive tracker lease acquired atomically via wx (task AUTH-00 lane B branch plan/rev4.13/AUTH-00 PID 23336, acquired 07:50:20.540Z, expires 08:50:20.540Z); guard ALLOW; no rebase needed (base current main); integration closure docs commit adds tracker AUTH-00 done/commitSha/G0-G7 and this handoff; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own auth-prep+tracker leases released via official release after final verified publication; AUTH-01 core-schema and D06AU ui leases preserved; AUTH-02 remains blocked-owner Q-AUTH-12 so no further successor ready; AUTH-01 already ready; no code/tests/DB/network; no force push; AUTH-00 only; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
