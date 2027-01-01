@@ -8787,41 +8787,41 @@
         "E01"
       ],
       "ownerGate": "Q-17 UI APPROVED 2026-12-24 (S-09) + Q-09 APPROVED 2026-12-25 (§J); no open owner gate. Readiness reconciled 2027-01-01 revision 4.13 after verifying D06A1 done (commitSha c18ffa77f0a56a651695f212be098a2a19e1ce4d; complete G0-G7 evidence) and E01 done; Q-17 S-09 APPROVED 2026-12-24 + Q-09 APPROVED 2026-12-25 (§J); no open owner gate; no other blocker. Approved scope preserved: S-09 UI only, existing D06A1 correction flow (obligation-share non-collection/correction remains out of scope/fail-closed under D06A2) / D06B1 creditor balance (no netting/refund/ceiling change); E2E-only scope: real browser->compiled panel->real API->disposable PG, G4 n/a NOT RUN (no full backend suite), no unit-only acceptance; avoid duplicate numeric script IDs 08/09/48/49/50 in the shared runner — use next free validated e2e-real ID, record in handoff. Visual/owner gate remains approved as recorded; no scope or policy invented.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D06AU.md",
-      "commitSha": null,
+      "commitSha": "830d1f192fa4860e5653aaf3b358ffb1ad70d6e8",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-17 UI APPROVED 2026-12-24 (S-09) + Q-09 APPROVED 2026-12-25 (§J); dependsOn D06A1 and E01 done with complete G0-G7 evidence; no open owner gate; official guard `node scripts/concurrency-check.mjs --task D06AU --lane C --branch plan/rev4.13/D06AU --pid 23336` -> ALLOW exit 0 (status=ready wave=W2 class=EXCLUSIVE locks=ui; checkpoint V10-MERGED=reached); official ui lease + exclusive tracker lease acquired for PID 23336 (2027-01-01T08:40:49.036Z / 08:40:49.619Z). Approved scope preserved: S-09 UI only; existing D06A1 narrow correction flow only (obligation-share non-collection/correction remains out of scope/fail-closed under owner-gated D06A2); D06B1 creditor balance untouched (no netting/refund/ceiling change); E2E-only scope (G4 n/a NOT RUN); synthetic/mock only; P01/D10 blocked; 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen 3e11f8a1ae41ccfa2ddc33a9c03059c9d98d97c6 (rebased cf2ff21c3e97905a4aed00d6d9081a24531ac764 with all 7 frozen blobs byte-identical): dotnet build server/GoldSettle.csproj --nologo -> Build succeeded 0 Warning(s) 0 Error(s); dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo -> Build succeeded 0 Error(s) (2 pre-existing warnings only in untouched BaselineTests.cs(152,20) and MultiObligationTests.cs(255,9); new fixture edits have none); web Vite build success (dist/index.html, index-DWmEthb7.css 43.67 kB, index-BPtRrkgO.js 541.50 kB; pre-existing chunk-size warning only). Steward mechanical cleanup 830d1f192fa4860e5653aaf3b358ffb1ad70d6e8 removed only 3 unreachable duplicate L1 fixture lines in tests/e2e/lib/fixtures.cjs; no server/web source changed; `node --check tests/e2e/lib/fixtures.cjs` passed; build evidence reused without rerun (no build-affecting source change)."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — UI-only card; no server/API/schema/store/migration change in D06AU. The existing D06A1 read contract GET /api/payments/{id}/collection and existing Operator-only POST /api/payments/{id}/non-payment approval were exercised and read back from the real API host + disposable PostgreSQL inside the real browser E2E (G3); no separate L2 test, unit, focused or full suite was run or claimed."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual real browser -> real compiled panel -> real Program/API host -> disposable PostgreSQL E2E on frozen 3e11f8a (rebased cf2ff21, 7 frozen blobs byte-identical; removal of an unreachable duplicate L1 fixture handler in tests/e2e/lib/fixtures.cjs does not affect this L3-real script, which imports only tests/e2e-real/lib/harness.cjs): tests/e2e-real/51-non-collection.cjs exit 0, 7/7 steps PASS; report 51-non-collection-1798791197129.json (L3-real, 2027-01-01T08:13:17.129Z, staticInterceptionHits 0, zero /api/** page.route, fixture variant d06au, disposable DB goldsettle_stage_9edc9e79ba9a4311a26697de027acca4, onTimeDay 2027-01-01/lateDay 2026-12-31, synthetic Telegram transport only so existing independent approval can complete). Observed E2E-D06AU-1..5: on-time Operator report via real UI queues existing correction once (reconciliationStatus correction_queued, onTime true, lateFlag false, correction.state ready, backlog 0->1, single approval); role-aware Owner read-only/Accountant read 200 + POST 403/Manager+Support 403/anonymous+wrongKey 401; zero forbidden positive collection-confirmation/objection controls; late report lateFlag true/onTime false/reconciliationStatus late_review/correction null/backlog unchanged/no auto-correction; existing payment screens preserved, dark/mobile/no overflow/0 console errors. No test/assertion skipped or weakened."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (no unit/focused/full backend suite, no L1 run, no run-round.cjs --all), recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). No test/assertion/UI/fixture variant removed, skipped or weakened; the 3 removed lines were an unreachable exact duplicate of the existing L1 creditor-copy handler, not an assertion or behavior; full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 3e11f8a: 5047 nodes, 21749 edges, 127 communities (211 files), --check exit 0, source SHA256 877740d5113fd799f67bbe73b8c91eef95f1cee7248f95c101c4142538c6d550. Steward refresh/check on integrated rebased tree 830d1f1 (includes AUTH-01 server/test source from a1b65eb + D06AU + cleanup): 5078 nodes, 21898 edges, 142 communities (213 files); `Graphify current: 213 files, source SHA256 06a74c6b6dd9a385c84f1d12e36b07c2fb84160fc3a0ebc32f06cf8a99e6cfc4`, exit 0; graphify-out ignored/not committed. Impact: new NonCollectionPanel in web/src/main.jsx, additive style.css rules, additive env-gated D06AU fixture variant, new tests/e2e-real/51-non-collection.cjs, additive run-round mapping/flag, additive L1 collection default handler."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: only 7 files changed vs a1b65eb (web/src/main.jsx + web/src/style.css additive NonCollectionPanel/styles; tests/e2e-real/51-non-collection.cjs new; tests/GoldSettle.Tests/RealE2EFixture.cs additive env-gated GOLDSETTLE_REAL_E2E_D06AU variant off by default with all other variants unchanged; tests/e2e-real/run-round.cjs additive d06au flag/variant and '51':'d06au' mapping; tests/e2e/lib/fixtures.cjs 13-line additive default GET collection handler only; handoffs/D06AU.md). No server/Program/API/schema/store/migration/config/credential/app DB/package/Telegram dependency change; UI reads existing D06A1 contract and uses existing Operator-only non-payment approval; no positive collection-confirmation or objection-period control; no netting/refund/credit-ceiling change; synthetic/mock only; author disposable gs-d06au-test-pg/DB removed and temp password deleted; shared gs-local-pg/goldsettle_stage_local, productops-postgres, ptc-postgres and other project DBs/worktrees untouched; no secrets/private data/original media committed; cleanup commit 830d1f1 removes only accidental 3-line duplicate unreachable L1 creditor-copy handler (fixtures.cjs diff vs a1b65eb is exactly the 13-line collection handler; node --check passed)."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author branch-ready handoff fd1a0c047d81816421a753842d7f403fd105b67e + frozen implementation 3e11f8a1ae41ccfa2ddc33a9c03059c9d98d97c6 and clean worktree; author ui lease released; active leases before acquisition were AUTH-02 core-schema + OCR-04 ocr-prep-rules (preserved untouched); official guard ALLOW (EXCLUSIVE locks=ui, checkpoint V10-MERGED reached); official ui lease acquired via CLI for PID 23336 lane C branch plan/rev4.13/D06AU (acquired 2027-01-01T08:40:49.036Z, expires 09:40:49.036Z); exclusive tracker lease atomically acquired via wx (task D06AU lane C branch plan/rev4.13/D06AU PID 23336, acquired 08:40:49.619Z, expires 09:40:49.619Z); normal rebase onto fresh origin/main a1b65ebad534a579988a08ad7e3f1fef0849808d replayed 2 commits (implementation 3e11f8a -> cf2ff21c3e97905a4aed00d6d9081a24531ac764; docs fd1a0c0 -> a61ca70fcb9fc63e0cd38fe34e55a96a9624e1aa) with all 7 blobs byte-identical; steward mechanical test-only commit 830d1f192fa4860e5653aaf3b358ffb1ad70d6e8 removed only 3 unreachable duplicate lines in tests/e2e/lib/fixtures.cjs; graphify refreshed and current; closure docs commit adds tracker D06AU done/commitSha 830d1f1.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own ui+tracker leases released via official release after final verified publication; D06BU remains ready (ui lock now free), E05 remains blocked-prereq; no force push; D06AU only; no next card started."
         }
       },
       "designRef": "docs/review/2026-12-23-ui-specs.md §11 (S-09) + amendment 2026-12-25b; docs/review/2026-12-24-q17-ui-implementation-plan.md §10; design pack screen collection",
