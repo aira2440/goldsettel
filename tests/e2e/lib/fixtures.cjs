@@ -267,8 +267,24 @@ function createApi(options = {}) {
     if (method === 'GET' && path === '/api/manager-reports') {
       return ctx.json({ reports: config.managerReports ?? [] });
     }
+    // D06AU — S-09 non-collection report/reconciliation read model (fixture default: unknown
+    // collection, no report, role-aware report flag false; tests override handlers/config).
+    if (method === 'GET' && /^\/api\/payments\/[0-9a-f-]+\/collection$/.test(path)) {
+      const id = path.split('/')[3];
+      return ctx.json((config.collections && config.collections[id]) ?? {
+        paymentId: id, bankStatus: 'unknown', collectionStatus: 'unknown', postingState: null,
+        postingReason: null, postingRefA: null, postingRefB: null, correctionState: null,
+        reconciliationStatus: null, reportedAt: null, dueAt: null, onTime: null, lateFlag: null,
+        reconciliationNote: null, actorRole: null, anchorAmbiguous: null, canReport: false, version: 1,
+        bankDay: null, bankTime: null, amountIrr: '0', bank: '', identifierLabel: '', identifier: '',
+        report: null, correction: null, summary: null, audit: []
+      });
+    }
     // D07U — S-11 fixed six-field creditor copy preview read model (fixture default: no preview yet;
     // tests override handlers/config). No interactive control is added to the panel.
+    if (method === 'GET' && path === '/api/creditor-copy/preview') {
+      return ctx.json(config.creditorCopyPreview ?? { preview: null });
+    }
     if (method === 'GET' && path === '/api/creditor-copy/preview') {
       return ctx.json(config.creditorCopyPreview ?? { preview: null });
     }

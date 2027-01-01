@@ -2866,6 +2866,251 @@ function PostingReview({item,submit,busy}) {
   </section>);
 }
 
+// D06AU (S-09; Q-09 approved 2026-12-25): Operator non-collection report and reconciliation status.
+// Read from the existing D06A1 contract GET /api/payments/{paymentId}/collection; the report uses the
+// existing Operator-only POST /api/payments/{paymentId}/non-payment (panel approval). No positive
+// collection confirmation, objection-period or assumed bank collection controls are rendered.
+const nonCollectionStatusLabels = {unknown:'نامشخص', reported_unpaid:'عدم واریز گزارش شده', corrected:'اصلاح تأیید شد'};
+const nonCollectionStatusTags = {unknown:'', reported_unpaid:'amber', corrected:'green'};
+const nonCollectionReconciliationLabels = {
+  reported:'گزارش ثبت شد', correction_queued:'در صف اصلاح حسابداری', corrected:'اصلاح تأیید شد',
+  late_review:'نیازمند بررسی هم‌ترازی'
+};
+const nonCollectionCorrectionLabels = {
+  ready:'در صف اصلاح حسابداری', submitted:'در صف اصلاح حسابداری', partial:'ثبت ناقص',
+  unknown:'نتیجهٔ نامعلوم، بررسی دستی', verified:'اصلاح تأیید شد', correctiveReview:'نیاز به تطبیق مالی'
+};
+const nonCollectionAuditLabels = {
+  non_payment_report:'ثبت گزارش عدم وصول', payment_posting:'ثبت مالی', sensitive_approval:'تأیید مستقل تلگرام'
+};
+function nonCollectionAuditFields(outcome) {
+  const fields = {};
+  for (const part of String(outcome ?? '').split(';')) {
+    const index = part.indexOf('=');
+    if (index > 0) fields[part.slice(0, index)] = part.slice(index + 1);
+  }
+  return fields;
+}
+function nonCollectionAuditSummary(event) {
+  const fields = nonCollectionAuditFields(event.outcome);
+  if (event.kind === 'non_payment_report') {
+    const parts = [];
+    if (fields.status) parts.push('وضعیت: ' + (nonCollectionReconciliationLabels[fields.status] ?? fields.status));
+    if (fields.late === 'true') parts.push('دیرهنگام');
+    else if (fields.onTime === 'true') parts.push('به‌موقع');
+    if (fields.anchorAmbiguous === 'true') parts.push('روز لنگر نامشخص');
+    if (fields.edge && fields.edge !== 'none') parts.push('لبه: ' + fields.edge);
+    if (fields.reportedAt) parts.push('زمان گزارش: ' + currentTime(fields.reportedAt));
+    return parts.join(' · ') || 'ثبت شد';
+  }
+  if (event.kind === 'sensitive_approval') {
+    const parts = [];
+    if (fields.action) parts.push('عملیات: ' + (fields.action === 'NonPayment' ? 'گزارش عدم واریز' : fields.action));
+    if (fields.outcome) parts.push('نتیجه: ' + fields.outcome);
+    return parts.join(' · ') || 'رویداد تأیید';
+  }
+  if (event.kind === 'payment_posting') {
+    const parts = [];
+    if (fields.action) parts.push(fields.action);
+    if (fields.status) parts.push(fields.status);
+    if (fields.key) parts.push('کلید: ' + fields.key);
+    return parts.join(' · ') || 'رویداد ثبت مالی';
+  }
+  return 'رویداد';
+}
+function tehranDayOf(value) {
+  if (!value) return null;
+  return new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Tehran', year:'numeric', month:'2-digit', day:'2-digit'})
+    .format(new Date(value));
+}
+
+function NonCollectionPanel({item, headers, onChanged}) {
+  const payments = [...new Set((item.postings ?? []).map(posting => posting.paymentId).filter(Boolean))];
+  const key = payments.join('|');
+  const [views, setViews] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState('');
+  const [drafts, setDrafts] = useState({});
+  const [confirmId, setConfirmId] = useState('');
+  const [notices, setNotices] = useState({});
+  const requestRef = useRef(0);
+  const retryRef = useRef({});
+
+  async function loadCollections() {
+    const request = ++requestRef.current;
+    if (!payments.length) { setLoading(false); return; }
+    try {
+      const next = {};
+      for (const paymentId of payments) {
+        const result = await panelRequest('payments/' + paymentId + '/collection', undefined, headers);
+        const body = await result.json().catch(() => ({}));
+        if (!result.ok) throw new Error(body.error || 'خواندن وضعیت عدم وصول ممکن نیست.');
+        next[paymentId] = body;
+      }
+      if (request === requestRef.current) { setViews(next); setError(''); }
+    } catch (problem) {
+      if (request === requestRef.current) setError(problem.message);
+    } finally {
+      if (request === requestRef.current) setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    setLoading(true);
+    setViews({});
+    setError('');
+    setConfirmId('');
+    setDrafts({});
+    setNotices({});
+    void loadCollections();
+    return () => { ++requestRef.current; };
+  }, [key]);
+
+  if (!payments.length) return null;
+
+  function startConfirm(event, paymentId) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const values = Object.fromEntries(new FormData(form));
+    if (!String(values.reason ?? '').trim() || !String(values.evidence ?? '').trim()) {
+      setError('دلیل و مستند گزارش عدم وصول الزامی است.');
+      return;
+    }
+    setError('');
+    setDrafts(previous => ({...previous, [paymentId]: values}));
+    setConfirmId(paymentId);
+  }
+
+  async function submitReport(paymentId, view) {
+    const draft = drafts[paymentId];
+    if (!draft) return;
+    const command = {
+      reason: String(draft.reason ?? '').trim(),
+      evidence: String(draft.evidence ?? '').trim(),
+      note: String(draft.note ?? '').trim() || null,
+      expectedVersion: view.version
+    };
+    const payload = JSON.stringify(command);
+    if (!retryRef.current[paymentId] || retryRef.current[paymentId].payload !== payload)
+      retryRef.current[paymentId] = {payload, key: crypto.randomUUID()};
+    setBusyId(paymentId);
+    setError('');
+    try {
+      const body = JSON.stringify({...command, key: retryRef.current[paymentId].key});
+      const result = await panelRequest('payments/' + paymentId + '/non-payment', body, headers);
+      const resultBody = await result.json().catch(() => ({}));
+      if (!result.ok) throw new Error(resultBody.error || 'گزارش عدم وصول ثبت نشد.');
+      retryRef.current[paymentId] = null;
+      setConfirmId('');
+      setDrafts(previous => ({...previous, [paymentId]: undefined}));
+      const fresh = await panelRequest('payments/' + paymentId + '/collection', undefined, headers);
+      const freshView = await fresh.json().catch(() => ({}));
+      if (fresh.ok) {
+        const late = freshView.report?.lateFlag === true || freshView.reconciliationStatus === 'late_review';
+        setNotices(previous => ({...previous, [paymentId]: late
+          ? 'گزارش دیرهنگام ثبت شد و برای بررسی هم‌ترازی علامت‌گذاری شد؛ اصلاح خودکار اعمال نشد.'
+          : 'گزارش عدم وصول ثبت شد؛ اصلاح حسابداری طبق سازوکار موجود در صف قرار گرفت و اثر مالی دوباره اعمال نشد.'}));
+      }
+      await loadCollections();
+      onChanged?.();
+    } catch (problem) {setError(problem.message);}
+    finally {setBusyId('');}
+  }
+
+  return <section className="subpanel non-collection-panel" aria-label="گزارش عدم وصول و هم‌ترازی">
+    <h3>گزارش عدم وصول و هم‌ترازی</h3>
+    <p className="note">فیش پرداخت معتبر پس از کنترل‌های اعتبارسنجی موجود، پرداخت محسوب می‌شود و وصول بانک فرض نمی‌شود (Q-09). گزارش عدم وصول تا ساعت ۱۸:۰۰ تهران در همان روز لنگر ممکن است؛ اصلاح حسابداری فقط از سازوکار مصوب موجود و بدون اثر مالی دوباره در صف قرار می‌گیرد و گزارش دیرهنگام یا روز لنگر نامشخص فقط برای بررسی هم‌ترازی علامت‌گذاری می‌شود.</p>
+    {loading && <p role="status">در حال خواندن وضعیت عدم وصول…</p>}
+    {error && <p className="error" role="alert">{error}</p>}
+    {payments.map(paymentId => {
+      const view = views[paymentId];
+      if (!view) return null;
+      const report = view.report;
+      const correction = view.correction;
+      const collection = view.collectionStatus ?? 'unknown';
+      const reconciliation = view.reconciliationStatus;
+      const reconciliationText = reconciliation
+        ? (nonCollectionReconciliationLabels[reconciliation] ?? reconciliation) : 'گزارش ثبت نشده است';
+      const late = report?.lateFlag === true || reconciliation === 'late_review';
+      const ambiguous = report?.anchorAmbiguous === true;
+      const dueText = view.dueAt ? `${formatPersianDate(tehranDayOf(view.dueAt))} · ۱۸:۰۰ تهران` : 'نامشخص';
+      const correctionText = correction
+        ? (nonCollectionCorrectionLabels[correction.state] ?? postingLabels[correction.state] ?? correction.state ?? 'در صف اصلاح حسابداری')
+        : 'اصلاحی در صف نیست';
+      return <div className="non-collection-payment" key={paymentId} data-payment-id={paymentId}>
+        <p className="non-collection-identity">شناسهٔ پرداخت <bdi>{paymentId}</bdi> · مبلغ {fa.format(BigInt(view.amountIrr ?? 0))} ریال{view.bank &&
+          <> · بانک {view.bank}</>} · روز بانک <bdi>{formatPersianDate(view.bankDay)}</bdi></p>
+        <div className="metrics non-collection-metrics">
+          <article><span>وضعیت پرداخت / وصول</span><strong>
+            <span className={'tag ' + (nonCollectionStatusTags[collection] ?? '')}>{nonCollectionStatusLabels[collection] ?? 'نامشخص'}</span>
+          </strong><small>وصول بانک فرض نمی‌شود</small></article>
+          <article><span>وضعیت گزارش</span><strong>{reconciliationText}</strong>
+            <small>{late && <span className="tag amber">گزارش دیرهنگام · LateFlag</span>}
+              {ambiguous && <span className="tag amber"> روز لنگر نامشخص · EDGE-Q09-2</span>}</small></article>
+          <article><span>مهلت ۱۸:۰۰ تهران روزانه</span><strong>{dueText}</strong>
+            <small>مهلت گزارش در همان روز لنگر</small></article>
+          <article><span>وضعیت اصلاح حسابداری</span><strong>{correctionText}</strong>
+            <small>بدون اثر مالی دوباره{correction?.key && <> · کلید <bdi>{correction.key}</bdi></>}</small></article>
+        </div>
+        <div className="split non-collection-split">
+          <div className="non-collection-report">
+            <h4>ثبت گزارش عدم وصول</h4>
+            {view.canReport && !report && (confirmId !== paymentId
+              ? <form onSubmit={event => startConfirm(event, paymentId)}>
+                  <p className="note">مهلت گزارش: {dueText} · گزارش فقط توسط اپراتور ثبت می‌شود و نیازمند تأیید مستقل تلگرام است.</p>
+                  <label>دلیل گزارش عدم وصول<input name="reason" required maxLength={500}/></label>
+                  <label>مستند عدم وصول<input name="evidence" required maxLength={500}/></label>
+                  <label>توضیح/یادداشت هم‌ترازی (اختیاری)<input name="note" maxLength={500}/></label>
+                  <Button className="danger" type="submit" disabled={busyId === paymentId}>گزارش عدم وصول</Button>
+                </form>
+              : <div role="group" aria-label="تأیید گزارش عدم وصول">
+                  <p className="note">گزارش عدم وصول ثبت شود؟ این گزارش فقط ثبت می‌شود و اصلاح حسابداری از سازوکار موجود و بدون اثر مالی دوباره در صف قرار می‌گیرد؛ گزارش دیرهنگام فقط برای بررسی هم‌ترازی علامت‌گذاری می‌شود.</p>
+                  <dl>
+                    <dt>دلیل گزارش</dt><dd>{String(drafts[paymentId]?.reason ?? '').trim()}</dd>
+                    <dt>مستند عدم وصول</dt><dd>{String(drafts[paymentId]?.evidence ?? '').trim()}</dd>
+                    {String(drafts[paymentId]?.note ?? '').trim() && <>
+                      <dt>یادداشت هم‌ترازی</dt><dd>{String(drafts[paymentId]?.note ?? '').trim()}</dd></>}
+                  </dl>
+                  <div className="non-collection-actions">
+                    <Button className="danger" onClick={() => void submitReport(paymentId, view)} disabled={busyId === paymentId}>تأیید و ثبت گزارش عدم وصول</Button>
+                    <Button onClick={() => setConfirmId('')} disabled={busyId === paymentId}>انصراف</Button>
+                  </div>
+                </div>)}
+            {!view.canReport && <p className="note" role="status">ثبت گزارش عدم وصول فقط توسط اپراتور و برای پرداخت واجد شرایط ممکن است؛ این نقش فقط می‌تواند وضعیت و سابقه را ببیند.</p>}
+            {report && <div>
+              <p>گزارش ثبت‌شده توسط <bdi>{report.actor}</bdi> · زمان گزارش {currentTime(report.reportedAt)} · {report.onTime === true
+                ? 'به‌موقع' : report.lateFlag === true ? 'دیرهنگام' : report.anchorAmbiguous === true ? 'روز لنگر نامشخص' : 'وضعیت زمانی نامشخص'}</p>
+              {report.lateFlag === true && <p className="note warn" role="status">گزارش دیرهنگام ثبت شد و برای بررسی هم‌ترازی علامت‌گذاری شد؛ اصلاح خودکار اعمال نشد.</p>}
+              {report.anchorAmbiguous === true && <p className="note warn" role="status">روز لنگر گزارش نامشخص است (EDGE-Q09-2)؛ گزارش برای بررسی هم‌ترازی علامت‌گذاری شد و اصلاح خودکار اعمال نشد.</p>}
+              <p>دلیل: {report.reason} · مستند: {report.evidence}</p>
+              {report.reconciliationNote && <p>یادداشت هم‌ترازی: {report.reconciliationNote}</p>}
+              <p>کلید گزارش <bdi>{report.key}</bdi></p>
+            </div>}
+            {notices[paymentId] && <p className="note" role="status">{notices[paymentId]}</p>}
+          </div>
+          <div className="non-collection-history">
+            <h4>هم‌ترازی و سابقه</h4>
+            {!report && !correction && (view.audit?.length ?? 0) === 0 &&
+              <p className="empty">سابقهٔ عدم وصول برای این پرداخت ثبت نشده است</p>}
+            {(report || correction || (view.audit?.length ?? 0) > 0) && <ol className="non-collection-timeline">
+              {report && <li><strong>گزارش عدم وصول</strong>{' '}
+                <span className={'tag ' + (report.lateFlag === true ? 'amber' : 'green')}>{report.lateFlag === true ? 'گزارش دیرهنگام · LateFlag' : 'به‌موقع'}</span>
+                <small>{currentTime(report.reportedAt)} · عامل <bdi>{report.actor}</bdi></small></li>}
+              {correction && <li><strong>اصلاح حسابداری: {correctionText}</strong>
+                <small>کلید <bdi>{correction.key}</bdi>{correction.refA && <> · مرجع اول <bdi>{correction.refA}</bdi></>}{correction.refB && <> · مرجع دوم <bdi>{correction.refB}</bdi></>}</small></li>}
+              {(view.audit ?? []).map((event, index) => <li key={index}>
+                <strong>{nonCollectionAuditLabels[event.kind] ?? event.kind}</strong>
+                <small>{currentTime(event.at)} · {nonCollectionAuditSummary(event)}</small></li>)}
+            </ol>}
+          </div>
+        </div>
+      </div>;
+    })}
+  </section>;
+}
+
 const splitLabels = {verified:'دو مرجع تأیید شد',split_proposed:'در انتظار تأیید تقسیم',split_approved:'تقسیم تأیید شده',
   split_held:'متوقف برای بررسی',non_payment_reported:'عدم واریز گزارش شده',no_ordinary:'بدون مبلغ عادی'};
 
@@ -3084,6 +3329,7 @@ function ReviewQueue({headers,state,initialMessage,download}) {
         </div>}
         <MultiObligationShares item={item} formSubmit={submit} busy={busy}/>
         <PostingReview item={item} submit={submitPaymentAction} busy={busy}/>
+        <NonCollectionPanel item={item} headers={headers} onChanged={()=>{void load(filter);}}/>
         <SplitReview item={item} submit={submitPaymentAction} busy={busy}/>
         {source?.receiptReadings?.length>0 && <ReceiptDetails readings={source.receiptReadings}/>}
         <p>نام در اصل <bdi>{item.originalDepositor??'نامشخص'}</bdi> · نام فعلی <bdi>{item.depositor??'نامشخص'}</bdi></p>

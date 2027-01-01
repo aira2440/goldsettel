@@ -32,7 +32,8 @@ const FLAG_KEYS = [
   'GOLDSETTLE_REAL_E2E_D01U',
   'GOLDSETTLE_REAL_E2E_C11U3_CONFLICT',
   'GOLDSETTLE_REAL_E2E_D05U',
-  'GOLDSETTLE_REAL_E2E_D07U'
+  'GOLDSETTLE_REAL_E2E_D07U',
+  'GOLDSETTLE_REAL_E2E_D06AU'
 ];
 
 const VARIANTS = {
@@ -45,7 +46,8 @@ const VARIANTS = {
   c11u3: { key: 'c11u3', flags: { GOLDSETTLE_REAL_E2E_C11U3_CONFLICT: '1' } },
   support_accountant_c11u3: { key: 'supacc_c11u3', flags: { GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1', GOLDSETTLE_REAL_E2E_C11U3_CONFLICT: '1' } },
   d05u: { key: 'd05u', flags: { GOLDSETTLE_REAL_E2E_D05U: '1' } },
-  d07u: { key: 'd07u', flags: { GOLDSETTLE_REAL_E2E_D07U: '1', GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } }
+  d07u: { key: 'd07u', flags: { GOLDSETTLE_REAL_E2E_D07U: '1', GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } },
+  d06au: { key: 'd06au', flags: { GOLDSETTLE_REAL_E2E_D06AU: '1', GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } }
 };
 
 const SCRIPT_VARIANTS = {
@@ -66,7 +68,8 @@ const SCRIPT_VARIANTS = {
   '42': 'support_accountant',
   '45': 'support_accountant_c11u3',
   '46': 'support_accountant',
-  '49': 'd07u'
+  '49': 'd07u',
+  '51': 'd06au'
 };
 
 class CliError extends Error {
@@ -253,6 +256,7 @@ function verifyTemplateManifest(manifest, template) {
   const expectD01u = Boolean(flags.GOLDSETTLE_REAL_E2E_D01U);
   const expectC11u3 = Boolean(flags.GOLDSETTLE_REAL_E2E_C11U3_CONFLICT);
   const expectD05u = Boolean(flags.GOLDSETTLE_REAL_E2E_D05U);
+  const expectD06au = Boolean(flags.GOLDSETTLE_REAL_E2E_D06AU);
   if (manifest.database !== template.dbName) throw new Error(`template database mismatch for ${template.variant}`);
   if (path.resolve(manifest.root) !== path.resolve(template.root)) throw new Error(`template root mismatch for ${template.variant}`);
   if (Number(manifest.panelPort) !== template.port) throw new Error(`template port mismatch for ${template.variant}`);
@@ -262,6 +266,7 @@ function verifyTemplateManifest(manifest, template) {
   if (Boolean(manifest.d01u) !== expectD01u) throw new Error(`template d01u flag mismatch for ${template.variant}`);
   if (Boolean(manifest.c11u3) !== expectC11u3) throw new Error(`template c11u3 flag mismatch for ${template.variant}`);
   if (Boolean(manifest.d05u) !== expectD05u) throw new Error(`template d05u flag mismatch for ${template.variant}`);
+  if (Boolean(manifest.d06au) !== expectD06au) throw new Error(`template d06au flag mismatch for ${template.variant}`);
   if (expectD01u && !fs.existsSync(path.join(manifest.dataPath, 'KIMIA-FAKE-S13', 'journal.json'))) {
     throw new Error('template D01U FakeKimia journal is missing');
   }

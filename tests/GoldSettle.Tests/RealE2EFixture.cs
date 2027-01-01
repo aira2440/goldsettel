@@ -87,6 +87,26 @@ public sealed class RealE2EFixture
     private static readonly Guid D07UClaimId = Guid.Parse("20260115-0000-0000-0000-0000000000c7");
     private static SavedOriginal? D07UOriginal;
 
+    // D06AU (S-09 L3-real, tests/e2e-real/51-non-collection.cjs): optional synthetic non-collection
+    // fixtures — one on-time verified posting whose bank day / slip day is the fixture-generated
+    // Tehran day (reporting before 18:00 Tehran queues the existing correction once) and one late
+    // verified posting whose bank day / slip day is the previous Tehran day (late report is flagged
+    // for reconciliation review with no automatic correction). Off by default so every other fixture
+    // stays unchanged. Test-only synthetic state on the disposable database; no product path changed.
+    private static bool D06AUEnabled() =>
+        Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_D06AU") == "1";
+    private const int D06AUMessageOnTime = 5;
+    private const int D06AUMessageLate = 6;
+    private const int D06AUOnOrderId = 2;
+    private const int D06AULateOrderId = 3;
+    private const long D06AUPayerChatId = -2101;
+    private const long D06AUAmountIrr = 1_000_000_000;
+    private const string D06AUBank = "Test A";
+    private static readonly Guid D06AUOnClaimId = Guid.Parse("20260115-0000-0000-0000-00000000d6a1");
+    private static readonly Guid D06AULateClaimId = Guid.Parse("20260115-0000-0000-0000-00000000d6a2");
+    private static readonly Guid D06AUOnPlanId = Guid.Parse("20260115-0000-0000-0000-00000000d6b1");
+    private static readonly Guid D06AULatePlanId = Guid.Parse("20260115-0000-0000-0000-00000000d6b2");
+
     // V08 (review finding T03): CREATE/DROP DATABASE on the shared Docker Desktop instance can
     // wait for a long checkpoint sync (observed 30-38 s), so the Npgsql default 30 s command
     // timeout can cancel the command mid-checkpoint. This is the single shared 240 s timeout for
@@ -184,7 +204,7 @@ public sealed class RealE2EFixture
             D07UOriginal = new Originals(dataPath).Store(D07UMessageReceiptId, ".pdf",
                 Encoding.ASCII.GetBytes("%PDF-D07U-synthetic-original"));
         }
-        if (D01UEnabled() || D05UEnabled())
+        if (D01UEnabled() || D05UEnabled() || D06AUEnabled())
         {
             // Authoritative FakeKimia S13 journal base (one synthetic cash snapshot for customer 12);
             // PolicyFakeBalances requires an existing committed journal before any mock posting.
@@ -235,6 +255,21 @@ public sealed class RealE2EFixture
                 // Same synthetic release for the D07U verified-posting order added to the snapshot.
                 var seeded = state.Orders.Single(item => item.Id == D07UOrderId);
                 state.Orders[state.Orders.IndexOf(seeded)] = seeded with { Quarantined = false };
+            }
+            if (D06AUEnabled())
+            {
+                // Same synthetic release for the D06AU verified-posting orders/messages added to the
+                // snapshot (activation quarantines imported inbox rows by design).
+                foreach (var id in new[] { D06AUOnOrderId, D06AULateOrderId })
+                {
+                    var seeded = state.Orders.Single(item => item.Id == id);
+                    state.Orders[state.Orders.IndexOf(seeded)] = seeded with { Quarantined = false };
+                }
+                foreach (var id in new[] { D06AUMessageOnTime, D06AUMessageLate })
+                {
+                    var seeded = state.Messages.Single(item => item.Id == id);
+                    state.Messages[state.Messages.IndexOf(seeded)] = seeded with { Quarantined = false };
+                }
             }
             store.Save(state, dataPath);
         }
@@ -316,6 +351,14 @@ public sealed class RealE2EFixture
             } : null,
             c11u3ConflictChats = C11U3Enabled() ? new[] { "-1402", "-1403" } : null,
             d07u = D07UEnabled(),
+            d06au = D06AUEnabled(),
+            d06auOnTimePaymentId = D06AUEnabled() ? D06AUOnClaimId.ToString() : null,
+            d06auLatePaymentId = D06AUEnabled() ? D06AULateClaimId.ToString() : null,
+            d06auMessageOnTime = D06AUEnabled() ? D06AUMessageOnTime : (int?)null,
+            d06auMessageLate = D06AUEnabled() ? D06AUMessageLate : (int?)null,
+            d06auOnTimeDay = D06AUEnabled() ? (DateOnly?)D06AUOnTimeDay() : null,
+            d06auLateDay = D06AUEnabled() ? (DateOnly?)D06AULateDay() : null,
+            d06auOnTimeCutoffTehran = D06AUEnabled() ? "18:00" : null,
             d07uOrderId = D07UEnabled() ? D07UOrderId : (int?)null,
             d07uPaymentId = D07UEnabled() ? D07UClaimId.ToString() : null,
             d07uSummary = D07UEnabled() ? new
@@ -509,7 +552,66 @@ public sealed class RealE2EFixture
                     new DateOnly(2026, 1, 15), new TimeOnly(17, 15, 12), "credited", D07UBank, "tracking", D07UIdentifier),
                 Delivery: new SummaryDelivery(GroupChatId, 1, D07UClaimReviewVersion, "pending", [])));
         }
+        if (D06AUEnabled()) SeedD06AUNonCollection(state);
         return state;
+    }
+
+    // D06AU — dynamic Tehran-day anchors so the on-time branch (report before 18:00 Tehran on the
+    // fixture day) and the late branch (previous Tehran day) stay reachable without a test clock.
+    private static DateTimeOffset D06AUOnTimeSentAt() => DateTimeOffset.UtcNow.AddSeconds(-30);
+    private static DateOnly D06AUOnTimeDay() => TehranClock.Day(D06AUOnTimeSentAt());
+    private static DateTimeOffset D06AULateSentAt() => TehranClock.At(D06AUOnTimeDay().AddDays(-1), new TimeOnly(10, 0));
+    private static DateOnly D06AULateDay() => TehranClock.Day(D06AULateSentAt());
+
+    private static void SeedD06AUNonCollection(PilotState state)
+    {
+        var onTime = D06AUOnTimeSentAt();
+        var late = D06AULateSentAt();
+        state.Bindings.Add(new(D06AUPayerChatId, "21", 1, OwnerId, late));
+        state.Groups.Add(new("21", D06AUPayerChatId, "گروه پرداخت‌کننده مصنوعی", [OwnerId, OperatorId, AccountantId],
+            new Dictionary<long, StaffRole> { [OperatorId] = StaffRole.Operator, [AccountantId] = StaffRole.Accountant }));
+        // D06AU role coverage: the synthetic Accountant is the existing read-only reviewer of the
+        // same group (D06A1 contract: Owner/Operator/Accountant read; report stays Operator-only).
+        if (AccountantEnabled())
+        {
+            var receiver = state.Groups.Single(item => item.ChatId == GroupChatId);
+            var roles = new Dictionary<long, StaffRole>(receiver.Roles ?? new());
+            roles[AccountantId] = StaffRole.Accountant;
+            state.Groups[state.Groups.IndexOf(receiver)] = receiver with { Roles = roles };
+        }
+        SeedD06AUClaim(state, D06AUMessageOnTime, D06AUOnOrderId, D06AUOnPlanId, D06AUOnClaimId,
+            D06AUOnTimeDay(), onTime, "D06AU-ON-0001", "DEMO-D06AU-ON", "فیش مصنوعی گزارش عدم وصول به‌موقع");
+        SeedD06AUClaim(state, D06AUMessageLate, D06AULateOrderId, D06AULatePlanId, D06AULateClaimId,
+            D06AULateDay(), late, "D06AU-LATE-0002", "DEMO-D06AU-LATE", "فیش مصنوعی گزارش دیرهنگام عدم وصول");
+    }
+
+    // One synthetic verified ordinary posting (order/allocation path, order scope readable by the
+    // operator group) with a reviewable receipt message. No allocation reservation is seeded, so the
+    // existing mock posting worker leaves a queued on-time correction in the queue (single queue
+    // entry, no second financial effect) instead of inventing a Kimia pair.
+    private static void SeedD06AUClaim(PilotState state, int messageId, int orderId, Guid planId, Guid claimId,
+        DateOnly day, DateTimeOffset at, string identifier, string destination, string text)
+    {
+        var time = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, TehranClock.Zone).DateTime);
+        state.Messages.Add(new(messageId, GroupChatId, 50 + messageId, OwnerId, "12", "document", text, at,
+            "live", "review", OrderId: orderId, Intent: "receipt", Binding: 1, Revision: 0, ReceivedAt: at,
+            Mime: "application/pdf", MediaState: "stored"));
+        state.Orders.Add(new(orderId, "12", "21", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            100_000_000, 0, destination, messageId, GroupChatId, D06AUPayerChatId, SendStatus: "sent",
+            ReceiverBinding: 1, PayerBinding: 1, ReceiveRequestId: 9000 + orderId, AccountVersion: 1,
+            AllocationAmountIrr: D06AUAmountIrr, AllocationPlanId: planId));
+        var identity = new PaymentIdentity(D06AUBank, "PAYA", "tracking", identifier, day, time, D06AUAmountIrr,
+            9000 + orderId, 1);
+        state.PaymentClaims.Add(new(claimId, orderId, planId, 1, 0, "v2", "pending_credited", "tracking",
+            new PaymentEvidence(messageId, "original", 0, 1, 1, new ReceiptBox(5, 5, 100, 6),
+                $"synthetic-d06au-digest-{orderId}", $"synthetic-d06au-region-{orderId}", []),
+            identity, at, FinancialState: "verified"));
+        state.Postings.Add(new(claimId, claimId.ToString("N"), orderId, planId, D06AUAmountIrr, "21", "12",
+            null, State: "verified", RefA: $"KM-A-D06AU-{orderId}", RefB: $"KM-B-D06AU-{orderId}",
+            ExternalVersion: 1,
+            Summary: new PostingSummary($"GS-{orderId}", D06AUAmountIrr.ToString(CultureInfo.InvariantCulture),
+                day, time, "pending_credited", D06AUBank, "tracking", identifier),
+            Delivery: new SummaryDelivery(GroupChatId, 1, 1, "held", [])));
     }
 
     // D05U — synthetic receipt reading built by the real ReceiptReader parsing path from the same
