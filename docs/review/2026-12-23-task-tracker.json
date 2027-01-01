@@ -3351,7 +3351,7 @@
         "PM PROC-05 canonical v2 contract freeze — SATISFIED/DONE 2027-01-01 (verified PM closure evidence artifacts/proc-05/closure-evidence.json; contract V2 + examples frozen)"
       ],
       "ownerGate": "Preparatory tooling card approved by owner 2027-01-01 — six-card cross-project host-admission interoperability registration and execution (OWNER-DECISIONS §AD; Sentinel_88a4ac377c788191b883b79d694c380e replying to Sentinel_396ae923b3d0819186cef25c67172cbd); §AC adaptive host-admission policy applies. Model: claude-sonnet-5-6, effort high. READY (reconciled 2027-01-01 after PM PROC-05 verified DONE): external prerequisite PM PROC-05 canonical v2 freeze satisfied — PM docs/B3-B4-IMPLEMENTATION-PLAN.md checklist [x] PROC-05 DONE 2027-01-01; artifacts/proc-05/closure-evidence.json verdict DONE, docs-only Verify 175 checks passed/0 failed/0 skipped exit 0 (sha256 bec55cc6786c2c7e67bdab98ad094b8782204c8e523374886c87a609b787dee0); frozen normative HOST-ADMISSION-CONTRACT-V2.md (sha256 176ee7450cb1118872f0ae6ec48604d235bc4c48c5d55708c160d8a4d5a97bf2) and HOST-ADMISSION-V2-EXAMPLES.json (sha256 c466e70b12232ae61fb5eb2d4a7381d0d2d8e150242f99e0847386e9e1d995f0); PM promoted baseline c6e3c6c843bee4e38357c0f6babac303c2ade939aa0a9df2c56e8b0acf7dbbfc (1987 entries, r15 registration snapshot); PM guard capacityAdmission remains disabled/sequential/T0 (policy unchanged pending activation). No implementation before this verified freeze; V12 may now start (Sonnet 5.6 high) once concurrency ALLOW + exclusive prep-tooling. Implementation scope: prep-tooling EXCLUSIVE only (scripts/concurrency-check.mjs, tests/e2e-real/47-adaptive-host-admission.cjs, new tests/e2e-real/49-host-admission-interop.cjs, handoffs/V12.md); implement the exact canonical v2 contract frozen by PM PROC-05 — no independent GoldSettle dialect (GoldSettle namespace casing, lock body, reservation state reserved|active|released and percent/MB demand, canonical profile/telemetry schemas); add real calibrate command from measured run history only; implement released-state/gold-absent lifecycle per frozen contract; real CLI E2E on temporary fixtures only (real D:/PMCopilot-Parallel/host-admission root never written); no product/app/API/schema/config/DB/secret/other-project change; adaptiveHostAdmissionPolicy remains approved-pending-activation, live guard fallback and parallelPlan.maxLanes=3 unchanged until V13 coordinated activation; all business gates, true resource locks, single tracker, runtime/financial isolation preserved; P01/D10 blocked; OCR-04 evidence-blocked.",
-      "status": "ready",
+      "status": "done",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "EXCLUSIVE",
@@ -3368,39 +3368,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/V12.md",
-      "commitSha": null,
+      "commitSha": "3052e1ce7c751056225e616d900fc3611e5e1b7a",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner approval recorded 2027-01-01 six-card host-admission interoperability registration/execution (OWNER-DECISIONS §AD; Sentinel_88a4ac377c788191b883b79d694c380e); external PM PROC-05 canonical v2 freeze verified DONE (closure-evidence sha256 bec55cc6786c2c7e67bdab98ad094b8782204c8e523374886c87a609b787dee0; contract sha256 176ee7450cb1118872f0ae6ec48604d235bc4c48c5d55708c160d8a4d5a97bf2; examples sha256 c466e70b12232ae61fb5eb2d4a7381d0d2d8e150242f99e0847386e9e1d995f0); dependsOn V11 done with complete evidence; tracker V12 reconciled ready at 466631c; no activation granted; coordinator-acquired official prep-tooling lease for steward PID 23336 lane B branch plan/rev4.11/V12 (acquired 2027-01-01T03:17:22.127Z, expires 04:17:22.127Z) plus exclusive V12 tracker lease atomically acquired 03:19:14.582Z; official guard ALLOW with own prep-tooling lease; mock/synthetic only; P01/D10 blocked; 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build/syntax evidence on frozen 197b297 (all 3 owned blobs byte-identical after normal rebase to 3052e1ce7c751056225e616d900fc3611e5e1b7a): node --check scripts/concurrency-check.mjs exit 0; node --check tests/e2e-real/47-adaptive-host-admission.cjs exit 0; node --check tests/e2e-real/49-host-admission-interop.cjs exit 0; no server/web change -> no dotnet/web build; evidence reused without rerun."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual CLI E2E on frozen 197b297 (3 owned blobs byte-identical after rebase to 3052e1c): node tests/e2e-real/47-adaptive-host-admission.cjs -> 11/11 passed, 0 failed, exit 0 (E2E-V11-1..10 + live probe; canonical v2 profiles/reservations/telemetry/lock, exact 75%, no double-count, pending reserved once, active ignored, disk occupancy vs free bytes, fail-closed probe/profile/v1, conflicts/duplicates, atomic race, legacy pending-activation maxLanes=3, own-only release/recovery, released retention+cleanup, refusal no residue); node tests/e2e-real/49-host-admission-interop.cjs -> 7/7 passed, 0 failed, exit 0 (E2E-V12-1..7: PM canonical v2 fixtures read; Gold canonical v2 output accepted by strict validator; shared admission.lock atomic race exactly one ALLOW; released/gold-absent lifecycle and own-only cleanup; calibrate from measured telemetry only + fail-closed matrix; legacy fallback; v1/corrupt fail-closed; temp-root-only and real D:/PMCopilot-Parallel/host-admission 4-file snapshot identical before/after, never created/written). Evidence recorded in frozen handoff; no separate author log dir present in %TEMP%; evidence reused without rerun; no live shared-root writes; no production/DB."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — standalone Node CLI/tooling and CLI E2E scripts only; no screen, browser, app API or DB change."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (no unit/focused/full suite), recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). tests/test_concurrency_check.mjs (V10) untouched and not executed; legacy V10 path exercised by CLI legacy scenarios in 47/49; no test/assertion removed or weakened; full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 197b297: 4638 nodes, 19750 edges, 126 communities (202 files), --check exit 0 source SHA256 38f42ee7ca88348b5b108de6436a08861e3176704049e78a430506631291570f. Steward refresh/check on integrated rebased tree 3052e1c (includes upstream OCR-07B additions): 4735 nodes, 20144 edges, 149 communities (203 files); Graphify current: 203 files, source SHA256 5665e7310d1b328043868202fcea391db7b22cc5025edef93584c77859181559 exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock safety: temporary fixtures under os.tmpdir() only; synthetic trackers/leases/canonical lock/reservations/profiles/telemetry/probes; live probe OS counters only; no secrets/private values/customer data; no network/DB/goldsettle_stage_local access; no product/schema/financial/authorization/approval change; real D:/PMCopilot-Parallel/host-admission snapshot unchanged (4 pre-existing PMCopilot telemetry files; Gold namespace absent) and never created/written by V12; foreign entries read-only; own namespace only; atomic admission.lock own-only release by project+sessionId+nonce; no activation; adaptiveHostAdmissionPolicy remains approved-pending-activation; parallelPlan.maxLanes=3 unchanged; P01/D10 blocked; no real Kimia/Ganjineh/provider/financial traffic; exactly 3 owned tooling/test files + handoff changed; flagged run-round.cjs numeric-id collision not edited (49-creditor-copy-preview.cjs left untouched)."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author branch-ready handoff e1ceb19 + lease-release docs dcda234 and clean worktree; author original prep-tooling lease released; coordinator-acquired official prep-tooling lease for steward PID 23336 lane B branch plan/rev4.11/V12 (acquired 2027-01-01T03:17:22.127Z, expires 04:17:22.127Z); acquired exclusive tracker lease atomically via wx (task V12 lane B branch plan/rev4.11/V12 PID 23336, acquired 03:19:14.582Z, expires 04:19:14.582Z); official guard ALLOW with own prep-tooling lease; disjoint OCR-14 ocr-service lease preserved; normal rebase onto fresh origin/main 00871eb produced implementation 3052e1ce7c751056225e616d900fc3611e5e1b7a and handoff b7788ac/d9e5e59 with all 3 owned blobs byte-identical to frozen 197b297fa2012d74a710c12ea6aacc7c894346b1; integration closure docs commit adds tracker V12 done/commitSha/G0-G7 and this handoff; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own prep-tooling+tracker leases released via official release after final verified publication; no policy activation; V13 remains blocked-prereq; no force push; V12 only; no live shared root writes; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.11-host-admission-interop-registration-plan.md; docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md",
