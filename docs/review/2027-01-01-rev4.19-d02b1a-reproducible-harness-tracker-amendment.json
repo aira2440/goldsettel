@@ -1,0 +1,77 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.19",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.19-d02b1a-reproducible-harness-plan.md",
+  "baseline": {
+    "originMain": "9c0fb1078e315fc5a192963af6a7da68de4889f6",
+    "trackerRevision": "4.18",
+    "tasks": 156,
+    "counts": {
+      "done": 95,
+      "ready": 9,
+      "blocked-owner": 6,
+      "blocked-prereq": 25,
+      "blocked-external": 1,
+      "deferred": 20
+    }
+  },
+  "ownerApproval": {
+    "sentinel": "Sentinel_7622310333ec8191afc2d9699339f24d",
+    "replyingTo": "Sentinel_3f66464348c481918a9bf43531a5eda9",
+    "time": "2027-01-01 18:58:11 Tehran",
+    "text": "«الزام تست مستقل قابل بازتولید»",
+    "decision": "Option C: D02B1A owns a reproducible repository-tracked standalone executable harness (tests/e2e-contract/D02B1A/D02B1AHarness.csproj + Program.cs; actual compiled entry point AllocationPlanner.Plan; synthetic inputs only; the existing 24 scenarios preserved; no test runner/unit/focused/full; no host/HTTP/PostgreSQL; rerunnable from a clean checkout via `dotnet run --project tests/e2e-contract/D02B1A/D02B1AHarness.csproj --nologo` -> `HARNESS RESULT passed=24 failed=0 total=24` exit 0). Do NOT close D02B1A; do NOT run unit tests; integrated L2 E2E-D02B1-1..6 proof is D02B1B scope. Original frozen branch/impl/handoff preserved; no code; no change to other cards or acceptance gates. Gate disposition: G2 n/a only because no L2 host/API/PG boundary exists until D02B1B (harness evidence supplementary, never L2 E2E), G3 n/a, G4 NOT RUN (never PASS)."
+  },
+  "taskChanges": {
+    "updated": [
+      "D02B1A"
+    ],
+    "D02B1A": {
+      "ownedFilesAdded": [
+        "new tests/e2e-contract/D02B1A/D02B1AHarness.csproj (standalone console executable: OutputType Exe, net10.0, AssemblyName GoldSettle.Tests for the existing InternalsVisibleTo, ProjectReference ../../../server/GoldSettle.csproj; no test SDK/runner; NOT added to GoldSettle.sln; build output under gitignored bin/obj)",
+        "new tests/e2e-contract/D02B1A/Program.cs (preserves the author's existing 24 synthetic scenarios unchanged; calls only the actual compiled entry point AllocationPlanner.Plan; prints `HARNESS RESULT passed=<n> failed=<n> total=<n>`; exit 0 on zero failures; no host/HTTP/PostgreSQL)"
+      ],
+      "verificationAdded": [
+        "dotnet run --project tests/e2e-contract/D02B1A/D02B1AHarness.csproj --nologo -> `HARNESS RESULT passed=24 failed=0 total=24` exit 0 (clean checkout; standalone compiled executable; no test runner/unit/focused/full; no host/HTTP/PostgreSQL)",
+        "gate disposition: G2 n/a only because no L2 host/API/PG boundary exists until D02B1B; G3 n/a; G4 NOT RUN; integrated L2 E2E-D02B1-1..6 is D02B1B scope"
+      ],
+      "status": "ready (unchanged)",
+      "commitSha": null,
+      "gates": "not-run (unchanged; no closure)",
+      "preservedFrozen": "plan/rev4.17/D02B1A impl cf4a31ff70c67ca025351766b9ce2a3b71f13bd1 / handoff 024ac0dd; blobs server/AllocationPlanner.cs c2638124cb3c4c3ad5ddb180878c4e0a44641a24, tests/GoldSettle.Tests/AllocationPlannerTests.cs dd7248658f772d6bc8ab83c09d45258297ca63c4, handoffs/D02B1A.md b6fa13f4b3043ae9a41c0fa7c51c64cb5f2d6eab"
+    },
+    "notChanged": [
+      "D02B1B",
+      "AUTH-06",
+      "APR-02A",
+      "APR-02B",
+      "all other cards",
+      "order",
+      "dependency graph",
+      "acceptance gates"
+    ]
+  },
+  "validations": {
+    "auth06ScriptId": "AUTH-06 worktree contains tests/e2e-real/55-staff-login-controls.cjs (real script ID 55; tracker AUTH-06 card still uses placeholder `<next-free-validated-id>`); APR-02A rev4.18 proposed tests/e2e-real/55-inpanel-approval-ui.cjs -> real ID collision; no edit made to APR-02A now; APR-02A must re-validate free script ID at start after AUTH-06 publication.",
+    "quietWindow": "Coordinated NATURAL quiet window for PM PROC09/10 approved by owner; no D02B1A development started; no new engineering lease; existing AUTH-06 not stopped (drain after completed publication)."
+  },
+  "countsAfter": {
+    "done": 95,
+    "ready": 9,
+    "blocked-owner": 6,
+    "blocked-prereq": 25,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "governance": {
+    "trackerMutex": "V05 atomic wx tracker lease task V05 lane integration branch worktree-steward-readiness-20270101 PID 23336 acquired 2027-01-01T15:29:32.937Z; release after verified push",
+    "preservedLeases": [
+      "AUTH-06 ui+fixture lane F PID 24592"
+    ],
+    "noEngineeringLeaseTaken": true,
+    "noProductTestsDbNetworkChange": true
+  }
+}
