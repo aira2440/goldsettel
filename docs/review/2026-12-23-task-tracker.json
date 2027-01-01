@@ -6202,7 +6202,7 @@
         "OCR-06B"
       ],
       "ownerGate": "ready — bank-agnostic Host scheduling of existing RetentionCleanupJob/RetentionSchedule; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Fixed 30-day derived-only retention and UTC daily schedule unchanged; explicit actor/batch/retries from config with no hidden defaults; fail closed; no GoldSettle schema access; no deletion on store outage; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -6221,39 +6221,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-14A.md",
-      "commitSha": null,
+      "commitSha": "1efa2a38dd225b00760471f5860f4bcfa0fadacb",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner OCR approval 2027-01-01 11:24 Tehran (§AH; rev4.15; rev4.17 approved); dependsOn OCR-14 and OCR-06B done; no open owner gate; official guard `node scripts/concurrency-check.mjs --task OCR-14A --lane D --branch plan/rev4.17/OCR-14A --pid 23336` ALLOW (EXCLUSIVE, locks=ocr-service, V10-MERGED/E07-MERGED reached); official ocr-service lease + tracker lease acquired for PID 23336 (2027-01-01T10:58:15.433Z / 10:58:15.980Z). Scope preserved: bank-agnostic Host daily retention scheduling of existing RetentionCleanupJob/RetentionSchedule; explicit actor/batch/retries from config (no hidden defaults); fixed 30-day derived-only policy unchanged; fail closed; no GoldSettle schema access; no deletion on store outage; no hosted worker/pipeline/input-byte scope; synthetic/mock only; P01/D10 blocked; 18:00 Tehran unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen 1b3681b3f55e1de70e7759caebb99e2c6b9472ef (normal rebase onto f1bfb62 -> 1efa2a38dd225b00760471f5860f4bcfa0fadacb; 6/6 frozen blobs byte-identical): `dotnet build ocr-service/GoldSettle.Ocr.sln --nologo` -> Build succeeded 0 Warning(s) 0 Error(s), exit 0. No web change; evidence reused without rerun."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author actual real Host process + disposable PostgreSQL executable E2E on frozen 1b3681b (rebased 1efa2a3, 6/6 blobs byte-identical): `dotnet run tests/ocr/RetentionHostingTests.cs` exit 0, `OCR_RETENTION_HOSTING_E2E: PASS passed=11 failed=0 skipped=0` (real Host processes; DI deterministic clock only in harness; production Host real system clock; real HTTP; disposable isolated postgres:18-alpine DB `goldsettle_ocr_test_ocr14a`; due-instant deletes expired derived rows and writes ledger, unexpired/null/protected/sentinel untouched, idempotent second run, store outage fails closed with no deletion and readiness 503/204 recovery, production config starts, 16 invalid configs exit 2 no hidden defaults, schema isolation, no secret leaks). Disposable container/DB/temp dirs removed; no PostgreSQL mocks; no unit/focused/full suite; evidence reused without rerun because source/test blobs byte-identical after rebase."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — backend/standalone OCR Host HTTP only; no screen/UI/browser journey or GoldSettle app API changed; no tests/e2e-real browser script claimed."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — continuing owner temporary E2E-only scope (no unit/focused/full backend or L3-real suite; no --all); recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). No test/assertion removed, skipped or weakened. Flagged integration follow-up (not modified, outside OCR-14A owned paths): existing OCR-06B/OCR-07C real-Host fixtures in tests/ocr/OcrHostTests.cs and tests/ocr/OcrHostJobsTests.cs construct storage sections without the now-required explicit top-level retention section and would exit 2 at config validation until a permitted test-owner reconciliation adds explicit actor/batch/retries; these non-owned fixtures were not edited or executed here; OCR-14A's own E2E proves API/auth/readiness preserved with valid storage+retention config and storage-absent 503 placeholder unchanged. Full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 1b3681b: 5364 nodes, 22963 edges, 151 communities (218 files), --check exit 0, source SHA256 c72e2116ad0a77b1329fc46a5b7ee2c0fd58a1b9f8e4d12a0388cda2a2f31546. Steward refresh/check on integrated rebased tree 1efa2a3 (on f1bfb62): 5455 nodes, 23263 edges (220 files); Graphify current: 220 files, source SHA256 98356b30d7bc438b6460c2c2635dac3fce2d4d60dbf2ded126bcd7d5af47db30, exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly 6 files changed vs f1bfb62 (new ocr-service/src/Retention/RetentionHosting.cs, new tests/ocr/RetentionHostingTests.cs, ocr-service/src/Host/OcrHostApp.cs, OcrHostSettings.cs, GoldSettle.Ocr.Host.csproj, handoffs/OCR-14A.md); 6/6 frozen blobs byte-identical after rebase; no existing RetentionPolicy/CleanupJob/SQL/migrations/contracts/Jobs/Storage/Auth/JobApiWiring/other Host files/other tests/GoldSettle server/web/schema/config/DB changes; no app DB/shared container touched; explicit retention actor/batch/retries required with storage, no hidden defaults, fail closed; fixed 30-day policy unchanged; no secrets/private data committed; disposable container/DB/temp dirs removed. Flagged non-owned storage-only Host test fixtures (OcrHostTests.cs/OcrHostJobsTests.cs) not modified; G4 NOT RUN."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.17/OCR-14A at bec40c0 (frozen implementation 1b3681b3f55e1de70e7759caebb99e2c6b9472ef; author ocr-service lane D lease released); active leases before acquisition OCR-16C gpu-model and D06BU ui (preserved untouched; later leases untouched); official guard ALLOW; official ocr-service lease acquired via CLI for PID 23336 lane D branch plan/rev4.17/OCR-14A (acquired 2027-01-01T10:58:15.433Z, expires 11:58:15.433Z); exclusive tracker lease atomically acquired via wx (OCR-14A lane D branch plan/rev4.17/OCR-14A PID 23336, acquired 10:58:15.980Z, expires 11:58:15.980Z); normal rebase onto fresh origin/main f1bfb62 replayed 3 commits (implementation 1b3681b -> 1efa2a38dd225b00760471f5860f4bcfa0fadacb; handoff bcefed3 -> 4fa4b9b450551c3f5b4fd811191d061701bf6a44; lease note bec40c0 -> 438776e9ae499d69a6300a92a3f26221dd3c9445) with 6/6 blobs byte-identical; graphify refreshed/current; closure docs commit adds tracker OCR-14A done/commitSha 1efa2a3.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication and reconciles OCR-18 ready only after verified remote (deps all done; do not launch concurrently if ocr-contracts/ocr-service locks held); own ocr-service+tracker leases released via official release after final verified push; other leases preserved; no other card changed; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
