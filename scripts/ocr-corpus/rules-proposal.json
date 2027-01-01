@@ -199,7 +199,13 @@
         "double-labeled + adjudicated ground truth (OCR-01/S11)",
         "owner-approved bank/method/form/version vocabulary",
         "owner G0 approval of the TrackingRule record"
-      ]
+      ],
+      "ownerReviewedR1Assessment": {
+        "status": "CONTESTED",
+        "earlierLinkedRows": 22,
+        "agreeingRows": 0,
+        "note": "owner-reviewed r1 widths disagree with the OCR-only 9-digit inference; retained as historical candidate only; not enabled"
+      }
     }
   ],
   "candidateRulesPendingHumanEvidence": [
@@ -229,7 +235,13 @@
           "above": 6
         }
       },
-      "reasonNotProposedYet": "dominant 9-digit pattern in 4 of 6 linked observations (8 in 1, 25 in 1); label present in 12 of 37 family images; identity unverified; insufficient consistency for a proposed rule; retained as a candidate for human confirmation and further labeling"
+      "reasonNotProposedYet": "dominant 9-digit pattern in 4 of 6 linked observations (8 in 1, 25 in 1); label present in 12 of 37 family images; identity unverified; insufficient consistency for a proposed rule; retained as a candidate for human confirmation and further labeling",
+      "ownerReviewedR1Assessment": {
+        "status": "CONTESTED",
+        "earlierLinkedRows": 22,
+        "agreeingRows": 0,
+        "note": "owner-reviewed r1 shows no 9-digit candidate for this family; keep pending human evidence; not enabled"
+      }
     },
     {
       "ruleId": "CANDIDATE-PENDING-EVIDENCE-F02-TRACKING-9D",
@@ -258,7 +270,13 @@
           "above": 5
         }
       },
-      "reasonNotProposedYet": "9-digit pattern in 2 of 5 linked observations (8, 15, 24 outliers); label present in 7 of 17 family images; identity unverified; insufficient consistency for a proposed rule; retained as a candidate for human confirmation and further labeling"
+      "reasonNotProposedYet": "9-digit pattern in 2 of 5 linked observations (8, 15, 24 outliers); label present in 7 of 17 family images; identity unverified; insufficient consistency for a proposed rule; retained as a candidate for human confirmation and further labeling",
+      "ownerReviewedR1Assessment": {
+        "status": "CONTESTED",
+        "earlierLinkedRows": 22,
+        "agreeingRows": 0,
+        "note": "owner-reviewed r1 shows no 9-digit candidate for this family; keep pending human evidence; not enabled"
+      }
     }
   ],
   "familyInventory": [
@@ -1793,7 +1811,9 @@
     "Version remains unknown for every family; version-word token observed in only 3 images (F05) with no captured version string.",
     "SMS family (included per OQ-8) is not isolable locally: loose heuristic 78 images vs visual triage ~9; stricter token variants 26/18/6 do not isolate; human classification required and no SMS rule exists.",
     "Foreign-currency remittance (excluded per OQ-8), non-receipt bank documents, unrelated and unclear images are not isolable locally; they remain out of scope/unsupported and must never receive a rule or auto-pass.",
-    "Owner G0 approval of the filled bank/template registry and TrackingRule records is not granted; final closure and any auto-pass remain blocked on owner review."
+    "Owner G0 approval of the filled bank/template registry and TrackingRule records is not granted; final closure and any auto-pass remain blocked on owner review.",
+    "Owner-reviewed Astra-assisted r1 candidates (35 rows; machine-assisted reference, NOT blind ground truth, 0 independent blind labels) disagree with the earlier Persian-OCR linked widths on all 22 previously linked queue rows (earlier 9/8/6 vs r1 5-20; 0 agree): the earlier F16 [0-9]{9} candidate and F12/F02 9-digit pending candidates are CONTESTED pending independent human adjudication; no rule is approved or enabled.",
+    "11/34 owner-reviewed r1 tracking candidates include a 3-letter Latin token alongside the digits (3 blocked groups with >=2 rows): TrackingRule patterns are tested on AccountFormat.Digits(raw), which keeps non-digit characters, so a digits-only pattern cannot be proposed for those groups until the raw-literal convention is owner-confirmed."
   ],
   "syntheticSchemaFixtures": [
     {
@@ -1964,6 +1984,1028 @@
       "Confirm that SMS inclusion and foreign-remittance exclusion (OQ-8) remain unchanged for human classification of queue examples, and that the loose SMS heuristic flag is context only.",
       "Confirm the sentinel convention for the label.py required non-empty text fields when a value or identity is absent or unknown (for example literal NONE / UNKNOWN / N/A entered by the reviewer); label.py currently has no explicit absent-field marker.",
       "Confirm the G0 approval format after human double-labeling + adjudication: owner approves the filled bank/template registry and each concrete TrackingRule record before any enablement; feature flag stays OFF until a separate activation decision."
+    ]
+  },
+  "ownerReviewedR1": {
+    "schema": "goldsettle-ocr-owner-reviewed-r1-evidence-v1",
+    "generatedAt": "2027-01-01",
+    "status": "OWNER_REVIEWED_MACHINE_ASSISTED_REFERENCE_NOT_GROUND_TRUTH",
+    "authorization": "Owner-reviewed Astra-assisted 35-row r1 candidate file (owner review 2027-01-01; owner approved preparatory labeling/rules, confirmed row 22 non-receipt, corrected row 14 sign normalization candidate, others as proposed). Preparatory reference only: NOT independent blind ground truth, NOT official human labels, NOT G0 rule approval, NOT auto-pass authorization, NOT product code or configuration.",
+    "g0ApprovalGranted": false,
+    "rulesEnabled": false,
+    "independentBlindHumanLabels": 0,
+    "officialHumanLabelsWritten": 0,
+    "benchmarkAcceptance": false,
+    "labelsAreMachineAssistedReferenceOnly": true,
+    "provenance": {
+      "source": "local owner-reviewed CSV (Astra-assisted machine proposals; private file outside the repository, not copied here; no values in this file)",
+      "rows": 35,
+      "scope": "all 35 samples of the OCR-04 annotation queue (verified opaque-id overlap 35/35; same 35 queue samples)",
+      "humanIndependentLabelRows": 0,
+      "reviewStatus": "CANDIDATE_PENDING_HUMAN_REVIEW (35/35)",
+      "reviewerKind": "product-owner",
+      "machineAssistance": "owner review of Astra-assisted machine proposals; not independent blind witness labels",
+      "notesStoredInThisFile": false
+    },
+    "privacy": {
+      "aggregateCountsOnly": true,
+      "containsPrivateValues": false,
+      "containsSampleIds": false,
+      "containsRawImagesOrChat": false,
+      "containsRawOcrText": false,
+      "containsFinancialValues": false,
+      "containsRawBankFormStrings": false,
+      "containsRawNotes": false
+    },
+    "ownerReview": {
+      "ownerReviewStatusCounts": {
+        "OWNER_REVIEWED_MACHINE_ASSISTED": 33,
+        "OWNER_CONFIRMED_NON_RECEIPT": 1,
+        "OWNER_CORRECTED_NORMALIZATION_CANDIDATE": 1
+      },
+      "ownerClassificationCounts": {
+        "AS_PROPOSED": 34,
+        "NON_RECEIPT_EXCLUDE_POSITIVE_BENCHMARK": 1
+      },
+      "offlineReviewStatusCounts": {
+        "CANDIDATE_PENDING_HUMAN_REVIEW": 35
+      },
+      "humanIndependentLabelCounts": {
+        "false": 35
+      },
+      "confirmedAsProposedRows": 33,
+      "nonReceiptConfirmedRows": 1,
+      "normalizationCorrectedRows": 1,
+      "nonReceiptRow": {
+        "rowNumber": 22,
+        "ownerReviewStatus": "OWNER_CONFIRMED_NON_RECEIPT",
+        "ownerClassification": "NON_RECEIPT_EXCLUDE_POSITIVE_BENCHMARK",
+        "trackingPresent": false,
+        "supported": false,
+        "eligible": false,
+        "note": "owner-confirmed non-receipt; excluded from positive benchmark; not a tracking rule candidate"
+      },
+      "normalizationCorrectedRow": {
+        "rowNumber": 14,
+        "ownerReviewStatus": "OWNER_CORRECTED_NORMALIZATION_CANDIDATE",
+        "ownerClassification": "AS_PROPOSED"
+      },
+      "approvedNormalizationRule": {
+        "approvedAtTehran": "2027-01-01T02:34:48+03:30",
+        "rule": "Only for an identified successful outgoing transfer, use the absolute amount for settlement matching; preserve the original sign and literal. Refunds, reversals, failed transactions, unknown type or ambiguous cases route to human review. No blanket absolute conversion; no automatic bank confirmation or production activation.",
+        "scope": "Owner-approved product rule to reconcile in future OCR validation/approval documentation and implementation, not immediate code change",
+        "sourceLiteralSignKinds": {
+          "NONE": 1,
+          "leading_minus": 2,
+          "unsigned": 32
+        },
+        "normalizedSignKinds": {
+          "NONE": 1,
+          "leading_minus": 1,
+          "unsigned": 33
+        },
+        "signDiffersFromLiteralRows": 1,
+        "normalizedEqualsLiteralRows": 34,
+        "noBlanketAbsoluteConversion": true,
+        "refundsReversalsFailedUnknownAmbiguousRouteToHumanReview": true,
+        "noAutomaticBankConfirmationOrProductionActivation": true
+      }
+    },
+    "candidateIdentityAggregates": {
+      "bankCandidateCodeCounts": {
+        "B_BAM_DOMAIN": 9,
+        "UNKNOWN": 6,
+        "B_KESHAVARZI": 4,
+        "B_BAM_BMI_DOMAIN": 3,
+        "B_BAM": 2,
+        "B_MELLI": 2,
+        "B_SADERAT": 2,
+        "B_TEJARAT": 2,
+        "B_BLUBANK": 1,
+        "B_MEHRIRAN": 1,
+        "B_PASARGAD": 1,
+        "B_REFAH_KARGARAN": 1,
+        "NONE": 1
+      },
+      "bankCodesAreUnapprovedCandidateCodes": true,
+      "form": {
+        "distinctCandidateStrings": 16,
+        "vocabularyApproved": false,
+        "formShapeByCode": {
+          "FORM_01": {
+            "rows": 13,
+            "length": 15,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_02": {
+            "rows": 4,
+            "length": 4,
+            "charset": "persian",
+            "has_space": false
+          },
+          "FORM_03": {
+            "rows": 4,
+            "length": 20,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_04": {
+            "rows": 2,
+            "length": 11,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_05": {
+            "rows": 1,
+            "length": 4,
+            "charset": "latin",
+            "has_space": false
+          },
+          "FORM_06": {
+            "rows": 1,
+            "length": 5,
+            "charset": "persian",
+            "has_space": false
+          },
+          "FORM_07": {
+            "rows": 1,
+            "length": 8,
+            "charset": "latin",
+            "has_space": false
+          },
+          "FORM_08": {
+            "rows": 1,
+            "length": 10,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_09": {
+            "rows": 1,
+            "length": 11,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_10": {
+            "rows": 1,
+            "length": 14,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_11": {
+            "rows": 1,
+            "length": 15,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_12": {
+            "rows": 1,
+            "length": 17,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_13": {
+            "rows": 1,
+            "length": 19,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_14": {
+            "rows": 1,
+            "length": 23,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_15": {
+            "rows": 1,
+            "length": 37,
+            "charset": "persian",
+            "has_space": true
+          },
+          "FORM_16": {
+            "rows": 1,
+            "length": 38,
+            "charset": "persian",
+            "has_space": true
+          }
+        },
+        "note": "raw candidate form strings are not stored here; only ordinal codes with length/charset shape; canonical form vocabulary is an owner decision"
+      },
+      "version": {
+        "NONE": 34,
+        "UNKNOWN": 1,
+        "confirmedVersionRows": 0,
+        "note": "no version observed on the 35 queue samples; version remains unknown; no version-specific rule"
+      },
+      "method": {
+        "candidates": 0,
+        "note": "r1 candidate file carries no method column; method remains UNVERIFIED and is an owner decision"
+      },
+      "printedLabelCandidateCounts": {
+        "L_PEYGIRI_NUM": 22,
+        "L_PEYGIRI_NUM_COLON": 5,
+        "L_PEYGIRI_CODE": 2,
+        "L_PEYGIRI_NUM_BAM": 2,
+        "L_PEYGIRI_NUM_MARKAZI": 2,
+        "L_PEYGIRI_NUM_PAYA": 1,
+        "NONE": 1
+      },
+      "printedLabelVocabulary": {
+        "L_PEYGIRI_NUM": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "L_PEYGIRI_NUM_COLON": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc:",
+        "L_PEYGIRI_NUM_BAM": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc \u0628\u0627\u0645",
+        "L_PEYGIRI_NUM_MARKAZI": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc \u0628\u0627\u0646\u06a9 \u0645\u0631\u06a9\u0632\u06cc",
+        "L_PEYGIRI_CODE": "\u06a9\u062f \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "L_PEYGIRI_NUM_PAYA": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc \u0627\u0646\u062a\u0642\u0627\u0644 \u0648\u062c\u0647 \u067e\u0627\u06cc\u0627"
+      },
+      "field": "tracking (single candidate field per row in r1; no reference/transaction field candidates)",
+      "unitCounts": {
+        "\u0631\u06cc\u0627\u0644": 33,
+        "NONE": 2
+      },
+      "confidenceCounts": {
+        "HIGH": 17,
+        "MEDIUM": 17,
+        "LOW": 1
+      },
+      "supportedCounts": {
+        "UNKNOWN": 34,
+        "false": 1
+      },
+      "duplicateCounts": {
+        "UNKNOWN": 35
+      },
+      "eligibleCounts": {
+        "UNKNOWN": 34,
+        "false": 1
+      }
+    },
+    "trackingCandidateAggregates": {
+      "trackingPresentRows": 34,
+      "trackingNoneRows": 1,
+      "digitWidthHistogram": {
+        "18": 12,
+        "17": 9,
+        "20": 6,
+        "10": 2,
+        "5": 2,
+        "12": 1,
+        "14": 1,
+        "6": 1,
+        "NONE": 1
+      },
+      "literalClassHistogram": {
+        "NONE": 1,
+        "ascii_digits_only": 1,
+        "latin_token_plus_digits": 11,
+        "persian_digits_only": 22
+      },
+      "valueLocationBuckets": {
+        "NONE": 1,
+        "below_or_other_position": 7,
+        "same_row_as_label": 27
+      },
+      "digitsOnlyPatternConvention": "TrackingRule patterns are tested on AccountFormat.Digits(raw): Persian/Arabic digits map to ASCII while other characters are kept, so a [0-9]{n} pattern matches only digits-only literals"
+    },
+    "ownerReviewedFamilyDeltas": {
+      "F02": {
+        "rows": 5,
+        "ownerReviewStatus": {
+          "OWNER_REVIEWED_MACHINE_ASSISTED": 5
+        },
+        "confidence": {
+          "MEDIUM": 5
+        },
+        "bank": {
+          "UNKNOWN": 4,
+          "B_SADERAT": 1
+        },
+        "printedLabel": {
+          "L_PEYGIRI_NUM_COLON": 5
+        },
+        "width": {
+          "20": 4,
+          "18": 1
+        },
+        "literalClass": {
+          "persian_digits_only": 5
+        },
+        "formDistinct": 2,
+        "channel": {
+          "digital receipt": 1,
+          "mobile screenshot": 4
+        },
+        "quality": {
+          "clear": 4,
+          "small print": 1
+        },
+        "trackingPresent": 5
+      },
+      "F10": {
+        "rows": 1,
+        "ownerReviewStatus": {
+          "OWNER_REVIEWED_MACHINE_ASSISTED": 1
+        },
+        "confidence": {
+          "HIGH": 1
+        },
+        "bank": {
+          "B_BAM_DOMAIN": 1
+        },
+        "printedLabel": {
+          "L_PEYGIRI_NUM": 1
+        },
+        "width": {
+          "17": 1
+        },
+        "literalClass": {
+          "latin_token_plus_digits": 1
+        },
+        "formDistinct": 1,
+        "channel": {
+          "mobile screenshot": 1
+        },
+        "quality": {
+          "clear": 1
+        },
+        "trackingPresent": 1
+      },
+      "F12": {
+        "rows": 11,
+        "ownerReviewStatus": {
+          "OWNER_REVIEWED_MACHINE_ASSISTED": 11
+        },
+        "confidence": {
+          "HIGH": 4,
+          "MEDIUM": 7
+        },
+        "bank": {
+          "B_KESHAVARZI": 4,
+          "B_BAM_BMI_DOMAIN": 2,
+          "UNKNOWN": 2,
+          "B_BLUBANK": 1,
+          "B_MEHRIRAN": 1,
+          "B_SADERAT": 1
+        },
+        "printedLabel": {
+          "L_PEYGIRI_NUM": 10,
+          "L_PEYGIRI_NUM_PAYA": 1
+        },
+        "width": {
+          "18": 6,
+          "17": 2,
+          "12": 1,
+          "14": 1,
+          "20": 1
+        },
+        "literalClass": {
+          "latin_token_plus_digits": 2,
+          "persian_digits_only": 9
+        },
+        "formDistinct": 7,
+        "channel": {
+          "digital receipt": 7,
+          "mobile screenshot": 4
+        },
+        "quality": {
+          "clear": 6,
+          "partly obscured": 1,
+          "small print": 4
+        },
+        "trackingPresent": 11
+      },
+      "F15": {
+        "rows": 1,
+        "ownerReviewStatus": {
+          "OWNER_REVIEWED_MACHINE_ASSISTED": 1
+        },
+        "confidence": {
+          "HIGH": 1
+        },
+        "bank": {
+          "B_REFAH_KARGARAN": 1
+        },
+        "printedLabel": {
+          "L_PEYGIRI_NUM": 1
+        },
+        "width": {
+          "6": 1
+        },
+        "literalClass": {
+          "persian_digits_only": 1
+        },
+        "formDistinct": 1,
+        "channel": {
+          "digital receipt": 1
+        },
+        "quality": {
+          "clear": 1
+        },
+        "trackingPresent": 1
+      },
+      "F16": {
+        "rows": 17,
+        "ownerReviewStatus": {
+          "OWNER_CONFIRMED_NON_RECEIPT": 1,
+          "OWNER_CORRECTED_NORMALIZATION_CANDIDATE": 1,
+          "OWNER_REVIEWED_MACHINE_ASSISTED": 15
+        },
+        "confidence": {
+          "HIGH": 11,
+          "LOW": 1,
+          "MEDIUM": 5
+        },
+        "bank": {
+          "B_BAM_DOMAIN": 8,
+          "B_BAM": 2,
+          "B_MELLI": 2,
+          "B_TEJARAT": 2,
+          "B_BAM_BMI_DOMAIN": 1,
+          "B_PASARGAD": 1,
+          "NONE": 1
+        },
+        "printedLabel": {
+          "L_PEYGIRI_NUM": 10,
+          "L_PEYGIRI_CODE": 2,
+          "L_PEYGIRI_NUM_BAM": 2,
+          "L_PEYGIRI_NUM_MARKAZI": 2,
+          "NONE": 1
+        },
+        "width": {
+          "17": 6,
+          "18": 5,
+          "10": 2,
+          "5": 2,
+          "20": 1,
+          "NONE": 1
+        },
+        "literalClass": {
+          "NONE": 1,
+          "ascii_digits_only": 1,
+          "latin_token_plus_digits": 8,
+          "persian_digits_only": 7
+        },
+        "formDistinct": 7,
+        "channel": {
+          "digital receipt": 14,
+          "email screenshot": 1,
+          "mobile screenshot": 1,
+          "paper photo": 1
+        },
+        "quality": {
+          "blurred": 1,
+          "clear": 16
+        },
+        "trackingPresent": 16
+      }
+    },
+    "earlierOcrWidthConflict": {
+      "earlierLinkedRows": 22,
+      "agreeingWithOwnerReviewedR1": 0,
+      "conflictingRows": 22,
+      "earlierOcrLinkWidthVsR1": {
+        "6->10|conflict": 1,
+        "8->12|conflict": 1,
+        "8->20|conflict": 1,
+        "8->5|conflict": 1,
+        "9->17|conflict": 9,
+        "9->18|conflict": 5,
+        "9->20|conflict": 2,
+        "9->5|conflict": 1,
+        "9->6|conflict": 1
+      },
+      "queueGroupR1Width": {
+        "F16-label-no-digit-link|10": 1,
+        "F16-label-no-digit-link|18": 2,
+        "F16-labeled-9digit|17": 6,
+        "F16-labeled-9digit|18": 3,
+        "F16-labeled-9digit|5": 1,
+        "F16-labeled-width6|10": 1,
+        "F16-labeled-width8|5": 1,
+        "F16-missing-tracking-label|20": 1,
+        "F16-missing-tracking-label|NONE": 1,
+        "lookalike-9digit|17": 3,
+        "lookalike-9digit|18": 2,
+        "lookalike-9digit|20": 2,
+        "lookalike-9digit|6": 1,
+        "lookalike-label-no-link|14": 1,
+        "lookalike-label-no-link|18": 5,
+        "lookalike-label-no-link|20": 2,
+        "lookalike-width8|12": 1,
+        "lookalike-width8|20": 1
+      },
+      "queueGroupLiteralClass": {
+        "F16-label-no-digit-link|persian_digits_only": 3,
+        "F16-labeled-9digit|latin_token_plus_digits": 7,
+        "F16-labeled-9digit|persian_digits_only": 3,
+        "F16-labeled-width6|persian_digits_only": 1,
+        "F16-labeled-width8|latin_token_plus_digits": 1,
+        "F16-missing-tracking-label|NONE": 1,
+        "F16-missing-tracking-label|ascii_digits_only": 1,
+        "lookalike-9digit|latin_token_plus_digits": 3,
+        "lookalike-9digit|persian_digits_only": 5,
+        "lookalike-label-no-link|persian_digits_only": 8,
+        "lookalike-width8|persian_digits_only": 2
+      },
+      "conclusion": "Owner-reviewed r1 candidate widths (5-20 digits) disagree with the earlier Tesseract Persian-OCR linked widths (9/8/6) on all 22 previously linked queue rows (0 agree); the prior F16 9-digit candidate rule and the F12/F02 9-digit pending candidates are CONTESTED pending independent human adjudication; no rule is withdrawn, enabled or invented here"
+    },
+    "candidateRuleDeltas": [
+      {
+        "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F02-UNKNOWN-L_PEYGIRI_NUM_COLON-20D",
+        "family": "F02",
+        "status": "PROPOSED-CANDIDATE-OWNER-REVIEWED-UNVERIFIED-DISABLED",
+        "enabled": false,
+        "uncertain": true,
+        "rule": {
+          "bank": "OCR-CANDIDATE-OWNER-R1-F02-UNKNOWN-L_PEYGIRI_NUM_COLON-20D-BANK-UNVERIFIED",
+          "method": "OCR-UNVERIFIED-METHOD",
+          "form": "OCR-CANDIDATE-OWNER-R1-F02-UNKNOWN-L_PEYGIRI_NUM_COLON-20D-FORM-UNVERIFIED",
+          "version": "OCR-UNVERIFIED-VERSION",
+          "field": "tracking",
+          "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc:",
+          "pattern": "[0-9]{20}"
+        },
+        "evidence": {
+          "source": "owner-reviewed Astra-assisted r1 candidate file (machine-assisted reference only; not blind ground truth, not official human label)",
+          "family": "F02",
+          "bankCandidateCode": "UNKNOWN",
+          "printedLabelCode": "L_PEYGIRI_NUM_COLON",
+          "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc:",
+          "digitWidth": 20,
+          "rows": 4,
+          "literalClass": {
+            "persian_digits_only": 4
+          },
+          "formDistinct": 1,
+          "formsApproved": false
+        },
+        "uncertainties": [
+          "identity-fields-unverified-bank-form-version-method",
+          "owner-reviewed-machine-assisted-not-blind-ground-truth",
+          "not-independent-double-labeled-or-adjudicated",
+          "pattern-width-requires-independent-human-confirmation",
+          "owner-G0-approval-not-granted",
+          "feature-flag-OFF-rule-disabled",
+          "earlier-persian-ocr-width-conflict-unresolved",
+          "bank-candidate-unknown",
+          "form-vocabulary-unapproved"
+        ],
+        "requiredBeforeEnablement": [
+          "independent human double-label + adjudication of the same sample (two distinct blind reviewers + third distinct adjudicator; existing label.py / S11)",
+          "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
+          "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
+          "owner G0 approval of the concrete TrackingRule record",
+          "separate activation decision; D13 feature flag stays OFF until then"
+        ]
+      },
+      {
+        "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F12-B_KESHAVARZI-L_PEYGIRI_NUM-18D",
+        "family": "F12",
+        "status": "PROPOSED-CANDIDATE-OWNER-REVIEWED-UNVERIFIED-DISABLED",
+        "enabled": false,
+        "uncertain": true,
+        "rule": {
+          "bank": "OCR-CANDIDATE-OWNER-R1-F12-B_KESHAVARZI-L_PEYGIRI_NUM-18D-BANK-UNVERIFIED",
+          "method": "OCR-UNVERIFIED-METHOD",
+          "form": "OCR-CANDIDATE-OWNER-R1-F12-B_KESHAVARZI-L_PEYGIRI_NUM-18D-FORM-UNVERIFIED",
+          "version": "OCR-UNVERIFIED-VERSION",
+          "field": "tracking",
+          "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+          "pattern": "[0-9]{18}"
+        },
+        "evidence": {
+          "source": "owner-reviewed Astra-assisted r1 candidate file (machine-assisted reference only; not blind ground truth, not official human label)",
+          "family": "F12",
+          "bankCandidateCode": "B_KESHAVARZI",
+          "printedLabelCode": "L_PEYGIRI_NUM",
+          "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+          "digitWidth": 18,
+          "rows": 4,
+          "literalClass": {
+            "persian_digits_only": 4
+          },
+          "formDistinct": 2,
+          "formsApproved": false
+        },
+        "uncertainties": [
+          "identity-fields-unverified-bank-form-version-method",
+          "owner-reviewed-machine-assisted-not-blind-ground-truth",
+          "not-independent-double-labeled-or-adjudicated",
+          "pattern-width-requires-independent-human-confirmation",
+          "owner-G0-approval-not-granted",
+          "feature-flag-OFF-rule-disabled",
+          "earlier-persian-ocr-width-conflict-unresolved",
+          "form-vocabulary-unapproved"
+        ],
+        "requiredBeforeEnablement": [
+          "independent human double-label + adjudication of the same sample (two distinct blind reviewers + third distinct adjudicator; existing label.py / S11)",
+          "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
+          "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
+          "owner G0 approval of the concrete TrackingRule record",
+          "separate activation decision; D13 feature flag stays OFF until then"
+        ]
+      },
+      {
+        "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F16-B_BAM_DOMAIN-L_PEYGIRI_NUM-18D",
+        "family": "F16",
+        "status": "PROPOSED-CANDIDATE-OWNER-REVIEWED-UNVERIFIED-DISABLED",
+        "enabled": false,
+        "uncertain": true,
+        "rule": {
+          "bank": "OCR-CANDIDATE-OWNER-R1-F16-B_BAM_DOMAIN-L_PEYGIRI_NUM-18D-BANK-UNVERIFIED",
+          "method": "OCR-UNVERIFIED-METHOD",
+          "form": "OCR-CANDIDATE-OWNER-R1-F16-B_BAM_DOMAIN-L_PEYGIRI_NUM-18D-FORM-UNVERIFIED",
+          "version": "OCR-UNVERIFIED-VERSION",
+          "field": "tracking",
+          "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+          "pattern": "[0-9]{18}"
+        },
+        "evidence": {
+          "source": "owner-reviewed Astra-assisted r1 candidate file (machine-assisted reference only; not blind ground truth, not official human label)",
+          "family": "F16",
+          "bankCandidateCode": "B_BAM_DOMAIN",
+          "printedLabelCode": "L_PEYGIRI_NUM",
+          "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+          "digitWidth": 18,
+          "rows": 3,
+          "literalClass": {
+            "persian_digits_only": 3
+          },
+          "formDistinct": 1,
+          "formsApproved": false
+        },
+        "uncertainties": [
+          "identity-fields-unverified-bank-form-version-method",
+          "owner-reviewed-machine-assisted-not-blind-ground-truth",
+          "not-independent-double-labeled-or-adjudicated",
+          "pattern-width-requires-independent-human-confirmation",
+          "owner-G0-approval-not-granted",
+          "feature-flag-OFF-rule-disabled",
+          "earlier-persian-ocr-width-conflict-unresolved",
+          "form-vocabulary-unapproved"
+        ],
+        "requiredBeforeEnablement": [
+          "independent human double-label + adjudication of the same sample (two distinct blind reviewers + third distinct adjudicator; existing label.py / S11)",
+          "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
+          "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
+          "owner G0 approval of the concrete TrackingRule record",
+          "separate activation decision; D13 feature flag stays OFF until then"
+        ]
+      },
+      {
+        "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F12-UNKNOWN-L_PEYGIRI_NUM-18D",
+        "family": "F12",
+        "status": "PROPOSED-CANDIDATE-OWNER-REVIEWED-UNVERIFIED-DISABLED",
+        "enabled": false,
+        "uncertain": true,
+        "rule": {
+          "bank": "OCR-CANDIDATE-OWNER-R1-F12-UNKNOWN-L_PEYGIRI_NUM-18D-BANK-UNVERIFIED",
+          "method": "OCR-UNVERIFIED-METHOD",
+          "form": "OCR-CANDIDATE-OWNER-R1-F12-UNKNOWN-L_PEYGIRI_NUM-18D-FORM-UNVERIFIED",
+          "version": "OCR-UNVERIFIED-VERSION",
+          "field": "tracking",
+          "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+          "pattern": "[0-9]{18}"
+        },
+        "evidence": {
+          "source": "owner-reviewed Astra-assisted r1 candidate file (machine-assisted reference only; not blind ground truth, not official human label)",
+          "family": "F12",
+          "bankCandidateCode": "UNKNOWN",
+          "printedLabelCode": "L_PEYGIRI_NUM",
+          "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+          "digitWidth": 18,
+          "rows": 2,
+          "literalClass": {
+            "persian_digits_only": 2
+          },
+          "formDistinct": 2,
+          "formsApproved": false
+        },
+        "uncertainties": [
+          "identity-fields-unverified-bank-form-version-method",
+          "owner-reviewed-machine-assisted-not-blind-ground-truth",
+          "not-independent-double-labeled-or-adjudicated",
+          "pattern-width-requires-independent-human-confirmation",
+          "owner-G0-approval-not-granted",
+          "feature-flag-OFF-rule-disabled",
+          "earlier-persian-ocr-width-conflict-unresolved",
+          "bank-candidate-unknown",
+          "form-vocabulary-unapproved"
+        ],
+        "requiredBeforeEnablement": [
+          "independent human double-label + adjudication of the same sample (two distinct blind reviewers + third distinct adjudicator; existing label.py / S11)",
+          "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
+          "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
+          "owner G0 approval of the concrete TrackingRule record",
+          "separate activation decision; D13 feature flag stays OFF until then"
+        ]
+      },
+      {
+        "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F16-B_MELLI-L_PEYGIRI_CODE-18D",
+        "family": "F16",
+        "status": "PROPOSED-CANDIDATE-OWNER-REVIEWED-UNVERIFIED-DISABLED",
+        "enabled": false,
+        "uncertain": true,
+        "rule": {
+          "bank": "OCR-CANDIDATE-OWNER-R1-F16-B_MELLI-L_PEYGIRI_CODE-18D-BANK-UNVERIFIED",
+          "method": "OCR-UNVERIFIED-METHOD",
+          "form": "OCR-CANDIDATE-OWNER-R1-F16-B_MELLI-L_PEYGIRI_CODE-18D-FORM-UNVERIFIED",
+          "version": "OCR-UNVERIFIED-VERSION",
+          "field": "tracking",
+          "label": "\u06a9\u062f \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+          "pattern": "[0-9]{18}"
+        },
+        "evidence": {
+          "source": "owner-reviewed Astra-assisted r1 candidate file (machine-assisted reference only; not blind ground truth, not official human label)",
+          "family": "F16",
+          "bankCandidateCode": "B_MELLI",
+          "printedLabelCode": "L_PEYGIRI_CODE",
+          "printedLabelCandidate": "\u06a9\u062f \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+          "digitWidth": 18,
+          "rows": 2,
+          "literalClass": {
+            "persian_digits_only": 2
+          },
+          "formDistinct": 2,
+          "formsApproved": false
+        },
+        "uncertainties": [
+          "identity-fields-unverified-bank-form-version-method",
+          "owner-reviewed-machine-assisted-not-blind-ground-truth",
+          "not-independent-double-labeled-or-adjudicated",
+          "pattern-width-requires-independent-human-confirmation",
+          "owner-G0-approval-not-granted",
+          "feature-flag-OFF-rule-disabled",
+          "earlier-persian-ocr-width-conflict-unresolved",
+          "form-vocabulary-unapproved"
+        ],
+        "requiredBeforeEnablement": [
+          "independent human double-label + adjudication of the same sample (two distinct blind reviewers + third distinct adjudicator; existing label.py / S11)",
+          "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
+          "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
+          "owner G0 approval of the concrete TrackingRule record",
+          "separate activation decision; D13 feature flag stays OFF until then"
+        ]
+      },
+      {
+        "candidateId": "OWNER-R1-CANDIDATE-OWNER-R1-F16-B_TEJARAT-L_PEYGIRI_NUM_MARKAZI-10D",
+        "family": "F16",
+        "status": "PROPOSED-CANDIDATE-OWNER-REVIEWED-UNVERIFIED-DISABLED",
+        "enabled": false,
+        "uncertain": true,
+        "rule": {
+          "bank": "OCR-CANDIDATE-OWNER-R1-F16-B_TEJARAT-L_PEYGIRI_NUM_MARKAZI-10D-BANK-UNVERIFIED",
+          "method": "OCR-UNVERIFIED-METHOD",
+          "form": "OCR-CANDIDATE-OWNER-R1-F16-B_TEJARAT-L_PEYGIRI_NUM_MARKAZI-10D-FORM-UNVERIFIED",
+          "version": "OCR-UNVERIFIED-VERSION",
+          "field": "tracking",
+          "label": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc \u0628\u0627\u0646\u06a9 \u0645\u0631\u06a9\u0632\u06cc",
+          "pattern": "[0-9]{10}"
+        },
+        "evidence": {
+          "source": "owner-reviewed Astra-assisted r1 candidate file (machine-assisted reference only; not blind ground truth, not official human label)",
+          "family": "F16",
+          "bankCandidateCode": "B_TEJARAT",
+          "printedLabelCode": "L_PEYGIRI_NUM_MARKAZI",
+          "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc \u0628\u0627\u0646\u06a9 \u0645\u0631\u06a9\u0632\u06cc",
+          "digitWidth": 10,
+          "rows": 2,
+          "literalClass": {
+            "persian_digits_only": 2
+          },
+          "formDistinct": 2,
+          "formsApproved": false
+        },
+        "uncertainties": [
+          "identity-fields-unverified-bank-form-version-method",
+          "owner-reviewed-machine-assisted-not-blind-ground-truth",
+          "not-independent-double-labeled-or-adjudicated",
+          "pattern-width-requires-independent-human-confirmation",
+          "owner-G0-approval-not-granted",
+          "feature-flag-OFF-rule-disabled",
+          "earlier-persian-ocr-width-conflict-unresolved",
+          "form-vocabulary-unapproved"
+        ],
+        "requiredBeforeEnablement": [
+          "independent human double-label + adjudication of the same sample (two distinct blind reviewers + third distinct adjudicator; existing label.py / S11)",
+          "human visual confirmation of family membership, raw printed label (including colon/spacing) and exact digit width",
+          "owner-approved bank/method/form/version vocabulary replacing UNVERIFIED placeholders",
+          "owner G0 approval of the concrete TrackingRule record",
+          "separate activation decision; D13 feature flag stays OFF until then"
+        ]
+      }
+    ],
+    "blockedPatternGroups": [
+      {
+        "groupKey": "OWNER-R1-F16-B_BAM_DOMAIN-L_PEYGIRI_NUM-17D",
+        "family": "F16",
+        "bankCandidateCode": "B_BAM_DOMAIN",
+        "printedLabelCode": "L_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "digitWidth": 17,
+        "rows": 5,
+        "literalClass": {
+          "latin_token_plus_digits": 5
+        },
+        "formDistinct": 1,
+        "status": "PATTERN-BLOCKED-NON-DIGIT-LITERAL-UNCONFIRMED",
+        "digitsOnlyPatternApplicable": false,
+        "pattern": null,
+        "reason": "tracking candidate literal includes a 3-letter Latin token alongside the digits; TrackingRule patterns are tested on AccountFormat.Digits(raw), which maps Persian/Arabic digits to ASCII and keeps other characters, so [0-9]{n} would not match the whole literal; the exact raw-literal convention is an owner/human decision and is not invented here"
+      },
+      {
+        "groupKey": "OWNER-R1-F12-B_BAM_BMI_DOMAIN-L_PEYGIRI_NUM-17D",
+        "family": "F12",
+        "bankCandidateCode": "B_BAM_BMI_DOMAIN",
+        "printedLabelCode": "L_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "digitWidth": 17,
+        "rows": 2,
+        "literalClass": {
+          "latin_token_plus_digits": 2
+        },
+        "formDistinct": 1,
+        "status": "PATTERN-BLOCKED-NON-DIGIT-LITERAL-UNCONFIRMED",
+        "digitsOnlyPatternApplicable": false,
+        "pattern": null,
+        "reason": "tracking candidate literal includes a 3-letter Latin token alongside the digits; TrackingRule patterns are tested on AccountFormat.Digits(raw), which maps Persian/Arabic digits to ASCII and keeps other characters, so [0-9]{n} would not match the whole literal; the exact raw-literal convention is an owner/human decision and is not invented here"
+      },
+      {
+        "groupKey": "OWNER-R1-F16-B_BAM-L_PEYGIRI_NUM_BAM-5D",
+        "family": "F16",
+        "bankCandidateCode": "B_BAM",
+        "printedLabelCode": "L_PEYGIRI_NUM_BAM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc \u0628\u0627\u0645",
+        "digitWidth": 5,
+        "rows": 2,
+        "literalClass": {
+          "latin_token_plus_digits": 2
+        },
+        "formDistinct": 1,
+        "status": "PATTERN-BLOCKED-NON-DIGIT-LITERAL-UNCONFIRMED",
+        "digitsOnlyPatternApplicable": false,
+        "pattern": null,
+        "reason": "tracking candidate literal includes a 3-letter Latin token alongside the digits; TrackingRule patterns are tested on AccountFormat.Digits(raw), which maps Persian/Arabic digits to ASCII and keeps other characters, so [0-9]{n} would not match the whole literal; the exact raw-literal convention is an owner/human decision and is not invented here"
+      }
+    ],
+    "singletonObservations": [
+      {
+        "groupKey": "OWNER-R1-F02-B_SADERAT-L_PEYGIRI_NUM_COLON-18D",
+        "family": "F02",
+        "bankCandidateCode": "B_SADERAT",
+        "printedLabelCode": "L_PEYGIRI_NUM_COLON",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc:",
+        "digitWidth": 18,
+        "rows": 1,
+        "literalClass": {
+          "persian_digits_only": 1
+        },
+        "status": "SINGLETON-OBSERVATION-NO-CANDIDATE-RULE"
+      },
+      {
+        "groupKey": "OWNER-R1-F10-B_BAM_DOMAIN-L_PEYGIRI_NUM-17D",
+        "family": "F10",
+        "bankCandidateCode": "B_BAM_DOMAIN",
+        "printedLabelCode": "L_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "digitWidth": 17,
+        "rows": 1,
+        "literalClass": {
+          "latin_token_plus_digits": 1
+        },
+        "status": "SINGLETON-OBSERVATION-NO-CANDIDATE-RULE"
+      },
+      {
+        "groupKey": "OWNER-R1-F12-B_BLUBANK-L_PEYGIRI_NUM-14D",
+        "family": "F12",
+        "bankCandidateCode": "B_BLUBANK",
+        "printedLabelCode": "L_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "digitWidth": 14,
+        "rows": 1,
+        "literalClass": {
+          "persian_digits_only": 1
+        },
+        "status": "SINGLETON-OBSERVATION-NO-CANDIDATE-RULE"
+      },
+      {
+        "groupKey": "OWNER-R1-F12-B_MEHRIRAN-L_PEYGIRI_NUM_PAYA-20D",
+        "family": "F12",
+        "bankCandidateCode": "B_MEHRIRAN",
+        "printedLabelCode": "L_PEYGIRI_NUM_PAYA",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc \u0627\u0646\u062a\u0642\u0627\u0644 \u0648\u062c\u0647 \u067e\u0627\u06cc\u0627",
+        "digitWidth": 20,
+        "rows": 1,
+        "literalClass": {
+          "persian_digits_only": 1
+        },
+        "status": "SINGLETON-OBSERVATION-NO-CANDIDATE-RULE"
+      },
+      {
+        "groupKey": "OWNER-R1-F12-B_SADERAT-L_PEYGIRI_NUM-12D",
+        "family": "F12",
+        "bankCandidateCode": "B_SADERAT",
+        "printedLabelCode": "L_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "digitWidth": 12,
+        "rows": 1,
+        "literalClass": {
+          "persian_digits_only": 1
+        },
+        "status": "SINGLETON-OBSERVATION-NO-CANDIDATE-RULE"
+      },
+      {
+        "groupKey": "OWNER-R1-F15-B_REFAH_KARGARAN-L_PEYGIRI_NUM-6D",
+        "family": "F15",
+        "bankCandidateCode": "B_REFAH_KARGARAN",
+        "printedLabelCode": "L_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "digitWidth": 6,
+        "rows": 1,
+        "literalClass": {
+          "persian_digits_only": 1
+        },
+        "status": "SINGLETON-OBSERVATION-NO-CANDIDATE-RULE"
+      },
+      {
+        "groupKey": "OWNER-R1-F16-B_BAM_BMI_DOMAIN-L_PEYGIRI_NUM-17D",
+        "family": "F16",
+        "bankCandidateCode": "B_BAM_BMI_DOMAIN",
+        "printedLabelCode": "L_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "digitWidth": 17,
+        "rows": 1,
+        "literalClass": {
+          "latin_token_plus_digits": 1
+        },
+        "status": "SINGLETON-OBSERVATION-NO-CANDIDATE-RULE"
+      },
+      {
+        "groupKey": "OWNER-R1-F16-B_PASARGAD-L_PEYGIRI_NUM-20D",
+        "family": "F16",
+        "bankCandidateCode": "B_PASARGAD",
+        "printedLabelCode": "L_PEYGIRI_NUM",
+        "printedLabelCandidate": "\u0634\u0645\u0627\u0631\u0647 \u067e\u06cc\u06af\u06cc\u0631\u06cc",
+        "digitWidth": 20,
+        "rows": 1,
+        "literalClass": {
+          "ascii_digits_only": 1
+        },
+        "status": "SINGLETON-OBSERVATION-NO-CANDIDATE-RULE"
+      }
+    ],
+    "ruleGroupSummary": {
+      "allGroups": 17,
+      "groupsWithAtLeast2Rows": 9,
+      "candidateRuleDeltasDigitsOnly": 6,
+      "blockedPatternGroups": 3,
+      "singletonGroups": 8,
+      "nonReceiptExcludedRows": 1
+    },
+    "priorCandidateStatusDeltas": [
+      {
+        "ruleId": "PROPOSED-CANDIDATE-F16-TRACKING-9D",
+        "priorEvidence": "local Tesseract fas OCR only (F16 linked lengths 9x10, 8x1, 6x1)",
+        "statusDelta": "CONTESTED-BY-OWNER-REVIEWED-R1",
+        "evidence": "F16 owner-reviewed rows show widths 17/18/20/10/5 across 7 bank/label/width groups (16 receipt rows + 1 non-receipt); all 22 previously OCR-linked rows disagree with r1 widths (0 agree)",
+        "action": "retain as historical unapproved OCR-inference candidate only; do not enable; re-evaluate after independent human adjudication"
+      },
+      {
+        "ruleId": "CANDIDATE-PENDING-EVIDENCE-F12-TRACKING-9D",
+        "priorEvidence": "local Tesseract fas OCR only (F12 linked 9x4, 8x1, 25x1)",
+        "statusDelta": "CONTESTED-BY-OWNER-REVIEWED-R1",
+        "evidence": "F12 owner-reviewed rows (11) show widths 18x6, 17x2, 20x1, 14x1, 12x1; label association split across 6 bank codes; no 9-digit candidate in r1",
+        "action": "keep pending human evidence; do not enable; re-evaluate after independent human adjudication"
+      },
+      {
+        "ruleId": "CANDIDATE-PENDING-EVIDENCE-F02-TRACKING-9D",
+        "priorEvidence": "local Tesseract fas OCR only (F02 linked 9x2, 8x1, 15x1, 24x1)",
+        "statusDelta": "CONTESTED-BY-OWNER-REVIEWED-R1",
+        "evidence": "F02 owner-reviewed rows (5) show colon label variant and widths 20x4 (bank UNKNOWN) and 18x1 (B_SADERAT); no 9-digit candidate in r1",
+        "action": "keep pending human evidence; do not enable; re-evaluate after independent human adjudication"
+      }
+    ],
+    "ownerDecisionsStillNeeded": [
+      "Width/value conflict: which candidate value/width is the real printed tracking number per family/bank (owner-reviewed r1 17/18/20 vs earlier OCR 9/8/6; 0/22 previously linked rows agree) \u2014 may the F16 [0-9]{9} candidate and F12/F02 9-digit pending candidates be held or withdrawn?",
+      "Raw-literal convention for the 11 rows whose tracking candidate includes a 3-letter Latin token alongside digits (3 blocked groups): is the token part of the printed value (pattern must include it) or an adjacent label/prefix to exclude?",
+      "Approve canonical Bank vocabulary for the 12 owner-reviewed bank candidate codes (including whether B_BAM_DOMAIN, B_BAM_BMI_DOMAIN and B_BAM represent one bank identity or separate, and how UNKNOWN-bank rows are keyed).",
+      "Approve canonical Form vocabulary for the 16 candidate form strings (or the mapping to canonical form IDs), since RuleKey includes Form.",
+      "Approve Method vocabulary (no method candidates in r1) and confirm Version is absent/unknown (34 NONE, 1 UNKNOWN; no version-specific rules for now).",
+      "Confirm exact raw printed Label variants are distinct Rule.Label keys rather than normalized: colon variant (5 rows), BAM (2), central-bank (2), tracking-code (2), Paya (1) vs plain label (22).",
+      "Approve pattern-width policy per bank/label group (exact fixed width vs range vs split by form/version), and whether unknown-bank groups may carry candidate rules; define the evidence threshold for enablement.",
+      "Confirm that the owner-reviewed machine-assisted reference enters the pipeline only as a preparatory reference (not blind r1/r2/adjudication), and record the approved negative-transfer absolute-amount rule for future OCR validation/approval documentation only (no code change now; no blanket abs).",
+      "Confirm G0 approval format after independent human double-label + adjudication: owner approves the filled registry and each concrete TrackingRule record; feature flag stays OFF until a separate activation decision."
+    ],
+    "missingForIndependentHumanAnnotations": [
+      "0 independent blind human labels: humanIndependentLabel=false on all 35 rows; official human label store 0 records; benchmark_acceptance=false; owner-reviewed/Astra row is machine-assisted reference, not blind truth",
+      "Two independent blind human reviewers (distinct reviewer ids) not yet named or executed; blank blind worksheet still empty; reviewers must not consult the owner-reviewed/Astra or machine-candidate sheets",
+      "Third distinct adjudicator not yet named; disagreement resolution path (label.py resolve --reason) not exercised",
+      "Human confirmation of identity: bank candidate UNKNOWN on 6 rows (+1 non-receipt NONE), form 16 unapproved candidate strings, version absent/unknown (34 NONE, 1 UNKNOWN), method absent",
+      "Human confirmation of exact raw tracking literal and digit width: 11 rows include a 3-letter Latin token; width conflict with earlier OCR unresolved (0/22 agree)",
+      "Human confirmation of raw printed label punctuation/spacing (colon variant 5 rows; 5 other variant labels)",
+      "Classification gaps: duplicate UNKNOWN 35/35; supported UNKNOWN 34/35; eligible UNKNOWN 34/35; unit NONE 2 rows; notes free text not validated",
+      "Independent human adjudication of non-receipt row 22 exclusion and negative-transfer normalization row 14 under the owner-approved rule",
+      "Coverage: owner review covers only the 35-sample queue (F16 17, F12 11, F02 5, F15 1, F10 1); 11 other structural families and SMS/foreign-remittance/unrelated/unclear strata remain without human labels"
     ]
   }
 }
