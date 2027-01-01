@@ -10681,7 +10681,7 @@
         "V15"
       ],
       "ownerGate": "ready — V15 done (commitSha 41ac205ad6444c48dd1abf034a0055acc31a71c6; independently published 2027-01-01) and all other dependencies done; no other blocker; component implicit locks active (OCR-05C/09A share ocr-extraction and must never run concurrently; OCR-10A ocr-parsing). bank-agnostic prep only; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. No real bank rules or widths invented; synthetic fixtures only; explicit per-bank/form/version record fields and verification state; unknown family fails closed; unknown/unverified stays review-only never auto-pass; preserve exact Latin/raw literal and canonicalization without guessing; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. V15 is the explicit guard implicit-lock prerequisite (rev 4.16, OWNER-DECISIONS §AJ; planner 3437d0a2): after V15 done resources [\"ocr-extraction\", \"ocr-contracts\"]; build only own project and run own standalone E2E; never edit/build ocr-service/GoldSettle.Ocr.sln, Host/Jobs/Storage/Retention files or shared OpenAPI/ReceiptReading schema; no whole solution builds; no unit/focused/full; Sonnet 5.6 high.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -10698,39 +10698,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-05C.md",
-      "commitSha": null,
+      "commitSha": "deb530399e7642b0542da09dce62cccc5cc5fe6a",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner OCR approval 2027-01-01 11:24 Tehran (§AH exact five; rev4.15; rev4.17 approved); dependsOn OCR-05A and V15 done (V15 commitSha 41ac205..., published); no open owner gate; official guard `node scripts/concurrency-check.mjs --task OCR-05C --lane B --branch plan/rev4.17/OCR-05C --pid 23336` ALLOW (EXCLUSIVE, locks=ocr-contracts+ocr-extraction, V10-MERGED/E07-MERGED reached); official ocr-contracts+ocr-extraction leases and tracker lease acquired for PID 23336 (2027-01-01T11:01:29.864Z / 11:01:30.417Z). Scope: bank-agnostic rule-registry schema + explicit-only canonicalization + fail-closed loader only; no real bank rules/widths/labels invented; synthetic only; no product/Host/Parsing/shared contract change."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen 6f39b46c9ae9cdfe10b9fd998dc92a550e176f43 (rebased deb530399e7642b0542da09dce62cccc5cc5fe6a, 4/4 frozen blobs byte-identical): `dotnet build ocr-service/src/Extraction/GoldSettle.Ocr.Extraction.csproj --nologo -v q` -> Build succeeded 0 Warning(s) 0 Error(s), exit 0; only own Extraction project built; no whole-solution build. Evidence reused without rerun."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author real standalone executable E2E on frozen 6f39b46 (rebased deb5303, 4/4 blobs byte-identical): `dotnet run tests/ocr/RuleRegistryTests.cs` exit 0, `RULE_REGISTRY_E2E: PASS passed=9 failed=0 skipped=0` over actual synthetic registry JSON files (schema contract; explicit-only canonicalization determinism; verified family explicit width; unverified/unknown review-only; unknown family unsupported; malformed/duplicate/conflict fail-closed; synthetic-only safety); author static JSON Schema validation PASS fixtures=46 failures=0; steward reran `dotnet run tests/ocr/RuleRegistryTests.cs` on integrated rebased tree deb5303: exit 0, 9/9 PASS. Card has no Host/API/PostgreSQL surface; real executable process E2E is the card's required real E2E; no unit/focused/full suite."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — no screen/UI/browser/API/PostgreSQL surface in this bank-agnostic prep card; none executed; real executable behavior exercised in G2."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — card/owner E2E-only scope (no xUnit/unit/focused/full suite, no whole-solution build, no L3-real round); recorded as n/a (never PASS; omitted tests not erased); no existing test/assertion/scenario/gate/contract removed, skipped or weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 6f39b46: 5294 nodes, 22581 edges, 165 communities (219 files), --check exit 0, source SHA256 7de4ac20e7299dfe19cfbb08140f4ef6682c13d1877520c6c68111f91b687c9b. Steward refresh/check on integrated tree deb5303 (after merge on 62cd371): 5480 nodes, 23339 edges (221 files); Graphify current: 221 files, source SHA256 fc6c0d0610554e0e23c1be8402ecc84ba4ea89ea75f48a5dbf981a29030dca6f, exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly 4 new files changed vs 62cd371 (ocr-service/contracts/rule-registry.schema.json, ocr-service/src/Extraction/RuleRegistry.cs, tests/ocr/RuleRegistryTests.cs, handoffs/OCR-05C.md); 4/4 frozen blobs byte-identical after rebase; no existing Extraction files/Host/Parsing/shared OpenAPI/ReceiptReading/Jobs/Storage/Auth/Retention/migrations/solution/GoldSettle server/web/DB/config/secret changes; synthetic placeholders only, no real bank labels/rules/widths; autoPassEligible fixed false and never auto-pass; explicit-only canonicalization preserves exact raw literal and unknown stays review; fail-closed loader value-free errors; no network/DB/PostgreSQL/paid cost/private samples; no secrets/private data committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.17/OCR-05C at 662084b (frozen implementation 6f39b46c9ae9cdfe10b9fd998dc92a550e176f43; author ocr-contracts+ocr-extraction leases released); active leases before acquisition APR-01 core-schema, OCR-16C gpu-model, D06BU ui (preserved untouched); official guard ALLOW; official ocr-contracts+ocr-extraction leases acquired via CLI for PID 23336 lane B branch plan/rev4.17/OCR-05C (acquired 2027-01-01T11:01:29.864Z, expires 12:01:29.864Z); exclusive tracker lease atomically acquired via wx (OCR-05C lane B branch plan/rev4.17/OCR-05C PID 23336, acquired 11:01:30.417Z, expires 12:01:30.417Z); normal rebase onto fresh origin/main 62cd371 replayed 3 commits (implementation 6f39b46 -> deb530399e7642b0542da09dce62cccc5cc5fe6a; handoff 3bfd92c -> aef09fbfaed6183419e25aee12c1734c345b30bc; lease note 662084b -> 8dd170c2d98d1df6eef190d7e2253182a22b4228) with 4/4 blobs byte-identical; steward real executable E2E rerun on rebased tree 9/9 PASS exit 0; graphify refreshed/current; closure docs commit adds tracker OCR-05C done/commitSha deb5303.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own ocr-contracts+ocr-extraction+tracker leases released via official release after final verified push; other leases preserved; no other card changed; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
