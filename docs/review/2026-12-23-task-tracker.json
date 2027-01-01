@@ -7704,41 +7704,41 @@
         "D01C"
       ],
       "ownerGate": "Q-25 APPROVED 2026-12-25 (§J): \"Carry-over to the next working day does not reset or erase the original overdue status. Preserve original due date and history, and track next-day execution separately.\" C-03 fixed 18:00 Tehran cutoff/close-day rules unchanged. No open owner gate.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D03A1.md",
-      "commitSha": null,
+      "commitSha": "89a6b1036038ebb0fee4e28b06a1dfd76217c790",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Q-25 APPROVED 2026-12-25 (§J); C-03 fixed 18:00 Tehran cutoff/close-day unchanged; dependsOn D01C done (6af03c173922b0a21a49bd3c78850f18fba934f3) with complete G0-G7 evidence; no open owner gate; coordinator-acquired official core-schema lease for steward PID 23336 lane A branch plan/rev4.11/D03A1 (acquired 2027-01-01T03:47:03.309Z, expires 04:47:03.309Z) plus exclusive D03A1 tracker lease atomically acquired 03:51:45.414Z; official guard ALLOW with own core-schema lease; mock/synthetic only; P01/D10 blocked; 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen 1764354 (all 7 implementation blobs byte-identical after normal rebase to 89a6b1036038ebb0fee4e28b06a1dfd76217c790): dotnet build server/GoldSettle.csproj --nologo succeeded 0 warnings/0 errors; dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo succeeded 0 errors (2 pre-existing warnings in untouched BaselineTests.cs/MultiObligationTests.cs; new CarryOverTests.cs no warning); no web change; evidence reused without rerun."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual HTTP API + disposable isolated PostgreSQL E2E on frozen 1764354: record gs-verify/20270101T025107378Z-d03a1-e2e-final-clean-d219d8.json status passed, exit 0, 12,745 ms; stdout 'Passed! - Failed: 0, Passed: 5, Skipped: 0, Total: 5' (D03A1_1..5 covering E2E-D03A1-1..5: full/partial selection totals and remainder stays today; active allocation hold locked/not moved; repeat/restart idempotent; unauthorized roles 403/401; original due/overdue/history unchanged + closed day existing handling; synthetic trade/obligation/share setup through real APIs; disposable container gs-d03a1-test-pg/V01 task DB removed). Record fingerprint head 466631c, trackedDirty true, dirtyCount 7, trackedDirtySha256 468ceb312156e05509777ac2a27c7e176f1479af54a97280c5f0f967bf18bd1a, graphifySourcesSha256 6d962ae7186744525f6eee6c0e7c2c52e308eb95408b88254aebdfe630ab192c; all 7 implementation blobs byte-identical to frozen 1764354682d866b0a867c57a1a2dadc82df73291 after rebase to 89a6b10; evidence reused without rerun; no app DB."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — backend-only card; no screen, UI, browser journey changed; no tests/e2e-real script claimed (D03U is the UI card)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (no unit/focused/full suite), recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). No test/assertion removed or weakened; existing S16/other tests untouched and not executed here; SettlementDay.cs/Allocations.cs untouched; full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 1764354: 4573 nodes, 19721 edges, 128 communities (203 files), --check exit 0 source SHA256 6d962ae7186744525f6eee6c0e7c2c52e308eb95408b88254aebdfe630ab192c. Steward refresh/check on integrated rebased tree 89a6b10 (includes upstream V12/OCR-07B additions): 4770 nodes, 20363 edges, 145 communities (205 files); Graphify current: 205 files, source SHA256 b427d21664f5a3980a2ee7566851fc60cc8ebc306177b5330fbd1ba67bc9f112 exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: synthetic/mock only; disposable throwaway gs-d03a1-test-pg + V01 task DB goldsettle_stage_task_d03a1_a removed, temp password deleted; shared gs-local-pg/goldsettle_stage_local and other project DBs/worktrees untouched; no app DB migration; no relational schema change (no new table/column/index; CurrentSchemaVersion stays 23; UpgradeSchema unchanged; CarryOvers/NextDayExecutions are optional trailing JSON members of existing SecurityProjection); Authorization.cs only trailing optional lists; Pilot.cs only PilotState trailing lists; RuntimeStore.cs only load/save of lists + comment; TransactionalStore.cs only LegacyStage.Import projection threading; Program.cs only two scoped /api/settlement-day/carry-over routes using existing PanelAccess(false/true Owner/Operator/Manager) + PanelOperation + WithPanelApproval; no existing route/permission/authorization rule weakened; no financial effect (no Order/Entry/Posting/PaymentClaim/Allocation/DayClosure/Outbox/Job mutation; obligation Due/OpenIrr/Version/Status/history read-only); C-03 18:00 Tehran cutoff and SettlementDay.cs/Allocations.cs untouched; no secrets/private values/real finance/provider; D08A2 files untouched; 7 implementation files + handoff only."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author branch-ready handoff and clean worktree; author original core-schema lease released; coordinator-acquired official core-schema lease for steward PID 23336 lane A branch plan/rev4.11/D03A1 (acquired 2027-01-01T03:47:03.309Z, expires 04:47:03.309Z); acquired exclusive tracker lease atomically via wx (task D03A1 lane A branch plan/rev4.11/D03A1 PID 23336, acquired 03:51:45.414Z, expires 04:51:45.414Z); official guard ALLOW with own core-schema lease; disjoint OCR-14 ocr-service lease preserved; normal rebase onto fresh origin/main ac5a186 produced implementation 89a6b1036038ebb0fee4e28b06a1dfd76217c790 and docs 2ea015bfbeff3943cda25b475d418a6460d20e3a with all 7 implementation blobs byte-identical to frozen 1764354682d866b0a867c57a1a2dadc82df73291; integration closure docs commit adds tracker D03A1 done/commitSha/G0-G7 and this handoff; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own core-schema+tracker leases released via official release after final verified publication; D03A2 remains blocked-prereq (D02B1B not done); no D08A2 changes/publication; no force push; D03A1 only; no next card started."
         }
       },
       "implementation": {
