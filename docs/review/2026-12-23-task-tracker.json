@@ -7956,41 +7956,41 @@
         "D08A1"
       ],
       "ownerGate": "ready — actual prerequisites D01C (done, 6af03c173922b0a21a49bd3c78850f18fba934f3), D08A1 (done, 2eab9ca6b5af7ae2ca40ee6fa287b6d5f66914f2) satisfied; no other blocker; reconciled under owner approval 2027-01-01 18:33:23 Tehran (Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» to both exact proposals; OWNER-DECISIONS §AL; rev4.18 docs-only). Q-12 APPROVED 2026-12-25 (§J): \"A valid payment slip is sufficient evidence of the agreement for manual netting. No additional separate agreement document is required. Preserve authorized approval, eligible free-portion checks, traceability and audit controls.\" B-10/OI-16 rules remain approved. No open owner gate.",
-      "status": "ready",
+      "status": "done",
       "handoff": "handoffs/D08B1.md",
-      "commitSha": null,
+      "commitSha": "352ee2f3b2b44cccad47a65e2cb2feb476550014",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner gates: Q-12 APPROVED 2026-12-25 (OWNER-DECISIONS §J: «A valid payment slip is sufficient evidence of the agreement for manual netting. No additional separate agreement document is required. Preserve authorized approval, eligible free-portion checks, traceability and audit controls.»); B-10/OI-16 approved (manual netting only for the free portion, authorized approval, individual obligation rows preserved, no automatic netting of overpayments/shortfalls). dependsOn D01C (done, 6af03c173922b0a21a49bd3c78850f18fba934f3) and D08A1 (done, 2eab9ca6b5af7ae2ca40ee6fa287b6d5f66914f2) satisfied; no open owner gate. Official guard `node scripts/concurrency-check.mjs --task D08B1 --lane A --branch plan/rev4.20/D08B1 --pid 23336` -> ALLOW (EXCLUSIVE, locks=core-schema, V10-MERGED reached); official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.20/D08B1 (2027-01-01T22:31:13.437Z); exclusive tracker lease atomically acquired via wx (22:31:14.041Z). Active APR-02A ui+fixture lane F PID 35248 preserved untouched. Scope verified: manual free-portion netting backend — new server/Netting.cs + server/Program.cs routes (GET/POST /api/netting-proposals, approve, apply) + additive trailing optional projection member NettingProposals (Authorization.cs/Pilot.cs/RuntimeStore.cs/TransactionalStore.cs; schema stays 23) + new tests NettingTests.cs + 7 test files static trailing-key assertion alignment; no web/fixture change."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author on frozen 352ee2f3b2b44cccad47a65e2cb2feb476550014: server build 0 Warning(s) 0 Error(s); test project build 0 Error(s), 2 pre-existing warnings only (BaselineTests.cs(152,20), MultiObligationTests.cs(255,9)); no web change. Steward on integrated bc06a5fdea6d086ced82d20e41dc41e0c8966af2 (impl 352ee2f3b2b44cccad47a65e2cb2feb476550014): `dotnet build server/GoldSettle.csproj --nologo` -> 0 Warning(s) 0 Error(s), exit 0 (log sha256 969f7cfcbb7fe33485376821894c4e27bce350fd7c624a06b273be8733651af0); `dotnet build tests/GoldSettle.Tests/GoldSettle.Tests.csproj --nologo` -> 0 Error(s), 2 pre-existing warnings (log sha256 0f682f0473819cf213e2c1368dcc587825051877c8284b0f6fb146566b764f71); no web build needed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author recorded real host/API + disposable PostgreSQL E2E on frozen clean tree 352ee2f (record `20270101T222416767Z-d08b1-e2e-final-clean-5474f0.json`, sha256 2bf1aa58495da3e198b612777748ea5397efe04382f5a537a446026cef06e436): status passed, exitCode 0, durationMs 12890, head 352ee2f3b2b44cccad47a65e2cb2feb476550014, trackedDirty false, dirtyCount 0, graphifySourcesSha256 51d73a3142b26faa6d8501d79d827c6261ee14e2f1d7ddd0942353982c2e81d2; `Passed! - Failed: 0, Passed: 5, Skipped: 0, Total: 5` (E2E-D08B1-1..5). Steward rerun on integrated tree bc06a5fdea6d086ced82d20e41dc41e0c8966af2 (impl 352ee2f3b2b44cccad47a65e2cb2feb476550014) with own disposable isolated PG container `gs-d08b1-steward-pg` (postgres:18-alpine, loopback 127.0.0.1:5198, lane A range 5192-5201, random synthetic password job-tmp only, deleted) and V01 task DB run `d08b1-steward-r1`: `GOLDSETTLE_TEST_DB_TASK=d08b1 GOLDSETTLE_TEST_DB_LANE=a GOLDSETTLE_TEST_DB_RUN=d08b1-steward-r1 dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --no-build --nologo --filter \"FullyQualifiedName~D08B1_\"` -> exit 0, `Passed! - Failed: 0, Passed: 5, Skipped: 0, Total: 5, Duration: 2 m 1 s` (log sha256 a087391318f146593856f606fe268abeb0f6368856b37089b0c0065b05e513b2); V01 summary `stage=exit run=d08b1-steward-r1 task=d08b1 lane=a creates=1 drops=0 resets=5 fallbacks=0 leaseRefusals=0 leaseAcquisitions=1 disposableCreates=0 disposableDrops=0`; real PostgreSQL 18 task DB, no mocks; container removed (task DB lived in that disposable container). Coverage: E2E-D08B1-1 free portion 800M - introduced 400M - active 250M = 150M (150,000,001 rejected 400; 150,000,000 accepted); E2E-D08B1-2 valid payment-slip reference accepted as agreement evidence, missing/invalid/foreign rejected, no separate document field; E2E-D08B1-3 obligation rows preserved with netting reference; E2E-D08B1-4 overpayment not auto-netted (stays D06B1 creditor-balance path); E2E-D08B1-5 approval independence/unauthorized 403 and idempotent/restart. Synthetic data only; G3 n/a; G4 n/a NOT RUN."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — backend-only card; no web/screen/user-journey change; no browser script claimed or run (S-04 UI is D08BU)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner E2E-only scope (no unit tests, no focused non-E2E filter, no full backend suite, no --all, no L3-real round, no ui-*.cjs); recorded as n/a (never PASS; omitted tests not erased); no test/assertion removed or weakened; the 7 test files changed only by static trailing-key assertion alignment (append \"nettingProposals\" / widen slice index; same precedent as D06B1/D08A1) and were not executed here."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author pre-edit baseline on c770588: 6309 nodes, 26225 edges; author post-edit on 352ee2f: 6363 nodes, 26580 edges (240 files), --check exit 0, source SHA256 51d73a3142b26faa6d8501d79d827c6261ee14e2f1d7ddd0942353982c2e81d2. Steward pre-merge baseline on c7705888f64eaec51f8d15a9f0a0cc3c43d5c565 (APR-02B integrated; same source graph): 6309 nodes, 26225 edges, 238 files, source SHA256 61ec13818ddea0a6a998ac05ddd16c58d4db38b75da3faa1a8afaa54cf01e376. Steward post-merge refresh/check on integrated bc06a5fdea6d086ced82d20e41dc41e0c8966af2 (impl 352ee2f3b2b44cccad47a65e2cb2feb476550014): `python scripts/code_graph.py` -> 6363 nodes, 26580 edges (240 files); `python scripts/code_graph.py --check` -> `Graphify current: 240 files, source SHA256 51d73a3142b26faa6d8501d79d827c6261ee14e2f1d7ddd0942353982c2e81d2`, exit 0; no source/test edit after final regeneration; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified on bc06a5fdea6d086ced82d20e41dc41e0c8966af2 vs c7705888f64eaec51f8d15a9f0a0cc3c43d5c565: 15 files changed — new server/Netting.cs (blob eb5e29a9bdd265f2548f2ef1c4ccd845dde014e1), new tests/GoldSettle.Tests/NettingTests.cs (419bac6af4fa06c42b09f4fab7dbf2b9f07c45a2), modified server/Program.cs (c5c5e5e34d0a379613b6253bf451d2de1ef1e873), server/Authorization.cs (8c3353e454db3b5ac27aa8c794458ffd464a56cf), server/Pilot.cs (433205b3f05c82c2ab412e818266dc58b0088890), server/RuntimeStore.cs (24734a4c848cfd528561ea6a3af9bb43607aec4c), server/TransactionalStore.cs (381016eac40efd71ee003aa7cd695cacd1cf81f7), 7 existing test files (AllocationCriteriaTests, CarryOverTests, CreditTests, CreditorBalanceTests, MultiObligationTests, PanelCredentialStoreTests, TradeObligationTests — static trailing-key assertion alignment only: append \"nettingProposals\" and widen slice index), handoffs/D08B1.md (0ae7492b06389875167150e555ceb12f65c75240). 8/8 core blobs captured at candidate and identical in merged tree (linear FF, no rebase necessary: candidate already based on c7705888f64eaec51f8d15a9f0a0cc3c43d5c565). Schema-affecting: additive trailing optional JSON projection member only (SecurityProjection.NettingProposals appended after PanelCredentials; PilotState.NettingProposals default empty; RuntimeStore Load/Save + LegacyStage.Import pass it); CurrentSchemaVersion stays 23; no DDL/UpgradeSchema/new table/column; older projections load it empty; no local app DB (gs-local-pg/goldsettle_stage_local) change or migration required or performed (same trailing-optional-member precedent as D03A1/D06B1/AUTH-01/AUTH-04); no config/credential change; no web/fixture/harness/demo files touched; synthetic/mock only (FakeKimia journal, FakeTelegram, TestClock, synthetic staff/customers tracking refs); disposable loopback PG only, removed; no real Kimia/Telegram/Ganjineh/bank traffic; no production writes/customer messages; no secrets/private values in diff/output/handoff; `.claude/` untracked unstaged."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-02): candidate branch plan/rev4.20/D08B1 at bc06a5fdea6d086ced82d20e41dc41e0c8966af2 (implementation 352ee2f3b2b44cccad47a65e2cb2feb476550014; docs-only handoff bc06a5fdea6d086ced82d20e41dc41e0c8966af2); author idle; own core-schema lease released; active leases before acquisition: APR-02A ui+fixture lane F PID 35248 only (preserved untouched; disjoint). Official guard -> ALLOW (EXCLUSIVE, locks=core-schema, V10-MERGED reached); official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.20/D08B1 (2027-01-01T22:31:13.437Z); exclusive tracker lease atomically acquired via wx (22:31:14.041Z). origin/main fetched at c7705888f64eaec51f8d15a9f0a0cc3c43d5c565 (rev4.21 + APR-02B closure/SHA record); candidate already contained c7705888f64eaec51f8d15a9f0a0cc3c43d5c565 (no rebase needed, linear); steward normal fast-forward merge (`git merge --ff-only plan/rev4.20/D08B1`) -> bc06a5fdea6d086ced82d20e41dc41e0c8966af2. Steward server/test builds pass and 5-test D08B1_ HTTP+PG E2E rerun on integrated tree: 5/5 PASS exit 0; graphify refreshed/current (240 files, source SHA256 51d73a31...); closure docs commit adds tracker D08B1 done + commitSha 352ee2f3b2b44cccad47a65e2cb2feb476550014 + G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication and reconciles valid successor D08BU to ready (deps D08B1 + E01 both done); own core-schema+tracker leases released via official `release --task D08B1 --lane A --branch plan/rev4.20/D08B1` after final verified push; no other card changed; no next card started."
         }
       },
       "implementation": {
