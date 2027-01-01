@@ -12142,7 +12142,7 @@
       "dependsOn": [
         "APR-01"
       ],
-      "ownerGate": "ready — actual prerequisite APR-01 (done, commitSha 795381d715fbe1ab50c1058d9777e30ae5beedb4; independently published 2027-01-01) satisfied; split of APR-02 into APR-02A (UI) + APR-02B (gate-migration backend) approved under owner approval 2027-01-01 18:33:23 Tehran (Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» to both exact proposals; OWNER-DECISIONS §AL; rev4.18 docs-only); no other blocker. Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (option 0, «تایید هر ۵ مورد», replying to Sentinel_8829c6e208e881918bd966b8807af5f5; OWNER-DECISIONS §AG; rev4.14 plan): Q-AUTH-11 answered (authorized independent Manager approval inside panel; retain existing scope/authority and no self-approval); Q-AUTH-13 answered (valid second actor session approval without Passkey this phase; preserve existing financial controls). Scope: Owner/admin approval gate migration BACKEND ONLY (explicit owned server/SensitiveApproval.cs, server/Program.cs, server/Pilot.cs + new backend E2E test); independent Manager actor approval channel (APR-01); no self-approval/elevation; no legacy 64-char key fallback/no in-panel fallback for legacy keys; preserve existing Telegram approval until safe replacement APR-04 and all financial controls; no authority broadening; no new matrix/expiry policy; no UI/web change (UI is APR-02A); no numeric script IDs 48/49/50; real HTTP pipeline + disposable PostgreSQL E2E; E2E-only acceptance with G4 n/a NOT RUN and no unit/focused/full suite; Sonnet 5.6 high.",
+      "ownerGate": "ready — actual prerequisite APR-01 (done, commitSha 795381d715fbe1ab50c1058d9777e30ae5beedb4; independently published 2027-01-01) satisfied; split of APR-02 into APR-02A (UI) + APR-02B (gate-migration backend) approved under owner approval 2027-01-01 18:33:23 Tehran (Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» to both exact proposals; OWNER-DECISIONS §AL; rev4.18 docs-only); no other blocker. Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (option 0, «تایید هر ۵ مورد», replying to Sentinel_8829c6e208e881918bd966b8807af5f5; OWNER-DECISIONS §AG; rev4.14 plan): Q-AUTH-11 answered (authorized independent Manager approval inside panel; retain existing scope/authority and no self-approval); Q-AUTH-13 answered (valid second actor session approval without Passkey this phase; preserve existing financial controls). Scope: Owner/admin approval gate migration BACKEND ONLY (explicit owned server/SensitiveApproval.cs, server/Program.cs, server/Pilot.cs + new backend E2E test); independent Manager actor approval channel (APR-01); no self-approval/elevation; no legacy 64-char key fallback/no in-panel fallback for legacy keys; preserve existing Telegram approval until safe replacement APR-04 and all financial controls; no authority broadening; no new matrix/expiry policy; no UI/web change (UI is APR-02A); no numeric script IDs 48/49/50; real HTTP pipeline + disposable PostgreSQL E2E; E2E-only acceptance with G4 n/a NOT RUN and no unit/focused/full suite; Sonnet 5.6 high. owner approval 2027-01-01 22:41:37 Tehran (Sentinel_56681c1befe48191bdbd30a8c4438eb8 replying to Sentinel_f836f7bb61888191bb5e71e9cee9f0da option 0 «تأیید اصلاح محدود APR-02B»; OWNER-DECISIONS §AO; rev4.21 docs-only; overrides the 21:59 plan freeze ONLY for this existing APR-02B exact ownership correction): narrow ownership extension ONLY — add the proven legacy-only fail-closed Owner/admin handler files after valid independent approval: server/AllocationSettings.cs (/api/allocation/settings/confirm — Owner+Manager PanelOperation), server/Credit.cs (credit-ceiling confirm Owner+Manager path only), server/ReviewQueue.cs (Owner-role review-queue/split/timing/queue-warning Owner/admin path only), server/PaymentSplits.cs, server/ReceiveRequests.cs, server/TimingCases.cs, server/InstructionDispatch.cs (Owner-only /api/order/{id}/send and /cancellation). server/CreditorBalance.cs is NOT added: its sensitive /api/payment-splits/{paymentId}/creditor-balance/confirm route is Accountant-only (no Owner role in PanelAccess) so it is not an Owner/admin path; it remains legacy-only fail-closed and belongs to APR-03. Scope: complete only the already-approved Owner/admin panel approval 403 issue — allow ONLY the existing authorized Owner-role panel session (retain scope/current account/live credential/version/role, independent Manager approval via APR-01, no self-approval/elevation, legacy Telegram semantics, one-time intent-bound approval, financial/audit invariants) through the legacy-only actor guard so the approved exact retry executes the Owner/admin mutation; do NOT migrate other role paths (Operator/Accountant/Manager/Support — APR-03); no-intent default-deny routes (/api/order, /api/deliver, /api/review without intent contract) remain default-deny; no new card, scope, roles or approval rules; no schema change; preserve existing E2E-APR02B-1..3 evidence; G4 n/a NOT RUN; do not launch while core-schema is held by an active card (e.g. D08B1); Sonnet 5.6 high.",
       "status": "ready",
       "preparatory": false,
       "wave": "W-AUTH",
@@ -12155,7 +12155,14 @@
         "server/Program.cs",
         "server/Pilot.cs",
         "tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs (new; real HTTP pipeline + disposable PostgreSQL E2E)",
-        "handoffs/APR-02B.md"
+        "handoffs/APR-02B.md",
+        "server/AllocationSettings.cs",
+        "server/Credit.cs",
+        "server/ReviewQueue.cs",
+        "server/PaymentSplits.cs",
+        "server/ReceiveRequests.cs",
+        "server/TimingCases.cs",
+        "server/InstructionDispatch.cs"
       ],
       "estimatedDays": 1.0,
       "recommendedModel": "claude-sonnet-5-6",
@@ -12196,31 +12203,43 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2027-01-01-rev4.18-concurrency-unblock-split-plan.md; docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md; docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2027-01-01-auth-inpanel-approval-contract.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "designRef": "docs/review/2027-01-01-rev4.21-apr02b-ownership-extension-plan.md; docs/review/2027-01-01-rev4.18-concurrency-unblock-split-plan.md; docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md; docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2027-01-01-auth-inpanel-approval-contract.md; docs/review/2026-12-30-parallel-development-plan.md",
       "acceptanceCriteria": [
-        "Owner/admin approval gates migrated to approved in-panel approval — BACKEND ONLY (split of APR-02; APR-02B): authorized independent Manager approval inside panel; retain existing scope/authority; no self-approval; valid second actor session approval without Passkey this phase; preserve existing financial controls; existing Telegram approval not removed before replacement APR-04; business Telegram preserved; no authority broadening; no new matrix/expiry policy; no legacy 64-char key fallback; real HTTP pipeline (WebApplicationFactory<Program>) + disposable PostgreSQL E2E via new tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs; no UI/web change (APR-02A owns UI); G4 n/a NOT RUN; Sonnet 5.6 high."
+        "Owner/admin approval gates migrated to approved in-panel approval — BACKEND ONLY (split of APR-02; APR-02B): authorized independent Manager approval inside panel; retain existing scope/authority; no self-approval; valid second actor session approval without Passkey this phase; preserve existing financial controls; existing Telegram approval not removed before replacement APR-04; business Telegram preserved; no authority broadening; no new matrix/expiry policy; no legacy 64-char key fallback; real HTTP pipeline (WebApplicationFactory<Program>) + disposable PostgreSQL E2E via new tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs; no UI/web change (APR-02A owns UI); G4 n/a NOT RUN; Sonnet 5.6 high.",
+        "APR-02B narrow correction (owner approval 2027-01-01 22:41:37 Tehran (Sentinel_56681c1befe48191bdbd30a8c4438eb8 replying to Sentinel_f836f7bb61888191bb5e71e9cee9f0da option 0 «تأیید اصلاح محدود APR-02B»; OWNER-DECISIONS §AO; rev4.21 docs-only; overrides the 21:59 plan freeze ONLY for this existing APR-02B exact ownership correction)): the previously fail-closed Owner/admin routes complete via the already-approved in-panel independent Manager approval after the Owner's approved exact retry — allocation criteria settings confirm (/api/allocation/settings/confirm), credit ceiling confirm (/api/customers/{id}/credit-ceiling/confirm), Owner-role review queue / settlement-day cases / queue-warning settings / prove-split / change-split / receive-request create-change operations reachable through Owner-containing PanelAccess (ReviewQueue/PaymentSplits/ReceiveRequests/TimingCases), and Owner-only instruction dispatch send/cancel (/api/order/{id}/send, /api/order/{id}/cancellation); positive real HTTP pipeline (WebApplicationFactory<Program>) + disposable PostgreSQL E2E required for those previously fail-closed approved Owner/admin routes; negative real HTTP+PG E2E required for unauthorized role, stale/revoked session or credential, self-approval, wrong/changed intent, legacy 64-char key, and no mutation on denial; other role paths (Operator/Accountant/Manager/Support: credit reconcile, creditor-balance confirm, non-Owner review/timing/receive paths, etc.) are NOT migrated (APR-03); no-intent default-deny routes remain default-deny; business Telegram preserved; no new matrix/expiry/role policy; no schema change; G4 n/a NOT RUN."
       ],
       "verification": [
-        "ready after verified APR-01 publication and owner-approved rev4.18 split; then graphify/build, real HTTP pipeline + disposable PG E2E, G4 NOT RUN."
+        "ready after verified APR-01 publication and owner-approved rev4.18 split; then graphify/build, real HTTP pipeline + disposable PG E2E, G4 NOT RUN.",
+        "rev4.21 continuation: after core-schema is free (never while D08B1 or another core-schema card is active; guard `node scripts/concurrency-check.mjs --task APR-02B --lane A --branch plan/rev4.19/APR-02B --pid <pid>` must be ALLOW), then build + real HTTP pipeline + disposable PostgreSQL E2E (`dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~OwnerAdminApprovalGateTests\"` including the new positive/negative cases for the extended Owner/admin routes) + graphify fresh + `--check`; G4 NOT RUN; no unit/focused/full suite; preserve existing E2E-APR02B-1..3 evidence."
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high",
         "steps": [
-          "Await free core-schema lock (never while D02B1A or another core-schema card is active). Implement ONLY the approved Owner/admin approval gate migration backend over the APR-01 independent Manager actor channel; no self-approval/elevation; no legacy key fallback; preserve existing financial controls and Telegram approval until APR-04; no UI/web change; E2E-only (real HTTP pipeline + disposable PostgreSQL); no unit/full suite."
+          "Await free core-schema lock (never while D02B1A or another core-schema card is active). Implement ONLY the approved Owner/admin approval gate migration backend over the APR-01 independent Manager actor channel; no self-approval/elevation; no legacy key fallback; preserve existing financial controls and Telegram approval until APR-04; no UI/web change; E2E-only (real HTTP pipeline + disposable PostgreSQL); no unit/full suite.",
+          "rev4.21 continuation (owner-approved narrow ownership correction; existing APR-02B branch continuation only — no new card, no duplicate branch work): in the owned extension files (server/AllocationSettings.cs, server/Credit.cs, server/ReviewQueue.cs, server/PaymentSplits.cs, server/ReceiveRequests.cs, server/TimingCases.cs, server/InstructionDispatch.cs) allow ONLY the existing authorized Owner-role panel session through the legacy-only actor guard (reuse the existing live-session validation helpers from the rebased candidate — PanelApprovalRequesterLive / live Owner-session check and existing Owner-role scope; no new matrix/expiry/role rules) so an approved exact retry executes the Owner/admin mutation; never migrate Operator/Accountant/Manager/Support paths (credit reconcile, creditor-balance confirm, non-Owner branches) and keep no-intent routes default-deny; add the required positive and negative real HTTP+PG E2E cases to tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs; preserve existing E2E-APR02B-1..3 and evidence; G4 NOT RUN."
         ],
         "ownedFiles": [
           "server/SensitiveApproval.cs",
           "server/Program.cs",
           "server/Pilot.cs",
           "tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs (new; real HTTP pipeline + disposable PostgreSQL E2E)",
-          "handoffs/APR-02B.md"
+          "handoffs/APR-02B.md",
+          "server/AllocationSettings.cs",
+          "server/Credit.cs",
+          "server/ReviewQueue.cs",
+          "server/PaymentSplits.cs",
+          "server/ReceiveRequests.cs",
+          "server/TimingCases.cs",
+          "server/InstructionDispatch.cs"
         ],
         "acceptance": [
-          "Owner/admin approval gates migrated to approved in-panel approval — BACKEND ONLY (split of APR-02; APR-02B): authorized independent Manager approval inside panel; retain existing scope/authority; no self-approval; valid second actor session approval without Passkey this phase; preserve existing financial controls; existing Telegram approval not removed before replacement APR-04; business Telegram preserved; no authority broadening; no new matrix/expiry policy; no legacy 64-char key fallback; real HTTP pipeline (WebApplicationFactory<Program>) + disposable PostgreSQL E2E via new tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs; no UI/web change (APR-02A owns UI); G4 n/a NOT RUN; Sonnet 5.6 high."
+          "Owner/admin approval gates migrated to approved in-panel approval — BACKEND ONLY (split of APR-02; APR-02B): authorized independent Manager approval inside panel; retain existing scope/authority; no self-approval; valid second actor session approval without Passkey this phase; preserve existing financial controls; existing Telegram approval not removed before replacement APR-04; business Telegram preserved; no authority broadening; no new matrix/expiry policy; no legacy 64-char key fallback; real HTTP pipeline (WebApplicationFactory<Program>) + disposable PostgreSQL E2E via new tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs; no UI/web change (APR-02A owns UI); G4 n/a NOT RUN; Sonnet 5.6 high.",
+          "APR-02B narrow correction (owner approval 2027-01-01 22:41:37 Tehran (Sentinel_56681c1befe48191bdbd30a8c4438eb8 replying to Sentinel_f836f7bb61888191bb5e71e9cee9f0da option 0 «تأیید اصلاح محدود APR-02B»; OWNER-DECISIONS §AO; rev4.21 docs-only; overrides the 21:59 plan freeze ONLY for this existing APR-02B exact ownership correction)): the previously fail-closed Owner/admin routes complete via the already-approved in-panel independent Manager approval after the Owner's approved exact retry — allocation criteria settings confirm (/api/allocation/settings/confirm), credit ceiling confirm (/api/customers/{id}/credit-ceiling/confirm), Owner-role review queue / settlement-day cases / queue-warning settings / prove-split / change-split / receive-request create-change operations reachable through Owner-containing PanelAccess (ReviewQueue/PaymentSplits/ReceiveRequests/TimingCases), and Owner-only instruction dispatch send/cancel (/api/order/{id}/send, /api/order/{id}/cancellation); positive real HTTP pipeline (WebApplicationFactory<Program>) + disposable PostgreSQL E2E required for those previously fail-closed approved Owner/admin routes; negative real HTTP+PG E2E required for unauthorized role, stale/revoked session or credential, self-approval, wrong/changed intent, legacy 64-char key, and no mutation on denial; other role paths (Operator/Accountant/Manager/Support: credit reconcile, creditor-balance confirm, non-Owner review/timing/receive paths, etc.) are NOT migrated (APR-03); no-intent default-deny routes remain default-deny; business Telegram preserved; no new matrix/expiry/role policy; no schema change; G4 n/a NOT RUN."
         ],
         "verification": [
-          "ready after verified APR-01 publication and owner-approved rev4.18 split; then graphify/build, real HTTP pipeline + disposable PG E2E, G4 NOT RUN."
+          "ready after verified APR-01 publication and owner-approved rev4.18 split; then graphify/build, real HTTP pipeline + disposable PG E2E, G4 NOT RUN.",
+          "rev4.21 continuation: after core-schema is free (never while D08B1 or another core-schema card is active; guard `node scripts/concurrency-check.mjs --task APR-02B --lane A --branch plan/rev4.19/APR-02B --pid <pid>` must be ALLOW), then build + real HTTP pipeline + disposable PostgreSQL E2E (`dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --filter \"FullyQualifiedName~OwnerAdminApprovalGateTests\"` including the new positive/negative cases for the extended Owner/admin routes) + graphify fresh + `--check`; G4 NOT RUN; no unit/focused/full suite; preserve existing E2E-APR02B-1..3 evidence."
         ],
         "evidenceRequired": [
           "G0..G7 gate evidence",
@@ -12231,7 +12250,8 @@
         ]
       },
       "e2eScenarios": [
-        "Owner/admin approval gate migration backend real HTTP pipeline + disposable PostgreSQL E2E via new tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs"
+        "Owner/admin approval gate migration backend real HTTP pipeline + disposable PostgreSQL E2E via new tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs",
+        "E2E-APR02B continuation (rev4.21): real HTTP pipeline + disposable PostgreSQL positive/negative E2E for the previously fail-closed Owner/admin routes via tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs"
       ]
     },
     {
@@ -12879,7 +12899,7 @@
     }
   ],
   "updated": "2027-01-01",
-  "revision": "4.20",
+  "revision": "4.21",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -13114,6 +13134,11 @@
       "date": "2027-01-01",
       "ref": "minimal exact ownership correction during AUTH-06 integration (rev4.18 already-approved start-time revalidation rule; owner instruction in the AUTH-06 integration session; not silent; no other APR-02A scope changed)",
       "summary": "APR-02A script-ID ownership correction 55 -> 56: AUTH-06 was published with the validated-free script ID 55 (tests/e2e-real/55-staff-login-controls.cjs; now also in tests/e2e/manifest.cjs), so APR-02A's script path was corrected from the stale rev4.18 text tests/e2e-real/55-inpanel-approval-ui.cjs to tests/e2e-real/56-inpanel-approval-ui.cjs (ID 56 verified free: occupied e2e-real IDs 01,04,15,20-23,30-34,40-42,45-49,51-55). Updated only the APR-02A ownedFiles/implementation.ownedFiles/acceptanceCriteria/implementation.acceptance/e2eScenarios/implementation.steps strings; re-validate free at start remains binding; APR-02A status/locks/deps unchanged (ready, ui+fixture); historical rev4.18 plan/amendment and OWNER-DECISIONS §AL preserved as history. No other card/gate changed."
+    },
+    {
+      "date": "2027-01-01",
+      "ref": "rev4.21 docs-only amendment — narrow owner-approved APR-02B ownership extension (owner approval 2027-01-01 22:41:37 Tehran Sentinel_56681c1befe48191bdbd30a8c4438eb8 replying to Sentinel_f836f7bb61888191bb5e71e9cee9f0da option 0 «تأیید اصلاح محدود APR-02B»; OWNER-DECISIONS §AO)",
+      "summary": "Applied docs-only rev 4.21 on origin/main f29c60a87923475d986cd6efacb0a4b7b68342d5 (rev 4.20 after OCR-10B1 done/AUTH-06 done: 157 tasks = done 98, ready 9, blocked-owner 6, blocked-prereq 23, blocked-external 1, deferred 20). APR-02B-only narrow correction: ownedFiles + implementation.ownedFiles extended ONLY by proven legacy-only fail-closed Owner/admin handler files after valid independent approval — server/AllocationSettings.cs (/api/allocation/settings/confirm Owner+Manager), server/Credit.cs (credit-ceiling confirm Owner+Manager path only), server/ReviewQueue.cs (Owner-role review-queue/split/timing/queue-warning path), server/PaymentSplits.cs, server/ReceiveRequests.cs, server/TimingCases.cs, server/InstructionDispatch.cs (Owner-only order send/cancellation). server/CreditorBalance.cs NOT added: its sensitive confirm route is Accountant-only (no Owner role) -> not an Owner/admin path; belongs to APR-03. Scope: allow ONLY the existing authorized Owner-role panel session (retaining scope/current account/live credential/version/role, independent Manager approval, no self-approval/elevation, legacy Telegram semantics, one-time intent-bound approval, financial/audit invariants) through the legacy-only actor guard; do not migrate other role paths (APR-03); no-intent default-deny routes remain; no new card/roles/approval rules; no schema change; preserve existing E2E-APR02B-1..3 evidence; G4 NOT RUN; require real positive E2E for previously fail-closed Owner/admin routes and negative unauthorized/stale/revoked/self/wrong-intent with no mutation on denial. Frozen original APR-02B branch (7f06cc9/77f264d) and rebased candidate 5acdb08/448feca preserved; status stays ready, commitSha null, gates not-run (not DONE). D08B1 active core-schema holds core-schema now; APR-02B launch waits until D08B1 completed/released (read-only guard REFUSE at rev4.21 application). No other card, dependency, order, gate or acceptance changed. Counts after: 157 tasks = done 98, ready 9, blocked-owner 6, blocked-prereq 23, blocked-external 1, deferred 20 (unchanged). No code/product/test/config/DB/network change; V05 tracker mutex released after verified remote push."
     }
   ],
   "uiDesignPack": {
@@ -13208,18 +13233,15 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.20",
+    "revision": "4.21",
     "approved": true,
     "date": "2027-01-01",
-    "approvedAt": "2027-01-01 21:12:29 Tehran (owner picker reply Sentinel_6298e5e6ec1881918d107f4bccc7afe7 to Sentinel_7ca9ed4359d481918430582410da398b option 0: «تأیید تفکیک و شروع OCR-10B1»; docs-only split of OCR-10B)",
+    "approvedAt": "2027-01-01 22:41:37 Tehran (owner picker reply Sentinel_56681c1befe48191bdbd30a8c4438eb8 to Sentinel_f836f7bb61888191bb5e71e9cee9f0da option 0: «تأیید اصلاح محدود APR-02B»; docs-only narrow ownership extension)",
     "requiredFor": [
-      "OCR-10B1",
-      "OCR-10B2",
-      "OCR-11",
-      "OCR-17"
+      "APR-02B"
     ],
-    "designDoc": "docs/review/2027-01-01-rev4.20-ocr10b-split-plan.md",
-    "quote": "Owner approval 2027-01-01 21:12:29 Tehran, picker reply Sentinel_6298e5e6ec1881918d107f4bccc7afe7 to Sentinel_7ca9ed4359d481918430582410da398b, option 0 «تأیید تفکیک و شروع OCR-10B1»: approves the steward's prior read-only OCR-10B split proposal as docs-only revision 4.20 — replace OCR-10B with OCR-10B1 (ready; depends OCR-10A; W3 EXCLUSIVE ocr-parsing; ONLY new ocr-service/src/Parsing/Validators.cs + tests/ocr/ValidatorCoreTests.cs file-based executable + handoffs/OCR-10B1.md; bank-agnostic fail-closed validator core, synthetic only; G2 standalone actual compiled executable not L2, G3 n/a, G4 NOT RUN) and OCR-10B2 (blocked-prereq; deps OCR-10B1, OCR-09B, OCR-05B; EXCLUSIVE ocr-parsing; ONLY new ocr-service/src/Parsing/RuleBoundValidators.cs + tests/ocr/ValidatorRuleBindingTests.cs + handoff; approved bank rules only; retains E2E-OCR10B-1); OCR-11 and OCR-17 dependencies replace OCR-10B -> OCR-10B2; preserve OCR-04B blind independent human labels/adjudication, G0, 3,000 final acceptance, no activation or bypass; no code or private data."
+    "designDoc": "docs/review/2027-01-01-rev4.21-apr02b-ownership-extension-plan.md",
+    "quote": "Owner approval 2027-01-01 22:41:37 Tehran Sentinel_56681c1befe48191bdbd30a8c4438eb8 replying to Sentinel_f836f7bb61888191bb5e71e9cee9f0da option 0 «تأیید اصلاح محدود APR-02B»: overrides the 21:59 plan freeze ONLY for the existing APR-02B exact ownership correction to complete the already-approved Owner/admin panel-approval 403 issue. Extend APR-02B ownedFiles only to the proven legacy-only fail-closed Owner/admin handlers after valid independent approval: server/AllocationSettings.cs, server/Credit.cs, server/ReviewQueue.cs, server/PaymentSplits.cs, server/ReceiveRequests.cs, server/TimingCases.cs, server/InstructionDispatch.cs (server/CreditorBalance.cs only if actual route evidence shows it is an Owner/admin path; route evidence shows its sensitive confirm route is Accountant-only -> not added). Do not migrate other role paths (APR-03); no-intent default-deny routes remain; business Telegram remains; retain scope/current account/live credential/version/role/independent Manager; no self-approval/elevation; legacy Telegram semantics; one-time intent-bound approval; financial/audit invariants. Require real positive E2E for previously fail-closed approved Owner/admin routes and negative unauthorized/stale/revoked/self/wrong-intent with no mutation on denial. Preserve frozen original APR-02B branch and rebased candidate 5acdb08/448feca; no new card, no status DONE, no unrelated tracker/dependency change; keep existing scenario evidence; G4 NOT RUN; no launch until D08B1 completed/released."
   },
   "openOwnerGates": [
     "Q-15",
@@ -13658,6 +13680,20 @@
       ],
       "designDoc": "docs/review/2027-01-01-rev4.19-d02b1a-reproducible-harness-plan.md",
       "quote": "Owner choice 2027-01-01 18:58:11 Tehran Sentinel_7622310333ec8191afc2d9699339f24d replying to Sentinel_3f66464348c481918a9bf43531a5eda9: «الزام تست مستقل قابل بازتولید» (requirement of an independent reproducible test) — option C of the steward's narrow question on D02B1A: D02B1A owns a reproducible repository-tracked standalone executable harness (new tests/e2e-contract/D02B1A/D02B1AHarness.csproj + new tests/e2e-contract/D02B1A/Program.cs; actual compiled entry point AllocationPlanner.Plan; synthetic inputs; 24 scenarios preserved; no test runner/unit/focused/full; no host/HTTP/PG; rerunnable from a clean checkout) and the integrated L2 E2E-D02B1-1..6 proof is D02B1B scope. Do NOT close D02B1A, do NOT run unit tests. Original frozen branch/impl/handoff preserved; no code; no change to any other card or acceptance gate; G2 n/a only because no L2 host/API/PG boundary exists until D02B1B, G3 n/a, G4 NOT RUN."
+    },
+    {
+      "revision": "4.20",
+      "approved": true,
+      "date": "2027-01-01",
+      "approvedAt": "2027-01-01 21:12:29 Tehran (owner picker reply Sentinel_6298e5e6ec1881918d107f4bccc7afe7 to Sentinel_7ca9ed4359d481918430582410da398b option 0: «تأیید تفکیک و شروع OCR-10B1»; docs-only split of OCR-10B)",
+      "requiredFor": [
+        "OCR-10B1",
+        "OCR-10B2",
+        "OCR-11",
+        "OCR-17"
+      ],
+      "designDoc": "docs/review/2027-01-01-rev4.20-ocr10b-split-plan.md",
+      "quote": "Owner approval 2027-01-01 21:12:29 Tehran, picker reply Sentinel_6298e5e6ec1881918d107f4bccc7afe7 to Sentinel_7ca9ed4359d481918430582410da398b, option 0 «تأیید تفکیک و شروع OCR-10B1»: approves the steward's prior read-only OCR-10B split proposal as docs-only revision 4.20 — replace OCR-10B with OCR-10B1 (ready; depends OCR-10A; W3 EXCLUSIVE ocr-parsing; ONLY new ocr-service/src/Parsing/Validators.cs + tests/ocr/ValidatorCoreTests.cs file-based executable + handoffs/OCR-10B1.md; bank-agnostic fail-closed validator core, synthetic only; G2 standalone actual compiled executable not L2, G3 n/a, G4 NOT RUN) and OCR-10B2 (blocked-prereq; deps OCR-10B1, OCR-09B, OCR-05B; EXCLUSIVE ocr-parsing; ONLY new ocr-service/src/Parsing/RuleBoundValidators.cs + tests/ocr/ValidatorRuleBindingTests.cs + handoff; approved bank rules only; retains E2E-OCR10B-1); OCR-11 and OCR-17 dependencies replace OCR-10B -> OCR-10B2; preserve OCR-04B blind independent human labels/adjudication, G0, 3,000 final acceptance, no activation or bypass; no code or private data."
     }
   ],
   "concurrencySafetyRule": "Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates. If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified. Mark such tasks explicitly as SEQUENTIAL or EXCLUSIVE in the plan. This check must be enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.",

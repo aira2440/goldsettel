@@ -1,0 +1,97 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.21",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.21-apr02b-ownership-extension-plan.md",
+  "baseline": {
+    "originMain": "f29c60a87923475d986cd6efacb0a4b7b68342d5",
+    "trackerRevision": "4.20",
+    "tasks": 157,
+    "counts": {
+      "done": 98,
+      "ready": 9,
+      "blocked-owner": 6,
+      "blocked-prereq": 23,
+      "blocked-external": 1,
+      "deferred": 20
+    }
+  },
+  "ownerApproval": {
+    "sentinel": "Sentinel_56681c1befe48191bdbd30a8c4438eb8",
+    "replyingTo": "Sentinel_f836f7bb61888191bb5e71e9cee9f0da",
+    "time": "2027-01-01 22:41:37 Tehran",
+    "text": "«تأیید اصلاح محدود APR-02B» (option 0)",
+    "decision": "Overrides the 21:59 plan freeze ONLY for the existing APR-02B exact ownership correction to complete the already-approved Owner/admin panel-approval 403 issue. Extend APR-02B ownedFiles only to the proven legacy-only fail-closed Owner/admin handlers after valid independent approval: server/AllocationSettings.cs, server/Credit.cs, server/ReviewQueue.cs, server/PaymentSplits.cs, server/ReceiveRequests.cs, server/TimingCases.cs, server/InstructionDispatch.cs (CreditorBalance.cs only where actual route evidence shows an Owner/admin path; it is Accountant-only, so not added). Do not migrate other role paths (APR-03); no-intent default-deny routes remain; business Telegram remains; retain scope/current account/live credential/version/role/independent Manager; no self-approval/elevation; legacy Telegram semantics; one-time intent-bound approval; financial/audit invariants. Require real positive E2E for previously fail-closed approved Owner/admin routes and negative unauthorized/stale/revoked/self/wrong-intent with no mutation on denial. Preserve frozen original APR-02B branch and rebased candidate 5acdb08/448feca; no new card or status DONE; no unrelated tracker/dependency change; keep existing scenario evidence; G4 NOT RUN; validate no overlap with active D08B1; no launch until D08B1 completed/released."
+  },
+  "taskChanges": {
+    "updated": [
+      "APR-02B"
+    ],
+    "APR-02B": {
+      "ownedFilesAdded": [
+        "server/AllocationSettings.cs",
+        "server/Credit.cs",
+        "server/ReviewQueue.cs",
+        "server/PaymentSplits.cs",
+        "server/ReceiveRequests.cs",
+        "server/TimingCases.cs",
+        "server/InstructionDispatch.cs"
+      ],
+      "ownedFilesNotAdded": [
+        "server/CreditorBalance.cs (sensitive confirm route is Accountant-only — not an Owner/admin path; APR-03 scope)"
+      ],
+      "fieldsUpdated": [
+        "ownedFiles",
+        "ownerGate",
+        "acceptanceCriteria",
+        "verification",
+        "implementation.ownedFiles",
+        "implementation.acceptance",
+        "implementation.verification",
+        "implementation.steps",
+        "e2eScenarios",
+        "designRef"
+      ],
+      "status": "ready (unchanged; not DONE)",
+      "commitSha": null,
+      "gates": "not-run (unchanged)",
+      "preserved": "frozen original branch 7f06cc9/77f264d; rebased local candidate 5acdb08/448feca (base 5e25a4f); existing E2E-APR02B-1..3 evidence"
+    },
+    "notChanged": [
+      "all other cards",
+      "dependencies",
+      "order",
+      "resources",
+      "status counts",
+      "gates",
+      "AUTH-07",
+      "D08B1"
+    ]
+  },
+  "overlapValidation": {
+    "D08B1Active": "D08B1 ownedFiles: new server/Netting.cs; schema trailing optional projection list; server/Program.cs; tests/NettingTests.cs; handoffs/D08B1.md — extension adds no new overlap; pre-existing shared server/Program.cs + exclusive core-schema lease => read-only guard REFUSE task APR-02B while D08B1 holds core-schema; launch only after D08B1 completed/released.",
+    "notes": [
+      "D08A2 (ready, core-schema) also lists server/Credit.cs; D13B (blocked-prereq, core-schema) also lists server/ReviewQueue.cs — same exclusive core-schema lock serializes them; untouched."
+    ],
+    "postApplicationObservation": "2027-01-01 19:23Z: D08B1 released its core-schema lease (worktree clean at f29c60a, no commits); read-only guard now ALLOW for APR-02B; launch remains coordinator's call and requires guard ALLOW at start."
+  },
+  "countsAfter": {
+    "done": 98,
+    "ready": 9,
+    "blocked-owner": 6,
+    "blocked-prereq": 23,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "governance": {
+    "trackerMutex": "V05 atomic wx tracker lease task V05 lane integration branch worktree-steward-readiness-20270101 PID 23336 acquired 2027-01-01T19:19:12.340Z; release after verified push",
+    "preservedLeases": [
+      "AUTH-07 fixture lane F PID 2284",
+      "D08B1 core-schema lane A PID 34304"
+    ],
+    "noEngineeringLeaseTaken": true,
+    "noProductTestsDbNetworkChange": true
+  }
+}
