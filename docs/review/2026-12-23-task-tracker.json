@@ -5138,7 +5138,7 @@
         "V15"
       ],
       "ownerGate": "ready — V15 done (commitSha 41ac205ad6444c48dd1abf034a0055acc31a71c6; independently published 2027-01-01) and all other dependencies done; no other blocker; component implicit locks active (OCR-05C/09A share ocr-extraction and must never run concurrently; OCR-10A ocr-parsing). bank-agnostic preprocessing prep split from bank-specific acceptance; Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. No bank labels/rules/thresholds; deterministic variants on synthetic fixtures only; limits/timeouts enforced; original bytes unchanged; E07/deps done; no privacy transfer/new cost; Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. V15 is the explicit guard implicit-lock prerequisite (rev 4.16, OWNER-DECISIONS §AJ; planner 3437d0a2): after V15 done resources [\"ocr-extraction\"]; build only own project and run own standalone E2E; never edit/build ocr-service/GoldSettle.Ocr.sln, Host/Jobs/Storage/Retention files or shared OpenAPI/ReceiptReading schema; no whole solution builds; no unit/focused/full; Sonnet 5.6 high.",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -5153,39 +5153,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-09A.md",
-      "commitSha": null,
+      "commitSha": "7876c0425e84566d0fab6f8ecd4f97af72c5486c",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner OCR approval 2027-01-01 11:24 Tehran (OWNER-DECISIONS §AH, Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0: exact five; rev4.15/rev4.17 approved); dependsOn OCR-03, OCR-05A, V15 all done; no open owner gate; official guard `node scripts/concurrency-check.mjs --task OCR-09A --lane B --branch plan/rev4.17/OCR-09A --pid 23336` ALLOW (EXCLUSIVE, locks=ocr-extraction, V10-MERGED/E07-MERGED reached); official ocr-extraction lease + exclusive tracker lease acquired for PID 23336 (2027-01-01T11:56:15.244Z / 11:56:15.830Z). Scope: bank-agnostic deterministic preprocessing variants only, synthetic fixtures, real local ImageMagick; no bank labels/rules/thresholds/auto-pass; no product/Host/Jobs/Storage/Retention/contracts change."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen aa7e6d2a56c84c08ad9b2305d7afd073dea0e82b (rebased/unchanged aa7e6d2..., 3/3 frozen blobs byte-identical): `dotnet build ocr-service/src/Extraction/GoldSettle.Ocr.Extraction.csproj --nologo` -> Build succeeded 0 Warning(s) 0 Error(s), exit 0; only own Extraction project built, no whole-solution build; `ocr-service/GoldSettle.Ocr.sln` never edited/built. Evidence reused without rerun; standalone E2E on integrated tree also asserts own-project build exit 0."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author real standalone executable/CLI E2E on frozen 7876c0425e84566d0fab6f8ecd4f97af72c5486c (rebased aa7e6d2 unchanged, 3/3 blobs identical): `dotnet run tests/ocr/PreprocessTests.cs` exit 0, `PREPROCESS_E2E: PASS passed=15 failed=0 skipped=0` with real local ImageMagick 7.1.2-39 (`%LOCALAPPDATA%\\GoldSettle\\ocr-toolchain\\imagemagick\\magick.exe`, exe SHA-256 99be9db91b086ffe303f97eefe56c4ccff0a1ffe1a8b721591243e5c76b74274): rotation 90/180/270 deterministic + OCR-free scoring, deskew deterministic + variance reduced, perspective rectify deterministic, contrast/threshold, colored-ink isolation, upscale deterministic, original SHA-256 unchanged on all operations, limits/timeout/tool-missing/invalid-input fail-closed with no partial output/temp, synthetic-safety source/API scan. Steward reran `dotnet run tests/ocr/PreprocessTests.cs` on integrated rebased tree aa7e6d2: exit 0, 15/15 PASS (`PREPROCESS_E2E: PASS passed=15 failed=0 skipped=0`). Pure preprocessing library card; no Host HTTP/PostgreSQL surface; no unit/focused/full suite."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — no screen/UI/browser/API/PostgreSQL surface in this bank-agnostic preprocessing library prep card; none executed; real executable behavior exercised in G2."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — card/owner E2E-only scope (no unit/focused/full suite, no whole-solution build); recorded as n/a (never PASS; omitted tests not erased); no existing product/test/harness/contract file modified; no test/assertion/gate/lock removed, skipped or weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen aa7e6d2: 5613 nodes, 23765 edges, 169 communities (223 files), --check exit 0, source SHA256 29fd381c64f2dcec8e89cb155c3479612624bd6f9cb6c808f3a3b7ac6cfa5b88 (pre-edit 5537/23507/153). Steward refresh/check on integrated tree aa7e6d2 (after merge on d0a9052): 5613 nodes, 23765 edges; Graphify current: 223 files, source SHA256 29fd381c64f2dcec8e89cb155c3479612624bd6f9cb6c808f3a3b7ac6cfa5b88, exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified: exactly 3 new files changed vs d0a9052 (ocr-service/src/Extraction/Preprocess.cs, tests/ocr/PreprocessTests.cs, handoffs/OCR-09A.md); 3/3 frozen blobs byte-identical after no-op rebase; no existing Extraction/Parsing/Host/Jobs/Storage/Auth/Retention/contracts/OpenAPI/ReceiptReading/migrations/solution/GoldSettle server/web/DB/config/secret changes; deterministic variants on generated synthetic PNG/PPM fixtures only in %TEMP%/gs-ocr-preprocess-e2e-* (cleaned); no bank labels/rules/thresholds/approval/confidence policy; limits/timeouts fail-closed; original bytes SHA-256 verified unchanged before/after every operation; local pinned ImageMagick only, no installs/network/DB/private data; no secrets committed."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.17/OCR-09A at aa7e6d2 (frozen implementation 7876c0425e84566d0fab6f8ecd4f97af72c5486c; handoff b859faadaed5045ba20fa37902bb6771b89006c2; author ocr-extraction lease released 11:47:13.168Z); active leases before acquisition APR-01 core-schema, OCR-18 ocr-contracts+ocr-service (preserved untouched); official guard ALLOW for OCR-09A lane B branch plan/rev4.17/OCR-09A; official ocr-extraction lease acquired via CLI for PID 23336 (acquired 2027-01-01T11:56:15.244Z, expires 12:56:15.244Z); exclusive tracker lease atomically acquired via wx (OCR-09A lane B branch plan/rev4.17/OCR-09A PID 23336, acquired 11:56:15.830Z, expires 12:56:15.830Z); origin/main fetched at d0a905275357f7ef3a660122d01d547a494e6341; `git rebase d0a9052` reported branch up to date (HEAD unchanged aa7e6d2a56c84c08ad9b2305d7afd073dea0e82b) with 3/3 frozen blobs byte-identical; steward standalone ImageMagick E2E rerun on integrated tree 15/15 PASS exit 0; graphify refreshed/current; closure docs commit adds tracker OCR-09A done/commitSha 7876c04.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own ocr-extraction+tracker leases released via official release after final verified push; other leases preserved; no other card changed; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
