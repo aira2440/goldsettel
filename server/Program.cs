@@ -581,6 +581,15 @@ app.MapPost("/api/settlement-day/close", (CloseDayInput input, HttpContext conte
     var closure = pilot.CloseSettlementDay(Actor(context), input);
     return new { closure.Day, closure.ClosedAt };
 }).WithMetadata(ownerSensitive, new PanelOperation("بستن روز"));
+// D03A1 — carry-over selection backend (Q-25/C-03): Writer/Reader roles follow existing
+// settlement-day panel permissions (Owner/Operator/Manager) and the existing panel approval flow.
+var carryOverReaders = new PanelAccess(false, StaffRole.Owner, StaffRole.Operator, StaffRole.Manager);
+var carryOverWriters = new PanelAccess(true, StaffRole.Owner, StaffRole.Operator, StaffRole.Manager);
+app.MapGet("/api/settlement-day/carry-over", (string? day, HttpContext context, Pilot pilot) =>
+    pilot.ReadCarryOver(Actor(context), day)).WithMetadata(carryOverReaders);
+app.MapPost("/api/settlement-day/carry-over", (CarryOverInput input, HttpContext context, Pilot pilot) =>
+    pilot.WithPanelApproval(context, () => pilot.CreateCarryOver(Actor(context), input)))
+    .WithMetadata(carryOverWriters, new PanelOperation("ثبت انتقال به روز بعد"));
 var queueWarningManagers = new PanelAccess(false, StaffRole.Owner, StaffRole.Manager);
 var queueWarningSensitive = new PanelAccess(true, StaffRole.Owner, StaffRole.Manager);
 app.MapGet("/api/review/queue/settings", (HttpContext context, Pilot pilot) =>

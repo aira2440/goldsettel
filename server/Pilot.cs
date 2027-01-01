@@ -89,6 +89,9 @@ sealed record PilotState
     public List<CreditCeiling> CreditCeilings { get; init; } = [];
     public List<CreditReconciliation> CreditReconciliations { get; init; } = [];
     public List<AllocationCriteriaSettings> AllocationCriteriaSettings { get; init; } = [];
+    // D03A1 — additive trailing lists; older projections load them as empty.
+    public List<CarryOver> CarryOvers { get; init; } = [];
+    public List<NextDayExecution> NextDayExecutions { get; init; } = [];
 }
 
 sealed partial class Pilot : IDisposable

@@ -120,6 +120,9 @@ internal sealed class RuntimeStore : IDisposable
             // JSON text column; no new table, column or index, and older projections load with empty lists.
             // v23 (D02A): AllocationCriteriaSettings is appended to the same SecurityProjection JSON text
             // column; no new table, column or index, and older projections load with an empty settings list.
+            // D03A1: CarryOvers and NextDayExecutions are appended to the same SecurityProjection JSON text
+            // column; no new table, column or index, and older projections load with empty lists. The lists
+            // are optional trailing JSON members, so CurrentSchemaVersion stays 23 for backward compatibility.
     }
 
     private static void VerifyAttachment(string directory, string name, string hash)
@@ -180,6 +183,8 @@ internal sealed class RuntimeStore : IDisposable
             CreditCeilings = projection?.CreditCeilings ?? [],
             CreditReconciliations = projection?.CreditReconciliations ?? [],
             AllocationCriteriaSettings = projection?.AllocationCriteriaSettings ?? [],
+            CarryOvers = projection?.CarryOvers ?? [],
+            NextDayExecutions = projection?.NextDayExecutions ?? [],
             Messages = db.Inbox.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => Decode<Incoming>(x.Evidence) with { Quarantined = x.Quarantined, Revision = x.Revision }).ToList(),
             Orders = db.Orders.AsNoTracking().OrderBy(x => x.Id).AsEnumerable().Select(x => StoreUnits.ReadOrder(x, Decode<Order>(x.Evidence))).ToList(),
             Entries = db.Entries.AsNoTracking().OrderBy(x => x.InboxId).AsEnumerable().Select(x => Decode<Entry>(x.Evidence) with { Amount = StoreUnits.ToToman(x.AmountIrr), Reference = x.Reference, Quarantined = x.Quarantined, Delivery = x.Quarantined ? "held" : Decode<Entry>(x.Evidence).Delivery }).ToList(),
@@ -360,7 +365,7 @@ internal sealed class RuntimeStore : IDisposable
                 state.ReleaseFlags, state.ReleaseEvents, state.ShadowDecisions, state.ManagerReports,
                 state.GroupMembers, state.GroupMemberEvents, state.Trades, state.TradeChanges, state.TradeReviews, state.Obligations, state.TradePostings, state.PaymentShares, state.StaffDirectory ?? [], state.ArchivedGroups ?? [], state.ObservedChats ?? [],
                 state.QueueWarningSettings, state.QueueWarnings, state.CreditCeilings, state.CreditReconciliations,
-                state.AllocationCriteriaSettings));
+                state.AllocationCriteriaSettings, state.CarryOvers, state.NextDayExecutions));
             checkpoint.OwnerId = state.Owner is long o ? Id(o) : null;
             checkpoint.Cursor = Id(state.Offset);
             db.SaveChanges(); beforeCommit?.Invoke(); tx.Commit();
