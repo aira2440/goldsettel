@@ -137,6 +137,18 @@ app.Use(async (context, next) =>
         if (context.Response.HasStarted) throw;
         context.Response.StatusCode = 404;
     }
+    catch (PanelApprovalNotFound)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 404;
+        await context.Response.WriteAsJsonAsync(new { error = "درخواست تأیید یافت نشد." });
+    }
+    catch (PanelApprovalConflict error)
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.StatusCode = 409;
+        await context.Response.WriteAsJsonAsync(new { error = error.Message });
+    }
     catch (ScopeDenied)
     {
         if (context.Response.HasStarted) throw;
@@ -416,6 +428,29 @@ customerApp.MapGet("/assistant", (string topic, int? id, HttpContext context, Pi
 app.MapPost("/api/approvals/{approvalId:guid}/cancel", (Guid approvalId, HttpContext context, Pilot pilot) =>
 {
     pilot.CancelPanelApproval(Actor(context), approvalId);
+    return Results.NoContent();
+}).WithMetadata(new PanelAccess(false));
+
+// APR-01 (revision 4.17): in-panel independent approval channel backend. Only an authenticated
+// second-actor Manager panel session (never a legacy 64-character key, never the requester's own
+// account) may list, approve or reject a pending exact-intent challenge; the requester then retries
+// the original sensitive request with X-GoldSettle-Approval and the existing exact-intent path
+// re-authorizes and consumes it once. Existing Telegram approval and the cancel route above are unchanged.
+static PanelSessionContext PanelApprovalSession(HttpContext context) =>
+    context.Items[typeof(PanelSessionContext)] as PanelSessionContext ?? throw new ScopeDenied();
+app.MapGet("/api/approvals/inbox", (HttpContext context, Pilot pilot) =>
+    Results.Json(new { items = pilot.PanelApprovalInbox(PanelApprovalSession(context)) }))
+    .WithMetadata(new PanelAccess(false));
+app.MapPost("/api/approvals/{approvalId:guid}/approve", async (Guid approvalId, HttpContext context, Pilot pilot) =>
+{
+    await PanelApprovalRequests.ValidateApproveAsync(context);
+    pilot.ApprovePanelApproval(PanelApprovalSession(context), approvalId);
+    return Results.NoContent();
+}).WithMetadata(new PanelAccess(false));
+app.MapPost("/api/approvals/{approvalId:guid}/reject", async (Guid approvalId, HttpContext context, Pilot pilot) =>
+{
+    var reason = await PanelApprovalRequests.ParseRejectAsync(context);
+    pilot.RejectPanelApproval(PanelApprovalSession(context), approvalId, reason);
     return Results.NoContent();
 }).WithMetadata(new PanelAccess(false));
 

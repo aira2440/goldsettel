@@ -7,9 +7,16 @@ internal sealed record PanelOperation(string Label);
 internal sealed record CustomerApprovalScope(CustomerApprovalAction Action);
 internal sealed record CustomerApprovalIntent(Guid CustomerId, Guid? RepresentativeId, CustomerApprovalAction Action,
     string Method, string Path, string ContentType, byte[] BodyDigest, long ExpectedVersion, long? ChatId);
+// APR-01: in-panel challenge requester identity (panel session account only; legacy access-key actors
+// keep the unchanged Telegram-only approval path). No secret, token or Telegram id is recorded here.
+internal sealed record CustomerApprovalRequester(Guid AccountId, Guid SessionId, string DisplayName, string Username, StaffRole Role);
 internal sealed record CustomerApprovalChallenge(Guid Id, long Actor, CustomerApprovalIntent Intent, string Stamp,
-    byte[] CodeDigest, DateTimeOffset Expires, bool Confirmed = false);
-internal sealed record CustomerApprovalPrompt(Guid Id, string Command, DateTimeOffset Expires, string Action);
+    byte[] CodeDigest, DateTimeOffset Expires, bool Confirmed = false, DateTimeOffset CreatedAt = default,
+    string Operation = "", CustomerApprovalRequester? InPanelRequester = null, Guid? ConfirmedByAccountId = null,
+    StaffRole? ConfirmedByRole = null);
+// Command is the legacy Telegram /approve command and is present only while that adapter is active;
+// in-panel challenges (second-actor panel session approval, no Passkey) carry no Telegram command.
+internal sealed record CustomerApprovalPrompt(Guid Id, string? Command, DateTimeOffset Expires, string Action);
 internal sealed record CustomerApprovalReceipt(Guid CustomerId, string Stamp, CustomerApprovalAction Action = CustomerApprovalAction.Panel);
 
 // Only explicitly scoped panel, CM and non-payment routes are enabled. All other sensitive routes retain their
@@ -24,7 +31,10 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
     {
         var scope = context.GetEndpoint()?.Metadata.GetMetadata<CustomerApprovalScope>();
         var panel = context.GetEndpoint()?.Metadata.GetMetadata<PanelOperation>();
-        if (panel is not null && !telegram.Enabled)
+        // APR-01: a panel-session actor may use the approved in-panel independent Manager channel
+        // without Telegram; legacy access-key actors keep the unchanged Telegram-only behaviour.
+        var inPanel = context.Items[typeof(PanelSessionContext)] is PanelSessionContext;
+        if (panel is not null && !telegram.Enabled && !inPanel)
         {
             context.Response.StatusCode = 403;
             await context.Response.WriteAsJsonAsync(new { error = "برای تأیید این عملیات، ربات تلگرام باید فعال باشد." });
@@ -40,7 +50,7 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
             context.Request.RouteValues.ContainsKey("chatId");
         long memberChat = 0, memberUser = 0;
         Guid id = Guid.Empty;
-        if (panel is null && (scope is null || account.Role != (report ? StaffRole.Operator : StaffRole.Owner) || !telegram.Enabled ||
+        if (panel is null && (scope is null || account.Role != (report ? StaffRole.Operator : StaffRole.Owner) || (!telegram.Enabled && !inPanel) ||
             context.Request.QueryString.HasValue ||
             (memberRepresentative
                 ? !long.TryParse(context.Request.RouteValues["chatId"]?.ToString(), out memberChat) || memberChat >= 0 ||
@@ -151,14 +161,31 @@ sealed class TelegramSensitiveApproval(Pilot pilot, Telegram telegram) : ISensit
             context.Items[typeof(CustomerApprovalReceipt)] = receipt;
             return true;
         }
-        var prompt = pilot.StartCustomerApproval(account, intent);
+        var session = context.Items[typeof(PanelSessionContext)] as PanelSessionContext;
+        var requester = session is null ? null : new CustomerApprovalRequester(session.AccountId, session.SessionId,
+            session.DisplayName, session.Username, session.Role);
+        var prompt = pilot.StartCustomerApproval(account, intent, panel?.Label, requester);
         context.Response.StatusCode = 403;
-        await context.Response.WriteAsJsonAsync(new
+        if (prompt.Command is null)
         {
-            error = "تأیید مستقل در گفت‌وگوی خصوصی حساب مجاز با ربات لازم است.",
-            approvalRequired = true,
-            approval = panel is null ? prompt : prompt with { Action = panel.Label }
-        }, context.RequestAborted);
+            // In-panel independent approval: no Telegram command or secret is returned; an authorized
+            // independent Manager session approves or rejects the exact-intent challenge in the panel.
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "تأیید مستقل توسط مدیر دیگر در پنل لازم است.",
+                approvalRequired = true,
+                approval = new { id = prompt.Id, action = prompt.Action, expires = prompt.Expires }
+            }, context.RequestAborted);
+        }
+        else
+        {
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "تأیید مستقل در گفت‌وگوی خصوصی حساب مجاز با ربات لازم است.",
+                approvalRequired = true,
+                approval = panel is null ? prompt : prompt with { Action = panel.Label }
+            }, context.RequestAborted);
+        }
         return false;
     }
 
@@ -259,27 +286,43 @@ sealed partial class Pilot
         CustomerApprovalAction.SplitApprove => "تأیید تقسیم پرداخت",
         _ => "لغو دسترسی نماینده"
     };
-    private void ApprovalAudit(CustomerApprovalChallenge challenge, string outcome) =>
+    // APR-01: in-panel fields/approver decision are appended before the final outcome field so existing
+    // audit readers keep the unchanged format; no code, token, password or other secret is ever logged.
+    private void ApprovalAudit(CustomerApprovalChallenge challenge, string outcome, Guid? approverAccountId = null,
+        StaffRole? approverRole = null, string? reason = null) =>
         Log("sensitive_approval", null, null,
-            $"actor={challenge.Actor};id={challenge.Id};customer={challenge.Intent.CustomerId};action={challenge.Intent.Action};representative={challenge.Intent.RepresentativeId};group={challenge.Intent.ChatId};method={challenge.Intent.Method};path={challenge.Intent.Path};version={challenge.Intent.ExpectedVersion};requestSha256={Convert.ToHexString(challenge.Intent.BodyDigest)};outcome={outcome}");
+            $"actor={challenge.Actor};id={challenge.Id};customer={challenge.Intent.CustomerId};action={challenge.Intent.Action};representative={challenge.Intent.RepresentativeId};group={challenge.Intent.ChatId};method={challenge.Intent.Method};path={challenge.Intent.Path};version={challenge.Intent.ExpectedVersion};requestSha256={Convert.ToHexString(challenge.Intent.BodyDigest)}"
+            + (challenge.InPanelRequester is { } requester ? $";requesterAccount={requester.AccountId:D};requesterRole={StaffRoleKey(requester.Role)};operation={challenge.Operation}" : "")
+            + (approverAccountId is { } approver ? $";approverAccount={approver:D};approverRole={StaffRoleKey(approverRole!.Value)}" : "")
+            + (reason is null ? "" : $";reason={reason}")
+            + $";outcome={outcome}");
 
-    internal CustomerApprovalPrompt StartCustomerApproval(StaffAccount actor, CustomerApprovalIntent intent)
+    internal CustomerApprovalPrompt StartCustomerApproval(StaffAccount actor, CustomerApprovalIntent intent,
+        string? operation = null, CustomerApprovalRequester? inPanelRequester = null)
     {
         lock (gate)
         {
             CheckIntent(actor, intent);
             var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            var now = clock.GetUtcNow();
+            var label = operation ?? ApprovalActionLabel(intent.Action);
             var challenge = new CustomerApprovalChallenge(Guid.NewGuid(), actor.TelegramId, intent, ApprovalStamp(intent.CustomerId, intent.Action),
-                SHA256.HashData(Encoding.UTF8.GetBytes(code)), clock.GetUtcNow().AddMinutes(3));
+                SHA256.HashData(Encoding.UTF8.GetBytes(code)), now.AddMinutes(3), false, now, label, inPanelRequester);
             SaveSecurity(() =>
             {
                 foreach (var old in customerApprovals.Values.Where(x => x.Actor == actor.TelegramId))
                     ApprovalAudit(old, "superseded");
                 ApprovalAudit(challenge, "issued");
             });
-            foreach (var old in customerApprovals.Values.Where(x => x.Actor == actor.TelegramId).ToArray()) customerApprovals.Remove(old.Id);
+            foreach (var old in customerApprovals.Values.Where(x => x.Actor == actor.TelegramId).ToArray())
+            {
+                customerApprovals.Remove(old.Id);
+                RetireApproval(old);
+            }
             customerApprovals.Add(challenge.Id, challenge);
-            return new(challenge.Id, "/approve " + code, challenge.Expires, ApprovalActionLabel(intent.Action));
+            // Only the unchanged Telegram adapter returns a /approve command; the in-panel channel
+            // returns no command and no secret at all.
+            return new(challenge.Id, inPanelRequester is null ? "/approve " + code : null, challenge.Expires, label);
         }
     }
 
@@ -316,8 +359,9 @@ sealed partial class Pilot
             CheckIntent(actor, intent);
             // Persist the consumed audit before permitting any mutation. A failed operation
             // never returns an approval to the caller; a new approval is mandatory.
-            SaveSecurity(() => ApprovalAudit(challenge, "consumed"));
+            SaveSecurity(() => ApprovalAudit(challenge, "consumed", challenge.ConfirmedByAccountId, challenge.ConfirmedByRole));
             customerApprovals.Remove(id);
+            RetireApproval(challenge);
             return new(intent.CustomerId, challenge.Stamp, intent.Action);
         }
     }
@@ -341,6 +385,7 @@ sealed partial class Pilot
                 challenge.Intent.Action is not (CustomerApprovalAction.Panel or CustomerApprovalAction.NonPayment or CustomerApprovalAction.SplitReport or CustomerApprovalAction.SplitApprove)) return;
             SaveSecurity(() => ApprovalAudit(challenge, "cancelled"));
             customerApprovals.Remove(id);
+            RetireApproval(challenge);
         }
     }
 
@@ -353,6 +398,7 @@ sealed partial class Pilot
                 challenge.Actor != actor.TelegramId || challenge.Intent.CustomerId != customerId) return;
             SaveSecurity(() => ApprovalAudit(challenge, "cancelled"));
             customerApprovals.Remove(approvalId);
+            RetireApproval(challenge);
         }
     }
 
@@ -364,8 +410,9 @@ sealed partial class Pilot
         lock (gate)
         {
             // C11J: the actor authenticated for this request must still be current (active directory
-            // entry or unsuperseded legacy config account) before any sensitive mutation.
-            if (context.Items[typeof(StaffAccount)] is not StaffAccount actor || !IsCurrentActor(actor))
+            // entry or unsuperseded legacy config account) before any sensitive mutation. APR-01: a
+            // live in-memory panel session actor is revalidated against the live account/credential.
+            if (context.Items[typeof(StaffAccount)] is not StaffAccount actor || !IsCurrentActorForApproval(actor))
                 throw new ScopeDenied();
             if (context.Items.TryGetValue(typeof(CustomerApprovalReceipt), out var value) &&
                 (value is not CustomerApprovalReceipt receipt ||
@@ -379,8 +426,9 @@ sealed partial class Pilot
         lock (gate)
         {
             // C11J: the actor authenticated for this request must still be current (active directory
-            // entry or unsuperseded legacy config account) before any sensitive mutation.
-            if (context.Items[typeof(StaffAccount)] is not StaffAccount actor || !IsCurrentActor(actor))
+            // entry or unsuperseded legacy config account) before any sensitive mutation. APR-01: a
+            // live in-memory panel session actor is revalidated against the live account/credential.
+            if (context.Items[typeof(StaffAccount)] is not StaffAccount actor || !IsCurrentActorForApproval(actor))
                 throw new ScopeDenied();
             // The production adapter consumptively authorizes the exact body in middleware;
             // this second check closes the race between middleware and resource mutation.
