@@ -1,0 +1,288 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.15",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md",
+  "baseline": {
+    "originMain": "8ae266b9b65d0f1f5f648b9f67308cc13b75c226",
+    "trackerRevision": "4.14",
+    "tasks": 147,
+    "counts": {
+      "done": 78,
+      "deferred": 20,
+      "blocked-prereq": 36,
+      "ready": 7,
+      "blocked-owner": 5,
+      "blocked-external": 1
+    }
+  },
+  "ownerApprovals": [
+    {
+      "approvalSentinel": "Sentinel_18e904f9d11081918bb4b9ee8303ac6a",
+      "replyingTo": "Sentinel_60c8f44f76a8819192506dda5862af18",
+      "time": "2027-01-01 11:24 Tehran",
+      "option": "option 0",
+      "exactFive": [
+        "withdraw conflicting earlier 6/8/9-digit candidates",
+        "tracking width per bank/form",
+        "preserve exact Latin/raw literal; count token as tracking only when verified (unknown stays review)",
+        "planner canonicalizes bank/form/label without guessing unknown",
+        "35 owner-reviewed provisional tune/development only; final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval"
+      ],
+      "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §AH",
+      "plannerTranscript": "3437d0a2 final 2027-01-01 11:37:59 Tehran (read-only)"
+    },
+    {
+      "directiveSentinel": "Sentinel_0e2fe923852c81918ac8714ff9a6a002",
+      "time": "2027-01-01 11:40 Tehran",
+      "direction": "rejects arbitrary fixed cap; insists measured resources 75% and actual conflicts only"
+    },
+    {
+      "directiveSentinel": "Sentinel_70a9c1728ed08191a988fe1a89d8711f",
+      "time": "immediately following 11:40 Tehran",
+      "direction": "«عدد ۴ رو بکن ۱۰» = authorizes temporary Gold-only upper safety ceiling parallelPlan.maxLanes=10 until full adaptive activation, NOT unconditional target 10",
+      "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §AI"
+    }
+  ],
+  "parallelPlanChanges": {
+    "maxLanesFrom": 3,
+    "maxLanesTo": 10,
+    "temporaryFallback": {
+      "active": true,
+      "revision": "4.15",
+      "date": "2027-01-01",
+      "goldOnly": true,
+      "maxLanes": 10,
+      "previousMaxLanes": 3,
+      "ownerDirectives": [
+        "Sentinel_0e2fe923852c81918ac8714ff9a6a002 (2027-01-01 11:40 Tehran): rejects arbitrary fixed cap and insists measured resources 75% + actual conflicts only",
+        "Sentinel_70a9c1728ed08191a988fe1a89d8711f (immediately following): «عدد ۴ رو بکن ۱۰» = temporarily make the upper safety ceiling 10 until full adaptive activation; NOT unconditional target 10"
+      ],
+      "purpose": "temporary Gold-only upper safety ceiling only, not a target or adaptive activation; does not change adaptiveHostAdmissionPolicy.status=approved-pending-activation or PM policy",
+      "launchControl": [
+        "Before each additional lane launch, coordinator must obtain/record a fresh measured relevant host hardware probe: CPU/RAM/GPU-when-needed/VRAM/disk I/O and actual free capacity; projected new demand must keep measured utilization <=75%; unknown/unreadable/over-75 => REFUSE/remain sequential",
+        "genuine concurrency risk checks: exclusive resources/file/dependency/one tracker; unique lane, port, disposable DB, evidence dir and worktree; duplicate lane/PID/task/branch refused; stale/corrupt lease refused",
+        "V10 legacy guard reads tracker.parallelPlan.maxLanes=10 dynamically and enforces 10-task cap, resource/file/dependency/stale-lease refusals; V10 legacy does not itself enforce unique lane/ports/DB/evidence or measured hardware probe or 75% projection; coordinator safe-launch protocol enforces these manually before launching any lane",
+        "no CLI --max-lanes override for normal launch; no adaptive activation; no fake calibration; no PM policy flip"
+      ],
+      "guard": "scripts/concurrency-check.mjs read-only verified; maxLanes read dynamically in legacy approved-pending-activation mode; real CLI proof 2027-01-01 on isolated temp root: 10 independent lanes admitted, 11th refused (max 10), resource/file/fixture conflict refused, stale lease fail-closed, no host admission root created; V14 registered ready for minimal V12 E2E real-tracker assertion alignment (49 test still hardcodes 3)",
+      "portRule": "unique non-protected lane ports: laneA-C ranges preserved, laneD-J ranges added; mainApp 5182, postgres 15441, ollama 12434 protected; guard legacy does not enforce portRanges, coordinator must verify unique lane/port/DB/evidence before acquire"
+    },
+    "portRangesAdded": {
+      "laneD": "5252-5261",
+      "laneE": "5272-5281",
+      "laneF": "5292-5301",
+      "laneG": "5312-5321",
+      "laneH": "5332-5341",
+      "laneI": "5352-5361",
+      "laneJ": "5372-5381"
+    },
+    "adaptiveHostAdmissionPolicyUnchanged": "approved-pending-activation"
+  },
+  "realCliProof": {
+    "date": "2027-01-01",
+    "script": "scripts/concurrency-check.mjs (real CLI, isolated temp root/tracker maxLanes=10, pending activation, no --max-lanes override)",
+    "results": [
+      "10 independent lanes admitted (H1-H10) via real acquire",
+      "11th (H11) refused: lane limit reached: 10 active task(s) ... >= max 10",
+      "legacy pending activation adaptive=false; no host admission root created",
+      "fixture exclusive resource conflict refused",
+      "file ownership overlap refused",
+      "stale lease (expired/dead pid) fails closed; no new lease created"
+    ],
+    "note": "transient steward proof; V14 will codify permanent real CLI E2E and align 49-host-admission-interop.cjs real-tracker assertion; V10 legacy guard does not enforce 75% probe/unique lane/port/DB; coordinator safe-launch protocol required"
+  },
+  "taskChanges": {
+    "amended": [
+      {
+        "id": "OCR-04",
+        "status": "ready",
+        "dependsOn": [
+          "OCR-01"
+        ]
+      },
+      {
+        "id": "OCR-05B",
+        "status": "blocked-prereq",
+        "dependsOn": [
+          "OCR-04B",
+          "OCR-05A",
+          "OCR-05C"
+        ]
+      },
+      {
+        "id": "OCR-09A",
+        "status": "ready",
+        "dependsOn": [
+          "OCR-03",
+          "OCR-05A"
+        ]
+      },
+      {
+        "id": "OCR-09B",
+        "status": "blocked-prereq",
+        "dependsOn": [
+          "OCR-09A",
+          "OCR-05B",
+          "OCR-05C"
+        ]
+      },
+      {
+        "id": "OCR-10A",
+        "status": "ready",
+        "dependsOn": [
+          "OCR-05A"
+        ]
+      },
+      {
+        "id": "OCR-10B",
+        "status": "blocked-prereq",
+        "dependsOn": [
+          "OCR-10A",
+          "OCR-09B",
+          "OCR-05B"
+        ]
+      },
+      {
+        "id": "OCR-16B",
+        "status": "blocked-prereq",
+        "dependsOn": [
+          "OCR-16A",
+          "OCR-04B"
+        ]
+      }
+    ],
+    "added": [
+      {
+        "id": "OCR-04B",
+        "status": "blocked-owner",
+        "dependsOn": [
+          "OCR-04"
+        ],
+        "resources": [
+          "ocr-prep-rules"
+        ],
+        "ownedFiles": [
+          "docs/review/ocr-independent-labeling-evidence.md (new; aggregate only)",
+          "scripts/ocr-corpus/rule-approval-record.json (new; metadata only)"
+        ],
+        "purpose": "Independent double-label/adjudication and final rule-approval gate (OCR-04 final half; owner-gated)"
+      },
+      {
+        "id": "OCR-05C",
+        "status": "ready",
+        "dependsOn": [
+          "OCR-05A"
+        ],
+        "resources": [
+          "ocr-service"
+        ],
+        "ownedFiles": [
+          "ocr-service/contracts/rule-registry.schema.json (new additive)",
+          "ocr-service/src/Extraction/RuleRegistry.cs (new)",
+          "tests/ocr/RuleRegistryTests.cs (new; standalone executable E2E)"
+        ],
+        "purpose": "Bank-agnostic rule-registry contract, canonicalization and fail-closed loader (OCR-05B prep half)"
+      },
+      {
+        "id": "OCR-07C",
+        "status": "ready",
+        "dependsOn": [
+          "OCR-06B",
+          "OCR-07A",
+          "OCR-07B"
+        ],
+        "resources": [
+          "ocr-service"
+        ],
+        "ownedFiles": [
+          "ocr-service/src/Host/OcrHostApp.cs",
+          "ocr-service/src/Host/Program.cs",
+          "ocr-service/src/Host/OcrHostSettings.cs",
+          "ocr-service/src/Host/GoldSettle.Ocr.Host.csproj",
+          "ocr-service/src/Host/JobApiWiring.cs (new)",
+          "tests/ocr/OcrHostJobsTests.cs (new; real Host HTTP E2E)"
+        ],
+        "purpose": "Host durable Job API wiring (bank-agnostic; metadata-only)"
+      },
+      {
+        "id": "OCR-14A",
+        "status": "ready",
+        "dependsOn": [
+          "OCR-14",
+          "OCR-06B"
+        ],
+        "resources": [
+          "ocr-service"
+        ],
+        "ownedFiles": [
+          "ocr-service/src/Retention/RetentionHosting.cs (new)",
+          "ocr-service/src/Host/OcrHostApp.cs",
+          "ocr-service/src/Host/Program.cs",
+          "ocr-service/src/Host/OcrHostSettings.cs",
+          "ocr-service/src/Host/GoldSettle.Ocr.Host.csproj",
+          "tests/ocr/RetentionHostingTests.cs (new; real Host E2E)"
+        ],
+        "purpose": "Retention daily schedule Host wiring (bank-agnostic; fixed 30-day policy unchanged)"
+      },
+      {
+        "id": "OCR-16C",
+        "status": "blocked-prereq",
+        "dependsOn": [
+          "OCR-16A",
+          "OCR-04"
+        ],
+        "resources": [
+          "gpu-model"
+        ],
+        "ownedFiles": [
+          "scripts/ocr-bench/provisional-crop-eval.mjs (new)",
+          "docs/review/ocr-provisional-crop-summary.md (new; aggregate only)",
+          "gitignored local report dir"
+        ],
+        "purpose": "Bounded local crop/template diagnostic on the 35-row provisional tune set (evidence only)"
+      },
+      {
+        "id": "V14",
+        "status": "ready",
+        "dependsOn": [
+          "V12"
+        ],
+        "resources": [
+          "prep-tooling"
+        ],
+        "ownedFiles": [
+          "tests/e2e-real/49-host-admission-interop.cjs",
+          "handoffs/V14.md"
+        ],
+        "purpose": "Temporary Gold fallback maxLanes=10 real CLI E2E alignment (V12 test-code correction)"
+      }
+    ],
+    "noUnitMasquerade": "verification uses real standalone CLI/executable or real Host HTTP+disposable PG; G4 NOT RUN; no synthetically mocked unit as E2E"
+  },
+  "countsAfter": {
+    "done": 78,
+    "ready": 12,
+    "blocked-owner": 6,
+    "blocked-prereq": 36,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "openOwnerGates": [
+    "Q-15",
+    "Q-26",
+    "Q-KIM-1",
+    "Q-KIM-2",
+    "KG-12",
+    "KG-13",
+    "KG-15",
+    "Q-OCR-INPUT",
+    "Q-OCR-LABELS"
+  ],
+  "governance": {
+    "trackerMutex": "V05 governance identity atomic wx (task V05, lane integration, branch worktree-steward-readiness-20270101, PID 23336, acquired 2027-01-01T08:31:37.005Z, expires 09:31:37.005Z); active OCR-04 ocr-prep-rules and AUTH-02 core-schema preserved; release after verified push",
+    "noProductTestsDbNetworkChange": true
+  }
+}
