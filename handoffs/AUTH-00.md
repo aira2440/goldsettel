@@ -51,10 +51,11 @@
 
 ## Freeze, lease release and commit evidence
 
-- **Implementation commit:** `PENDING` — recorded in the docs-only follow-up commit after `git commit`.
-- **Lease release:** `PENDING` — own `auth-prep` lease release output to be recorded here after freeze.
-- **Final docs-only handoff commit:** `PENDING` — reported in final session message.
-- **Remote publication:** NOT RUN by AUTH-00 (do not push); independent Opus steward owns commit/push/remote SHA verification and tracker update. Remote SHA must be verified by the steward; AUTH-00 claims no remote state.
+- **Implementation commit:** `a8f2ea763049de90987db5cc98a49c838c387293` (parent `d33521f8b40ff8a9ffe1c9e280db423329c4a1f0`), message `AUTH-00: docs-only auth/in-panel approval contract prep (rev4.13)`, 2 files changed, 453 insertions, only `docs/review/2027-01-01-auth-inpanel-approval-contract.md` and `handoffs/AUTH-00.md` added. `git diff --cached --check` clean before commit.
+- **Heartbeat:** `ALLOW heartbeat task AUTH-00 (1 lease(s) updated)` — `auth-prep` heartbeat at `2027-01-01T07:42:38.594Z` (expires `2027-01-01T08:42:38.594Z`), PID 12980, lane B, branch `plan/rev4.13/AUTH-00`.
+- **Lease release:** `node scripts/concurrency-check.mjs release --task AUTH-00 --lane B --branch plan/rev4.13/AUTH-00` → `RELEASED task AUTH-00 (1 lease(s)) / released auth-prep (auth-prep.json)`. Post-release status: `2 lease file(s)` — `core-schema` AUTH-01 lane A and `ui` D06AU lane C remained active and untouched; own `auth-prep` lease absent.
+- **Final docs-only handoff commit:** recorded as the child of `a8f2ea763049de90987db5cc98a49c838c387293` on `plan/rev4.13/AUTH-00` (reported in the final session message; its SHA cannot be embedded in itself).
+- **Remote publication:** NOT RUN by AUTH-00 (do not push); independent Opus steward owns commit/push/remote SHA verification and tracker update. `origin/main` remains at `d33521f8b40ff8a9ffe1c9e280db423329c4a1f0`; no remote state is claimed by AUTH-00. Tracker `AUTH-00` status remains `ready` (not edited by this session); steward integration will mark it done with this handoff.
 
 ## Open decisions, risks and downstream
 
