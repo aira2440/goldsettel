@@ -4354,8 +4354,8 @@
       "dependsOn": [
         "OCR-01"
       ],
-      "ownerGate": "Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. This card is the provisional inventory/rule-candidate contract only; no final approval/autoPass; OCR-04B is the separate Owner-gated independent-label/adjudication/final-rule-approval gate. Do not mark OCR-04 done before author evidence and this new scope; local/private aggregate only; no raw values, no privacy transfer, no new cost; Sonnet 5.6 high.",
-      "status": "ready",
+      "ownerGate": "Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. This card is the provisional inventory/rule-candidate contract only; no final approval/autoPass; OCR-04B is the separate Owner-gated independent-label/adjudication/final-rule-approval gate. Do not mark OCR-04 done before author evidence and this new scope; local/private aggregate only; no raw values, no privacy transfer, no new cost; Sonnet 5.6 high. Independent steward closure 2027-01-01: DONE for provisional scope only (not final ground truth); final G0 NOT granted; OCR-04B remains blocked-owner on independent labels/final rule approval; OCR-16C (provisional tune diagnostics) depends on this provisional completion only; no rule enabled.",
+      "status": "done",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "EXCLUSIVE",
@@ -4370,39 +4370,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-04.md",
-      "commitSha": null,
+      "commitSha": "9f8e63b0900de0ff16eadb3cbd4853d5b93ad58a",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Provisional-scope owner approval 2027-01-01 11:24:49 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH; exact five decisions; rev4.15) recorded. NOT final G0 / not final ground truth: final independent-label/adjudication/rule approval is OCR-04B (blocked-owner, Q-OCR-LABELS); 3,000-unique-payment requirement preserved (OCR-17/OCR-04B); rules=0, autoPass=false, finalApproval=false, rulesEnabled=false; contradictory 6/8/9-digit candidates withdrawn (evidence retained); no rule enabled. dependsOn OCR-01 done; official guard ALLOW; official ocr-prep-rules lease + tracker lease acquired for PID 23336 (2027-01-01T09:50:43.843Z / 09:50:44.365Z)."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — docs + JSON proposal only; no build target changed."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author local structural CLI validation on frozen files (rebased 9f8e63b, 3/3 blobs byte-identical): `python -I validate_rules_v5.py scripts/ocr-corpus/rules-proposal.json` PASS 801 checks / 0 failed (8 standalone CLI probes incl. unknown/withdrawn/guessed widths/autoPass/finalApproval/non-provisional rejected); `python -I consistency_check_v5.py` PASS 1394/0; prior `validate_queue.py` PASS 1759/0; `label.py inventory-validate` registry 16 rows/1 bank/16 forms/1 version, template 0 rows, labels 0 records/0 labels; `git diff --check` clean; `git ls-files sample` = 0. Local CLI/structural checks only; no unit/focused/full suite."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — no screen, API, browser or database change."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — per card owner E2E/structural-only instruction; no suite run; no test removed, skipped or weakened; recorded as n/a (never PASS)."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — docs + JSON proposal only; no code/test source changed; graphify not required."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Aggregate-only repository content verified: docs/review/ocr-bank-inventory.md + scripts/ocr-corpus/rules-proposal.json only changed; proposal marks aggregateCountsOnly=true and containsPrivateValues/SampleIds/RawImagesOrChat/RawOcrText/FinancialValues=false; no raw private values/sample ids/paths/chat text/raw OCR text/financial values committed; privacy scan only synthetic fixtures (e.g. 1234567890123456) and allowlisted label/evidence labels; `git ls-files sample`=0; private corpus processed locally only, raw OCR text discarded in memory; no external model/provider/network/upload/paid cost/GPU/Ollama; no product/DB/config/credential change; no secrets; final G0 NOT granted and no rule enabled."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author branch plan/rev4.8/OCR-04 at 14d9ec3 (frozen implementation 26511b688dd816897ddb4eb1be913eb6760a067c; author ocr-prep-rules lease released); active leases before acquisition AUTH-03 core-schema and V15 prep-tooling (preserved untouched); official guard ALLOW; official ocr-prep-rules lease acquired via CLI for PID 23336 lane B branch plan/rev4.8/OCR-04 (acquired 2027-01-01T09:50:43.843Z, expires 10:50:43.843Z); exclusive tracker lease atomically acquired via wx (OCR-04 lane B branch plan/rev4.8/OCR-04 PID 23336, acquired 09:50:44.365Z, expires 10:50:44.365Z); normal rebase onto fresh origin/main 13a117b replayed 15 commits (implementation 26511b6 -> 9f8e63b0900de0ff16eadb3cbd4853d5b93ad58a; final docs 7fc5c8a8acfeab0126ccf921d2243fbf5b5164a8) with 3/3 blobs byte-identical; proxied truth preserved (provisional scope only, not final ground truth; final G0 NOT granted; OCR-04B blocked-owner); closure docs commit adds tracker OCR-04 done/commitSha 9f8e63b.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication and reconciles OCR-16C ready only after verified remote; own ocr-prep-rules+tracker leases released via official release after final verified push; AUTH-03/V15 leases preserved; no other card changed; no next card started."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
