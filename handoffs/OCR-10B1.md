@@ -81,8 +81,8 @@ Synthetic strings/values only (`SYNTHETIC_STATUS`, `SYNTHETIC_FORM_A`, synthetic
 ### G7 — handoff + local commit; steward publish pending: branch-ready
 This lane owns no tracker/main edit and does not push. Independent integration steward performs normal rebase/publication, tracker closure (`OCR-10B1` `ready → done`, `commitSha`, G0–G7 evidence) and remote SHA verification. Branch-ready commits on `plan/rev4.20/OCR-10B1`:
 - implementation + standalone E2E commit: `abbcc4e04c8d109e24e5a9086bac2bd7b0a7ac5b` (parent `100ce28a4c46c17178139263e0c399b36bddf3ce`, 2 files: `ocr-service/src/Parsing/Validators.cs`, `tests/ocr/ValidatorCoreTests.cs`);
-- handoff commit: docs-only child adding `handoffs/OCR-10B1.md`;
-- lease-release record commit: docs-only child recording verified release of own `ocr-parsing` lease after branch freeze (branch head = this commit).
+- handoff commit: `47b90ec7da22cc8d74de516b2dcfeab6f750eb43` (docs-only child adding `handoffs/OCR-10B1.md`);
+- lease-release record commit: docs-only child of `47b90ec` recording verified release of own `ocr-parsing` lease after branch freeze (branch head = this commit).
 
 ## Failures and skipped checks with reasons
 
@@ -102,4 +102,4 @@ Revert/revert-merge the OCR-10B1 branch commits (implementation `abbcc4e` + docs
 
 ## Own lease release (after branch freeze)
 
-Pending: to be performed via `node scripts/concurrency-check.mjs release --task OCR-10B1 --lane C --branch plan/rev4.20/OCR-10B1 --json` after freezing the implementation and handoff commits, and recorded in the docs-only lease-release record commit without touching any foreign lease.
+After freezing implementation `abbcc4e` and handoff `47b90ec` and verifying `%TEMP%/gs-lane-locks/ocr-parsing.json` matched own identity exactly (`schema goldsettle-lane-lease-v1`, resource `ocr-parsing`, task `OCR-10B1`, lane `C`, branch `plan/rev4.20/OCR-10B1`, pid `23300`), this lane ran `node scripts/concurrency-check.mjs release --task OCR-10B1 --lane C --branch plan/rev4.20/OCR-10B1 --json` → **ALLOW exit 0** at `2027-01-01T18:05:53.493Z`: `released: [{resource: ocr-parsing, file: ocr-parsing.json, lane: C, branch: plan/rev4.20/OCR-10B1}]`, `releasedReservations: []`, `alreadyReleased: []`, `blockers: []`, `warnings: []`. Remaining lease directory listing showed `core-schema.json` (APR-02B) and `recoveries.jsonl`; `ocr-parsing.json` is absent. The `ui`/`fixture` leases observed read-only at preflight for AUTH-06 were not present at release time and were never touched or modified by this lane; foreign leases are released only by their owners. This docs-only commit records the verified own-lease release (parent `47b90ec`; implementation `abbcc4e`; handoff `47b90ec`; branch head = this commit).
