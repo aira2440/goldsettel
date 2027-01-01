@@ -145,6 +145,7 @@
     "D04B",
     "D04U",
     "D06A1",
+    "D06A2",
     "D06AU",
     "D06B1",
     "D06BU",
@@ -8091,7 +8092,7 @@
         "D01C",
         "D05A2"
       ],
-      "ownerGate": "Q-09 APPROVED 2026-12-25 (§J): \"Receipt of a valid payment slip in the Telegram group constitutes payment after the existing validation controls. If funds are not collected, the Operator must report non-collection as soon as possible, by 18:00 Tehran on the same day. Create a reconciliation and correction workflow using the existing approved accounting correction mechanism. Do not apply a second financial effect or assume confirmed bank collection merely from the slip. Preserve audit history and flag any unresolved late-report edge cases.\" EDGE-Q09-1 late-report and EDGE-Q09-2 anchor-day flagged. EDGE-Q09-1 (late report) and EDGE-Q09-2 (anchor day for same day) flagged in decision-list §4.1. No open owner gate.",
+      "ownerGate": "Q-09 APPROVED 2026-12-25 (§J): \"Receipt of a valid payment slip in the Telegram group constitutes payment after the existing validation controls. If funds are not collected, the Operator must report non-collection as soon as possible, by 18:00 Tehran on the same day. Create a reconciliation and correction workflow using the existing approved accounting correction mechanism. Do not apply a second financial effect or assume confirmed bank collection merely from the slip. Preserve audit history and flag any unresolved late-report edge cases.\" EDGE-Q09-1 late-report and EDGE-Q09-2 anchor-day flagged. EDGE-Q09-1 (late report) and EDGE-Q09-2 (anchor day for same day) flagged in decision-list §4.1. No open owner gate. Owner approval 2027-01-01 09:19 Tehran (Sentinel_9e67cd2444e88191aecd4fc2b09eb8ef replying to Sentinel_47f793e9d5ec81919f8851e94d799502): D06A1 is narrowed to the existing correction flow only (order/allocation non-payment/correction); obligation-share non-collection/correction is explicitly recorded as separate owner-gated follow-up D06A2 and remains fail-closed until an owner-approved accounting contract; no new accounting invented.",
       "status": "ready",
       "handoff": "handoffs/D06A1.md",
       "commitSha": null,
@@ -8143,7 +8144,7 @@
           "Optional GET /api/payments/{paymentId:guid}/collection (Owner/Operator/Accountant) returns existing posting/summary status plus report/correction audit; no raw media/personal fields in recipient-facing payload (Q-11)",
           "Corrections use existing Correct + QueueCorrection operation key original.Key+\":non-payment\" OriginalKey; one correction per report; no new financial posting path"
         ],
-        "rules": "Valid payment slip in Telegram group constitutes payment after existing validation (Reportable pending_credited/successful + PAYA/SATNA); no extra confirmed-bank-collection step and none assumed beyond existing statuses. Operator reports non-collection ASAP and by 18:00 Asia/Tehran same day; on-time report queues correction via existing Correct, marks reported_unpaid/correction_queued, preserves audit/history. No second financial effect: reporting is correction workflow on original posting, not a new posting/pair. Late report (ReportedAt > DueAt): LateFlag=true + audit, route reconciliation review, no auto-apply correction or auto-reject; stop/report if new policy needed (EDGE-Q09-1). Anchor day ambiguity (EDGE-Q09-2): use existing slip/bank-day and receipt timestamp evidence; do not invent anchor; flag/stop/report if ambiguous. Reconciliation notes/audit only; no invented accounting.",
+        "rules": "Valid payment slip in Telegram group constitutes payment after existing validation (Reportable pending_credited/successful + PAYA/SATNA); no extra confirmed-bank-collection step and none assumed beyond existing statuses. Operator reports non-collection ASAP and by 18:00 Asia/Tehran same day; on-time report queues correction via existing Correct, marks reported_unpaid/correction_queued, preserves audit/history. No second financial effect: reporting is correction workflow on original posting, not a new posting/pair. Late report (ReportedAt > DueAt): LateFlag=true + audit, route reconciliation review, no auto-apply correction or auto-reject; stop/report if new policy needed (EDGE-Q09-1). Anchor day ambiguity (EDGE-Q09-2): use existing slip/bank-day and receipt timestamp evidence; do not invent anchor; flag/stop/report if ambiguous. Reconciliation notes/audit only; no invented accounting. Owner-approved narrowing (2027-01-01 09:19 Tehran; Sentinel_9e67cd2444e88191aecd4fc2b09eb8ef): D06A1 covers the existing correction flow only; obligation-share non-collection/correction remains fail-closed and belongs to owner-gated D06A2 until an owner-approved accounting contract; no new accounting.",
         "states": "pending_credited|successful -> reported_unpaid (on-time report, correction queued) -> corrected (existing correction completes); late report -> late_review with LateFlag=true; duplicate report same payment idempotent/409 (no second correction key/financial effect); unauthorized 403.",
         "boundaries": [
           "slip 10:00 Tehran, report 15:00 same day -> on-time, one correction via original.Key+\":non-payment\"",
@@ -8152,7 +8153,7 @@
           "valid slip without report -> remains payment; no assumed bank collection beyond existing status",
           "Operator-only report enforced"
         ],
-        "stopConditions": "dependency not done; EDGE-Q09-1/EDGE-Q09-2 requires new policy -> flag/route review and stop/report; existing correction mechanism cannot support case -> stop/report; never add second financial effect or assume confirmed bank collection from slip; no test run -> no success claim.",
+        "stopConditions": "dependency not done; EDGE-Q09-1/EDGE-Q09-2 requires new policy -> flag/route review and stop/report; existing correction mechanism cannot support case -> stop/report; never add second financial effect or assume confirmed bank collection from slip; no test run -> no success claim. Owner-approved clarification: obligation-share correction unsupported is out of D06A1 (fail-closed; owner-gated follow-up D06A2).",
         "commands": "python scripts/code_graph.py; dotnet build server/GoldSettle.csproj --nologo; full backend suite with disposable GOLDSETTLE_TEST_PG; cd web && npm run build when web changes; affected tests/ui-*.cjs; graphify fresh + --check\nThree-phase verification protocol (rev 4.5, docs/review/2026-12-28-verification-workflow-replan.md): Phase A focused during debugging (card filter + graphify-affected classes only, disposable GOLDSETTLE_TEST_PG; card L3-real script only); Phase B final gates on frozen code (full backend suite + all existing L3-real scripts + card L3-real script + affected L1 + graphify fresh/--check); Phase C any later edit reruns affected focused checks and the mandatory final gates before done. No test removed/skipped/weakened; G0-G7 and safety invariants unchanged.\nPhase A focused filter: FullyQualifiedName~D06A1_|FullyQualifiedName~S18|FullyQualifiedName~S19|FullyQualifiedName~S17. Phase B final: dotnet build server/GoldSettle.csproj --nologo; focused filter on final code; full backend suite (or scripts/run-backend-suite.mjs after V04) with disposable GOLDSETTLE_TEST_PG; existing L3-real regression set + card L3-real script (or tests/e2e-real/run-round.cjs after V03); affected tests/ui-*.cjs and L1 run-all when web changed; python scripts/code_graph.py then --check; record evidence per handoff (V02 recorder once available).",
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high"
@@ -8174,7 +8175,99 @@
       "lane": "core-schema",
       "ownedFiles": "server/PaymentPosting.cs, server/Program.cs, server/Authorization.cs + stores only if trailing optional fields/lists needed, tests/CollectionTests.cs, handoffs/D06A1.md. Do not rewrite working non-payment/correction code; extend and verify.",
       "recommendedModel": "claude-sonnet-5-6",
-      "recommendedEffort": "high"
+      "recommendedEffort": "high",
+      "scopeClarification": {
+        "ownerApproval": "Sentinel_9e67cd2444e88191aecd4fc2b09eb8ef",
+        "replyingTo": "Sentinel_47f793e9d5ec81919f8851e94d799502",
+        "approvedAt": "2027-01-01 09:19 Tehran",
+        "scope": "D06A1 narrowed to the existing correction flow only (order/allocation non-payment/correction). Obligation-share non-collection/correction is explicitly out of D06A1, remains fail-closed, and is tracked as separate owner-gated follow-up D06A2 until an owner-approved accounting contract; no new accounting invented.",
+        "publishedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §AE"
+      }
+    },
+    {
+      "id": "D06A2",
+      "title": "Obligation-share non-collection/correction follow-up (owner-gated accounting contract)",
+      "dependsOn": [
+        "D05A2",
+        "D06A1"
+      ],
+      "ownerGate": "blocked-owner: owner approval 2027-01-01 09:19 Tehran (Sentinel_9e67cd2444e88191aecd4fc2b09eb8ef replying to Sentinel_47f793e9d5ec81919f8851e94d799502) approved narrowing D06A1 to the existing correction flow and explicitly recording obligation-share non-collection/correction as a separate owner-gated follow-up, fail-closed until an owner-approved accounting contract; no new accounting invented. Before any implementation the owner must approve the obligation-share non-collection/correction accounting contract (including how applied obligation shares / Order paid are reversed or compensated without a second financial effect, preservation of original due/overdue/history, the permitted correction mechanism, and reconciliation review for EDGE-Q09-1/EDGE-Q09-2). No implementation authorized until that contract is approved.",
+      "status": "blocked-owner",
+      "preparatory": false,
+      "wave": "W2",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": "not yet allocated — to be fixed by the owner-approved obligation-share accounting contract; no implementation authorized",
+      "estimatedDays": null,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/D06A2.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/discovery-v0.9/OWNER-DECISIONS.md §AE; docs/review/2026-12-23-task-tracker.json D06A1 scope clarification",
+      "acceptanceCriteria": [
+        "Owner-approved obligation-share non-collection/correction accounting contract is required before implementation; no new accounting may be invented by an implementation session.",
+        "Until that contract is approved, obligation-share non-collection/correction remains fail-closed (unchanged current behavior).",
+        "No second financial effect; preserve original due/overdue/history; EDGE-Q09-1/EDGE-Q09-2 remain flagged for owner reconciliation review."
+      ],
+      "verification": [
+        "No implementation or tests authorized until owner-approved accounting contract; no success claimed."
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Await owner-approved obligation-share non-collection/correction accounting contract and owner confirmation of ownership/acceptance.",
+          "Only after approval, implement the approved contract preserving fail-closed behavior otherwise and preserving original due/overdue/history with no second financial effect."
+        ],
+        "ownedFiles": "not yet allocated — to be fixed by the owner-approved accounting contract; no implementation authorized",
+        "acceptance": [
+          "Owner-approved obligation-share non-collection/correction accounting contract is required before implementation; no new accounting may be invented by an implementation session.",
+          "Until that contract is approved, obligation-share non-collection/correction remains fail-closed (unchanged current behavior)."
+        ],
+        "verification": [
+          "No implementation or tests authorized until owner-approved accounting contract; no success claimed."
+        ],
+        "evidenceRequired": [
+          "Owner-approved accounting contract before any implementation"
+        ]
+      },
+      "e2eScenarios": null
     },
     {
       "id": "D06AU",
@@ -11162,7 +11255,7 @@
     }
   ],
   "updated": "2027-01-01",
-  "revision": "4.11",
+  "revision": "4.12",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -11446,17 +11539,17 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.11",
+    "revision": "4.12",
     "approved": true,
     "date": "2027-01-01",
-    "approvedAt": "2027-01-01 (coordinator-recorded owner approval; applying docs-only revision 4.11)",
+    "approvedAt": "2027-01-01 09:19 Tehran (owner approval; applying docs-only registration)",
     "requiredFor": [
-      "V12",
-      "V13"
+      "D06A1",
+      "D06A2"
     ],
-    "designDoc": "docs/review/2027-01-01-rev4.11-host-admission-interop-registration-plan.md",
-    "quote": "Owner explicitly approved six-card cross-project host-admission interoperability registration and execution (Sentinel_88a4ac377c788191b883b79d694c380e replying to Sentinel_396ae923b3d0819186cef25c67172cbd): register Gold V12 (prep-tooling EXCLUSIVE; depends on verified PM PROC-05 canonical v2 freeze) and V13 (tracker-only activation; depends on verified PM PROC-07 interop, measured calibration and coordinated window); reconcile only the three stale blocked-prereq statuses after individual verification; preserve current policies pending activation, maxLanes fallback and all existing statuses; cross-project gates remain blocked until actual external evidence; no activation or code implementation in this docs-only transaction; cards are Claude Sonnet 5.6 effort high.",
-    "note": "Applied documentation-only as revision 4.11 on baseline origin/main 07eeef98103f10a402313125c3b85351c7ce08eb (tracker rev 4.10, 138 tasks: done 67, ready 6, blocked-owner 11, blocked-prereq 33, blocked-external 1, deferred 20). Added V12 and V13 blocked-prereq prep cards after V11; reconciled OCR-07A (OCR-06B done), D02B1A (D02A done), D08A2 (D08A1 done) blocked-prereq -> ready. 140 tasks = done 67, ready 9, blocked-owner 11, blocked-prereq 32, blocked-external 1 (D10), deferred 20. adaptiveHostAdmissionPolicy remains approved-pending-activation; parallelPlan.maxLanes=3 and live guard unchanged; no product/guard/test/config/DB/network/live change."
+    "designDoc": "docs/review/discovery-v0.9/OWNER-DECISIONS.md",
+    "quote": "Owner approval 2027-01-01 09:19 Tehran (Sentinel_9e67cd2444e88191aecd4fc2b09eb8ef replying to Sentinel_47f793e9d5ec81919f8851e94d799502): APPROVED narrowing D06A1 only to the existing correction flow and explicitly recording obligation-share non-collection/correction as a separate owner-gated follow-up (D06A2), fail-closed until an approved accounting contract; no new accounting invented. Register the exact narrow D06A1 acceptance clarification plus the new owner-gated follow-up through the sanctioned legitimate docs governance mutex; preserve all tracker statuses and existing gates; no product changes.",
+    "note": "Applied documentation-only as revision 4.12 on baseline origin/main 2a88d472a022df9452562591fa7df1730d92c0aa (tracker rev 4.11, 140 tasks: done 74, ready 6, blocked-owner 11, blocked-prereq 28, blocked-external 1, deferred 20). Added D06A2 blocked-owner (depends D05A2 + D06A1) immediately after D06A1 in order; D06A1 scope clarified to existing correction flow only; D06A1 remains ready with existing gates not-run; no status changes to existing tasks; no product/guard/test/config/DB/network/live change; revision 4.11 approval preserved in revisionApprovalHistory."
   },
   "openOwnerGates": [
     "Q-15",
@@ -11720,6 +11813,19 @@
       "designDoc": "docs/review/2027-01-01-rev4.10-adaptive-host-admission-plan.md",
       "quote": "Owner directly authorized applying adaptive redesign and only 75% hardware + genuine concurrency risk (Sentinel_f63d2c6d75dc8191a93ac20c55cccca6; Sentinel_e68664e581888191bc95401cbfdc1511); latest exact directive 19:45 Tehran: admission limits ONLY relevant host hardware utilization <=75% and actual concurrency risk; no arbitrary fixed session count; measure relevant CPU/RAM/GPU/VRAM/disk throughput where applicable and projected new demand; fail closed if unknown; no new session when any dependency, overlap, shared/exclusive resource, PG/fixture/GPU/financial, tracker, lease-integrity or approval/security risk exists; keep existing business gates, all true resource locks and single tracker. This approval records planning direction and V11 prep scope only; no product/guard/maxLanes change before V11 is tested and published.",
       "note": "Applied documentation-only as revision 4.10 on baseline origin/main commit 1c4edde2dbc59812b65071a6c2fa41ecf19c8b1a (tracker rev 4.9, 137 tasks: done 58, ready 10, blocked-owner 11, blocked-prereq 37, blocked-external 1, deferred 20). Added only V11 ready prep card after V10; 138 tasks = done 58, ready 11, blocked-owner 11, blocked-prereq 37, blocked-external 1, deferred 20; selector next eligible V11. Current live guard and parallelPlan.maxLanes=3 unchanged until V11 code is tested and published (pending activation). Existing three lanes/leases untouched; no other status/dependency/gate/code change; OCR-04 evidence-blocked; no OCR-08 partition; all business approvals preserved."
+    },
+    {
+      "revision": "4.11",
+      "approved": true,
+      "date": "2027-01-01",
+      "approvedAt": "2027-01-01 (coordinator-recorded owner approval; applying docs-only revision 4.11)",
+      "requiredFor": [
+        "V12",
+        "V13"
+      ],
+      "designDoc": "docs/review/2027-01-01-rev4.11-host-admission-interop-registration-plan.md",
+      "quote": "Owner explicitly approved six-card cross-project host-admission interoperability registration and execution (Sentinel_88a4ac377c788191b883b79d694c380e replying to Sentinel_396ae923b3d0819186cef25c67172cbd): register Gold V12 (prep-tooling EXCLUSIVE; depends on verified PM PROC-05 canonical v2 freeze) and V13 (tracker-only activation; depends on verified PM PROC-07 interop, measured calibration and coordinated window); reconcile only the three stale blocked-prereq statuses after individual verification; preserve current policies pending activation, maxLanes fallback and all existing statuses; cross-project gates remain blocked until actual external evidence; no activation or code implementation in this docs-only transaction; cards are Claude Sonnet 5.6 effort high.",
+      "note": "Applied documentation-only as revision 4.11 on baseline origin/main 07eeef98103f10a402313125c3b85351c7ce08eb (tracker rev 4.10, 138 tasks: done 67, ready 6, blocked-owner 11, blocked-prereq 33, blocked-external 1, deferred 20). Added V12 and V13 blocked-prereq prep cards after V11; reconciled OCR-07A (OCR-06B done), D02B1A (D02A done), D08A2 (D08A1 done) blocked-prereq -> ready. 140 tasks = done 67, ready 9, blocked-owner 11, blocked-prereq 32, blocked-external 1 (D10), deferred 20. adaptiveHostAdmissionPolicy remains approved-pending-activation; parallelPlan.maxLanes=3 and live guard unchanged; no product/guard/test/config/DB/network/live change."
     }
   ],
   "concurrencySafetyRule": "Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates. If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified. Mark such tasks explicitly as SEQUENTIAL or EXCLUSIVE in the plan. This check must be enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.",
