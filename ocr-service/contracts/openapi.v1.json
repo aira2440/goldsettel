@@ -184,6 +184,80 @@
         }
       }
     },
+    "/v1/jobs/{jobId}/input": {
+      "put": {
+        "tags": [
+          "Jobs"
+        ],
+        "operationId": "putJobInput",
+        "summary": "Upload the raw original input bytes for a queued job (internal authenticated)",
+        "description": "Internal service-to-service raw body upload using the existing goldsettle-engine Bearer scope over a loopback/private bind (approved Q-OCR-INPUT, revision 4.17). The request body is raw bytes (not JSON); Content-Type must equal the job registered mime (image/jpeg, image/png, image/webp or application/pdf) without parameters, Content-Length is required and must equal the job byteLength, and the body must be within the configured input cap and Host maximum body limit. The server streams the bytes to a protected temporary service-only staging file outside the repository, database, backups and 30-day OCR artifacts; it verifies exact byte length, SHA-256 equal to the job originalDigest, and magic-byte sniffed MIME equal to the declared/registered MIME, then atomically renames the verified bytes to a read-only immutable file. A first accepted upload and an identical same-bytes replay both return 204 No Content without changing state; replaying different bytes for an already staged job is refused. Unknown job -> 404 not-found; job not queued or a conflicting/corrupt existing staged input -> 409 conflict; missing/mismatched Content-Type/Content-Length, invalid body, digest, size or MIME -> 400 validation-failed; payload beyond the configured input cap or Host max-body limit -> 413 payload-too-large; missing/invalid credential -> 401 unauthorized; valid credential without goldsettle-engine scope -> 403 forbidden; unavailable store/staging -> 503 service-unavailable. Refusals leave no partial final state or temporary staging file. No raw bytes, digests, values or keys are logged or echoed; missing/corrupt staged input is never claimable and fails closed; no permanent original copies, vault key, GoldSettle database access, external egress, confidence or financial policy exists. Synthetic Host HTTP + disposable PostgreSQL E2E only.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JobIdPath"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Raw original bytes (not JSON, not multipart). Content-Type must exactly match the job registered MIME; Content-Length is mandatory and must equal the job byteLength.",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Input bytes verified and staged, or an identical same-bytes replay of already staged input (idempotent, no state change, no response body)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/v1/readings/{readingId}": {
       "get": {
         "tags": [
@@ -479,6 +553,16 @@
         "x-contract-examples": [
           "examples/error.409.idempotency-conflict.json"
         ],
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "The job input upload was refused with 409 conflict: the job is not queued or a conflicting/corrupt staged input already exists. No partial state, staging file or raw value is exposed.",
         "content": {
           "application/problem+json": {
             "schema": {
@@ -915,6 +999,7 @@
               "validation-failed",
               "not-found",
               "idempotency-conflict",
+              "conflict",
               "payload-too-large",
               "backpressure",
               "service-unavailable",

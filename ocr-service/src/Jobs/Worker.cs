@@ -387,6 +387,7 @@ public sealed class OcrWorker
     private readonly RetryPolicy _retryPolicy;
     private readonly SemaphoreSlim _slots;
     private readonly SemaphoreSlim _admission = new(1, 1);
+    private JobInputStaging? _inputStaging;
     private int _running;
 
     public OcrWorker(
@@ -394,13 +395,15 @@ public sealed class OcrWorker
         Func<DbConnection> connectionFactory,
         OcrWorkerOptions options,
         JobProcessor processJob,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        JobInputStaging? inputStaging = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _processJob = processJob ?? throw new ArgumentNullException(nameof(processJob));
         _clock = clock ?? TimeProvider.System;
+        _inputStaging = inputStaging;
         ValidateOptions(options);
         _retryPolicy = options.RetryPolicy;
         _slots = new SemaphoreSlim(options.MaxConcurrency, options.MaxConcurrency);
@@ -408,6 +411,25 @@ public sealed class OcrWorker
 
     /// <summary>True while <see cref="RunAsync"/> is executing on this instance.</summary>
     public bool IsRunning => Volatile.Read(ref _running) == 1;
+
+    /// <summary>
+    /// OCR-18 Host wiring hook: attaches the protected temporary input staging used by the worker input claim
+    /// gate and terminal/timeout deletion hooks. Called once by the Host before any job is claimed; rejects a
+    /// second attachment (never replaces a configured staging instance) and preserves the null default for
+    /// existing metadata-only/worker callers. No bytes, digests or values are logged.
+    /// </summary>
+    public void AttachInputStaging(JobInputStaging inputStaging)
+    {
+        if (inputStaging is null)
+        {
+            throw new ArgumentNullException(nameof(inputStaging));
+        }
+
+        if (Interlocked.CompareExchange(ref _inputStaging, inputStaging, null) is not null)
+        {
+            throw new InvalidOperationException("Input staging is already attached to this worker.");
+        }
+    }
 
     /// <summary>
     /// Current bounded queue depth: jobs in a non-terminal state (<c>queued</c> plus <c>running</c>). The
@@ -554,6 +576,29 @@ public sealed class OcrWorker
     {
         try
         {
+            if (_inputStaging is not null)
+            {
+                // OCR-18 worker input claim gate: never invoke the processor/pipeline on missing or corrupt
+                // staged input, and never fabricate readings. Fail closed to a terminal permanent decode
+                // failure and remove any corrupt bytes; valid bytes stay until terminal completion/failure.
+                JobInputState inputState;
+                try
+                {
+                    inputState = await _inputStaging.ValidateAsync(job, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception)
+                {
+                    inputState = JobInputState.Corrupt;
+                }
+
+                if (inputState != JobInputState.Valid)
+                {
+                    await FailQuietlyAsync(job, FailureClasses.DecodeFailed).ConfigureAwait(false);
+                    DeleteStagedInputQuietly(job);
+                    return;
+                }
+            }
+
             using var timeoutCts = new CancellationTokenSource(_options.JobTimeout, _clock);
             using var jobCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, timeoutCts.Token);
 
@@ -604,7 +649,11 @@ public sealed class OcrWorker
 
             if (outcome.Succeeded)
             {
-                await CompleteQuietlyAsync(job).ConfigureAwait(false);
+                if (await CompleteQuietlyAsync(job).ConfigureAwait(false))
+                {
+                    DeleteStagedInputQuietly(job);
+                }
+
                 return;
             }
 
@@ -616,7 +665,10 @@ public sealed class OcrWorker
             }
             else
             {
-                await FailQuietlyAsync(job, failureClass).ConfigureAwait(false);
+                if (await FailQuietlyAsync(job, failureClass).ConfigureAwait(false))
+                {
+                    DeleteStagedInputQuietly(job);
+                }
             }
         }
         catch (Exception)
@@ -673,27 +725,52 @@ public sealed class OcrWorker
         }
     }
 
-    private async Task CompleteQuietlyAsync(OcrJob job)
+    private async Task<bool> CompleteQuietlyAsync(OcrJob job)
     {
         try
         {
             await _store.CompleteAsync(job.JobId, _options.WorkerId, CancellationToken.None).ConfigureAwait(false);
+            return true;
         }
         catch (Exception)
         {
             // Lease lost/expired or store error: never mutate terminal state outside the store's guarded transition.
+            return false;
         }
     }
 
-    private async Task FailQuietlyAsync(OcrJob job, string failureClass)
+    private async Task<bool> FailQuietlyAsync(OcrJob job, string failureClass)
     {
         try
         {
             await _store.FailAsync(job.JobId, _options.WorkerId, failureClass, CancellationToken.None).ConfigureAwait(false);
+            return true;
         }
         catch (Exception)
         {
             // Lease lost/expired or store error: the job is recovered by lease expiry instead.
+            return false;
+        }
+    }
+
+    // OCR-18 deletion hook: valid staged input is removed only after the durable terminal transition
+    // (succeeded/failed, including terminal timeout exhaustion), never on a retryable/requeued attempt
+    // where the bytes are still required. Request cancellation during upload deletes its temporary file
+    // in JobInputStaging.StoreAsync; startup sweep removes any files left by a crash.
+    private void DeleteStagedInputQuietly(OcrJob job)
+    {
+        if (_inputStaging is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _inputStaging.TryDeleteInput(job.JobId);
+        }
+        catch (Exception)
+        {
+            // Startup orphan sweep retries terminal/missing cleanup; never crash the worker loop.
         }
     }
 

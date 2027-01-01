@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using GoldSettle.Ocr.Auth;
+using GoldSettle.Ocr.Jobs;
 using GoldSettle.Ocr.Retention;
 using GoldSettle.Ocr.Storage;
 
@@ -19,7 +20,7 @@ public sealed class OcrHostSettings
 
     private static readonly string[] AllowedTopLevelProperties =
     {
-        "bindAddress", "port", "maxRequestBodyBytes", "serviceKeys", "storage", "retention",
+        "bindAddress", "port", "maxRequestBodyBytes", "serviceKeys", "storage", "retention", "inputStagingDir",
     };
 
     private static readonly string[] AllowedStorageProperties =
@@ -51,13 +52,22 @@ public sealed class OcrHostSettings
     /// </summary>
     public RetentionCleanupOptions? Retention { get; }
 
+    /// <summary>
+    /// Optional explicit protected temporary input staging directory (OCR-18). When present, storage and
+    /// retention must also be configured and the bind address must be loopback or private; the directory is
+    /// validated (outside repository/database data/backups/artifacts, dedicated service-only content) and must
+    /// not be exposed publicly. The configured value is never echoed in errors or logs.
+    /// </summary>
+    public string? InputStagingDirectory { get; }
+
     private OcrHostSettings(
         IPAddress bindAddress,
         int port,
         int maxRequestBodyBytes,
         ServiceKeySet serviceKeys,
         OcrStorageSettings? storage,
-        RetentionCleanupOptions? retention)
+        RetentionCleanupOptions? retention,
+        string? inputStagingDirectory)
     {
         BindAddress = bindAddress;
         Port = port;
@@ -65,6 +75,7 @@ public sealed class OcrHostSettings
         ServiceKeys = serviceKeys;
         Storage = storage;
         Retention = retention;
+        InputStagingDirectory = inputStagingDirectory;
     }
 
     /// <summary>
@@ -128,6 +139,8 @@ public sealed class OcrHostSettings
             OcrStorageSettings? storage = null;
             RetentionCleanupOptions? retention = null;
             var retentionPresent = false;
+            string? inputStagingDirectory = null;
+            var inputStagingPresent = false;
             var seen = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (var property in root.EnumerateObject())
@@ -230,6 +243,19 @@ public sealed class OcrHostSettings
                         }
 
                         break;
+
+                    case "inputStagingDir":
+                        inputStagingPresent = true;
+                        if (property.Value.ValueKind != JsonValueKind.String)
+                        {
+                            issues.Add("config.inputStagingDir: expected an absolute directory path string");
+                        }
+                        else
+                        {
+                            inputStagingDirectory = property.Value.GetString();
+                        }
+
+                        break;
                 }
             }
 
@@ -248,13 +274,34 @@ public sealed class OcrHostSettings
                 issues.Add("config.retention: requires config.storage");
             }
 
+            if (inputStagingPresent)
+            {
+                if (storage is null)
+                {
+                    issues.Add("config.inputStagingDir: requires config.storage");
+                }
+                else if (string.IsNullOrWhiteSpace(inputStagingDirectory))
+                {
+                    issues.Add("config.inputStagingDir: expected a non-whitespace absolute directory path");
+                }
+                else if (!JobInputStaging.TryValidateRootDirectory(inputStagingDirectory, out _))
+                {
+                    issues.Add("config.inputStagingDir: must be an absolute directory outside any repository, database data, backup and OCR artifact directories, containing only staging files");
+                }
+
+                if (!IsPrivateOrLoopback(bindAddress))
+                {
+                    issues.Add("config.bindAddress: must be loopback or private when config.inputStagingDir is configured");
+                }
+            }
+
             if (issues.Count > 0 || serviceKeys is null)
             {
                 errors = issues;
                 return false;
             }
 
-            settings = new OcrHostSettings(bindAddress, port, maxRequestBodyBytes, serviceKeys, storage, retention);
+            settings = new OcrHostSettings(bindAddress, port, maxRequestBodyBytes, serviceKeys, storage, retention, inputStagingDirectory);
             errors = Array.Empty<string>();
             return true;
         }
@@ -519,5 +566,43 @@ public sealed class OcrHostSettings
         }
 
         return long.TryParse(raw, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out value);
+    }
+
+    /// <summary>Loopback or private RFC 1918 / IPv6 ULA / link-local bind only (never wildcard or public).</summary>
+    private static bool IsPrivateOrLoopback(IPAddress address)
+    {
+        if (IPAddress.IsLoopback(address))
+        {
+            return true;
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+        {
+            var octets = address.GetAddressBytes();
+            return octets.Length == 4
+                && (octets[0] == 10
+                    || (octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31)
+                    || (octets[0] == 192 && octets[1] == 168)
+                    || (octets[0] == 169 && octets[1] == 254)
+                    || octets[0] == 127);
+        }
+
+        if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
+        {
+            if (address.IsIPv6LinkLocal)
+            {
+                return true;
+            }
+
+            var octets = address.GetAddressBytes();
+            return octets.Length == 16 && (octets[0] & 0xFE) == 0xFC;
+        }
+
+        return false;
     }
 }

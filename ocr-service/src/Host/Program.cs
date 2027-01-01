@@ -1,6 +1,7 @@
 using GoldSettle.Ocr.Host;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.DependencyInjection;
 
 var configPath = ResolveConfigPath(args);
 if (configPath is null)
@@ -22,6 +23,19 @@ if (!OcrHostSettings.TryLoad(configPath, out var settings, out var errors) || se
 try
 {
     var app = OcrHostApp.Build(settings);
+    try
+    {
+        // OCR-18 startup orphan sweep: removes staging files for terminal/missing jobs and abandoned temp
+        // uploads before the listener starts; a store error fails closed and deletes nothing.
+        var jobs = app.Services.GetRequiredService<JobApiRuntime>();
+        var input = app.Services.GetRequiredService<InputApiRuntime>();
+        await InputApiWiring.SweepStartupOrphansAsync(jobs, input, CancellationToken.None);
+    }
+    catch (Exception)
+    {
+        // Store/staging unavailable at startup: leave staging untouched; readiness reports not-ready.
+    }
+
     await app.StartAsync();
 
     var addresses = app.Services.GetRequiredService<IServer>()

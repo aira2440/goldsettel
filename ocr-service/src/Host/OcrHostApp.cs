@@ -16,8 +16,11 @@ namespace GoldSettle.Ocr.Host;
 /// Standalone OCR service host: unauthenticated health probes, service-Bearer protected
 /// <c>/metrics</c> and <c>/v1</c> operations, contract Problem responses and bounded request bodies.
 /// When the optional <c>storage</c> section is configured (OCR-07C) the existing durable job store/worker
-/// API is wired for <c>POST /v1/jobs</c> and <c>GET /v1/jobs/{jobId}</c>; no hosted worker, pipeline, input
-/// byte delivery, reading store, provider, model or financial logic exists in this card.
+/// API is wired for <c>POST /v1/jobs</c> and <c>GET /v1/jobs/{jobId}</c>; when an explicit validated
+/// <c>inputStagingDir</c> is also configured, OCR-18 adds the internal authenticated raw input upload
+/// <c>PUT /v1/jobs/{jobId}/input</c> backed by protected temporary staging and wires the same staging into
+/// the worker input claim gate/deletion hooks. No hosted worker, pipeline, reading store, provider, model or
+/// financial logic exists in this card.
 /// When storage is configured, OCR-14A also registers the hosted daily retention scheduler that calls the
 /// existing <see cref="RetentionCleanupJob.RunAsync"/> on <see cref="RetentionSchedule.NextDailyRunUtc"/>
 /// with explicit configured actor/batch/retries (fixed 30-day derived-only policy unchanged).
@@ -57,8 +60,17 @@ public static class OcrHostApp
         builder.Services.AddSingleton(new ServiceKeyAuthenticator(settings.ServiceKeys));
         builder.Services.AddSingleton(new MetricsRegistry());
         builder.Services.AddSingleton(clock);
-        // OCR-07C metadata-only wiring: disabled (OCR-06A 503 placeholders preserved) when storage is absent.
-        builder.Services.AddSingleton(JobApiWiring.Create(settings));
+        // OCR-18 input staging runtime (disabled when inputStagingDir is absent) and OCR-07C metadata-only
+        // job API wiring; the same staging instance is attached to the existing worker for its claim gate/deletion hooks.
+        var inputRuntime = InputApiWiring.Create(settings);
+        var jobRuntime = JobApiWiring.Create(settings);
+        if (inputRuntime.Staging is not null)
+        {
+            jobRuntime.Worker?.AttachInputStaging(inputRuntime.Staging);
+        }
+
+        builder.Services.AddSingleton(inputRuntime);
+        builder.Services.AddSingleton(jobRuntime);
 
         // OCR-14A retention hosting: registered only when storage is configured; explicit actor/batch/retries are
         // required by the settings parser (no hidden defaults), and storage without retention fails closed.
@@ -110,6 +122,9 @@ public static class OcrHostApp
             .WithMetadata(ServiceAuthMetadata.Instance);
         app.MapGet("/v1/jobs/{jobId}", GetJobAsync)
             .WithMetadata(new RouteLabelMetadata("/v1/jobs/{jobId}"))
+            .WithMetadata(ServiceAuthMetadata.Instance);
+        app.MapPut("/v1/jobs/{jobId}/input", InputApiWiring.HandlePutInputAsync)
+            .WithMetadata(new RouteLabelMetadata("/v1/jobs/{jobId}/input"))
             .WithMetadata(ServiceAuthMetadata.Instance);
         app.MapGet("/v1/readings/{readingId}", GetReadingAsync)
             .WithMetadata(new RouteLabelMetadata("/v1/readings/{readingId}"))
