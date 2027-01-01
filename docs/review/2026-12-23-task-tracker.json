@@ -129,7 +129,8 @@
     "AUTH-06",
     "AUTH-07",
     "AUTH-08",
-    "APR-02",
+    "APR-02A",
+    "APR-02B",
     "APR-03",
     "APR-04",
     "KIM-01",
@@ -7852,8 +7853,8 @@
         "D01C",
         "D08A1"
       ],
-      "ownerGate": "Q-12 APPROVED 2026-12-25 (§J): \"A valid payment slip is sufficient evidence of the agreement for manual netting. No additional separate agreement document is required. Preserve authorized approval, eligible free-portion checks, traceability and audit controls.\" B-10/OI-16 rules remain approved. No open owner gate.",
-      "status": "blocked-prereq",
+      "ownerGate": "ready — actual prerequisites D01C (done, 6af03c173922b0a21a49bd3c78850f18fba934f3), D08A1 (done, 2eab9ca6b5af7ae2ca40ee6fa287b6d5f66914f2) satisfied; no other blocker; reconciled under owner approval 2027-01-01 18:33:23 Tehran (Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» to both exact proposals; OWNER-DECISIONS §AL; rev4.18 docs-only). Q-12 APPROVED 2026-12-25 (§J): \"A valid payment slip is sufficient evidence of the agreement for manual netting. No additional separate agreement document is required. Preserve authorized approval, eligible free-portion checks, traceability and audit controls.\" B-10/OI-16 rules remain approved. No open owner gate.",
+      "status": "ready",
       "handoff": "handoffs/D08B1.md",
       "commitSha": null,
       "gates": {
@@ -9895,8 +9896,8 @@
         "D07U",
         "E01"
       ],
-      "ownerGate": "Q-09/Q-10/Q-11/Q-22 APPROVED 2026-12-25 (§J); no open owner gate.",
-      "status": "blocked-prereq",
+      "ownerGate": "ready — actual prerequisites D05A2 (done, 8ebb0020557c3b810a5929ebe627fbdad083cf9e), D06A1 (done, c18ffa77f0a56a651695f212be098a2a19e1ce4d), D06B1 (done, 69d60e3e2744522f51d01b4a0125df88eac8a1ab), D07A (done, 9038f737ebd19b7ea76b10b2546d3aa8b61bf6d0), D05U (done, 71ee373319ac368ccdc3880d5978ef0e83d04cff), D06AU (done, 830d1f192fa4860e5653aaf3b358ffb1ad70d6e8), D06BU (done, 7cfc6086dd34395ec1a193d5626c86b32ff8234e), D07U (done, d18a73cf993295ee16d435b944d7ea6f092a6be1), E01 (done, 8c84709ed87e942b066d69f292f0df04bdf8af78) satisfied; no other blocker; reconciled under owner approval 2027-01-01 18:33:23 Tehran (Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» to both exact proposals; OWNER-DECISIONS §AL; rev4.18 docs-only). Q-09/Q-10/Q-11/Q-22 APPROVED 2026-12-25 (§J); no open owner gate.",
+      "status": "ready",
       "handoff": "handoffs/E05.md",
       "commitSha": null,
       "gates": {
@@ -9963,8 +9964,8 @@
         "D09U",
         "E01"
       ],
-      "ownerGate": "Q-14 APPROVED 2026-12-25 (§J) retired value-based D09A and re-scoped E06; no open owner gate.",
-      "status": "blocked-prereq",
+      "ownerGate": "ready — actual prerequisites D09B (done, 1ee0061d52e59c9a4d8228c5ff794dceb0dfddf0), D09U (done, 7533f033904de618998698cd4a029773c6ef0480), E01 (done, 8c84709ed87e942b066d69f292f0df04bdf8af78) satisfied; no other blocker; reconciled under owner approval 2027-01-01 18:33:23 Tehran (Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» to both exact proposals; OWNER-DECISIONS §AL; rev4.18 docs-only). Q-14 APPROVED 2026-12-25 (§J) retired value-based D09A and re-scoped E06; no open owner gate.",
+      "status": "ready",
       "handoff": "handoffs/E06.md",
       "commitSha": null,
       "gates": {
@@ -11321,7 +11322,7 @@
       "gates": {
         "G0": {
           "status": "pass",
-          "evidence": "Owner approval 2027-01-01 11:20 Tehran (OWNER-DECISIONS §AG; Sentinel_809e23cdb6e481919d33371864e07f3b option 0 «تایید هر ۵ مورد»; Q-AUTH-11/Q-AUTH-13; rev4.14 plan; rev4.17 approved) — authorized independent Manager approval inside panel, retain existing scope/authority, no self-approval, valid second actor session approval without Passkey this phase, preserve existing financial controls; no new matrix/expiry policy. dependsOn AUTH-02 done (commitSha 24704d57352c7ac027d47ba410c2b925f97aa952; published); no open owner gate; official guard `node scripts/concurrency-check.mjs --task APR-01 --lane A --branch plan/rev4.17/APR-01 --pid 23336` ALLOW (EXCLUSIVE, locks=core-schema, V10-MERGED reached); official core-schema lease + exclusive tracker lease acquired for PID 23336 (2027-01-01T13:47:26.721Z / 12:47:27.380Z); measured host resources CPU 23%, RAM 64.6% (<=75%). Scope: in-panel approval channel backend only; no Passkey/WebAuthn, no legacy 64-char fallback, no new matrix/expiry, existing Telegram approval unchanged until APR-04; backend-only (UI is APR-02)."
+          "evidence": "Owner approval 2027-01-01 11:20 Tehran (OWNER-DECISIONS §AG; Sentinel_809e23cdb6e481919d33371864e07f3b option 0 «تایید هر ۵ مورد»; Q-AUTH-11/Q-AUTH-13; rev4.14 plan; rev4.17 approved) — authorized independent Manager approval inside panel, retain existing scope/authority, no self-approval, valid second actor session approval without Passkey this phase, preserve existing financial controls; no new matrix/expiry policy. dependsOn AUTH-02 done (commitSha 24704d57352c7ac027d47ba410c2b925f97aa952; published); no open owner gate; official guard `node scripts/concurrency-check.mjs --task APR-01 --lane A --branch plan/rev4.17/APR-01 --pid 23336` ALLOW (EXCLUSIVE, locks=core-schema, V10-MERGED reached); official core-schema lease + exclusive tracker lease acquired for PID 23336 (2027-01-01T13:47:26.721Z / 12:47:27.380Z); measured host resources CPU 23%, RAM 64.6% (<=75%). Scope: in-panel approval channel backend only; no Passkey/WebAuthn, no legacy 64-char fallback, no new matrix/expiry, existing Telegram approval unchanged until APR-04; backend-only (UI is APR-02A)."
         },
         "G1": {
           "status": "pass",
@@ -11329,11 +11330,11 @@
         },
         "G2": {
           "status": "pass",
-          "evidence": "Author recorded real HTTP API + disposable PostgreSQL E2E on frozen e6fc67b (rebased 795381d, 5/5 blobs identical): verify record 20270101T122946998Z-apr01-e2e-final-b93ba5.json (sha256 3dd9030a2cc8b0d0fb91b38f186993a4889461038bef763919819694926a50dc) status passed, exitCode 0, durationMs 51948, fingerprint head e6fc67b9..., trackedDirty false, graphifySourcesSha256 e36eb280...; `Passed! - Failed: 0, Passed: 5, Skipped: 0, Total: 5` (E2E-APR01-1..5: exact-intent approve/consume/audit no secrets; no self-approval/role gates/failed mutation does not restore approval; reject/cancel/unknown/conflict/strict validation; expiry/requester-session-end/restart/no new expiry policy; legacy Telegram path preserved + panel-operation approved in-panel). Steward reran on integrated tree 284af7e (impl 795381d): `dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --no-build --nologo --filter \"FullyQualifiedName~PanelApprovalMatrixTests\" --logger \"console;verbosity=minimal\"` with own disposable isolated PG container `gs-apr01-steward-pg` (`postgres:18-alpine`, loopback 127.0.0.1:5192, lane A range, random synthetic password job-tmp only) and V01 task DB run `steward-apr01-e2e-1` -> exit 0, `Passed! - Failed: 0, Passed: 5, Skipped: 0, Total: 5, Duration: 10 s` (log sha256 dd1d1ff4...); V01 summary `creates=1 drops=0 resets=5 fallbacks=0 leaseRefusals=0 leaseAcquisitions=1 disposableCreates=0 disposableDrops=0`; real ASP.NET HTTP pipeline (WebApplicationFactory<Program> through real middleware/routes) + real PostgreSQL 18 task DB; no PostgreSQL mocks; synthetic only; container removed and temp password file deleted. No unit/focused/full backend suite beyond this card's own E2E filter; G4 NOT RUN. KNOWN LIMITATION RECORDED (not hidden, NOT claimed PASS): three non-owned route files `server/AllocationSettings.cs`, `server/Credit.cs`, `server/CreditorBalance.cs` still call `IsCurrentActor` directly inside their mutation; a panel-session actor's approved retry on those specific routes consumes the approval and then fails closed 403 with no mutation (E2E-APR01-2 covers allocation settings). Those files are not in APR-01 ownedFiles and are unchanged; in-panel execution on those route families is NOT delivered or claimed here — it belongs to the later Owner/admin and Operator/Accountant/Manager gate-migration cards (APR-02/APR-03); fail-closed preserves existing financial controls and does not weaken authorization. No acceptance criterion of the channel-backend card is waived; if the channel acceptance were read to require in-panel execution on those three route families, that portion remains an unmet gap for later cards and is not claimed as pass."
+          "evidence": "Author recorded real HTTP API + disposable PostgreSQL E2E on frozen e6fc67b (rebased 795381d, 5/5 blobs identical): verify record 20270101T122946998Z-apr01-e2e-final-b93ba5.json (sha256 3dd9030a2cc8b0d0fb91b38f186993a4889461038bef763919819694926a50dc) status passed, exitCode 0, durationMs 51948, fingerprint head e6fc67b9..., trackedDirty false, graphifySourcesSha256 e36eb280...; `Passed! - Failed: 0, Passed: 5, Skipped: 0, Total: 5` (E2E-APR01-1..5: exact-intent approve/consume/audit no secrets; no self-approval/role gates/failed mutation does not restore approval; reject/cancel/unknown/conflict/strict validation; expiry/requester-session-end/restart/no new expiry policy; legacy Telegram path preserved + panel-operation approved in-panel). Steward reran on integrated tree 284af7e (impl 795381d): `dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --no-build --nologo --filter \"FullyQualifiedName~PanelApprovalMatrixTests\" --logger \"console;verbosity=minimal\"` with own disposable isolated PG container `gs-apr01-steward-pg` (`postgres:18-alpine`, loopback 127.0.0.1:5192, lane A range, random synthetic password job-tmp only) and V01 task DB run `steward-apr01-e2e-1` -> exit 0, `Passed! - Failed: 0, Passed: 5, Skipped: 0, Total: 5, Duration: 10 s` (log sha256 dd1d1ff4...); V01 summary `creates=1 drops=0 resets=5 fallbacks=0 leaseRefusals=0 leaseAcquisitions=1 disposableCreates=0 disposableDrops=0`; real ASP.NET HTTP pipeline (WebApplicationFactory<Program> through real middleware/routes) + real PostgreSQL 18 task DB; no PostgreSQL mocks; synthetic only; container removed and temp password file deleted. No unit/focused/full backend suite beyond this card's own E2E filter; G4 NOT RUN. KNOWN LIMITATION RECORDED (not hidden, NOT claimed PASS): three non-owned route files `server/AllocationSettings.cs`, `server/Credit.cs`, `server/CreditorBalance.cs` still call `IsCurrentActor` directly inside their mutation; a panel-session actor's approved retry on those specific routes consumes the approval and then fails closed 403 with no mutation (E2E-APR01-2 covers allocation settings). Those files are not in APR-01 ownedFiles and are unchanged; in-panel execution on those route families is NOT delivered or claimed here — it belongs to the later Owner/admin and Operator/Accountant/Manager gate-migration cards (APR-02B/APR-03; APR-02 split by rev4.18 into APR-02A UI + APR-02B gate migration); fail-closed preserves existing financial controls and does not weaken authorization. No acceptance criterion of the channel-backend card is waived; if the channel acceptance were read to require in-panel execution on those three route families, that portion remains an unmet gap for later cards and is not claimed as pass."
         },
         "G3": {
           "status": "n/a",
-          "evidence": "n/a — backend-only card; no screen/UI/browser change; in-panel approval UI is APR-02."
+          "evidence": "n/a — backend-only card; no screen/UI/browser change; in-panel approval UI is APR-02A."
         },
         "G4": {
           "status": "n/a",
@@ -11349,7 +11350,7 @@
         },
         "G7": {
           "status": "pass",
-          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.17/APR-01 at 1d87110fe2bb02538667c7bedc322071a261bd87 (implementation e6fc67b9a845f8516fd9c135f91ff50ff234eea3; handoff commit 1d87110; author core-schema lease released; worktree clean except untracked .claude); active leases before acquisition AUTH-05 fixture+ui (preserved untouched); official guard ALLOW; official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.17/APR-01 (acquired 2027-01-01T13:47:26.721Z, expires 14:47:26.721Z); exclusive tracker lease atomically acquired via wx (APR-01 lane A branch plan/rev4.17/APR-01 PID 23336, acquired 12:47:27.380Z, expires 13:47:27.380Z); origin/main fetched at c892520cc90ffe8955b7e413b4c0efb25e6a73a2; normal rebase onto c892520 replayed 2 commits (implementation e6fc67b -> 795381d715fbe1ab50c1058d9777e30ae5beedb4; docs-only lease record 1d87110 -> 284af7ed5769edf9557e113ea77733e876d90edc) with 5/5 frozen blobs byte-identical; steward server+test builds pass and real HTTP/PG E2E rerun on integrated tree 5/5 PASS exit 0; graphify refreshed/current; closure docs commit adds tracker APR-01 done/commitSha 795381d.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication and reconciles valid successors AUTH-04/APR-02/APR-03 ready; own core-schema+tracker leases released via official release after final verified push; other leases preserved; no other card changed; no next card started. Verified remote publication: closure docs commit 0a239adf169a9d2e3bcd274658a72240d42ad3c4 fast-forward pushed to origin/main and confirmed by git ls-remote (refs/heads/main = 0a239adf169a9d2e3bcd274658a72240d42ad3c4); remote tracker/handoff re-read confirmed APR-01 done, commitSha 795381d715fbe1ab50c1058d9777e30ae5beedb4, G0-G7 recorded and handoff DONE visible. This docs-only commit records verified publication and reconciles valid successors AUTH-04, APR-02, APR-03 to ready; own core-schema+tracker leases released via official release --task APR-01 --lane A --branch plan/rev4.17/APR-01 after final push; other leases preserved; no other card changed."
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.17/APR-01 at 1d87110fe2bb02538667c7bedc322071a261bd87 (implementation e6fc67b9a845f8516fd9c135f91ff50ff234eea3; handoff commit 1d87110; author core-schema lease released; worktree clean except untracked .claude); active leases before acquisition AUTH-05 fixture+ui (preserved untouched); official guard ALLOW; official core-schema lease acquired via CLI for PID 23336 lane A branch plan/rev4.17/APR-01 (acquired 2027-01-01T13:47:26.721Z, expires 14:47:26.721Z); exclusive tracker lease atomically acquired via wx (APR-01 lane A branch plan/rev4.17/APR-01 PID 23336, acquired 12:47:27.380Z, expires 13:47:27.380Z); origin/main fetched at c892520cc90ffe8955b7e413b4c0efb25e6a73a2; normal rebase onto c892520 replayed 2 commits (implementation e6fc67b -> 795381d715fbe1ab50c1058d9777e30ae5beedb4; docs-only lease record 1d87110 -> 284af7ed5769edf9557e113ea77733e876d90edc) with 5/5 frozen blobs byte-identical; steward server+test builds pass and real HTTP/PG E2E rerun on integrated tree 5/5 PASS exit 0; graphify refreshed/current; closure docs commit adds tracker APR-01 done/commitSha 795381d.../G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication and reconciles valid successors AUTH-04/APR-02/APR-03 ready (APR-02 later split by rev4.18 into APR-02A + APR-02B; owner decisions preserved); own core-schema+tracker leases released via official release after final verified push; other leases preserved; no other card changed; no next card started. Verified remote publication: closure docs commit 0a239adf169a9d2e3bcd274658a72240d42ad3c4 fast-forward pushed to origin/main and confirmed by git ls-remote (refs/heads/main = 0a239adf169a9d2e3bcd274658a72240d42ad3c4); remote tracker/handoff re-read confirmed APR-01 done, commitSha 795381d715fbe1ab50c1058d9777e30ae5beedb4, G0-G7 recorded and handoff DONE visible. This docs-only commit records verified publication and reconciles valid successors AUTH-04, APR-02, APR-03 to ready; own core-schema+tracker leases released via official release --task APR-01 --lane A --branch plan/rev4.17/APR-01 after final push; other leases preserved; no other card changed."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md; docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2027-01-01-auth-inpanel-approval-contract.md; docs/review/2026-12-30-parallel-development-plan.md",
@@ -11436,7 +11437,7 @@
         },
         "G2": {
           "status": "pass",
-          "evidence": "Author real HTTP API + disposable PostgreSQL E2E on frozen fcbd8a9 (rebased 3b84b22, 7/7 blobs identical): verify record 20270101T134806686Z-auth04-e2e-final-465f90.json (sha256 628d6b8c9fe4ac8edd354c554f8dc4cb05f6009358a02edf295d6989a731b1d3) status passed, exitCode 0, durationMs 20163, fingerprint head fcbd8a9338dad3f40655ff6d67e056f5197a4196, trackedDirty false, dirtyCount 0, trackedDirtySha256 6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d, graphifySourcesSha256 4f402938f06f09c142b6c79bf418e1d568b97430ffc0c77433ffc19acc443e99; `Passed! - Failed: 0, Passed: 3, Skipped: 0, Total: 3` (E2E-AUTH04-1 create/lifecycle temp password hash-only/forced change/reset/disable/enable/audit; E2E-AUTH04-2 independent Manager approval/no self-approval/no elevation/legacy boundary; E2E-AUTH04-3 negative role/scope/Owner grants/validation/explicit scope enforcement). Steward reran on integrated tree 1bad8e3 (impl 3b84b22): `dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --no-build --nologo --filter \"FullyQualifiedName~PanelCredentialAdminTests\" --logger \"console;verbosity=minimal\"` with own disposable isolated PG container `gs-auth04-steward-pg` (`postgres:18-alpine`, loopback 127.0.0.1:5193, lane A range, random synthetic password job-tmp only) and V01 task DB run `steward-auth04-e2e-1` -> exit 0, `Passed! - Failed: 0, Passed: 3, Skipped: 0, Total: 3, Duration: 15 s` (log sha256 dace54f4ef1dee77a894cf9e75accb9dc7290a44f6f6e462017193ff0df656b2); V01 summary `creates=1 drops=0 resets=3 fallbacks=0 leaseRefusals=0 leaseAcquisitions=1 disposableCreates=0 disposableDrops=0`; real ASP.NET HTTP pipeline (WebApplicationFactory<Program>) + real PostgreSQL 18 task DB; no PostgreSQL mocks; synthetic only; container removed and temp password file deleted. G3 n/a (backend-only; UI is AUTH-06); G4 n/a NOT RUN. DOCUMENTED LIMITATIONS (never claimed PASS beyond them): (a) legacy 64-char Owner read auth on GET /api/panel-accounts (200) and legacy /api/staff are unchanged; legacy-key sensitive mutations keep the unchanged Telegram-only 403 (`برای تأیید این عملیات، ربات تلگرام باید فعال باشد.`, no approvalRequired, no in-panel fallback); legacy access-key/StaffDirectory preserved until AUTH-08 — no legacy key is issued for panel accounts; (b) role-gated endpoints that never had a Telegram-keyed object-scope helper (e.g. `/api/trades`, `/api/trades/customers`) keep their existing role gate unchanged for all roles — documented limitation for the later gate-migration cards APR-02/APR-03 which own those files; `/api/review/queue`/splits still fail closed for panel-session actors (not in `reviewStaff`, as documented by APR-01)."
+          "evidence": "Author real HTTP API + disposable PostgreSQL E2E on frozen fcbd8a9 (rebased 3b84b22, 7/7 blobs identical): verify record 20270101T134806686Z-auth04-e2e-final-465f90.json (sha256 628d6b8c9fe4ac8edd354c554f8dc4cb05f6009358a02edf295d6989a731b1d3) status passed, exitCode 0, durationMs 20163, fingerprint head fcbd8a9338dad3f40655ff6d67e056f5197a4196, trackedDirty false, dirtyCount 0, trackedDirtySha256 6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d, graphifySourcesSha256 4f402938f06f09c142b6c79bf418e1d568b97430ffc0c77433ffc19acc443e99; `Passed! - Failed: 0, Passed: 3, Skipped: 0, Total: 3` (E2E-AUTH04-1 create/lifecycle temp password hash-only/forced change/reset/disable/enable/audit; E2E-AUTH04-2 independent Manager approval/no self-approval/no elevation/legacy boundary; E2E-AUTH04-3 negative role/scope/Owner grants/validation/explicit scope enforcement). Steward reran on integrated tree 1bad8e3 (impl 3b84b22): `dotnet test tests/GoldSettle.Tests/GoldSettle.Tests.csproj --no-build --nologo --filter \"FullyQualifiedName~PanelCredentialAdminTests\" --logger \"console;verbosity=minimal\"` with own disposable isolated PG container `gs-auth04-steward-pg` (`postgres:18-alpine`, loopback 127.0.0.1:5193, lane A range, random synthetic password job-tmp only) and V01 task DB run `steward-auth04-e2e-1` -> exit 0, `Passed! - Failed: 0, Passed: 3, Skipped: 0, Total: 3, Duration: 15 s` (log sha256 dace54f4ef1dee77a894cf9e75accb9dc7290a44f6f6e462017193ff0df656b2); V01 summary `creates=1 drops=0 resets=3 fallbacks=0 leaseRefusals=0 leaseAcquisitions=1 disposableCreates=0 disposableDrops=0`; real ASP.NET HTTP pipeline (WebApplicationFactory<Program>) + real PostgreSQL 18 task DB; no PostgreSQL mocks; synthetic only; container removed and temp password file deleted. G3 n/a (backend-only; UI is AUTH-06); G4 n/a NOT RUN. DOCUMENTED LIMITATIONS (never claimed PASS beyond them): (a) legacy 64-char Owner read auth on GET /api/panel-accounts (200) and legacy /api/staff are unchanged; legacy-key sensitive mutations keep the unchanged Telegram-only 403 (`برای تأیید این عملیات، ربات تلگرام باید فعال باشد.`, no approvalRequired, no in-panel fallback); legacy access-key/StaffDirectory preserved until AUTH-08 — no legacy key is issued for panel accounts; (b) role-gated endpoints that never had a Telegram-keyed object-scope helper (e.g. `/api/trades`, `/api/trades/customers`) keep their existing role gate unchanged for all roles — documented limitation for the later gate-migration cards APR-02B/APR-03 which own those files; `/api/review/queue`/splits still fail closed for panel-session actors (not in `reviewStaff`, as documented by APR-01)."
         },
         "G3": {
           "status": "n/a",
@@ -11919,36 +11920,32 @@
       "e2eScenarios": null
     },
     {
-      "id": "APR-02",
-      "title": "Owner/admin approval gates migration to approved in-panel approval + S-18 prior-style waiting/inbox/approve/reject UI",
+      "id": "APR-02A",
+      "title": "S-18 in-panel approval UI (waiting screen / request inbox / approve / reject) using published APR-01 routes — UI-only split of APR-02",
       "dependsOn": [
         "APR-01"
       ],
-      "ownerGate": "ready — actual prerequisite APR-01 (done, commitSha 795381d715fbe1ab50c1058d9777e30ae5beedb4; independently published 2027-01-01) satisfied; no other blocker; reconciled after verified APR-01 remote publication; Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (selected option 0, «تایید هر ۵ مورد», replying to Sentinel_8829c6e208e881918bd966b8807af5f5), recorded in OWNER-DECISIONS §AG and rev4.14 plan: Q-AUTH-11 answered (authorized independent Manager approval inside panel; retain existing scope/authority and no self-approval); Q-AUTH-13 answered (valid second actor session approval without Passkey this phase; preserve existing financial controls); Q-APR-V answered (in-panel waiting screen/request inbox/approve/reject in prior approved style). Migrate Owner/admin approval gates to approved in-panel approval and approved S-18 re-scope UI; retain existing scope/authority; no authority broadening; existing Telegram approval remains until safe replacement APR-04; business Telegram preserved; no numeric script IDs 48/49/50; real browser->API->disposable PG E2E; G4 n/a NOT RUN; no unit/full suite. No legacy 64-char panel key fallback; E2E-only acceptance with G4 n/a NOT RUN and no unit/focused/full backend suite; no numeric script IDs 48/49/50; preserve business Telegram, CustomerAppIdentity//api/customer-app and existing auth until safe replacement; no authority broadening beyond the exact owner answers.",
+      "ownerGate": "ready — actual prerequisite APR-01 (done, commitSha 795381d715fbe1ab50c1058d9777e30ae5beedb4; independently published 2027-01-01) satisfied; split of APR-02 into APR-02A (UI) + APR-02B (gate-migration backend) approved under owner approval 2027-01-01 18:33:23 Tehran (Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» to both exact proposals; OWNER-DECISIONS §AL; rev4.18 docs-only); no other blocker. Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (option 0, «تایید هر ۵ مورد», replying to Sentinel_8829c6e208e881918bd966b8807af5f5; OWNER-DECISIONS §AG; rev4.14 plan): Q-AUTH-11 answered (authorized independent Manager approval inside panel; retain existing scope/authority and no self-approval); Q-AUTH-13 answered (valid second actor session approval without Passkey this phase; preserve existing financial controls); Q-APR-V answered (in-panel waiting screen/request inbox/approve/reject in prior approved style). Scope: S-18 in-panel approval UI ONLY — waiting screen / request inbox / approve / reject driven solely by the already published APR-01 routes `GET /api/approvals/inbox`, `POST /api/approvals/{id}/approve|reject` (plus existing cancel) and the `403 approvalRequired` challenge shape; explicit disjoint owned files; NO server changes and NO claims of gate migration (gate migration is APR-02B); existing Telegram approval remains until safe replacement APR-04; business Telegram preserved; no numeric script IDs 48/49/50; real browser->compiled panel->real API->disposable PG E2E with zero /api/** interception; no legacy 64-char panel key field/fallback; E2E-only acceptance with G4 n/a NOT RUN and no unit/focused/full suite; Sonnet 5.6 high; no authority broadening beyond the exact owner answers.",
       "status": "ready",
       "preparatory": false,
       "wave": "W-AUTH",
       "parallelClass": "EXCLUSIVE",
       "resources": [
-        "core-schema",
         "ui",
         "fixture"
       ],
       "ownedFiles": [
-        "server/SensitiveApproval.cs",
-        "server/Program.cs",
-        "server/Pilot.cs",
         "web/src/main.jsx",
         "web/src/style.css",
         "tests/e2e-real/lib/harness.cjs",
         "tests/GoldSettle.Tests/RealE2EFixture.cs",
-        "tests/e2e-real/affected-owner-admin-approval-scripts (IDs validated at start; not 48/49/50)",
-        "handoffs/APR-02.md"
+        "tests/e2e-real/55-inpanel-approval-ui.cjs (new; ID 55 validated free at rev4.18; 48/49/50 not used; re-validate free at start)",
+        "handoffs/APR-02A.md"
       ],
-      "estimatedDays": 2.0,
+      "estimatedDays": 1.0,
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
-      "handoff": "handoffs/APR-02.md",
+      "handoff": "handoffs/APR-02A.md",
       "commitSha": null,
       "gates": {
         "G0": {
@@ -11984,35 +11981,32 @@
           "evidence": ""
         }
       },
-      "designRef": "docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md; docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2027-01-01-auth-inpanel-approval-contract.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "designRef": "docs/review/2027-01-01-rev4.18-concurrency-unblock-split-plan.md; docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md; docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2027-01-01-auth-inpanel-approval-contract.md; docs/review/2026-12-30-parallel-development-plan.md",
       "acceptanceCriteria": [
-        "Owner/admin approval gates migrated to approved in-panel approval: authorized independent Manager approval inside panel; retain existing scope/authority; no self-approval; valid second actor session approval without Passkey this phase; preserve existing financial controls; approved S-18 UI (waiting screen/request inbox/approve/reject) in prior approved style; existing Telegram approval not removed before replacement; business Telegram preserved; real browser->compiled panel->real API->disposable PG E2E; no numeric collisions; G4 NOT RUN."
+        "S-18 in-panel approval UI ONLY (split of APR-02; APR-02A): waiting screen/request inbox/approve/reject in the owner-approved prior style driven solely by already published APR-01 routes GET /api/approvals/inbox and POST /api/approvals/{id}/approve|reject (plus existing cancel) and the 403 approvalRequired challenge shape; no server change; no gate-migration claim (APR-02B owns migration); authorized independent Manager approval inside panel; retain existing scope/authority; no self-approval; valid second actor session approval without Passkey this phase; preserve existing financial controls; existing Telegram approval not removed before APR-04; business Telegram preserved; real browser->compiled panel->real API->disposable PostgreSQL E2E with zero /api/** interception using validated free script ID 55 (re-validate free at start; 48/49/50 not used); dark/mobile/RTL/no console errors; no token/password in DOM/storage/logs; no legacy 64-char key field/fallback; G4 n/a NOT RUN; Sonnet 5.6 high."
       ],
       "verification": [
-        "blocked-prereq on APR-01; then graphify/build + web build, real browser->API->PG E2E with validated script IDs, targeted regressions, G4 NOT RUN."
+        "ready after verified APR-01 publication and owner-approved rev4.18 split; then graphify/build + web build, real browser->API->PG E2E with validated script ID, targeted regressions, G4 NOT RUN."
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
         "recommendedEffort": "high",
         "steps": [
-          "Await APR-01 actual done. Implement approved Owner/admin gate migration and S-18 prior-style in-panel UI without authority broadening; preserve existing financial controls/business Telegram; do not remove Telegram approval before replacement; validate any script IDs."
+          "Await free ui+fixture locks (never while AUTH-06 or another ui/fixture card is active). Implement ONLY the approved S-18 prior-style in-panel approval UI over the already published APR-01 routes (inbox / approve / reject; 403 approvalRequired) with no server changes and no gate-migration claim; preserve existing financial controls and business Telegram; do not remove Telegram approval before APR-04; re-validate script ID 55 free at start; E2E-only; no unit/full suite."
         ],
         "ownedFiles": [
-          "server/SensitiveApproval.cs",
-          "server/Program.cs",
-          "server/Pilot.cs",
           "web/src/main.jsx",
           "web/src/style.css",
           "tests/e2e-real/lib/harness.cjs",
           "tests/GoldSettle.Tests/RealE2EFixture.cs",
-          "tests/e2e-real/affected-owner-admin-approval-scripts (IDs validated at start; not 48/49/50)",
-          "handoffs/APR-02.md"
+          "tests/e2e-real/55-inpanel-approval-ui.cjs (new; ID 55 validated free at rev4.18; 48/49/50 not used; re-validate free at start)",
+          "handoffs/APR-02A.md"
         ],
         "acceptance": [
-          "Owner/admin approval gates migrated to approved in-panel approval: authorized independent Manager approval inside panel; retain existing scope/authority; no self-approval; valid second actor session approval without Passkey this phase; preserve existing financial controls; approved S-18 UI (waiting screen/request inbox/approve/reject) in prior approved style; existing Telegram approval not removed before replacement; business Telegram preserved; real browser->compiled panel->real API->disposable PG E2E; no numeric collisions; G4 NOT RUN."
+          "S-18 in-panel approval UI ONLY (split of APR-02; APR-02A): waiting screen/request inbox/approve/reject in the owner-approved prior style driven solely by already published APR-01 routes GET /api/approvals/inbox and POST /api/approvals/{id}/approve|reject (plus existing cancel) and the 403 approvalRequired challenge shape; no server change; no gate-migration claim (APR-02B owns migration); authorized independent Manager approval inside panel; retain existing scope/authority; no self-approval; valid second actor session approval without Passkey this phase; preserve existing financial controls; existing Telegram approval not removed before APR-04; business Telegram preserved; real browser->compiled panel->real API->disposable PostgreSQL E2E with zero /api/** interception using validated free script ID 55 (re-validate free at start; 48/49/50 not used); dark/mobile/RTL/no console errors; no token/password in DOM/storage/logs; no legacy 64-char key field/fallback; G4 n/a NOT RUN; Sonnet 5.6 high."
         ],
         "verification": [
-          "blocked-prereq on APR-01; then graphify/build + web build, real browser->API->PG E2E with validated script IDs, targeted regressions, G4 NOT RUN."
+          "ready after verified APR-01 publication and owner-approved rev4.18 split; then graphify/build + web build, real browser->API->PG E2E with validated script ID, targeted regressions, G4 NOT RUN."
         ],
         "evidenceRequired": [
           "G0..G7 gate evidence",
@@ -12022,7 +12016,107 @@
           "concurrency preflight output recorded"
         ]
       },
-      "e2eScenarios": null
+      "e2eScenarios": [
+        "S-18 in-panel approval UI real browser->compiled panel->real API->disposable PostgreSQL via new tests/e2e-real/55-inpanel-approval-ui.cjs (ID validated free at start; 48/49/50 not used) using published APR-01 routes"
+      ]
+    },
+    {
+      "id": "APR-02B",
+      "title": "Owner/admin approval gate migration to approved in-panel approval — backend only (core-schema split of APR-02)",
+      "dependsOn": [
+        "APR-01"
+      ],
+      "ownerGate": "ready — actual prerequisite APR-01 (done, commitSha 795381d715fbe1ab50c1058d9777e30ae5beedb4; independently published 2027-01-01) satisfied; split of APR-02 into APR-02A (UI) + APR-02B (gate-migration backend) approved under owner approval 2027-01-01 18:33:23 Tehran (Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» to both exact proposals; OWNER-DECISIONS §AL; rev4.18 docs-only); no other blocker. Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (option 0, «تایید هر ۵ مورد», replying to Sentinel_8829c6e208e881918bd966b8807af5f5; OWNER-DECISIONS §AG; rev4.14 plan): Q-AUTH-11 answered (authorized independent Manager approval inside panel; retain existing scope/authority and no self-approval); Q-AUTH-13 answered (valid second actor session approval without Passkey this phase; preserve existing financial controls). Scope: Owner/admin approval gate migration BACKEND ONLY (explicit owned server/SensitiveApproval.cs, server/Program.cs, server/Pilot.cs + new backend E2E test); independent Manager actor approval channel (APR-01); no self-approval/elevation; no legacy 64-char key fallback/no in-panel fallback for legacy keys; preserve existing Telegram approval until safe replacement APR-04 and all financial controls; no authority broadening; no new matrix/expiry policy; no UI/web change (UI is APR-02A); no numeric script IDs 48/49/50; real HTTP pipeline + disposable PostgreSQL E2E; E2E-only acceptance with G4 n/a NOT RUN and no unit/focused/full suite; Sonnet 5.6 high.",
+      "status": "ready",
+      "preparatory": false,
+      "wave": "W-AUTH",
+      "parallelClass": "EXCLUSIVE",
+      "resources": [
+        "core-schema"
+      ],
+      "ownedFiles": [
+        "server/SensitiveApproval.cs",
+        "server/Program.cs",
+        "server/Pilot.cs",
+        "tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs (new; real HTTP pipeline + disposable PostgreSQL E2E)",
+        "handoffs/APR-02B.md"
+      ],
+      "estimatedDays": 1.0,
+      "recommendedModel": "claude-sonnet-5-6",
+      "recommendedEffort": "high",
+      "handoff": "handoffs/APR-02B.md",
+      "commitSha": null,
+      "gates": {
+        "G0": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G1": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G2": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G3": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G4": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G5": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G6": {
+          "status": "not-run",
+          "evidence": ""
+        },
+        "G7": {
+          "status": "not-run",
+          "evidence": ""
+        }
+      },
+      "designRef": "docs/review/2027-01-01-rev4.18-concurrency-unblock-split-plan.md; docs/review/2027-01-01-rev4.14-auth-owner-approval-plan.md; docs/review/2027-01-01-rev4.13-auth-inpanel-approval-registration-plan.md; docs/review/2027-01-01-auth-inpanel-approval-contract.md; docs/review/2026-12-30-parallel-development-plan.md",
+      "acceptanceCriteria": [
+        "Owner/admin approval gates migrated to approved in-panel approval — BACKEND ONLY (split of APR-02; APR-02B): authorized independent Manager approval inside panel; retain existing scope/authority; no self-approval; valid second actor session approval without Passkey this phase; preserve existing financial controls; existing Telegram approval not removed before replacement APR-04; business Telegram preserved; no authority broadening; no new matrix/expiry policy; no legacy 64-char key fallback; real HTTP pipeline (WebApplicationFactory<Program>) + disposable PostgreSQL E2E via new tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs; no UI/web change (APR-02A owns UI); G4 n/a NOT RUN; Sonnet 5.6 high."
+      ],
+      "verification": [
+        "ready after verified APR-01 publication and owner-approved rev4.18 split; then graphify/build, real HTTP pipeline + disposable PG E2E, G4 NOT RUN."
+      ],
+      "implementation": {
+        "recommendedModel": "claude-sonnet-5-6",
+        "recommendedEffort": "high",
+        "steps": [
+          "Await free core-schema lock (never while D02B1A or another core-schema card is active). Implement ONLY the approved Owner/admin approval gate migration backend over the APR-01 independent Manager actor channel; no self-approval/elevation; no legacy key fallback; preserve existing financial controls and Telegram approval until APR-04; no UI/web change; E2E-only (real HTTP pipeline + disposable PostgreSQL); no unit/full suite."
+        ],
+        "ownedFiles": [
+          "server/SensitiveApproval.cs",
+          "server/Program.cs",
+          "server/Pilot.cs",
+          "tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs (new; real HTTP pipeline + disposable PostgreSQL E2E)",
+          "handoffs/APR-02B.md"
+        ],
+        "acceptance": [
+          "Owner/admin approval gates migrated to approved in-panel approval — BACKEND ONLY (split of APR-02; APR-02B): authorized independent Manager approval inside panel; retain existing scope/authority; no self-approval; valid second actor session approval without Passkey this phase; preserve existing financial controls; existing Telegram approval not removed before replacement APR-04; business Telegram preserved; no authority broadening; no new matrix/expiry policy; no legacy 64-char key fallback; real HTTP pipeline (WebApplicationFactory<Program>) + disposable PostgreSQL E2E via new tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs; no UI/web change (APR-02A owns UI); G4 n/a NOT RUN; Sonnet 5.6 high."
+        ],
+        "verification": [
+          "ready after verified APR-01 publication and owner-approved rev4.18 split; then graphify/build, real HTTP pipeline + disposable PG E2E, G4 NOT RUN."
+        ],
+        "evidenceRequired": [
+          "G0..G7 gate evidence",
+          "commands + pass/fail/skip counts",
+          "graphify fingerprint and --check when code",
+          "no private values/secrets in repo",
+          "concurrency preflight output recorded"
+        ]
+      },
+      "e2eScenarios": [
+        "Owner/admin approval gate migration backend real HTTP pipeline + disposable PostgreSQL E2E via new tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs"
+      ]
     },
     {
       "id": "APR-03",
@@ -12134,11 +12228,12 @@
       "id": "APR-04",
       "title": "Retire Telegram admin dependency after approved in-panel approval parity; preserve business Telegram",
       "dependsOn": [
-        "APR-02",
+        "APR-02A",
+        "APR-02B",
         "APR-03",
         "AUTH-08"
       ],
-      "ownerGate": "blocked-prereq on APR-02/APR-03/AUTH-08; Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (selected option 0, «تایید هر ۵ مورد», replying to Sentinel_8829c6e208e881918bd966b8807af5f5), recorded in OWNER-DECISIONS §AG and rev4.14 plan recorded. Retire Telegram admin dependency only after approved in-panel approval parity; no admin requires Telegram; preserve business Telegram receipts/notifications/customer-group messaging and non-panel service auth; preserve existing scope/authority/financial controls; no authority broadening; no legacy fallback; no numeric script IDs 48/49/50; targeted real browser/L3-real regressions; G4 n/a NOT RUN; no unit/full suite. No legacy 64-char panel key fallback; E2E-only acceptance with G4 n/a NOT RUN and no unit/focused/full backend suite; no numeric script IDs 48/49/50; preserve business Telegram, CustomerAppIdentity//api/customer-app and existing auth until safe replacement; no authority broadening beyond the exact owner answers.",
+      "ownerGate": "blocked-prereq on APR-02A/APR-02B/APR-03/AUTH-08; Owner approval 2027-01-01 11:20 Tehran Sentinel_809e23cdb6e481919d33371864e07f3b (selected option 0, «تایید هر ۵ مورد», replying to Sentinel_8829c6e208e881918bd966b8807af5f5), recorded in OWNER-DECISIONS §AG and rev4.14 plan recorded. Retire Telegram admin dependency only after approved in-panel approval parity; no admin requires Telegram; preserve business Telegram receipts/notifications/customer-group messaging and non-panel service auth; preserve existing scope/authority/financial controls; no authority broadening; no legacy fallback; no numeric script IDs 48/49/50; targeted real browser/L3-real regressions; G4 n/a NOT RUN; no unit/full suite. No legacy 64-char panel key fallback; E2E-only acceptance with G4 n/a NOT RUN and no unit/focused/full backend suite; no numeric script IDs 48/49/50; preserve business Telegram, CustomerAppIdentity//api/customer-app and existing auth until safe replacement; no authority broadening beyond the exact owner answers.",
       "status": "blocked-prereq",
       "preparatory": false,
       "wave": "W-AUTH",
@@ -12200,7 +12295,7 @@
         "After deps done: no administrative action requires Telegram; business Telegram receipt/notification/customer-group channels preserved; non-panel service auth preserved; authorized in-panel approval with existing scope/authority/no self-approval and second actor session approval without Passkey; targeted real browser/L3-real regression; no security weakening; no test weakened; G4 NOT RUN; no full backend suite."
       ],
       "verification": [
-        "blocked-prereq on APR-02/APR-03/AUTH-08; then graphify/build, targeted real-browser/L3-real regressions, G4 NOT RUN."
+        "blocked-prereq on APR-02A/APR-02B/APR-03/AUTH-08; then graphify/build, targeted real-browser/L3-real regressions, G4 NOT RUN."
       ],
       "implementation": {
         "recommendedModel": "claude-sonnet-5-6",
@@ -12221,7 +12316,7 @@
           "After deps done: no administrative action requires Telegram; business Telegram receipt/notification/customer-group channels preserved; non-panel service auth preserved; authorized in-panel approval with existing scope/authority/no self-approval and second actor session approval without Passkey; targeted real browser/L3-real regression; no security weakening; no test weakened; G4 NOT RUN; no full backend suite."
         ],
         "verification": [
-          "blocked-prereq on APR-02/APR-03/AUTH-08; then graphify/build, targeted real-browser/L3-real regressions, G4 NOT RUN."
+          "blocked-prereq on APR-02A/APR-02B/APR-03/AUTH-08; then graphify/build, targeted real-browser/L3-real regressions, G4 NOT RUN."
         ],
         "evidenceRequired": [
           "G0..G7 gate evidence",
@@ -12668,7 +12763,7 @@
     }
   ],
   "updated": "2027-01-01",
-  "revision": "4.17",
+  "revision": "4.18",
   "clarificationPass": {
     "ref": "B-01..B-19",
     "recordedIn": "docs/review/discovery-v0.9/OWNER-DECISIONS.md#D",
@@ -12883,6 +12978,11 @@
       "date": "2027-01-01",
       "ref": "revision 4.17 (OWNER-DECISIONS §AK) - Q-OCR-INPUT owner approval + OCR-18 registration",
       "summary": "Applied docs-only rev 4.17 on origin/main 682b245 (rev 4.16 after V15 registration: 154 tasks = done 79, ready 9, blocked-owner 6, blocked-prereq 39, blocked-external 1, deferred 20). Recorded owner approval 2027-01-01 12:32:51 Tehran Sentinel_38214ad3519c8191ac0fd7aea7f36e83 replying to Sentinel_e74bc8fb9d048191b51705a2e42f85e7 «تأیید API داخلی امن» for Q-OCR-INPUT internal authenticated PUT /v1/jobs/{jobId}/input (existing GoldSettle-engine Bearer scope, private bind, raw body declared MIME/byteLength, SHA-256/sniffed MIME/size validation, status/idempotency matrix 200/204/404/409/400/413/401/403, missing/corrupt input never claimable, protected temporary service-only staging outside repo/DB/30-day artifacts/backups, delete terminal/cancel/timeout + startup orphan sweep, no permanent copies, Gold sealed original authority, no vault key/direct Gold DB/decrypted shared path/raw-digest-value logs/external egress, independent deployability, no real receipts/financial operation, synthetic actual Host HTTP/PG E2E only, no unit/focused/full). Added OCR-18 blocked-prereq dependsOn [OCR-05A, OCR-06B, OCR-07A, OCR-07B, OCR-07C, OCR-14A], resources [ocr-service, ocr-contracts], Sonnet 5.6 high; owned new Jobs/JobInputStaging.cs, Host/InputApiWiring.cs, additive OpenAPI, tests/ocr/InputApiHostTests.cs, handoff, and minimal Host/Worker hooks (Host paths only after OCR-07C/OCR-14A done; never edit their ongoing owned paths). Added honest OCR-18 dependency to OCR-12 and OCR-17; OCR-07C metadata-only note; removed Q-OCR-INPUT from openOwnerGates/pendingOwnerQuestions; updated OCR-INPUT-LABELS; Q-OCR-LABELS unchanged; no input contract/code registered until OCR-18 implemented/published; no product/test/config/DB/network/live-service change; G4 n/a NOT RUN."
+    },
+    {
+      "date": "2027-01-01",
+      "ref": "rev4.18 docs-only amendment (owner approval 2027-01-01 18:33:23 Tehran Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» to both exact proposals)",
+      "summary": "Applied docs-only rev 4.18 on origin/main 0d96719251aed16f2b04ffad90d155070062e32f (rev 4.17 after AUTH-04: 155 tasks = done 95, ready 5, blocked-owner 6, blocked-prereq 28, blocked-external 1, deferred 20). Reconciled E05, E06, D08B1 blocked-prereq -> ready after rechecking all dependencies done and owner gates satisfied; split APR-02 into APR-02A (S-18 in-panel approval UI, ui+fixture, published APR-01 routes, no server changes/no gate-migration claim) and APR-02B (Owner/admin gate-migration backend, core-schema, SensitiveApproval.cs/Program.cs/Pilot.cs, real HTTP/PG E2E); both depend APR-01; APR-03 unchanged; APR-04 depends APR-02A+APR-02B+APR-03+AUTH-08; historical/current parent references reconciled without erasing owner decisions. Counts after: 156 tasks = done 95, ready 9 (D08A2, D02B1A, AUTH-06, APR-02A, APR-02B, APR-03, D08B1, E05, E06), blocked-owner 6, blocked-prereq 25, blocked-external 1, deferred 20; next eligible AUTH-06. No product/test/config/DB/network/live-service change; V05 mutex released after verified remote push."
     }
   ],
   "uiDesignPack": {
@@ -12977,19 +13077,20 @@
     }
   },
   "revisionApproval": {
-    "revision": "4.17",
+    "revision": "4.18",
     "approved": true,
     "date": "2027-01-01",
-    "approvedAt": "2027-01-01 12:32:51 Tehran (owner picker reply Sentinel_38214ad3519c8191ac0fd7aea7f36e83 to Sentinel_e74bc8fb9d048191b51705a2e42f85e7: «تأیید API داخلی امن»; docs-only)",
+    "approvedAt": "2027-01-01 18:33:23 Tehran (owner picker reply Sentinel_b6bceece4b6c819191ab87457936a5fc to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» to both exact proposals; docs-only)",
     "requiredFor": [
-      "OCR-18",
-      "OCR-12",
-      "OCR-17",
-      "OCR-07C"
+      "APR-02A",
+      "APR-02B",
+      "APR-04",
+      "E05",
+      "E06",
+      "D08B1"
     ],
-    "designDoc": "docs/review/2027-01-01-rev4.17-q-ocr-input-approval-ocr18-plan.md",
-    "quote": "Owner approval 2027-01-01 12:32:51 Tehran Sentinel_38214ad3519c8191ac0fd7aea7f36e83 replying to Sentinel_e74bc8fb9d048191b51705a2e42f85e7: «تأیید API داخلی امن» — approves Q-OCR-INPUT internal authenticated PUT /v1/jobs/{jobId}/input using existing GoldSettle-engine service Bearer scope, private bind, raw body declared MIME/byteLength, SHA-256/sniffed MIME/size verification, replay idempotent 200/204, unknown 404, nonqueued/change 409, invalid 400, too large 413, 401/403; missing/corrupt input never claimable; protected temporary service-only staging outside repo/DB/30-day artifacts/backups; delete terminal/cancel/timeout + startup orphan sweep; no permanent copies; Gold sealed original authority; no vault key/direct Gold DB/decrypted shared path/raw-digest-value logs/external egress; preserve independent deployability; no real receipts/financial operation; synthetic actual Host HTTP/PG E2E only; no unit/focused/full. No other scope/approval invented; Q-OCR-LABELS unchanged.",
-    "note": "Applied documentation-only as revision 4.17 on baseline origin/main 682b24509bf05e47d8116993f1d18aac2f9b28f6 (rev 4.16 after V15 registration: 154 tasks = done 79, ready 9, blocked-owner 6, blocked-prereq 39, blocked-external 1, deferred 20). Added OCR-18 blocked-prereq on OCR-07C+OCR-14A (plus done deps OCR-05A/06B/07A/07B), resources [ocr-service, ocr-contracts], owned new Jobs/JobInputStaging.cs + Host/InputApiWiring.cs + additive OpenAPI + tests/ocr/InputApiHostTests.cs + handoff + Host/Worker limited hooks (Host only after OCR-07C/OCR-14A done); added OCR-18 dependency to OCR-12 and OCR-17; OCR-07C scope/status unchanged (metadata-only note); removed Q-OCR-INPUT from openOwnerGates/pendingOwnerQuestions; updated OCR-INPUT-LABELS flag; counts after: 155 = done 79, ready 9, blocked-owner 6, blocked-prereq 40, blocked-external 1, deferred 20; next eligible OCR-04; no product/test/config/DB/network/live-service change; no input contract/code until OCR-18 implemented/published; G4 n/a NOT RUN."
+    "designDoc": "docs/review/2027-01-01-rev4.18-concurrency-unblock-split-plan.md",
+    "quote": "Owner approval 2027-01-01 18:33:23 Tehran Sentinel_b6bceece4b6c819191ab87457936a5fc replying to Sentinel_2839122675a08191ab4a5f627c03cfd8: «تایید» — approves both exact proposals: (1) docs-only steward reconciliation of E05, E06, D08B1 blocked-prereq -> ready after rechecking all dependencies done and owner gates satisfied; (2) split APR-02 into APR-02A (S-18 in-panel approval UI, ui+fixture, using already published APR-01 routes GET /api/approvals/inbox, POST /api/approvals/{id}/approve|reject, 403 approvalRequired; no server change, no gate-migration claim) and APR-02B (Owner/admin gate-migration backend, core-schema, SensitiveApproval.cs/Program.cs/Pilot.cs, real HTTP/PG E2E). Both children depend APR-01; APR-03 unchanged; APR-04 depends both split children. No other question answered; no scope/policy invented."
   },
   "openOwnerGates": [
     "Q-15",
@@ -13043,7 +13144,8 @@
         "AUTH-07",
         "AUTH-08",
         "APR-01",
-        "APR-02",
+        "APR-02A",
+        "APR-02B",
         "APR-03",
         "APR-04"
       ],
@@ -13063,9 +13165,9 @@
       "status": "answered-by-owner",
       "subject": "S-18 re-scope in-panel approval visual approval",
       "tasks": [
-        "APR-02"
+        "APR-02A"
       ],
-      "summary": "Owner approved in-panel waiting screen/request inbox/approve/reject in prior approved style (Q-APR-V answered 2027-01-01 11:20 Tehran, Sentinel_809e...; rev4.14). Old S-18 Passkey visual remains design history; APR-02 still blocked-prereq on APR-01."
+      "summary": "Owner approved in-panel waiting screen/request inbox/approve/reject in prior approved style (Q-APR-V answered 2027-01-01 11:20 Tehran, Sentinel_809e...; rev4.14). Old S-18 Passkey visual remains design history; APR-02 split by rev4.18 into APR-02A (S-18 UI) + APR-02B (gate-migration backend); APR-02A ready on verified APR-01; owner decision preserved."
     },
     {
       "id": "OCR-INPUT-LABELS",
@@ -13385,6 +13487,21 @@
       "designDoc": "docs/review/2027-01-01-rev4.16-ocr-project-locks-v15-plan.md",
       "quote": "Read-only OCR partition planner 3437d0a2 final 2027-01-01 12:19:04 Tehran exact minimal guard/ownership change: V15 implicit locks ocr-service/src/extraction/** -> ocr-extraction, ocr-service/src/parsing/** -> ocr-parsing, ocr-service/contracts/** -> ocr-contracts; narrow generic ocr-service to exclude those subtrees; OCR-05C resources [ocr-extraction, ocr-contracts] + V15 dep; OCR-09A [ocr-extraction] + V15 dep; OCR-10A [ocr-parsing] + V15 dep; OCR-09B/10B resources aligned; no change to OCR-05B/11/Host/Jobs/retention; no whole-solution builds; real CLI E2E only no unit/full.",
       "note": "Applied documentation-only as revision 4.16 on baseline origin/main 053c61c9cc2c1084d17992e7953ce783e0471ea7 (rev 4.15 after D06AU done: 153 tasks = done 79, ready 11, blocked-owner 6, blocked-prereq 36, blocked-external 1, deferred 20). Added V15 ready prep-tooling EXCLUSIVE Sonnet 5.6 high dependsOn [] owning scripts/concurrency-check.mjs + new tests/e2e-real/52-ocr-project-locks.cjs + handoffs/V15.md; implementation only after V14 prep-tooling lease release. OCR-05C/09A/10A resources changed and explicit V15 dependency added with status blocked-prereq; OCR-09B/10B resources aligned; stopConditions execution rule added; parallelPlan.locks extended; counts after: 154 = done 79, ready 9, blocked-owner 6, blocked-prereq 39, blocked-external 1, deferred 20; next eligible OCR-04; D06BU checked ready/no change; Q-OCR-INPUT remains pending owner in this revision; no product/test/config/DB/network/live-service change; G4 n/a NOT RUN."
+    },
+    {
+      "revision": "4.17",
+      "approved": true,
+      "date": "2027-01-01",
+      "approvedAt": "2027-01-01 12:32:51 Tehran (owner picker reply Sentinel_38214ad3519c8191ac0fd7aea7f36e83 to Sentinel_e74bc8fb9d048191b51705a2e42f85e7: «تأیید API داخلی امن»; docs-only)",
+      "requiredFor": [
+        "OCR-18",
+        "OCR-12",
+        "OCR-17",
+        "OCR-07C"
+      ],
+      "designDoc": "docs/review/2027-01-01-rev4.17-q-ocr-input-approval-ocr18-plan.md",
+      "quote": "Owner approval 2027-01-01 12:32:51 Tehran Sentinel_38214ad3519c8191ac0fd7aea7f36e83 replying to Sentinel_e74bc8fb9d048191b51705a2e42f85e7: «تأیید API داخلی امن» — approves Q-OCR-INPUT internal authenticated PUT /v1/jobs/{jobId}/input using existing GoldSettle-engine service Bearer scope, private bind, raw body declared MIME/byteLength, SHA-256/sniffed MIME/size verification, replay idempotent 200/204, unknown 404, nonqueued/change 409, invalid 400, too large 413, 401/403; missing/corrupt input never claimable; protected temporary service-only staging outside repo/DB/30-day artifacts/backups; delete terminal/cancel/timeout + startup orphan sweep; no permanent copies; Gold sealed original authority; no vault key/direct Gold DB/decrypted shared path/raw-digest-value logs/external egress; preserve independent deployability; no real receipts/financial operation; synthetic actual Host HTTP/PG E2E only; no unit/focused/full. No other scope/approval invented; Q-OCR-LABELS unchanged.",
+      "note": "Applied documentation-only as revision 4.17 on baseline origin/main 682b24509bf05e47d8116993f1d18aac2f9b28f6 (rev 4.16 after V15 registration: 154 tasks = done 79, ready 9, blocked-owner 6, blocked-prereq 39, blocked-external 1, deferred 20). Added OCR-18 blocked-prereq on OCR-07C+OCR-14A (plus done deps OCR-05A/06B/07A/07B), resources [ocr-service, ocr-contracts], owned new Jobs/JobInputStaging.cs + Host/InputApiWiring.cs + additive OpenAPI + tests/ocr/InputApiHostTests.cs + handoff + Host/Worker limited hooks (Host only after OCR-07C/OCR-14A done); added OCR-18 dependency to OCR-12 and OCR-17; OCR-07C scope/status unchanged (metadata-only note); removed Q-OCR-INPUT from openOwnerGates/pendingOwnerQuestions; updated OCR-INPUT-LABELS flag; counts after: 155 = done 79, ready 9, blocked-owner 6, blocked-prereq 40, blocked-external 1, deferred 20; next eligible OCR-04; no product/test/config/DB/network/live-service change; no input contract/code until OCR-18 implemented/published; G4 n/a NOT RUN."
     }
   ],
   "concurrencySafetyRule": "Before starting any task, the executing model MUST verify whether concurrent execution is safe against the latest dependency state, active sessions, file ownership, database/schema changes, shared resources, and integration gates. If a task cannot safely run in parallel, the model MUST refuse to start it concurrently, record the specific blocker, and wait until the conflicting task has completed and its required evidence is verified. Mark such tasks explicitly as SEQUENTIAL or EXCLUSIVE in the plan. This check must be enforced at runtime, not merely described in the dependency DAG. When safe concurrency cannot be established, default to sequential execution. Never bypass a dependency or weaken tests to achieve parallelism.",

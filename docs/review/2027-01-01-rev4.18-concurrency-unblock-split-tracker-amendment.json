@@ -1,0 +1,119 @@
+{
+  "schema": "goldsettle-review-tracker-amendment-v1",
+  "revision": "4.18",
+  "date": "2027-01-01",
+  "status": "APPLIED",
+  "documentationOnly": true,
+  "designDoc": "docs/review/2027-01-01-rev4.18-concurrency-unblock-split-plan.md",
+  "baseline": {
+    "originMain": "0d96719251aed16f2b04ffad90d155070062e32f",
+    "trackerRevision": "4.17",
+    "tasks": 155,
+    "counts": {
+      "done": 95,
+      "ready": 5,
+      "blocked-owner": 6,
+      "blocked-prereq": 28,
+      "blocked-external": 1,
+      "deferred": 20
+    }
+  },
+  "ownerApproval": {
+    "sentinel": "Sentinel_b6bceece4b6c819191ab87457936a5fc",
+    "replyingTo": "Sentinel_2839122675a08191ab4a5f627c03cfd8",
+    "time": "2027-01-01 18:33:23 Tehran",
+    "text": "«تایید»",
+    "decision": "Both exact read-only proposals approved: (1) docs-only steward reconciliation of E05, E06, D08B1 blocked-prereq -> ready after rechecking all dependencies done and owner gates satisfied; (2) split APR-02 into APR-02A (S-18 in-panel approval UI, ui+fixture, using already published APR-01 routes, no server changes/no gate-migration claim) and APR-02B (Owner/admin gate-migration backend, core-schema, SensitiveApproval.cs/Program.cs/Pilot.cs, real HTTP/PG E2E). Both children depend APR-01; APR-03 unchanged; APR-04 depends both split children. No other question answered; no new scope/policy."
+  },
+  "taskChanges": {
+    "reconciledBlockedToReady": [
+      "E05",
+      "E06",
+      "D08B1"
+    ],
+    "split": {
+      "parent": "APR-02",
+      "removed": [
+        "APR-02"
+      ],
+      "added": [
+        {
+          "id": "APR-02A",
+          "title": "S-18 in-panel approval UI (waiting screen / request inbox / approve / reject) using published APR-01 routes — UI-only split of APR-02",
+          "dependsOn": [
+            "APR-01"
+          ],
+          "resources": [
+            "ui",
+            "fixture"
+          ],
+          "parallelClass": "EXCLUSIVE",
+          "ownedFiles": [
+            "web/src/main.jsx",
+            "web/src/style.css",
+            "tests/e2e-real/lib/harness.cjs",
+            "tests/GoldSettle.Tests/RealE2EFixture.cs",
+            "tests/e2e-real/55-inpanel-approval-ui.cjs (new; ID 55 validated free at rev4.18; 48/49/50 not used; re-validate free at start)",
+            "handoffs/APR-02A.md"
+          ],
+          "handoff": "handoffs/APR-02A.md",
+          "status": "ready",
+          "model": "claude-sonnet-5-6",
+          "effort": "high"
+        },
+        {
+          "id": "APR-02B",
+          "title": "Owner/admin approval gate migration to approved in-panel approval — backend only (core-schema split of APR-02)",
+          "dependsOn": [
+            "APR-01"
+          ],
+          "resources": [
+            "core-schema"
+          ],
+          "parallelClass": "EXCLUSIVE",
+          "ownedFiles": [
+            "server/SensitiveApproval.cs",
+            "server/Program.cs",
+            "server/Pilot.cs",
+            "tests/GoldSettle.Tests/OwnerAdminApprovalGateTests.cs (new; real HTTP pipeline + disposable PostgreSQL E2E)",
+            "handoffs/APR-02B.md"
+          ],
+          "handoff": "handoffs/APR-02B.md",
+          "status": "ready",
+          "model": "claude-sonnet-5-6",
+          "effort": "high"
+        }
+      ]
+    },
+    "dependencyChanges": {
+      "APR-04": [
+        "APR-02A",
+        "APR-02B",
+        "APR-03",
+        "AUTH-08"
+      ]
+    },
+    "updated": [
+      "APR-04",
+      "APR-01",
+      "AUTH-04",
+      "ownerReviewFlags"
+    ]
+  },
+  "countsAfter": {
+    "done": 95,
+    "ready": 9,
+    "blocked-owner": 6,
+    "blocked-prereq": 25,
+    "blocked-external": 1,
+    "deferred": 20
+  },
+  "governance": {
+    "trackerMutex": "V05 atomic wx tracker lease task V05 lane integration branch worktree-steward-readiness-20270101 PID 23336 acquired 2027-01-01T15:10:35.252Z; release after verified push",
+    "preservedLeases": [
+      "AUTH-06 ui+fixture lane F",
+      "D02B1A core-schema lane A"
+    ],
+    "noProductTestsDbNetworkChange": true
+  }
+}
