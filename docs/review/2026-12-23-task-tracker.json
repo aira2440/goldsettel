@@ -4625,7 +4625,7 @@
         "OCR-06B"
       ],
       "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -4640,39 +4640,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-07A.md",
-      "commitSha": null,
+      "commitSha": "00fc9ff48bfc99c7afef0c0cf36467918e1ddc85",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "OCR-07A ready (rev 4.11 at cae4eba) with OCR-06B done; E07 acceptance/priority satisfied; owner decisions OQ-1..OQ-9 (§X), §Y/§AA/§AC and frozen contract §5 apply; no extra owner/UI gate invented; coordinator-acquired official ocr-service lease for steward PID 23336 lane C branch plan/rev4.11/OCR-07A (acquired 2027-01-01T01:17:07.587Z, expires 02:17:07.587Z) plus exclusive OCR-07A tracker lease atomically acquired 01:18:45.216Z; official guard ALLOW with own ocr-service lease; mock/synthetic only; P01/D10 blocked; 18:00 Tehran cutoff unchanged."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author build evidence on frozen 220a9d9 (both code/test blobs byte-identical after normal rebase to 00fc9ff48bfc99c7afef0c0cf36467918e1ddc85): dotnet build ocr-service/GoldSettle.Ocr.sln --nologo succeeded 0 warnings/0 errors (g1-build-sln-final.log); no web change; evidence reused without rerun."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Actual PostgreSQL E2E on frozen 220a9d9: dotnet run tests/ocr/JobStoreTests.cs -> OCR_JOBSTORE_E2E: PASS passed=16 failed=0 skipped=0 (e2e-final.log, exit 0); real disposable isolated postgres:18-alpine container + disposable DB goldsettle_ocr_test_ocr07a with OCR-06B migration 001 (33 statements), fake clock, real durable ocr.Jobs rows, concurrency 16 claimants/12 jobs, restart requeue, no-partial-state and schema-isolation sentinel; container/DB removed in finally. Steward verified both blobs byte-identical to 220a9d9428bbcf2082677a03d6c64a99f5486ffa after rebase to 00fc9ff; evidence reused without rerun; no app DB."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — standalone OCR durable Jobs storage + tests only; no screen, UI, browser journey, GoldSettle app API or Host wiring changed (Host wiring/endpoints belong to downstream cards)."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — explicit owner-directed E2E-only execution scope for this task (no unit/focused/full suite), recorded as n/a (never PASS; omitted tests not erased; planner reconciles later). No test/assertion removed or weakened; existing OCR-06A/06B tests and migration untouched; file-based runnable E2E app only; dotnet test tests/ocr filter not applicable; full-suite pass not claimed."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author graphify on frozen 220a9d9: 4506 nodes, 19369 edges, 134 communities (199 files), --check exit 0 source SHA256 9ac4dbed575c50560c358a99ad4c39b272f31fa937ce75e4246061a93bda0941. Steward refresh/check on integrated rebased tree 00fc9ff (includes upstream D07U/rev4.11 code and docs): 4538 nodes, 19502 edges, 136 communities (201 files); Graphify current: 201 files, source SHA256 ab25a31221e487fa94372d18fff82d14c80e6c56c0a1b5b3662b061d0cdc8a21 exit 0; graphify-out ignored/not committed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Synthetic/mock safety: disposable isolated postgres:18-alpine container + disposable DB goldsettle_ocr_test_ocr07a with synthetic credentials, removed in finally; no connection to or write on goldsettle_stage_local/gs-local-pg or other project DBs; ocr schema only (synthetic goldsettle sentinel untouched); no UpgradeSchema; no secrets/private values in repo; no real Kimia/Telegram/provider/GPU/network/financial traffic; exactly 2 owner-approved owned files (ocr-service/src/Jobs/JobStore.cs + tests/ocr/JobStoreTests.cs) + handoff changed; no Host/csproj/sln/Storage/migration/server/web/config change."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author branch-ready handoff 21f08d2 + lease release 77b7317 and clean worktree; author original ocr-service lease released 00:52:20Z; coordinator-acquired official ocr-service lease for steward PID 23336 lane C branch plan/rev4.11/OCR-07A (acquired 2027-01-01T01:17:07.587Z, expires 02:17:07.587Z); acquired exclusive tracker lease atomically via wx (task OCR-07A lane C branch plan/rev4.11/OCR-07A PID 23336, acquired 01:18:45.216Z, expires 02:18:45.216Z); official guard ALLOW with own ocr-service lease; disjoint D08A2 core-schema and OCR-16B gpu-model leases preserved; normal rebase onto fresh origin/main db1fb81 produced implementation 00fc9ff48bfc99c7afef0c0cf36467918e1ddc85 and handoff commits 3c28e35/e05183e with both code/test blobs byte-identical to frozen 220a9d9428bbcf2082677a03d6c64a99f5486ffa; integration closure docs commit adds tracker OCR-07A done/commitSha/G0-G7, OCR-07B ready reconciliation, and this handoff; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own ocr-service+tracker leases released via official release after final verified publication; no force push; OCR-07A only; no Host wiring implemented; no next card started."
         }
       },
       "designRef": "docs/review/2026-12-30-parallel-development-plan.md; docs/review/2026-12-30-rev4.8-kickoff-prompts.md",
@@ -4718,7 +4718,7 @@
         "OCR-07A"
       ],
       "ownerGate": "Blocked until E07 acceptance (owner: OCR is the next implementation priority after E07). Owner decisions OQ-1..OQ-9 (OWNER-DECISIONS §X) and 2026-12-30 approvals (§Y: OQ-7a, min/strict confidence rule, D13/OCR-12 split) apply. Model: claude-sonnet-5-6, effort high. Parallel plan revision 4.8 APPROVED 2026-12-30 with conditions (OWNER-DECISIONS §AA).",
-      "status": "blocked-prereq",
+      "status": "ready",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "SEQUENTIAL",
