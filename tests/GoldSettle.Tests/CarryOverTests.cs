@@ -264,7 +264,7 @@ public sealed partial class BaselineTests
             using var db = new StoreDb(database.Connection);
             var projection = db.Checkpoints.Single().SecurityProjection!;
             var names = JsonDocument.Parse(projection).RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-            Assert.Equal(new[] { "carryOvers", "nextDayExecutions", "creditorBalances" }, names[^3..]);
+            Assert.Equal(new[] { "carryOvers", "nextDayExecutions", "creditorBalances", "panelAccounts", "panelCredentials" }, names[^5..]);
             Assert.Equal(RuntimeStore.CurrentSchemaVersion, db.Checkpoints.Single().SchemaVersion);
         }
 
