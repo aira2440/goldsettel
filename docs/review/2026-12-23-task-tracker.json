@@ -3348,10 +3348,10 @@
         "V11"
       ],
       "externalDependsOn": [
-        "PM PROC-05 canonical v2 contract freeze (verified and published on origin/main; not yet registered/published in PM project)"
+        "PM PROC-05 canonical v2 contract freeze — SATISFIED/DONE 2027-01-01 (verified PM closure evidence artifacts/proc-05/closure-evidence.json; contract V2 + examples frozen)"
       ],
-      "ownerGate": "Preparatory tooling card approved by owner 2027-01-01 — six-card cross-project host-admission interoperability registration and execution (OWNER-DECISIONS §AD; Sentinel_88a4ac377c788191b883b79d694c380e replying to Sentinel_396ae923b3d0819186cef25c67172cbd); §AC adaptive host-admission policy applies. Model: claude-sonnet-5-6, effort high. BLOCKED-PREREQ: depends on verified PM PROC-05 canonical v2 freeze (external; not yet registered/published); no implementation before that freeze is verified on origin/main. When ready: prep-tooling EXCLUSIVE only (scripts/concurrency-check.mjs, tests/e2e-real/47-adaptive-host-admission.cjs, new tests/e2e-real/49-host-admission-interop.cjs, handoffs/V12.md); implement the exact canonical v2 contract frozen by PM PROC-05 — no independent GoldSettle dialect (GoldSettle namespace casing, lock body, reservation state reserved|active|released and percent/MB demand, canonical profile/telemetry schemas); add real calibrate command from measured run history only; implement released-state/gold-absent lifecycle per frozen contract; real CLI E2E on temporary fixtures only (real D:/PMCopilot-Parallel/host-admission root never written); no product/app/API/schema/config/DB/secret/other-project change; adaptiveHostAdmissionPolicy remains approved-pending-activation, live guard fallback and parallelPlan.maxLanes=3 unchanged until V13 coordinated activation; all business gates, true resource locks, single tracker, runtime/financial isolation preserved; P01/D10 blocked; OCR-04 evidence-blocked.",
-      "status": "blocked-prereq",
+      "ownerGate": "Preparatory tooling card approved by owner 2027-01-01 — six-card cross-project host-admission interoperability registration and execution (OWNER-DECISIONS §AD; Sentinel_88a4ac377c788191b883b79d694c380e replying to Sentinel_396ae923b3d0819186cef25c67172cbd); §AC adaptive host-admission policy applies. Model: claude-sonnet-5-6, effort high. READY (reconciled 2027-01-01 after PM PROC-05 verified DONE): external prerequisite PM PROC-05 canonical v2 freeze satisfied — PM docs/B3-B4-IMPLEMENTATION-PLAN.md checklist [x] PROC-05 DONE 2027-01-01; artifacts/proc-05/closure-evidence.json verdict DONE, docs-only Verify 175 checks passed/0 failed/0 skipped exit 0 (sha256 bec55cc6786c2c7e67bdab98ad094b8782204c8e523374886c87a609b787dee0); frozen normative HOST-ADMISSION-CONTRACT-V2.md (sha256 176ee7450cb1118872f0ae6ec48604d235bc4c48c5d55708c160d8a4d5a97bf2) and HOST-ADMISSION-V2-EXAMPLES.json (sha256 c466e70b12232ae61fb5eb2d4a7381d0d2d8e150242f99e0847386e9e1d995f0); PM promoted baseline c6e3c6c843bee4e38357c0f6babac303c2ade939aa0a9df2c56e8b0acf7dbbfc (1987 entries, r15 registration snapshot); PM guard capacityAdmission remains disabled/sequential/T0 (policy unchanged pending activation). No implementation before this verified freeze; V12 may now start (Sonnet 5.6 high) once concurrency ALLOW + exclusive prep-tooling. Implementation scope: prep-tooling EXCLUSIVE only (scripts/concurrency-check.mjs, tests/e2e-real/47-adaptive-host-admission.cjs, new tests/e2e-real/49-host-admission-interop.cjs, handoffs/V12.md); implement the exact canonical v2 contract frozen by PM PROC-05 — no independent GoldSettle dialect (GoldSettle namespace casing, lock body, reservation state reserved|active|released and percent/MB demand, canonical profile/telemetry schemas); add real calibrate command from measured run history only; implement released-state/gold-absent lifecycle per frozen contract; real CLI E2E on temporary fixtures only (real D:/PMCopilot-Parallel/host-admission root never written); no product/app/API/schema/config/DB/secret/other-project change; adaptiveHostAdmissionPolicy remains approved-pending-activation, live guard fallback and parallelPlan.maxLanes=3 unchanged until V13 coordinated activation; all business gates, true resource locks, single tracker, runtime/financial isolation preserved; P01/D10 blocked; OCR-04 evidence-blocked.",
+      "status": "ready",
       "preparatory": true,
       "wave": "W0",
       "parallelClass": "EXCLUSIVE",
@@ -3467,7 +3467,24 @@
         "E2E-V12-5 calibrate derives canonical profile from supplied measured runs only; missing/unknown/ambiguous/stale fails closed; no fabricated/default numeric values",
         "E2E-V12-6 legacy V10/V11 behavior and 47-adaptive-host-admission.cjs pass pending activation; maxLanes=3 fallback unchanged",
         "E2E-V12-7 unknown/corrupt/unsupported DTO fails closed; temporary fixtures only, real shared root never created/written"
-      ]
+      ],
+      "externalEvidence": {
+        "card": "PM PROC-05",
+        "status": "done (verified 2027-01-01)",
+        "closureEvidencePath": "D:/Project/jira/artifacts/proc-05/closure-evidence.json",
+        "closureEvidenceSha256": "bec55cc6786c2c7e67bdab98ad094b8782204c8e523374886c87a609b787dee0",
+        "closureVerdict": "DONE",
+        "closureVerify": "docs-only verify 175 checks passed / 0 failed / 0 skipped, exit 0",
+        "planChecklistPath": "D:/Project/jira/docs/B3-B4-IMPLEMENTATION-PLAN.md",
+        "planChecklistLine": "[x] PROC-05 — Canonical v2 host-admission contract freeze (docs-only) — DONE 2027-01-01",
+        "frozenContractPath": "D:/Project/jira/docs/acceptance/HOST-ADMISSION-CONTRACT-V2.md",
+        "frozenContractSha256": "176ee7450cb1118872f0ae6ec48604d235bc4c48c5d55708c160d8a4d5a97bf2",
+        "frozenExamplesPath": "D:/Project/jira/docs/acceptance/HOST-ADMISSION-V2-EXAMPLES.json",
+        "frozenExamplesSha256": "c466e70b12232ae61fb5eb2d4a7381d0d2d8e150242f99e0847386e9e1d995f0",
+        "contractSchema": "pmcopilot-host-admission/2.0 (kind admission-lock|reservation|profile|telemetry-sample|release; lowercase namespaces pmcopilot/goldsettle; 32-hex nonce; released retention >=30 days; percent fields + decimal MB fields)",
+        "promotedBaseline": "c6e3c6c843bee4e38357c0f6babac303c2ade939aa0a9df2c56e8b0acf7dbbfc (1987 entries; PM r15 interop-registration snapshot, artifacts/r15-interop-registration/evidence.json)",
+        "pmPolicy": "capacityAdmission.enabled=false, mode=sequential, T0, t1Enabled=false — unchanged pending activation"
+      }
     },
     {
       "id": "V13",
