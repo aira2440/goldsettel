@@ -100,5 +100,8 @@ No `web/`, no `PanelAccounts.cs`/`RuntimeStore.cs`/`TransactionalStore.cs`/`Staf
 
 ## Local commit and lease release
 
-- Implementation + tests + handoff commit: PENDING (filled below after commit).
-- Official release command after the branch-ready commit: PENDING.
+- Implementation + tests + handoff commit: `ec938e474ec037ebd958b40574bea5f05f791481` — `AUTH-02: username/password login, role-on-first-screen and 12h in-memory session core (rev4.14)` on branch `plan/rev4.14/AUTH-02` (parent `8ae266b9b65d0f1f5f648b9f67308cc13b75c226`; 7 files: `server/PanelAuth.cs`, `server/Program.cs`, `server/Authorization.cs`, `server/Pilot.cs`, `tests/GoldSettle.Tests/PanelAuthLoginTests.cs`, `tests/GoldSettle.Tests/PanelSessionAuthorizationTests.cs`, `handoffs/AUTH-02.md`; local only; **not pushed**; no upstream branch created; tracker NOT edited; no tracker lease held).
+- Follow-up docs-only commit records this local SHA and the verified lease release in `handoffs/AUTH-02.md` (no code/tests changed after the frozen E2E/graphify evidence; source graph fingerprint `4ceb28691825c83dcb52c5fd2c437efceb6af3ad63319160871313ee9aafeb15` unchanged, and the six implementation/test blobs are byte-identical to the staged/recorded content).
+- Official release command after the branch-ready commit: `node scripts/concurrency-check.mjs release --task AUTH-02 --lane A --branch plan/rev4.14/AUTH-02` → `RELEASED task AUTH-02 (1 lease(s))` / `released core-schema (core-schema.json)` exit 0; `%TEMP%\gs-lane-locks\core-schema.json` removed; other sessions' lease files preserved untouched.
+- Disposable E2E resources removed after the final run: `docker rm -f gs-auth02-test-pg` (`container_remaining=False`) and the job-tmp `pg.env` credential file deleted (`pg_env_exists=False`); `gs-local-pg`/`goldsettle_stage_local` and other project containers were never connected to or modified.
+- Remote verification is deferred to the independent Opus integration steward by instruction; this session did not push, did not touch `main`, and did not edit `docs/review/2026-12-23-task-tracker.json`.
