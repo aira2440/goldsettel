@@ -630,6 +630,11 @@ app.MapPost("/api/deliver", () => Results.Problem("سوابق قدیمی قاب�
 app.MapPost("/api/payments/{paymentId:guid}/non-payment", (Guid paymentId, NonPaymentInput input, HttpContext context, Pilot pilot) =>
     pilot.WithCustomerApproval(context, paymentId, () => pilot.ReportNonPayment(Actor(context), paymentId, input)))
     .WithMetadata(new PanelAccess(true, StaffRole.Operator), new CustomerApprovalScope(CustomerApprovalAction.NonPayment));
+// D06A1 read-only non-collection/reconciliation view (Q-09; Owner/Operator/Accountant readers;
+// allowlisted posting/summary status plus report/correction audit; no positive collection confirmation).
+app.MapGet("/api/payments/{paymentId:guid}/collection", (Guid paymentId, HttpContext context, Pilot pilot) =>
+    pilot.ReadCollection(Actor(context), paymentId))
+    .WithMetadata(new PanelAccess(false, StaffRole.Owner, StaffRole.Operator, StaffRole.Accountant));
 app.MapPost("/api/question", async (QuestionInput input, HttpContext context, Pilot pilot, Telegram telegram, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(input.Text) || input.Text.Length > 500)

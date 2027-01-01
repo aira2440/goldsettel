@@ -7,11 +7,33 @@ sealed record PostingOperation(Guid PaymentId, string Key, int OrderId, Guid Pla
     long? ExternalVersion = null, long? SnapshotVersion = null, DateTimeOffset? SnapshotAsOf = null,
     long? PolicyVersion = null, int? RequestVersion = null, string? OriginalKey = null,
     string? Reason = null, PostingSummary? Summary = null, SummaryDelivery? Delivery = null);
-sealed record NonPaymentReport(Guid PaymentId, SplitAudit Audit);
-sealed record NonPaymentInput(Guid Key, string? Reason, long ExpectedVersion, string? Evidence);
+// D06A1 — Q-09 approved 2026-12-25: the trailing optional fields are additive; existing fields
+// (PaymentId, Audit) are untouched and older projections load nulls. ReconciliationStatus is one of
+// reported | correction_queued | corrected | late_review; AnchorAmbiguous records EDGE-Q09-2.
+sealed record NonPaymentReport(Guid PaymentId, SplitAudit Audit,
+    DateTimeOffset? ReportedAt = null, DateTimeOffset? DueAt = null, bool? OnTime = null, bool? LateFlag = null,
+    string? ReconciliationStatus = null, string? ReconciliationNote = null, long? ActorRole = null,
+    bool? AnchorAmbiguous = null);
+sealed record NonPaymentInput(Guid Key, string? Reason, long ExpectedVersion, string? Evidence, string? Note = null);
 sealed record PostingView(Guid PaymentId, string State, string? Reason, string AmountIrr, string? OpenIrr,
     string BankStatus, string CollectionStatus, string? RefA, string? RefB, string? CorrectionState,
-    string? CorrectionReason, string? CorrectionRefA, string? CorrectionRefB, bool CanReport, long Version, bool Reconcile, SummaryDelivery? Delivery, int RequestId, int OrderId);
+    string? CorrectionReason, string? CorrectionRefA, string? CorrectionRefB, bool CanReport, long Version, bool Reconcile, SummaryDelivery? Delivery, int RequestId, int OrderId,
+    DateTimeOffset? ReportedAt = null, DateTimeOffset? DueAt = null, bool? OnTime = null, bool? LateFlag = null,
+    string? ReconciliationStatus = null, string? ReconciliationNote = null, long? ActorRole = null, bool? AnchorAmbiguous = null);
+// D06A1 read-only collection view (GET /api/payments/{paymentId}/collection): existing posting/summary
+// status plus report/correction audit. Allowlisted fields only — no raw media or personal fields (Q-11).
+sealed record CollectionReport(Guid PaymentId, Guid Key, string Actor, long? ActorRole, string Reason, string? Evidence,
+    DateTimeOffset At, DateTimeOffset? ReportedAt, DateTimeOffset? DueAt, bool? OnTime, bool? LateFlag,
+    string? ReconciliationStatus, string? ReconciliationNote, bool? AnchorAmbiguous);
+sealed record CollectionCorrection(Guid PaymentId, string Key, string OriginalKey, string State, string? Reason,
+    string? RefA, string? RefB, long? ExternalVersion, int? RequestVersion, bool Verified);
+sealed record CollectionAudit(DateTimeOffset At, string Kind, string Outcome);
+sealed record CollectionView(Guid PaymentId, string BankStatus, string CollectionStatus, string? PostingState,
+    string? PostingReason, string? PostingRefA, string? PostingRefB, string? CorrectionState, string? ReconciliationStatus,
+    DateTimeOffset? ReportedAt, DateTimeOffset? DueAt, bool? OnTime, bool? LateFlag, string? ReconciliationNote,
+    long? ActorRole, bool? AnchorAmbiguous, bool CanReport, long Version, DateOnly BankDay, TimeOnly BankTime,
+    string AmountIrr, string Bank, string IdentifierLabel, string Identifier, CollectionReport? Report,
+    CollectionCorrection? Correction, PostingSummary? Summary, CollectionAudit[] Audit);
 
 sealed partial class Pilot
 {
@@ -35,15 +57,69 @@ sealed partial class Pilot
     private PostingOperation? CorrectionFor(Guid id) =>
         state.Postings.SingleOrDefault(operation => operation.PaymentId == id && operation.OriginalKey is not null);
 
-    // D05A2 — obligation non-collection/correction belongs to D06A1; fail closed until then.
+    // D05A2 — obligation-share non-collection/correction has no supported correction path in the
+    // existing mechanism (`ObligationPostingGuard` returns `correction_unsupported`); D06A1 extends
+    // the existing order/allocation non-payment flow only, so obligation claims stay fail-closed.
+    // (Discovery recorded in handoffs/D06A1.md — no new obligation correction policy invented.)
     private bool CanReportNonPayment(StaffAccount actor, Incoming row, PaymentClaim claim) =>
         actor.Role == StaffRole.Operator && claim.ObligationCustomer is null && CanReadSplit(actor, row, claim) && claim.Reportable;
 
-    private void SaveNonPaymentReport(PaymentClaim claim, SplitAudit audit)
+    // D06A1 — Q-09 anchor day (EDGE-Q09-2): use only existing evidence (bank day on the slip plus
+    // the Telegram send/receipt timestamps). Conflicting days are ambiguous: flag and route to
+    // reconciliation review instead of inventing an anchor rule.
+    private static (DateOnly? Day, bool Ambiguous) NonPaymentAnchorDay(PaymentClaim claim, Incoming? row)
     {
+        if (row is null) return (null, true);
+        var bankDay = claim.Identity.Day;
+        var slipDay = TehranClock.Day(row.SentAt);
+        DateOnly? receivedDay = row.ReceivedAt is { } received ? TehranClock.Day(received) : null;
+        return slipDay == bankDay && (receivedDay is null || receivedDay == bankDay)
+            ? (bankDay, false) : (null, true);
+    }
+
+    // Late reports (EDGE-Q09-1) and an ambiguous anchor day (EDGE-Q09-2) are recorded and routed to
+    // reconciliation review; they never auto-apply a correction and never auto-reject. Legacy reports
+    // stored before this change (null status) keep the existing on-time correction behaviour.
+    private static bool ReportQueuesCorrection(NonPaymentReport report) =>
+        report.ReconciliationStatus is not "late_review";
+
+    private static string? OptionalReconciliationNote(string? note)
+    {
+        if (string.IsNullOrWhiteSpace(note)) return null;
+        var text = note.Trim();
+        return text.Length <= 500 ? text : throw new PilotException("یادداشت هم‌ترازی حداکثر ۵۰۰ نویسه است.");
+    }
+
+    private static string? ReconciliationStatusOf(NonPaymentReport? report, PostingOperation? correction)
+    {
+        if (report is null) return null;
+        if (correction?.State == "verified") return "corrected";
+        if (report.ReconciliationStatus == "late_review") return "late_review";
+        if (correction is not null && report.ReconciliationStatus is "reported" or null) return "correction_queued";
+        return report.ReconciliationStatus ?? "reported";
+    }
+
+    private void SaveNonPaymentReport(PaymentClaim claim, SplitAudit audit, long actorRole = (long)StaffRole.Operator, string? note = null)
+    {
+        var row = state.Messages.FirstOrDefault(item => item.Id == claim.Evidence.MessageId);
+        var (anchorDay, anchorAmbiguous) = NonPaymentAnchorDay(claim, row);
+        var dueAt = anchorDay is { } day ? TehranClock.At(day, TehranClock.Cutoff) : (DateTimeOffset?)null;
+        var reportedAt = audit.At;
+        var onTime = dueAt is { } due ? reportedAt <= due : (bool?)null;
+        var late = onTime is { } value ? !value : (bool?)null;
+        bool? anchorFlag = anchorAmbiguous ? true : null;
         var original = state.Postings.SingleOrDefault(item => item.Key == claim.OperationKey && item.State == "verified");
-        state.NonPaymentReports.Add(new(claim.Id, audit));
-        if (original is not null) { HoldSummary(original); QueueCorrection(original); }
+        var status = anchorAmbiguous || late == true ? "late_review"
+            : original is not null ? "correction_queued" : "reported";
+        state.NonPaymentReports.Add(new(claim.Id, audit, reportedAt, dueAt, onTime, late, status, note, actorRole, anchorFlag));
+        Log("non_payment_report", null, null, FormattableString.Invariant(
+            $"id={claim.Id:D};key={audit.Key:D};status={status};onTime={(onTime is { } ok ? (ok ? "true" : "false") : "null")};late={(late == true ? "true" : "false")};anchorAmbiguous={(anchorAmbiguous ? "true" : "false")};edge={(anchorAmbiguous ? "EDGE-Q09-2" : late == true ? "EDGE-Q09-1" : "none")};actor={audit.Actor};actorRole={actorRole};dueAt={(dueAt is { } dueText ? dueText.ToString("O") : "null")};reportedAt={reportedAt:O}"));
+        // Reporting non-collection always holds the recipient summary (no bank collection is
+        // assumed); only an on-time report also queues the existing accounting correction.
+        if (original is not null) HoldSummary(original);
+        if (!ReportQueuesCorrection(state.NonPaymentReports[^1]) || original is null) return;
+        var correctionKey = original.Key + ":non-payment";
+        if (state.Postings.All(item => item.Key != correctionKey)) QueueCorrection(original);
     }
 
     private void QueueCorrection(PostingOperation original) =>
@@ -61,10 +137,11 @@ sealed partial class Pilot
             if (claim.Split is not null || input.Key == Guid.Empty ||
                 input.ExpectedVersion != claim.ReviewVersion)
                 throw new ReviewConflict();
+            var note = OptionalReconciliationNote(input.Note);
             var audit = new SplitAudit(input.Key, Required(input.Reason, "دلیل عدم واریز"), StoreUnits.Id(actor.TelegramId), clock.GetUtcNow(), Required(input.Evidence, "مستند عدم واریز"));
             var existing = state.NonPaymentReports.SingleOrDefault(item => item.PaymentId == claim.Id);
-            if (existing is null) SaveSecurity(() => SaveNonPaymentReport(claim, audit));
-            else if (existing.Audit != (audit with { At = existing.Audit.At })) throw new ReviewConflict();
+            if (existing is null) SaveSecurity(() => SaveNonPaymentReport(claim, audit, (long)actor.Role, note));
+            else if (existing.Audit != (audit with { At = existing.Audit.At }) || existing.ReconciliationNote != note) throw new ReviewConflict();
             return ReadPosting(actor, row, claim);
         }
     }
@@ -85,7 +162,8 @@ sealed partial class Pilot
         var operation = state.Postings.SingleOrDefault(item => item.Key == claim.OperationKey);
         var correction = CorrectionFor(claim.Id);
         var allocation = PostingAllocation(claim);
-        var reported = state.NonPaymentReports.Any(item => item.PaymentId == claim.Id);
+        var report = state.NonPaymentReports.LastOrDefault(item => item.PaymentId == claim.Id);
+        var reported = report is not null;
         var collection = reported ? correction?.State == "verified" ? "corrected" : "reported_unpaid" : CollectionUnknown;
         var amount = operation?.AmountIrr ?? claim.Split?.Proposals[^1].Ordinary ?? claim.Identity.AmountIrr;
         return new(claim.Id, operation?.State ?? (claim.Invalidation is null ? "ready" : "correctiveReview"),
@@ -93,7 +171,53 @@ sealed partial class Pilot
             IrrText(amount), allocation is { } current ? IrrText(Outstanding(current.Order)) : null,
             claim.BankStatus, collection, operation?.RefA, operation?.RefB, correction?.State, correction?.Reason,
             correction?.RefA, correction?.RefB, !reported && claim.Split is null &&
-                CanReportNonPayment(actor, row, claim), claim.ReviewVersion, reported && claim.BankConflict, operation?.Delivery, claim.Identity.RequestId, claim.OrderId);
+                CanReportNonPayment(actor, row, claim), claim.ReviewVersion, reported && claim.BankConflict, operation?.Delivery, claim.Identity.RequestId, claim.OrderId,
+            report is null ? null : report.ReportedAt ?? report.Audit.At, report?.DueAt, report?.OnTime, report?.LateFlag,
+            ReconciliationStatusOf(report, correction), report?.ReconciliationNote, report?.ActorRole, report?.AnchorAmbiguous);
+    }
+
+    // D06A1 — read-only collection/reconciliation view: Owner (configured owner), Operator and
+    // Accountant readers per the existing group/order scope; internal payload returns the existing
+    // posting/summary status plus report/correction audit without assuming bank collection.
+    private bool CollectionReadScope(StaffAccount actor, Incoming row, PaymentClaim claim) =>
+        IsOwner(actor.TelegramId) ||
+        CanRead(actor, row, null) && (claim.ObligationCustomer is not null ||
+            state.Orders.FirstOrDefault(order => order.Id == claim.OrderId) is { } order && CanRead(actor, order));
+
+    internal CollectionView ReadCollection(StaffAccount actor, Guid paymentId)
+    {
+        lock (gate)
+        {
+            var claim = state.PaymentClaims.FirstOrDefault(item => item.Id == paymentId);
+            var row = claim is null ? null : state.Messages.FirstOrDefault(item => item.Id == claim.Evidence.MessageId);
+            if (claim is null || row is null || !CollectionReadScope(actor, row, claim)) throw new ScopeDenied();
+            var operation = state.Postings.FirstOrDefault(item => item.Key == claim.OperationKey);
+            var correction = CorrectionFor(claim.Id);
+            var report = state.NonPaymentReports.LastOrDefault(item => item.PaymentId == claim.Id);
+            var collection = report is null ? CollectionUnknown : correction?.State == "verified" ? "corrected" : "reported_unpaid";
+            var id = claim.Id.ToString("D");
+            var audit = state.Activity.Where(item =>
+                    item.Kind == "non_payment_report" && item.Outcome.Contains($"id={id};", StringComparison.Ordinal) ||
+                    item.Kind == "payment_posting" && item.Outcome.Contains($"id={id};", StringComparison.Ordinal) ||
+                    item.Kind == "sensitive_approval" && item.Outcome.Contains($"customer={id};", StringComparison.Ordinal) &&
+                        (item.Outcome.Contains("action=NonPayment;", StringComparison.Ordinal) ||
+                         item.Outcome.Contains("action=SplitReport;", StringComparison.Ordinal)))
+                .Select(item => new CollectionAudit(item.At, item.Kind, item.Outcome)).ToArray();
+            var status = ReconciliationStatusOf(report, correction);
+            return new(claim.Id, claim.BankStatus, collection, operation?.State, operation?.Reason, operation?.RefA,
+                operation?.RefB, correction?.State, status, report is null ? null : report.ReportedAt ?? report.Audit.At,
+                report?.DueAt, report?.OnTime, report?.LateFlag, report?.ReconciliationNote, report?.ActorRole,
+                report?.AnchorAmbiguous, report is null && claim.Split is null && CanReportNonPayment(actor, row, claim),
+                claim.ReviewVersion, claim.Identity.Day, claim.Identity.Time, IrrText(claim.Identity.AmountIrr),
+                claim.Identity.Bank, claim.IdentifierLabel, claim.Identity.Identifier,
+                report is null ? null : new CollectionReport(claim.Id, report.Audit.Key, report.Audit.Actor, report.ActorRole,
+                    report.Audit.Reason, report.Audit.Evidence, report.Audit.At, report.ReportedAt ?? report.Audit.At,
+                    report.DueAt, report.OnTime, report.LateFlag, status, report.ReconciliationNote, report.AnchorAmbiguous),
+                correction is null ? null : new CollectionCorrection(claim.Id, correction.Key, correction.OriginalKey!,
+                    correction.State, correction.Reason, correction.RefA, correction.RefB, correction.ExternalVersion,
+                    correction.RequestVersion, correction.State == "verified"),
+                operation?.Summary, audit);
+        }
     }
 
     // S19 can read this allowlisted payload only for the originally authorized binding.
@@ -688,7 +812,30 @@ sealed partial class Pilot
             if (original is null)
             {
                 state.PaymentClaims[state.PaymentClaims.IndexOf(claim)] = claim with { FinancialState = "verified" };
-                if (reportExists) QueueCorrection(completed);
+                // D06A1: only an on-time non-collection report queues the existing correction; a late
+                // or anchor-ambiguous report stays in reconciliation review with no automatic effect.
+                var queueCorrection = false;
+                for (var reportIndex = 0; reportIndex < state.NonPaymentReports.Count; reportIndex++)
+                {
+                    var report = state.NonPaymentReports[reportIndex];
+                    if (report.PaymentId != claim.Id || !ReportQueuesCorrection(report)) continue;
+                    if (report.ReconciliationStatus == "reported")
+                        state.NonPaymentReports[reportIndex] = report with { ReconciliationStatus = "correction_queued" };
+                    queueCorrection = true;
+                }
+                if (queueCorrection && state.Postings.All(item => item.Key != completed.Key + ":non-payment"))
+                    QueueCorrection(completed);
+            }
+            else
+            {
+                for (var reportIndex = 0; reportIndex < state.NonPaymentReports.Count; reportIndex++)
+                {
+                    var report = state.NonPaymentReports[reportIndex];
+                    if (report.PaymentId == claim.Id && report.ReconciliationStatus is "reported" or "correction_queued")
+                        state.NonPaymentReports[reportIndex] = report with { ReconciliationStatus = "corrected" };
+                }
+                Log("payment_posting", null, null,
+                    $"id={claim.Id:D};action=non_payment_correction;status=verified;amount={operation.AmountIrr};key={operation.Key};original={original}");
             }
         });
     }
