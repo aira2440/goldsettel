@@ -69,6 +69,24 @@ public sealed class RealE2EFixture
     private const long C11U3DiscoveryChat21 = -1405;
     private const long C11U3DiscoveryChat32 = -1407;
 
+    // D07U (S-11 L3-real, tests/e2e-real/49-creditor-copy-preview.cjs): optional synthetic verified
+    // ordinary posting with the fixed six-field summary, an authorized summary delivery to the
+    // receiver group and a sealed original receipt. Off by default so every other fixture stays unchanged.
+    private static bool D07UEnabled() =>
+        Environment.GetEnvironmentVariable("GOLDSETTLE_REAL_E2E_D07U") == "1";
+    private const int D07UOrderId = 2;
+    private const int D07UMessageSourceId = 5;
+    private const int D07UMessageReceiptId = 6;
+    private const long D07UPayerChatId = -2101;
+    private const long D07UAmountIrr = 1_000_000_000;
+    private const string D07UBank = "Test A";
+    private const string D07UIdentifier = "001234";
+    private const int D07UClaimReviewVersion = 1;
+    private static readonly Guid D07UPlanId = Guid.Parse("20260115-0000-0000-0000-0000000000d7");
+    private static readonly Guid D07UPlanKey = Guid.Parse("20260115-0000-0000-0000-0000000000d8");
+    private static readonly Guid D07UClaimId = Guid.Parse("20260115-0000-0000-0000-0000000000c7");
+    private static SavedOriginal? D07UOriginal;
+
     // V08 (review finding T03): CREATE/DROP DATABASE on the shared Docker Desktop instance can
     // wait for a long checkpoint sync (observed 30-38 s), so the Npgsql default 30 s command
     // timeout can cancel the command mid-checkpoint. This is the single shared 240 s timeout for
@@ -160,6 +178,12 @@ public sealed class RealE2EFixture
         Directory.CreateDirectory(directory);
         var dataPath = Path.Combine(directory, "data");
         Directory.CreateDirectory(dataPath);
+        if (D07UEnabled())
+        {
+            // D07U synthetic sealed original receipt for the verified posting (synthetic bytes only).
+            D07UOriginal = new Originals(dataPath).Store(D07UMessageReceiptId, ".pdf",
+                Encoding.ASCII.GetBytes("%PDF-D07U-synthetic-original"));
+        }
         if (D01UEnabled() || D05UEnabled())
         {
             // Authoritative FakeKimia S13 journal base (one synthetic cash snapshot for customer 12);
@@ -206,6 +230,12 @@ public sealed class RealE2EFixture
                     var seeded = state.Messages.Single(item => item.Id == id);
                     state.Messages[state.Messages.IndexOf(seeded)] = seeded with { Quarantined = false };
                 }
+            if (D07UEnabled())
+            {
+                // Same synthetic release for the D07U verified-posting order added to the snapshot.
+                var seeded = state.Orders.Single(item => item.Id == D07UOrderId);
+                state.Orders[state.Orders.IndexOf(seeded)] = seeded with { Quarantined = false };
+            }
             store.Save(state, dataPath);
         }
 
@@ -222,6 +252,7 @@ public sealed class RealE2EFixture
             Staff = StaffAccounts(),
             AppSimulationEnabled = true,
             MockPostingEnabled = true,
+            SummaryRecipients = D07UEnabled() ? [GroupChatId] : [],
             PaymentMatching = D05UEnabled() ? D05UPaymentMatching() : new(),
             ReviewQueue = D05UEnabled() ? D05UReviewPolicy() : new(),
             AppAccounts = [new(AppCustomerId, "12", AppChannelId, 1, TokenSha256(AppToken))],
@@ -283,7 +314,19 @@ public sealed class RealE2EFixture
                 discovery21 = C11U3Discovery21Id.ToString(),
                 discovery32 = C11U3Discovery32Id.ToString()
             } : null,
-            c11u3ConflictChats = C11U3Enabled() ? new[] { "-1402", "-1403" } : null
+            c11u3ConflictChats = C11U3Enabled() ? new[] { "-1402", "-1403" } : null,
+            d07u = D07UEnabled(),
+            d07uOrderId = D07UEnabled() ? D07UOrderId : (int?)null,
+            d07uPaymentId = D07UEnabled() ? D07UClaimId.ToString() : null,
+            d07uSummary = D07UEnabled() ? new
+            {
+                instructionId = $"GS-{D07UOrderId}",
+                amount = D07UAmountIrr.ToString(CultureInfo.InvariantCulture) + " ریال",
+                bankTime = "2026-01-15 17:15:12 تهران",
+                status = "ثبت شد",
+                bank = D07UBank,
+                tracking = "tracking " + D07UIdentifier
+            } : null
         }, Json));
         // V06: leave no idle pooled connection to the generated template database, so a
         // round template is immediately cloneable by the runner helper process.
@@ -431,6 +474,40 @@ public sealed class RealE2EFixture
             state.Obligations.Add(new(D05UObligation200, D05UTradeId, "12", "receivable", 200_000_000, 200_000_000, day, "open", 1, at.AddMinutes(2)));
             state.Messages.Add(D05USeedReceipt(D05UReceiptMessageA, 51, 600_000_000, "AB-1005", 1005, at));
             state.Messages.Add(D05USeedReceipt(D05UReceiptMessageB, 52, 1_200_000_000, "AB-1006", 1006, at.AddMinutes(1)));
+        }
+        if (D07UEnabled())
+        {
+            // D07U — one synthetic verified ordinary posting for customer 12 (payer 21), delivered to the
+            // summary recipient group and backed by a sealed synthetic original receipt. This is the
+            // post-posting state produced by the existing flow (no production path is bypassed at runtime).
+            var file = D07UOriginal ?? throw new InvalidOperationException("D07U synthetic original was not staged.");
+            state.Bindings.Add(new(D07UPayerChatId, "21", 1, OwnerId, at));
+            state.Groups.Add(new("21", D07UPayerChatId, "گروه پرداخت‌کننده مصنوعی", [OwnerId, OperatorId],
+                new Dictionary<long, StaffRole> { [OperatorId] = StaffRole.Operator }));
+            state.Messages.Add(new(D07UMessageSourceId, GroupChatId, 51, OwnerId, "12", "text",
+                "درخواست مصنوعی نسخهٔ طلبکار", at, "live", "received"));
+            state.Messages.Add(new(D07UMessageReceiptId, GroupChatId, 52, 201, "12", "document",
+                "فیش مصنوعی نسخهٔ طلبکار", at.AddMinutes(1), "live", "review", file.Name, file.Digest, D07UOrderId,
+                Mime: "application/pdf", MediaState: "stored", StorageDigest: file.StorageDigest,
+                MediaBytes: file.Bytes, Intent: "receipt", Binding: 1, Revision: 0, ReceivedAt: at.AddMinutes(1)));
+            state.Orders.Add(new(D07UOrderId, "12", "21", "2026-01-15", 100_000_000, 0, "DEMO-D07U", D07UMessageSourceId,
+                GroupChatId, D07UPayerChatId, SendStatus: "sent", ReceiverBinding: 1, PayerBinding: 1,
+                ReceiveRequestId: 9001, AccountVersion: 1, AllocationAmountIrr: D07UAmountIrr, AllocationPlanId: D07UPlanId));
+            var share = new AllocationShare(D07UOrderId, "21", D07UPayerChatId, 1, D07UAmountIrr, 0, 1, at, "واجد شرایط",
+                [new AllocationApplication(D07UClaimId.ToString("N"), D07UAmountIrr)], 0);
+            state.Allocations.Add(new(D07UPlanId, D07UPlanKey, OwnerId, 9001, 1, new DateOnly(2026, 1, 15), null,
+                new AllocationVersions(1, 0, new Dictionary<string, long> { ["21"] = 1 }), [share], at));
+            var identity = new PaymentIdentity(D07UBank, "PAYA", "tracking", D07UIdentifier, new DateOnly(2026, 1, 15),
+                new TimeOnly(17, 15, 12), D07UAmountIrr, 9001, 1);
+            state.PaymentClaims.Add(new(D07UClaimId, D07UOrderId, D07UPlanId, D07UClaimReviewVersion, 0, "v2", "successful",
+                "tracking", new PaymentEvidence(D07UMessageReceiptId, "synthetic-d07u-slip", 0, 1, 1,
+                    new ReceiptBox(5, 5, 100, 6), file.Digest, "synthetic-d07u-region", []), identity,
+                at.AddMinutes(2), FinancialState: "verified"));
+            state.Postings.Add(new(D07UClaimId, D07UClaimId.ToString("N"), D07UOrderId, D07UPlanId, D07UAmountIrr, "21", "12",
+                null, State: "verified", RefA: "KM-A-0007", RefB: "KM-B-0008", ExternalVersion: 1,
+                Summary: new PostingSummary($"GS-{D07UOrderId}", D07UAmountIrr.ToString(CultureInfo.InvariantCulture),
+                    new DateOnly(2026, 1, 15), new TimeOnly(17, 15, 12), "credited", D07UBank, "tracking", D07UIdentifier),
+                Delivery: new SummaryDelivery(GroupChatId, 1, D07UClaimReviewVersion, "pending", [])));
         }
         return state;
     }

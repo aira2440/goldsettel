@@ -335,6 +335,10 @@ app.MapGet("/api/dashboard", (string? customer, DateOnly? from, DateOnly? to, st
     HttpContext context, Pilot pilot) => pilot.Dashboard(Actor(context), customer, from, to, metric, page ?? 1, pageSize ?? 25)).WithMetadata(policyReaders);
 app.MapGet("/api/manager-reports", (DateOnly? day, HttpContext context, Pilot pilot) =>
     pilot.ManagerReportView(Actor(context), day)).WithMetadata(new PanelAccess(false, StaffRole.Owner, StaffRole.Manager));
+// D07U — S-11 fixed six-field creditor copy preview (Q-11/C-01): read-only, existing Owner/Manager
+// role gate + existing customer scope only; no policy settings route, no financial effect.
+app.MapGet("/api/creditor-copy/preview", (string? customer, HttpContext context, Pilot pilot) =>
+    pilot.CreditorCopyPreview(Actor(context), customer)).WithMetadata(new PanelAccess(false, StaffRole.Owner, StaffRole.Manager));
 var commandAccess = new PanelAccess(false, StaffRole.Manager);
 app.MapPost("/api/policies/text-preview", (ManagerCommandInput input, HttpContext context, Pilot pilot) =>
     pilot.PreviewManagerText(Actor(context), input)).WithMetadata(commandAccess);

@@ -138,6 +138,79 @@ function PolicyCommands({headers,request,refresh,onConfirmed}) {
   </section>;
 }
 
+const roleLabels = {owner:'مالک', manager:'مدیر'};
+const creditorCopyFields = [
+  ['instructionId', 'شماره دستور'],
+  ['amount', 'مبلغ'],
+  ['bankTime', 'تاریخ/ساعت بانکی'],
+  ['status', 'وضعیت'],
+  ['bank', 'نام بانک'],
+  ['tracking', 'شماره پیگیری']
+];
+
+// D07U — S-11 (Q-11/C-01): fixed-policy read-only preview of the six-field creditor copy.
+// Values come verbatim from the server DTO; the browser never builds masking text, offers no
+// policy selector, shows no cumulative/remaining figure and never displays original media.
+function CreditorCopyPreviewPanel({headers, role, customer}) {
+  const [state,setState]=useState({status:'loading',preview:null,error:''});
+  const authorization=headers?.Authorization;
+  useEffect(()=>{
+    const controller=new AbortController();
+    const auth=authorization?{Authorization:authorization}:{};
+    const query=customer?'?customer='+encodeURIComponent(customer):'';
+    setState({status:'loading',preview:null,error:''});
+    fetch('/api/creditor-copy/preview'+query,{headers:auth,cache:'no-store',signal:controller.signal})
+      .then(responseJson)
+      .then(value=>{if(!controller.signal.aborted)setState({status:'success',preview:value.preview??null,error:''});})
+      .catch(error=>{if(!controller.signal.aborted)setState({status:'error',preview:null,error:error.message});});
+    return ()=>controller.abort();
+  },[authorization,customer]);
+  const preview=state.preview;
+  return <section className="panel padded creditor-copy-preview" aria-label="پیش‌نمایش نسخهٔ طلبکار">
+    <div className="panel-head">
+      <div>
+        <h2>پیش‌نمایش نسخهٔ طلبکار</h2>
+        <p>نسخهٔ ارسالی به طلبکار فقط شش فیلد مصوب را دارد؛ اطلاعات شخصی و داخلی پنهان است؛ اصل مدرک حفظ می‌شود و مدرک اصلی هرگز ارسال نمی‌شود (Q-11 مصوب ۲۰۲۶-۱۲-۲۵).</p>
+      </div>
+      <span className="tag" data-l="نقش">{roleLabels[role]??role}</span>
+    </div>
+    <p className="note">سیاست نقاب‌گذاری ثابت و غیرقابل انتخاب است (Q-11)؛ هیچ انتخابگر سیاست یا سطح نقاب‌گذاری وجود ندارد و خلاصهٔ تجمعی نمایش داده نمی‌شود (C-01).</p>
+    {state.status==='loading'&&<p role="status">در حال خواندن نسخهٔ طلبکار…</p>}
+    {state.status==='error'&&<p className="error" role="alert">{state.error}</p>}
+    {state.status==='success'&&(preview==null
+      ?<p role="status">نسخهٔ طلبکار آماده نیست</p>
+      :<>
+        <div className="split">
+          <article className="note" aria-label="پیام نسخهٔ طلبکار">
+            <dl>
+              {creditorCopyFields.map(([key,label])=><div key={key}>
+                <dt>{label}</dt>
+                <dd>{key==='instructionId'||key==='tracking'?<bdi dir="ltr">{preview.summary[key]}</bdi>:preview.summary[key]}</dd>
+              </div>)}
+            </dl>
+          </article>
+          <section aria-label="فیلدهای مجاز نسخهٔ طلبکار">
+            <h3>فیلدهای مجاز</h3>
+            <ul>{creditorCopyFields.map(([key,label])=><li key={key}>{label}</li>)}</ul>
+          </section>
+        </div>
+        <div role="group" aria-label="برچسب‌های سیاست ثابت" className="creditor-copy-tags">
+          {preview.originalUntouched
+            ?<span className="tag green" data-l="اصل مدرک">اصل مدرک بدون تغییر</span>
+            :<span className="tag amber" data-l="اصل مدرک">اصل مدرک بدون تغییر نیست</span>}
+          <span className="tag">هویت پرداخت‌کننده حذف شده</span>
+          <span className="tag">اطلاعات داخلی حذف شده</span>
+          <span className="tag">بدون خلاصهٔ تجمعی</span>
+        </div>
+        <p className="note" data-l="شاخص اصل مدرک">
+          {preview.originalUntouched
+            ?'شاخص اصل مدرک: اصل مدرک بدون تغییر است و فقط همین شش فیلد برای طلبکار قابل ارسال است؛ مدرک اصلی در این پیش‌نمایش نمایش داده نمی‌شود.'
+            :'شاخص اصل مدرک: سرور نتوانست بدون تغییر بودن اصل مدرک را تأیید کند؛ نسخهٔ طلبکار فقط از شش فیلد مصوب سرور ساخته شده است و مدرک اصلی نمایش داده نمی‌شود.'}
+        </p>
+      </>)}
+  </section>;
+}
+
 export default function ManagerDashboard({headers,request}) {
   const authorization=headers.Authorization;
   const [filter,setFilter]=useState({customer:'',from:'',to:'',metric:'',page:1});
@@ -249,6 +322,7 @@ export default function ManagerDashboard({headers,request}) {
         </section>}
       </>}
     </section>
+    {data&&(data.role==='owner'||data.role==='manager')&&<CreditorCopyPreviewPanel headers={headers} role={data.role} customer={filter.customer}/>}
     {data&&(data.role==='owner'||data.role==='manager')&&<section className="panel padded" aria-label="گزارش روزانهٔ مدیر">
       <h2>گزارش روزانهٔ مدیر</h2>
       {reports==null?<p role="status">در حال خواندن گزارش روزانه…</p>:

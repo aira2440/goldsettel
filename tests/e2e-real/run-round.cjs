@@ -31,7 +31,8 @@ const FLAG_KEYS = [
   'GOLDSETTLE_REAL_E2E_UXC5',
   'GOLDSETTLE_REAL_E2E_D01U',
   'GOLDSETTLE_REAL_E2E_C11U3_CONFLICT',
-  'GOLDSETTLE_REAL_E2E_D05U'
+  'GOLDSETTLE_REAL_E2E_D05U',
+  'GOLDSETTLE_REAL_E2E_D07U'
 ];
 
 const VARIANTS = {
@@ -43,7 +44,8 @@ const VARIANTS = {
   support_accountant: { key: 'supacc', flags: { GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } },
   c11u3: { key: 'c11u3', flags: { GOLDSETTLE_REAL_E2E_C11U3_CONFLICT: '1' } },
   support_accountant_c11u3: { key: 'supacc_c11u3', flags: { GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1', GOLDSETTLE_REAL_E2E_C11U3_CONFLICT: '1' } },
-  d05u: { key: 'd05u', flags: { GOLDSETTLE_REAL_E2E_D05U: '1' } }
+  d05u: { key: 'd05u', flags: { GOLDSETTLE_REAL_E2E_D05U: '1' } },
+  d07u: { key: 'd07u', flags: { GOLDSETTLE_REAL_E2E_D07U: '1', GOLDSETTLE_REAL_E2E_SUPPORT: '1', GOLDSETTLE_REAL_E2E_ACCOUNTANT: '1' } }
 };
 
 const SCRIPT_VARIANTS = {
@@ -63,7 +65,8 @@ const SCRIPT_VARIANTS = {
   '41': 'default',
   '42': 'support_accountant',
   '45': 'support_accountant_c11u3',
-  '46': 'support_accountant'
+  '46': 'support_accountant',
+  '49': 'd07u'
 };
 
 class CliError extends Error {

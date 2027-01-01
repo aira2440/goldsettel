@@ -267,6 +267,11 @@ function createApi(options = {}) {
     if (method === 'GET' && path === '/api/manager-reports') {
       return ctx.json({ reports: config.managerReports ?? [] });
     }
+    // D07U — S-11 fixed six-field creditor copy preview read model (fixture default: no preview yet;
+    // tests override handlers/config). No interactive control is added to the panel.
+    if (method === 'GET' && path === '/api/creditor-copy/preview') {
+      return ctx.json(config.creditorCopyPreview ?? { preview: null });
+    }
     // C11U2 — S-16 staff directory read model (fixture default; tests may override handlers).
     if (method === 'GET' && path === '/api/staff') {
       return ctx.json({ items: config.staff ?? [] });
