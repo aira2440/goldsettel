@@ -5429,7 +5429,7 @@
         "OCR-10A"
       ],
       "ownerGate": "ready — actual prerequisite OCR-10A (done, commitSha 0cb7699ae9231b93b515ebf5d4c0356425c01960; independently published 2027-01-01) satisfied; no other blocker; split of OCR-10B into OCR-10B1 (bank-agnostic fail-closed validator core and parsing-derived hard-blocker flags; no approved widths) + OCR-10B2 (approved-width/rule-bound validation binding) approved under owner approval 2027-01-01 21:12:29 Tehran (Sentinel_6298e5e6ec1881918d107f4bccc7afe7 replying to Sentinel_7ca9ed4359d481918430582410da398b option 0 «تأیید تفکیک و شروع OCR-10B1»; OWNER-DECISIONS §AN; rev4.20 docs-only). Owner approval 2027-01-01 11:24 Tehran Sentinel_18e904f9d11081918bb4b9ee8303ac6a option 0 replying to Sentinel_60c8f44f76a8819192506dda5862af18 (OWNER-DECISIONS §AH): exact five — withdraw conflicting earlier 6/8/9-digit candidates; tracking width per bank/form; preserve exact Latin/raw literal, count token as part of tracking only when verified (unknown stays review); planner canonicalizes bank/form/label without guessing unknown; 35 owner-reviewed rows provisional tune/development only, final independent labels and 3,000-unique-payment requirement preserved; unverified rules test/manual-review only, never automatic payment approval. No privacy transfer/new cost; no material scope beyond the five. Scope: bank-agnostic fail-closed field validator core ONLY — known states value/unknown/conflict/uncertain; value null unless state == value; evidence conflicts (printed×printed, digits×words, handwriting×printed, QR×printed) and stamp/colored-ink uncertainty; printed/non-printed boundary (non-printed never fills a missing printed value); parsing-derived hard-blocker flags: mandatory unreadable field, conflict/uncertain, unsupported/unlisted form supplied by caller, tracking unverified, unit ambiguous; caller-provided verified width only (like FieldNormalizer.ParseTracking: rawLiteral, verifiedWidthFromRule, latinTokenVerified) — no bank guessed labels/widths; engine-level blockers explicitly out of scope (duplicate payment, CheckPaymentMatch, timing/18:00 cutoff, service unavailable/timeout, association ambiguity → D13/OCR-12); unknown stays review; never auto-pass; no schema/API/Host/contracts/csproj edits; synthetic only; preserve independent-labels/3,000 gates. Verification correction (steward 2027-01-01): real standalone CLI/executable process E2E with actual filesystem/toolchain or real Host HTTP + disposable PostgreSQL where applicable only; no xUnit/in-process/synthetically mocked unit may masquerade as E2E; G4 n/a NOT RUN; no unit/focused/full backend suite. Sonnet 5.6 high. Resource scope aligned to ocr-parsing (rev 4.16 V15 guard partition).",
-      "status": "ready",
+      "status": "done",
       "preparatory": false,
       "wave": "W3",
       "parallelClass": "EXCLUSIVE",
@@ -5444,39 +5444,39 @@
       "recommendedModel": "claude-sonnet-5-6",
       "recommendedEffort": "high",
       "handoff": "handoffs/OCR-10B1.md",
-      "commitSha": null,
+      "commitSha": "9c135dbcf4f96969dc8478e35a24ad58250fef2b",
       "gates": {
         "G0": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Owner approval 2027-01-01 21:12:29 Tehran (Sentinel_6298e5e6ec1881918d107f4bccc7afe7 replying to Sentinel_7ca9ed4359d481918430582410da398b option 0 «تأیید تفکیک و شروع OCR-10B1»; OWNER-DECISIONS §AN; tracker revision 4.20; plan docs/review/2027-01-01-rev4.20-ocr10b-split-plan.md): split of OCR-10B into OCR-10B1 (bank-agnostic fail-closed validator core) + OCR-10B2 (blocked on approved rules). dependsOn OCR-10A (done, commitSha 0cb7699ae9231b93b515ebf5d4c0356425c01960) satisfied; no open owner gate. Official guard `node scripts/concurrency-check.mjs --task OCR-10B1 --lane C --branch plan/rev4.20/OCR-10B1 --pid 23336` -> ALLOW (EXCLUSIVE, locks=ocr-parsing, V10-MERGED=reached, E07-MERGED=reached); official ocr-parsing lease acquired via CLI for PID 23336 lane C branch plan/rev4.20/OCR-10B1 (2027-01-01T18:34:30.934Z); exclusive tracker lease atomically acquired via wx (18:34:31.619Z). Active AUTH-07 fixture lane F PID 2284 preserved untouched. Scope verified: bank-agnostic fail-closed validator core only — states value/unknown/conflict/uncertain; value null unless state == value; evidence conflicts and stamp uncertainty; printed/non-printed boundary; parsing-derived hard-blocker flags; caller-provided verified width only; no bank guessed labels/widths; no engine-level blockers; no auto-pass; no schema/API/Host/contracts/csproj edit; synthetic only."
         },
         "G1": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author on frozen abbcc4e04c8d109e24e5a9086bac2bd7b0a7ac5b (rebased 9c135dbcf4f96969dc8478e35a24ad58250fef2b, 3/3 frozen blobs byte-identical): `dotnet build ocr-service/src/Parsing/GoldSettle.Ocr.Parsing.csproj --nologo` -> Build succeeded 0 Warning(s) 0 Error(s), exit 0; only own Parsing project built (no whole-solution build). Steward on integrated tree aa13558c527fad8e9478c68f5550917187a3b28f (impl 9c135dbcf4f96969dc8478e35a24ad58250fef2b, after rebase onto 5e25a4f90091e807065a562d58b54a9c67b0ba54): `dotnet build ocr-service/src/Parsing/GoldSettle.Ocr.Parsing.csproj --nologo` -> 0 Warning(s) 0 Error(s), exit 0 (log sha256 cfeb5554fac8be74763c0a452269d1eb0a0bbe4adc0bcc99bc9b462c30ef81f8); no csproj/sln change; no web change."
         },
         "G2": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author real standalone executable/CLI E2E on frozen abbcc4e (rebased 9c135dbcf4f96969dc8478e35a24ad58250fef2b, 3/3 blobs identical): `dotnet run tests/ocr/ValidatorCoreTests.cs` -> exit 0, `VALIDATORCORE_E2E: PASS passed=19 failed=0 skipped=0` (19 checks over synthetic inputs covering E2E-OCR10B1-1: fail-closed state/value invariant; evidence conflicts printed×printed/digits×words/handwriting×printed/QR×printed -> null; stamp/colored-ink -> uncertain; non-printed never fills printed; parsing-derived blockers; unknown stays review; no auto-pass; engine-level blockers out of scope; contract JSON shape via real child process; synthetic-safety source/API scan). Steward rerun on integrated tree aa13558c527fad8e9478c68f5550917187a3b28f (impl 9c135dbcf4f96969dc8478e35a24ad58250fef2b): `dotnet run tests/ocr/ValidatorCoreTests.cs` -> exit 0, `VALIDATORCORE_E2E: PASS passed=19 failed=0 skipped=0` (19 PASS / 0 FAIL; log sha256 2ac4d96482e042ddcc68d459f11d826b588a95dd98adf1785ebd4052614a2c43). Real standalone executable process (file-based #:project ../../ocr-service/src/Parsing/GoldSettle.Ocr.Parsing.csproj; builds only own Parsing project; re-invokes its own compiled executable child process with --emit-contract-json); no Host HTTP, no PostgreSQL, no unit/xUnit runner; synthetic inputs only. G2 = standalone actual compiled executable (not L2 host/API/PG)."
         },
         "G3": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "n/a — no screen/UI/browser/API/PostgreSQL surface in this bank-agnostic validator library card; none executed; real executable behavior exercised in G2."
         },
         "G4": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "n/a",
+          "evidence": "NOT RUN — card/owner E2E-only scope (rev4.20: no unit/focused/full suite, no whole-solution build); recorded as n/a (never PASS; omitted tests not erased); no existing product/test/harness/contract file modified; no test/assertion/scenario/gate removed, skipped or weakened."
         },
         "G5": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Author pre-edit on 100ce28: 6115 nodes, 25528 edges, 169 communities; author final: 6171 nodes, 25736 edges, 185 communities (234 files), --check exit 0, source SHA256 143fc6fb67321bcc4ecd07d9436567a292c662b5f72de5bbc095207f4ced812c. Steward pre-merge baseline on 5e25a4f90091e807065a562d58b54a9c67b0ba54 (AUTH-06 integrated): 6144 nodes, 25586 edges, 234 files, source SHA256 1a529c288528b85b91947c48da9a7464329bb6eed52a08ecdc21666b80efb3b3. Steward post-merge refresh/check on integrated aa13558c527fad8e9478c68f5550917187a3b28f (impl 9c135dbcf4f96969dc8478e35a24ad58250fef2b): `python scripts/code_graph.py` -> 6200 nodes, 25794 edges (235 files); `python scripts/code_graph.py --check` -> `Graphify current: 235 files, source SHA256 a40391dd321744af493277bb63f88271c4fdcacce32ea1fa4124f9d56611b666`, exit 0; no source/test edit after final regeneration; graphify-out ignored/not committed. Impact: one new indexed test file tests/ocr/ValidatorCoreTests.cs; Validators.cs lives outside graphify's scanned roots (same as Fields.cs); no existing caller/application code changed."
         },
         "G6": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Scope/safety verified on aa13558c527fad8e9478c68f5550917187a3b28f vs 5e25a4f90091e807065a562d58b54a9c67b0ba54: exactly 3 new files, 0 modified — new ocr-service/src/Parsing/Validators.cs (blob f9a58852cc63430569cc5d1bd4ceeb84c3040060), new tests/ocr/ValidatorCoreTests.cs (blob 2b4e65a5908dbe6710d85fb5345d33dfd77fb3b9), new handoffs/OCR-10B1.md (blob 31cb1523d677e326525d84874d628b35aad34bcb); 3/3 blobs byte-identical to the frozen author blobs after rebase. No existing file changed: no server/web/contracts/Host/Jobs/Storage/Retention/schema/DB/config/secret change; no csproj/sln change. Validators.cs is pure in-memory (no I/O/network/process/DB; source scan clean); synthetic inputs only (no bank names/labels/rules/widths; no real data); exactly five parsing-derived blockers; value null unless state == value; unknown stays review; never auto-pass; no engine-level blockers (duplicates/financial/CheckPaymentMatch/timeout/association explicitly out of scope); 'no guessed widths' honoured (verified width only as caller input). `.claude/` untracked and never staged; own lease only; AUTH-07 lease untouched."
         },
         "G7": {
-          "status": "not-run",
-          "evidence": ""
+          "status": "pass",
+          "evidence": "Independent steward integration (2027-01-01): verified author clean branch plan/rev4.20/OCR-10B1 at 0e88fd546913b3ac7485599f36981af2b3fc169e (implementation abbcc4e04c8d109e24e5a9086bac2bd7b0a7ac5b; handoff 47b90ec; docs-only lease-release 0e88fd5; author ocr-parsing lease released); active leases before acquisition: AUTH-07 fixture lane F PID 2284 only (preserved untouched). Official guard -> ALLOW (EXCLUSIVE, locks=ocr-parsing, V10-MERGED + E07-MERGED reached); official ocr-parsing lease acquired via CLI for PID 23336 lane C branch plan/rev4.20/OCR-10B1 (2027-01-01T18:34:30.934Z); exclusive tracker lease atomically acquired via wx (18:34:31.619Z). origin/main fetched at 5e25a4f90091e807065a562d58b54a9c67b0ba54 (rev4.20 after AUTH-06 closure + SHA record); normal rebase onto 5e25a4f90091e807065a562d58b54a9c67b0ba54 replayed 3 commits (implementation abbcc4e -> 9c135dbcf4f96969dc8478e35a24ad58250fef2b; handoff 47b90ec -> d368bfa17f5c5070acddc0503f713ae3bd5bce15; lease-release 0e88fd5 -> aa13558c527fad8e9478c68f5550917187a3b28f) with 3/3 frozen blobs byte-identical; fast-forward merge into steward branch (`git merge --ff-only plan/rev4.20/OCR-10B1`) -> aa13558c527fad8e9478c68f5550917187a3b28f. Steward own-project build 0 Warning/0 Error and standalone executable E2E rerun 19/19 PASS exit 0 on integrated tree; graphify refreshed/current (235 files, source SHA256 a40391dd...); closure docs commit adds tracker OCR-10B1 done + commitSha 9c135dbcf4f96969dc8478e35a24ad58250fef2b + G0-G7 and handoff DONE; fast-forward push to origin/main (no force); remote SHA and handoff/tracker visibility verified; following docs-only SHA-record commit records verified publication; own ocr-parsing+tracker leases released via official `release --task OCR-10B1 --lane C --branch plan/rev4.20/OCR-10B1` after final verified push; no other card changed; no next card started. OCR-10B2 remains blocked-prereq (OCR-09B and OCR-05B not done)."
         }
       },
       "designRef": "docs/review/2027-01-01-rev4.20-ocr10b-split-plan.md; docs/review/2027-01-01-rev4.15-ocr-unblock-temp-parallel-fallback-plan.md; docs/review/2026-12-31-rev4.9-kimia-mock-auth-plan.md; docs/review/2026-12-30-parallel-development-plan.md",
