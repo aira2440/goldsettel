@@ -80,3 +80,9 @@
 - Implementation: `web/src/main.jsx`, `web/src/style.css`.
 - Test / fixture support: `tests/e2e-real/51-non-collection.cjs` (new L3-real), `tests/GoldSettle.Tests/RealE2EFixture.cs` (additive env-gated `GOLDSETTLE_REAL_E2E_D06AU` variant), `tests/e2e-real/run-round.cjs` (variant/mapping/flag), `tests/e2e/lib/fixtures.cjs` (default L1 handler).
 - Handoff: `handoffs/D06AU.md`. Branch `plan/rev4.13/D06AU`, base `d33521f`. Local only — not pushed; tracker NOT edited.
+## Local commits and lease release
+
+- Implementation + tests + handoff commit: `3e11f8a1ae41ccfa2ddc33a9c03059c9d98d97c6` — `D06AU: non-collection report/reconciliation UI (S-09; Q-09; existing D06A1 correction only)` on branch `plan/rev4.13/D06AU` (parent `d33521f`, local only; **not pushed**; tracker NOT edited).
+- Own `ui` lease released via official command after the frozen commit: `node scripts/concurrency-check.mjs release --task D06AU --lane C --branch plan/rev4.13/D06AU` → `RELEASED task D06AU (1 lease(s))` / `released ui (ui.json)` exit 0; `%TEMP%/gs-lane-locks/ui.json` removed; other sessions' leases (`core-schema` AUTH-02, `ocr-prep-rules` OCR-04) untouched; no lease recovered/stolen. Post-release `status` shows no D06AU lease.
+- This follow-up docs-only commit records the frozen implementation SHA and the verified lease release; no code/test changed after the frozen E2E/graphify evidence.
+- Independent Opus integration steward: rebase onto then-current `origin/main`, verify remote SHA, update tracker D06AU status/G0–G7 and publish; no push/main/tracker edit performed by this session.
